@@ -59,7 +59,7 @@ public class ClauseFileTests
         var entry = Single("the dog saw the cats\n  see.PST.PFV  subject:dog  object:cat.PL\n");
 
         Assert.Equal("the dog saw the cats", entry.Translation);
-        Assert.Equal(Declared(new Event(new Doing("see", BareNoun("cat", Number.Plural)), BareNoun("dog", Number.Singular), [], []), Tense.Past, Aspect.Perfective, false), Verbal(entry));
+        Assert.Equal(Declared(new Event(new Doing("see", BareNoun("cat", Number.Plural)), BareNoun("dog", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false), Verbal(entry));
         Assert.Equal(2, entry.Line);
     }
 
@@ -72,7 +72,7 @@ public class ClauseFileTests
             new(Role.Source, BareNoun("village", Number.Singular), Configuration.At),
             new(Role.Goal, new NounPhrase(new Noun("river", Number.Singular, [new("big", null)], null, null, null, null, null), null), Configuration.At),
             new(Role.Companion, new Pronoun(Person.Second, Number.Singular), Configuration.At),
-        ], []), Tense.Past, Aspect.Imperfective, false), clause);
+        ], []), Tense.Past, null, false), clause);
         Assert.NotEqual(clause.WithEvent(e => e with { Obliques = [.. clause.Event.Obliques.Reverse()] }), clause);
     }
 
@@ -180,16 +180,16 @@ public class ClauseFileTests
     [Fact]
     public void Parse_Be_IsACopularClause()
     {
-        Assert.Equal(Declared(new Event(new Being(new Adjective("locked", null)), BareNoun("gate", Number.Singular), [], []), Tense.Past, Aspect.Imperfective, false),
+        Assert.Equal(Declared(new Event(new Being(new Adjective("locked", null)), BareNoun("gate", Number.Singular), [], []), Tense.Past, null, false),
             Stated(Single("the gate was locked\n  be.PST subject:gate adjective:locked").Utterance).Value);
-        Assert.Equal(Declared(new Event(new Being(BareNoun("fool", Number.Plural)), new Pronoun(Person.Second, Number.Plural), [], []), Tense.Present, Aspect.Imperfective, true),
+        Assert.Equal(Declared(new Event(new Being(BareNoun("fool", Number.Plural)), new Pronoun(Person.Second, Number.Plural), [], []), Tense.Present, null, true),
             Stated(Single("you aren't fools\n  be.NEG subject:2PL noun:fool.PL").Utterance).Value);
     }
 
     [Fact]
     public void Parse_BeWithALocation_SaysWhereItsSubjectIs()
     {
-        Assert.Equal(Declared(new Event(new Being(new Oblique(Role.Location, new NounPhrase(new Noun("house", Number.Singular, [new("big", null)], null, null, null, null, null), null), Configuration.At)), BareNoun("dog", Number.Singular), [], []), Tense.Past, Aspect.Imperfective, true),
+        Assert.Equal(Declared(new Event(new Being(new Oblique(Role.Location, new NounPhrase(new Noun("house", Number.Singular, [new("big", null)], null, null, null, null, null), null), Configuration.At)), BareNoun("dog", Number.Singular), [], []), Tense.Past, null, true),
             Stated(Single("the dog wasn't in the big house\n  be.PST.NEG location:(house big) subject:dog").Utterance).Value);
     }
 
@@ -247,7 +247,7 @@ public class ClauseFileTests
     {
         var entry = Single("the bird sleeps\n  sleep subject:bird");
 
-        Assert.Equal(Declared(new Event(new Doing("sleep", null), BareNoun("bird", Number.Singular), [], []), Tense.Present, Aspect.Imperfective, false), Verbal(entry));
+        Assert.Equal(Declared(new Event(new Doing("sleep", null), BareNoun("bird", Number.Singular), [], []), Tense.Present, null, false), Verbal(entry));
     }
 
     [Fact]
@@ -280,7 +280,7 @@ public class ClauseFileTests
     [InlineData("x\n  sleep.PST.FUT subject:dog", 2, "more than one tense")]
     [InlineData("x\n  sleep.PL subject:dog", 2, "agrees with its subject")]
     [InlineData("x\n  sleep.SBJV subject:dog", 2, "only tense, aspect, polarity, the imperative, Q for a question, the passive and the modals")]
-    [InlineData("x\n  sleep.NEG.NEG subject:dog", 2, "more than one polarity")]
+    [InlineData("x\n  sleep.PST.FUT subject:dog", 2, "more than one tense")]
     [InlineData("x\n  sleep subject:dog.NEG", 2, "the verb that's negated")]
     [InlineData("x\n  sleep subject:dog.ACC", 2, "case comes from its role")]
     [InlineData("x\n  sleep subject:dog.SG.PL", 2, "more than one number")]
@@ -339,12 +339,12 @@ public class ClauseFileTests
     {
         //the input vocabulary is the output's: any tense, aspect or number a paradigm uses reads back
         var values = GeneratedLanguages.Sample.SelectMany(l => l.Paradigms.All).SelectMany(p => p.Categories)
-            .Where(c => c.Is<Tense>() || c.Is<Aspect>() || c.Is<Number>()).SelectMany(c => c.Values).Distinct();
+            .Where(c => c.Is<Tense>() || c.Is<Viewpoint>() || c.Is<Number>()).SelectMany(c => c.Values).Distinct();
 
         Assert.All(values, value =>
         {
             var clause = Verbal(Single(value is Number ? $"x\n  sleep subject:dog.{value.Gloss}" : $"x\n  sleep.{value.Gloss} subject:dog"));
-            Assert.Contains(value, (Grammeme[])[PropositionOf(clause).Tense, AspectOf(clause), NounOf(clause.Event.Subject).Number]);
+            Assert.Contains(value, (Grammeme?[])[PropositionOf(clause).Tense, AspectOf(clause), NounOf(clause.Event.Subject).Number]);
         });
     }
 

@@ -166,7 +166,7 @@ public static class Syntax
         Interrogative asked => Words(language, asked),
         Directive told => JoinedUnder(told.StateOfAffairs) is var (aspects, joined)
             ? Joined(language, joined, aspects, null)
-            : Words(language, Collected(told.StateOfAffairs, null), new Balanced(null, null, [], false)),
+            : Words(language, Collected(told.StateOfAffairs, null), new Balanced([], false)),
     };
 
     /// <summary>Who or what a statement is about: its first clause's subject, which is 'you' for a command.</summary>
@@ -178,70 +178,98 @@ public static class Syntax
     };
 
     /*
-      a clause as its verb says it: its event, and what the layers around it have the verb say,
-      collected onto it: the tense, where it states something, its aspect, its negation, and a
-      situational modal with the modal's own negation. A directive has no tense, and its subject is
-      who's told. Syntax says only what can be collected here, so layers stacked beyond what's
-      built, as two aspects, a modal over a modal, or the perfect or progressive with a modal, are
-      refused as they're collected. An aspect is said the same on either side of a modal, and a
-      negation the same on either side of an aspect, since nothing here says those scopes apart yet
+      a clause as its verb says it: its event, its tense, where it states something, and the
+      operators the layers around it have the verb say, innermost first, as glosses write them. A
+      directive has no tense, and its subject is who's told
      */
-    private record Spine(Event Event, Tense? Tense, Aspect Aspect, bool Negative, SituationalModality? Modal, bool ModalNegative);
+    private record Spine(Event Event, Tense? Tense, ValueList<Operator> Operators)
+    {
+        //its aspects, innermost first
+        public IReadOnlyList<Aspectual> Aspects => [.. Operators.Select(AspectualOf).OfType<Aspectual>()];
+
+        //whether it has a negation anywhere, a modal of any kind, situational, epistemic or 'want' folded into it, and a phase
+        public bool IsNegated => Operators.Any(o => o.Value is Polarity);
+        public bool HasModal => Operators.Any(o => o.Value is SituationalModality or EpistemicModality or Volition);
+        public bool HasPhase => Operators.Any(o => o.Value is Phase);
+    }
+
+    /*
+      what a verb says of what's over its event: a negation, a situational modal, a viewpoint, a
+      recurrence or a relative tense, and what's folded into it, beginning or ceasing for 'begin' or
+      'stop', the desiderative for 'want', and an epistemic modal that isn't a verb
+     */
+    private union Operator(Polarity, SituationalModality, Viewpoint, Recurrence, RelativeTense, Phase, Volition, EpistemicModality);
+
+    //an operator that's an aspect, or null for one that isn't
+    private static Aspectual? AspectualOf(Operator @operator) => @operator switch
+    {
+        Viewpoint viewpoint => viewpoint,
+        Recurrence recurrence => recurrence,
+        RelativeTense relative => relative,
+        Polarity or SituationalModality or Phase or Volition or EpistemicModality => null,
+    };
+
+    //a clause negated over everything it says
+    private static Spine Denied(Spine spine) => spine with { Operators = [.. spine.Operators, Polarity.Negative] };
+
+    /*
+      a clause saying the opposite of what it says, as a conjoined comparison's second clause does:
+      without its outermost negation where it's denied, and denied where it's affirmed, as a
+      negation over a negation is
+     */
+    private static Spine Contrary(Spine spine)
+    {
+        var negations = spine.Operators.Select((o, i) => (o, i)).Where(n => n.o.Value is Polarity).Select(n => n.i).ToList();
+        return negations.Count % 2 == 1
+            ? spine with { Operators = [.. spine.Operators.Where((_, i) => i != negations[^1])] }
+            : Denied(spine);
+    }
 
     //what a state of affairs has its verb say, at this tense, or none for a directive
     private static Spine Collected(StateOfAffairs layers, Tense? tense)
     {
-        List<object> operators = [];
+        //from the outermost in, as the layers are walked
+        List<Operator> operators = [];
         var at = layers;
         while (at.Value is not Event)
         {
             switch (at)
             {
                 case Negated negated:
-                    operators.Add(negated);
+                    operators.Add(Polarity.Negative);
                     at = negated.StateOfAffairs;
                     break;
                 case Modalized modalized:
-                    operators.Add(modalized);
+                    operators.Add(modalized.Modality);
                     at = modalized.StateOfAffairs;
                     break;
-                case Aspected aspected:
-                    operators.Add(aspected);
-                    at = aspected.StateOfAffairs;
+                case Viewed viewed:
+                    operators.Add(viewed.Viewpoint);
+                    at = viewed.StateOfAffairs.AsStateOfAffairs;
+                    break;
+                case Repeated repeated:
+                    operators.Add(repeated.Recurrence);
+                    at = repeated.StateOfAffairs;
+                    break;
+                case Related related:
+                    operators.Add(related.RelativeTense);
+                    at = related.StateOfAffairs;
                     break;
                 case Coordinated<StateOfAffairs>:
                     throw new ArgumentException("Joined states of affairs are said one at a time, as Joined says them.", nameof(layers));
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(layers), at, null);
+                case Event:
+                    throw new InvalidOperationException("The loop ends at the event.");
             }
         }
-        var modals = operators.OfType<Modalized>().ToList();
-        var aspects = operators.OfType<Aspected>().ToList();
-        if (modals.Count > 1 || aspects.Count > 1)
-        {
-            throw new ArgumentException("A verb says one modal and one aspect yet.", nameof(layers));
-        }
-        var modalAt = modals.Count == 1 ? operators.IndexOf(modals[0]) : operators.Count;
-        var outside = operators.Take(modalAt).OfType<Negated>().Count();
-        var inside = operators.Skip(modalAt).OfType<Negated>().Count();
-        if (outside > 1 || inside > 1 || modals.Count == 0 && outside + inside > 1)
-        {
-            throw new ArgumentException("A negation over a negation can't be said yet.", nameof(layers));
-        }
-        var aspect = aspects.Count == 1 ? aspects[0].Aspect : Aspect.Imperfective;
-        if (modals.Count == 1 && (aspect == Aspect.Perfect || aspect == Aspect.Progressive))
-        {
-            throw new ArgumentException($"A situational modal can't be said with {aspect.Gloss} yet.", nameof(layers));
-        }
-        var modal = modals.Count == 1 ? modals[0].Modality : null;
+        operators.Reverse();
         var @event = (Event)at.Value!;
-        if (tense is null && (modal is not null || aspects.Count == 1 || @event.Subject.Value is not Pronoun told || told.Person != Person.Second))
+        var spine = new Spine(@event, tense, [.. operators]);
+        if (tense is null && (spine.HasModal || spine.HasPhase || spine.Aspects.Count > 0 || operators.Count(o => o.Value is Polarity) > 1
+            || @event.Subject.Value is not Pronoun told || told.Person != Person.Second))
         {
-            throw new ArgumentException("A directive can't take a modal or an aspect yet, and is said to 'you'.", nameof(layers));
+            throw new ArgumentException("A directive can't take a modal, an aspect or a negation over a negation yet, and is said to 'you'.", nameof(layers));
         }
-        return modals.Count == 1
-            ? new Spine(@event, tense, aspect, inside == 1, modal, outside == 1)
-            : new Spine(@event, tense, aspect, outside == 1, null, false);
+        return spine;
     }
 
     //a proposition with its judgments, and each event in it what this makes of it
@@ -252,36 +280,47 @@ public static class Syntax
     private static bool JoinsEvents(StateOfAffairs layers) => layers.Events.Skip(1).Any();
 
     /*
-      what's joined at the top of a state of affairs, under the aspects over it all, outermost
-      first, or null where nothing's joined there. A negation or a modal over joined states of
+      what's joined at the top of a state of affairs, under the recurrences and relative tenses over
+      it all, outermost first, or null where nothing's joined there. A viewpoint goes on each of
+      them, as the clause file has it. A negation or a modal over joined states of
       affairs can't be said yet, since saying it on each changes what it says: 'can't eat and
       drink', 'not both', isn't 'can't eat and can't drink'
      */
-    private static (IReadOnlyList<Aspect> Aspects, Coordinated<StateOfAffairs> Joined)? JoinedUnder(StateOfAffairs layers)
+    private static (IReadOnlyList<StateOfAffairs> Over, Coordinated<StateOfAffairs> Joined)? JoinedUnder(StateOfAffairs layers)
     {
-        List<Aspect> aspects = [];
+        List<StateOfAffairs> over = [];
         var at = layers;
         while (true)
         {
             switch (at)
             {
                 case Coordinated<StateOfAffairs> joined:
-                    return (aspects, joined);
-                case Aspected aspected:
-                    aspects.Add(aspected.Aspect);
-                    at = aspected.StateOfAffairs;
+                    return (over, joined);
+                case Repeated repeated:
+                    over.Add(repeated);
+                    at = repeated.StateOfAffairs;
                     break;
-                case Negated or Modalized:
+                case Related related:
+                    over.Add(related);
+                    at = related.StateOfAffairs;
+                    break;
+                case Negated or Modalized or Viewed:
                     return JoinsEvents(at)
                         ? throw new ArgumentException("A negation or a modal over joined states of affairs can't be said yet.", nameof(layers))
                         : null;
                 case Event:
                     return null;
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(layers), at, null);
             }
         }
     }
+
+    //a recurrence or relative tense from over joined states of affairs, over one of them
+    private static StateOfAffairs Over(StateOfAffairs inner, StateOfAffairs layer) => layer switch
+    {
+        Repeated repeated => repeated with { StateOfAffairs = inner },
+        Related related => related with { StateOfAffairs = inner },
+        _ => throw new ArgumentException("Only a recurrence or a relative tense is over joined states of affairs and said on each.", nameof(layer)),
+    };
 
     //the states of affairs joined, each with the conjunction before it, none for the first
     private static IEnumerable<(StateOfAffairs Conjunct, Conjunction? Before)> Conjuncts(StateOfAffairs layers, Conjunction? before) =>
@@ -291,20 +330,20 @@ public static class Syntax
 
     /*
       states of affairs joined under one tense and sentence type, each said as a clause of its own
-      at that tense, or told, with the aspects over them all on each, as 'had eaten and drunk' has
+      at that tense, or told, with the recurrences and relative tenses over them all on each, as 'had eaten and drunk' has
       its perfect on both, and the language's word for the conjunction between, as clauses are
       joined. A subject the one before it has isn't said again, as in 'she turns and walks away'.
       TODO languages that chain clauses, as Turkic and Papuan ones do, say the tense only on the
       last verb, and many mark whether the next subject is the same, as switch reference does;
       others serialize the verbs, as Yoruba and Mandarin do
      */
-    private static ClauseWords Joined(Language language, Coordinated<StateOfAffairs> joined, IReadOnlyList<Aspect> aspects, Tense? tense)
+    private static ClauseWords Joined(Language language, Coordinated<StateOfAffairs> joined, IReadOnlyList<StateOfAffairs> over, Tense? tense)
     {
         List<Word> words = [];
         Argument? previous = null;
         foreach (var (conjunct, before) in Conjuncts(joined, null))
         {
-            var layered = Enumerable.Reverse(aspects).Aggregate(conjunct, (inner, aspect) => new Aspected(aspect, inner));
+            var layered = Enumerable.Reverse(over).Aggregate(conjunct, Over);
             var spine = Collected(layered, tense);
             var drop = previous is { } said && said.Equals(spine.Event.Subject);
             if (before is { } conjunction && language.Conjunctions.BetweenClauses(conjunction) is { } between)
@@ -312,17 +351,13 @@ public static class Syntax
                 words.Add(new Word([between.Root]));
             }
             words.AddRange(tense is null
-                ? Words(language, spine, new Balanced(null, null, [], drop)).Words
-                : Words(language, Fold(language, spine, ModalOf(language, spine)), [], drop).Words);
+                ? Words(language, spine, new Balanced([], drop)).Words
+                : Words(language, spine, [], drop).Words);
             previous = spine.Event.Subject;
         }
         //TODO each has a finite verb of its own, but a suffix marking them together still goes on the last word
         return new(words, null);
     }
-
-    //a spine's situational modal, as the language marks it
-    private static Modal? ModalOf(Language language, Spine spine) =>
-        spine.Modal is { } modality ? new Modal(language.Modals.Markers[modality], spine.ModalNegative) : null;
 
     //a clause with each event in it what this makes of it
     private static Clause Rebuilt(Clause clause, Func<Event, Event> rebuild) => clause switch
@@ -579,39 +614,41 @@ public static class Syntax
     }
 
     /*
-      what's wanted, with 'want' as a marker on its verb, where the language has no verb for 'want': it
-      takes the wanting clause's tense, aspect and subject, its modifiers too, and its negation as
-      the marker's, as Japanese tabe-taku-nai 'eat-DESID-NEG' is 'doesn't want to eat'. Null where
-      'want' is a verb, or what's wanted isn't an event its subject would do, or can't take a marker
-      on its verb, as a comparison or a clause with a modal can't
+      a clause with 'want', 'begin' or 'stop' folded into its verb where the language marks it there:
+      what's wanted, begun or stopped, with the desiderative, inceptive or cessative over its own
+      operators, and the folding clause's over those, as Japanese tabe-taku-nai 'eat-DESID-NEG' is
+      'doesn't want to eat' and Russian za-pel 'started singing' has no verb for 'start'. So
+      'wants to start singing' is sing.INCEP.DESID, 'doesn't want to be able to swim'
+      swim.ABIL.DESID.NEG and 'stopped not caring' care.NEG.CESS. It takes the folding clause's
+      tense, subject and modifiers too. A clause keeps its verb where the language has a verb for
+      it instead, or what's begun or stopped is said with be, which keeps its own
      */
-    private static (Spine Wanted, Modal Want)? Desired(Language language, Spine spine) =>
-        Embedded(spine) is ("want", var wanted) && language.Complementation.DesiderativeMarking is { } marking
-            ? (wanted, new Modal(marking, spine.Negative))
-            : null;
+    private static Spine Fold(Language language, Spine spine)
+    {
+        if (Embedded(spine) is not var (verb, embedded) || FoldedInto(language, verb, embedded) is not { } folded)
+        {
+            return spine;
+        }
+        return Fold(language, embedded with { Operators = [.. embedded.Operators, folded, .. spine.Operators] });
+    }
 
-    /*
-      what's begun or stopped, with the language's inceptive or cessative on its verb in place of
-      'begin' or 'stop', as Russian za-pel 'started singing' has no verb for 'start': it takes the
-      phase verb's tense, aspect, subject and negation, and its modifiers too, so 'didn't start
-      singing' is sing.NEG.INCEP. Null where the language has a verb for it
-      instead, what's begun isn't an event its subject does, or is negated itself, as 'stopped not
-      caring' is, or is said with be, or begins, stops or wants something itself, which keeps its
-      verbs
-     */
-    //only an active verb begins or wants something itself, so a passive passes both
-    private static (Spine Begun, AspectMarking Phase)? Phased(Language language, Spine spine) =>
-        Embedded(spine) is (var verb, { Event.Predicate.Value: Doing or Done, Negative: false } begun)
-            && Aspects.PhaseOf(verb) is { } phase && language.Aspects.MarkingOf(phase) is { } marking
-            && Phased(language, begun) is null && Desired(language, begun) is null
-            ? (begun with { Negative = spine.Negative }, marking)
+    //the operator a verb folds into what it takes where the language marks it on the verb, or null where it keeps its verb
+    private static Operator? FoldedInto(Language language, string verb, Spine embedded)
+    {
+        if (verb == "want")
+        {
+            return language.Complementation.DesiderativeMarking is null ? null : (Operator?)Volition.Desiderative;
+        }
+        return Aspects.PhaseOf(verb) is { } phase && language.Aspects.MarkingOf(phase) is not null && embedded.Event.Predicate.Value is Doing or Done
+            ? (Operator?)phase
             : null;
+    }
 
     /*
       what a clause's verb takes as an event its own subject does, as 'want' and 'begin' take one,
-      with that verb: the event as a clause that states something, timed as this one is, in its tense
-      and aspect and with its subject, and with this one's modifiers after its own. Null for a clause
-      that takes no such event, or one whose event has a modal of its own
+      with that verb: the event as a clause that states something, timed as this one is, with its
+      own operators and this one's subject, and with this one's modifiers after its own. Null for a
+      clause that takes no such event
      */
     private static (string Verb, Spine Event)? Embedded(Spine spine)
     {
@@ -622,13 +659,8 @@ public static class Syntax
             return null;
         }
         var wanted = Collected(embedded.StateOfAffairs, tense);
-        if (wanted.Modal is not null)
-        {
-            return null;
-        }
         return (doing.Verb, wanted with
         {
-            Aspect = spine.Aspect,
             Event = wanted.Event with
             {
                 Subject = spine.Event.Subject,
@@ -640,10 +672,11 @@ public static class Syntax
 
     //whether a clause's copula can be dropped: not with a modal or an aspect's marker, which go with
     //it, and only in the tense its verb is said in, as a perfect the language lacks is a past
-    private static bool DropsCopula(Language language, Tense tense, Aspect aspect, bool negative, Modal? modal, bool locational)
+    private static bool DropsCopula(Language language, Spine spine, Tense tense, bool locational)
     {
-        var (said, _, marking) = language.Aspects.Said(tense, aspect);
-        return modal is null && marking is null && language.Predication.Drops(said, negative, locational);
+        var (said, _) = language.Aspects.Inflection(tense, spine.Aspects);
+        return !spine.HasModal && spine.Aspects.All(a => language.Aspects.MarkingOf(a) is null)
+            && language.Predication.Drops(said, spine.IsNegated, locational);
     }
 
     /*
@@ -651,7 +684,8 @@ public static class Syntax
       and without its subject where it shares the main clause's. Marked like a role, its verb takes
       that role's case, or the whole clause its adposition. Null for any other kind of clause,
       including one with a modal, which stays balanced. One that begins or stops something, where
-      the language marks that on the verb, is what's begun with its inceptive or cessative
+      the language marks that on the verb, is what's begun with its inceptive or cessative, as one
+      that wants something is what's wanted with its desiderative
      */
 
     private static ClauseWords? AsDeranked(Language language, Sentence statement, bool dropSubject, Role? markedAs)
@@ -661,12 +695,12 @@ public static class Syntax
             return null;
         }
         var spine = Collected(proposition.StateOfAffairs, proposition.Tense);
-        if (spine.Modal is not null)
+        if (spine.HasModal)
         {
             return null;
         }
-        var folded = FoldPhase(language, spine, null);
-        var voiced = Voiced(language, folded.Clause);
+        var folded = Fold(language, spine);
+        var voiced = Voiced(language, folded);
         //a clause that compares its manner with two clauses says both, and keeps its verb
         if (voiced is not { Event.Predicate.Value: Doing or Done }
             || voiced.Event.Adverbs.Any(a => InTwoClauses(language, a)))
@@ -674,9 +708,9 @@ public static class Syntax
             return null;
         }
         //a passive said as the active has the agent as its subject, which isn't the main clause's
-        var dropped = dropSubject && voiced == folded.Clause;
+        var dropped = dropSubject && voiced == folded;
         var marker = markedAs is { } role ? language.RoleMarkers[role] : null;
-        return Words(language, voiced, new Deranked(folded.Phase, dropped, marker));
+        return Words(language, voiced, new Deranked(dropped, marker));
     }
 
     //a passive in a language without one is said as the active
@@ -752,55 +786,36 @@ public static class Syntax
         var imperative = negative && !commands.ProhibitiveUsesImperative ? null : commands.MarkerFor(number);
         Finiteness finiteness = imperative.HasValue
             ? new Imperative(imperative.GetValueOrDefault())
-            : new Finite(Tense.Present, Aspect.Imperfective, new Pronoun(Person.Second, number));
+            : new Finite(Tense.Present, Viewpoint.Imperfective, new Pronoun(Person.Second, number));
         return new VerbComplex(verb, [.. NegationLayers(commands.Prohibitive ?? language.Negation, negative)], finiteness);
     }
 
-    /*
-      a clause as its verb says it: the clause, with its modal, if it has one, and its marker of
-      beginning or ceasing, if a begin or stop clause was folded into it. 'Want' becomes the modal
-      where the language marks it on the verb, unless the clause has a modal already, and then what
-      it wants is what's folded, so 'wants to start singing' can be sing.INCEP.DESID
-     */
-    private record Folded(Spine Clause, Modal? Modal, AspectMarking? Phase);
-
-    private static Folded Fold(Language language, Spine spine, Modal? modal) =>
-        modal is null && Desired(language, spine) is var (wanted, want) ? FoldPhase(language, wanted, want) : FoldPhase(language, spine, modal);
-
-    private static Folded FoldPhase(Language language, Spine spine, Modal? modal) =>
-        Phased(language, spine) is var (begun, phase) ? new(begun, modal, phase) : new(spine, modal, null);
-
-    //a clause that states something, as it's folded, with words said where its obliques go, before them
-    private static ClauseWords Words(Language language, Folded folded, IReadOnlyList<Word> adverbs, bool dropSubject)
-    {
-        var spine = Voiced(language, folded.Clause);
-        return spine.Tense is not null
-            ? Words(language, spine, new Balanced(folded.Modal, folded.Phase, adverbs, dropSubject))
-            : throw new ArgumentException("A command is said with no modal or phase.", nameof(folded));
-    }
+    //a clause that states something, with what's folded into its verb, and with words said where its obliques go, before them
+    private static ClauseWords Words(Language language, Spine spine, IReadOnlyList<Word> adverbs, bool dropSubject) => spine.Tense is not null
+        ? Words(language, Voiced(language, Fold(language, spine)), new Balanced(adverbs, dropSubject))
+        : throw new ArgumentException("A command folds nothing into its verb.", nameof(spine));
 
     /*
       a clause's rank: balanced, its verb as it would be in a clause of its own, which for a
-      statement is finite, with its tense and aspect, any modal and marker of beginning or ceasing
-      folded into it, and words said where its obliques go, before them, and for a command is its
-      imperative; or deranked, its verb bare of tense and agreement, or a noun in the case of the
-      role it's marked as, with the marker of beginning or ceasing folded into it, without its
-      subject where it shares the main clause's, and the whole clause in the role's adposition
+      statement is finite, with its tense and its operators, and words said where its obliques go,
+      before them, and for a command is its imperative; or deranked, its verb bare of tense and
+      agreement, or a noun in the case of the role it's marked as, without its subject where it
+      shares the main clause's, and the whole clause in the role's adposition
      */
     private union Rank(Balanced, Deranked);
     //a balanced clause leaves out its subject where the one joined before it has said it
-    private record Balanced(Modal? Modal, AspectMarking? Phase, IReadOnlyList<Word> Adverbs, bool DropSubject);
-    private record Deranked(AspectMarking? Phase, bool DropSubject, RoleMarker? Marker);
+    private record Balanced(IReadOnlyList<Word> Adverbs, bool DropSubject);
+    private record Deranked(bool DropSubject, RoleMarker? Marker);
 
     /*
-      a clause said at its rank, with its predicate's own words. Only a statement is deranked, or
-      takes a modal or a phase, and a passive one is said only in a language with a passive
+      a clause said at its rank, with its predicate's own words. Only a statement is deranked, and a
+      passive one is said only in a language with a passive
      */
     private static ClauseWords Words(Language language, Spine spine, Rank rank)
     {
-        if (spine.Tense is null && rank.Value is not Balanced { Modal: null, Phase: null })
+        if (spine.Tense is null && rank.Value is not Balanced)
         {
-            throw new ArgumentException("A command is said balanced, with no modal or phase.", nameof(rank));
+            throw new ArgumentException("A command is said balanced.", nameof(rank));
         }
         if (ConjoinedManner(language, spine, rank) is { } conjoined)
         {
@@ -825,16 +840,16 @@ public static class Syntax
     private static IReadOnlyList<Word> AdverbsOf(Rank rank) => rank.Value is Balanced balanced ? balanced.Adverbs : [];
 
     /*
-      a verb as a clause says it at its rank, with its passive, negation and modal, and its marker of
-      beginning or ceasing. A deranked verb has no auxiliary to take its place, so it's the clause's
-      verb. A command's is said to the number its subject, 'you', has
+      a verb as a clause says it at its rank, with its passive and its operators. A deranked verb
+      has no auxiliary to take its place, so it's the clause's verb, without its aspects, which it
+      loses with its tense. A command's is said to the number its subject, 'you', has
      */
-    private static VerbComplex Complex(Language language, Lexeme verb, Spine spine, Rank rank, bool negative, Modal? modal, Passive? passive) => rank switch
+    private static VerbComplex Complex(Language language, Lexeme verb, Spine spine, Rank rank, Passive? passive) => rank switch
     {
-        Balanced balanced => spine.Tense is { } tense
-            ? Complex(language, verb, tense, spine.Aspect, spine.Event.Subject, negative, modal, passive, balanced.Phase)
-            : Commanded(language, verb, ((Pronoun)spine.Event.Subject.Value!).Number, negative),
-        Deranked deranked => new VerbComplex(verb, [.. PassiveLayers(passive), .. PhaseLayers(deranked.Phase), .. NegationLayers(language.Negation, negative)],
+        Balanced => spine.Tense is { } tense
+            ? Complex(language, verb, tense, spine.Operators, spine.Event.Subject, passive)
+            : Commanded(language, verb, ((Pronoun)spine.Event.Subject.Value!).Number, spine.IsNegated),
+        Deranked deranked => new VerbComplex(verb, Layers(language, [.. spine.Operators.Where(o => AspectualOf(o) is null)], passive).Layers,
             deranked.Marker is { Case: { } @case, Adposition: null } ? new Nominalized(@case) : new Bare()),
     };
 
@@ -850,8 +865,8 @@ public static class Syntax
     {
         var @event = spine.Event;
         var subject = @event.Subject;
-        var (negative, modal) = Concord(language, spine.Negative, (rank.Value as Balanced)?.Modal, subject, @object, [.. Given(agent), .. ObliqueArguments(@event.Obliques)]);
-        var complex = Complex(language, verb, spine, rank, negative, modal, passive);
+        var concorded = Concord(language, spine, subject, @object, [.. Given(agent), .. ObliqueArguments(@event.Obliques)]);
+        var complex = Complex(language, verb, concorded, rank, passive);
         var (inPlace, last) = Object(language, @object, subject);
         IReadOnlyList<Word> agentWords = agent.HasValue ? Marked(language, agent.GetValueOrDefault(), Role.Agent) : [];
         IReadOnlyList<Word> words = [.. Flat(Order(language.WordOrder, SubjectWords(language, spine, rank, @object is null ? Role.IntransitiveSubject : Role.TransitiveSubject),
@@ -1019,7 +1034,7 @@ public static class Syntax
      */
     private static ClauseWords Copular(Language language, Spine spine, Being being, Rank rank, IReadOnlyList<Word> standard)
     {
-        if (rank.Value is not Balanced { Phase: null } balanced)
+        if (rank.Value is not Balanced balanced || spine.HasPhase)
         {
             throw new ArgumentException("Only a clause with a verb is deranked or said with a phase.", nameof(rank));
         }
@@ -1027,14 +1042,14 @@ public static class Syntax
         var @event = spine.Event;
         var subject = @event.Subject;
         IEnumerable<Argument> placed = being.Attribute.Value is Oblique at ? [at.Argument] : [];
-        var (negative, modal) = Concord(language, spine.Negative, balanced.Modal, subject, null, [.. placed, .. ObliqueArguments(@event.Obliques)]);
+        var concorded = Concord(language, spine, subject, null, [.. placed, .. ObliqueArguments(@event.Obliques)]);
         var subjectWords = SubjectWords(language, spine, rank, Role.IntransitiveSubject);
         var beforeAdjective = StandardBeforeAdjective(language);
         IReadOnlyList<(Closeness Rank, IReadOnlyList<Word> Words)> modifiers =
             [(Closeness.Reason, balanced.Adverbs), .. Adverbials(language, @event.Adverbs, @event.Obliques), (Closeness.Complement, beforeAdjective ? [] : standard)];
         IReadOnlyList<Word> Standing(IReadOnlyList<Word> adjective) => beforeAdjective ? [.. standard, .. adjective] : adjective;
-        VerbComplex Be(Lexeme copula) => Complex(language, copula, spine, rank, negative, modal, null);
-        bool Drops(bool locational) => spine.Tense is { } tense && DropsCopula(language, tense, spine.Aspect, negative, modal, locational);
+        VerbComplex Be(Lexeme copula) => Complex(language, copula, concorded, rank, null);
+        bool Drops(bool locational) => spine.Tense is { } tense && DropsCopula(language, concorded, tense, locational);
         if (PredicateAdjectives(language, being.Attribute) is var (adjectives, between) && predication.Adjectives == PredicativeAdjectives.Verbal)
         {
             //a property word inflects as a verb in a language whose adjectives are verbs, and the last one's is the finite verb
@@ -1092,7 +1107,7 @@ public static class Syntax
      */
     private static ClauseWords ComparativeWords(Language language, Spine spine, Being being, Comparative compared, Rank rank)
     {
-        if (spine.Tense is null || rank.Value is not Balanced { Modal: null })
+        if (spine.Tense is null || spine.HasModal || rank.Value is not Balanced)
         {
             throw new ArgumentException("Only a clause that states something compares, with no modal yet.", nameof(spine));
         }
@@ -1109,8 +1124,8 @@ public static class Syntax
         var first = Copular(language, spine, being with { Attribute = plain }, rank, []);
         return Conjoined(first, standard switch
         {
-            Argument phrase => Copular(language, spine with { Event = spine.Event with { Subject = phrase, Obliques = [], Adverbs = [] }, Negative = !spine.Negative },
-                being with { Attribute = plain }, new Balanced(null, null, [], false), []),
+            Argument phrase => Copular(language, Contrary(spine with { Event = spine.Event with { Subject = phrase, Obliques = [], Adverbs = [] } }),
+                being with { Attribute = plain }, new Balanced([], false), []),
             Propositional => Words(language, Denial(plain, standard)),
         });
     }
@@ -1137,7 +1152,7 @@ public static class Syntax
         {
             return null;
         }
-        if (spine.Tense is null || spine.Negative || rank.Value is not Balanced { Modal: null, Phase: null })
+        if (spine.Tense is null || spine.IsNegated || spine.HasModal || spine.HasPhase || rank.Value is not Balanced)
         {
             throw new ArgumentException("A conjoined comparison of a manner is said only of a clause that states something, not negated and with no modal or phase yet.", nameof(spine));
         }
@@ -1147,7 +1162,7 @@ public static class Syntax
         var first = Words(language, spine with { Event = spine.Event with { Adverbs = [.. adverbs.Select((a, i) => i == at ? plain : a)] } }, rank);
         var second = standard switch
         {
-            Argument phrase => Words(language, spine with { Event = spine.Event with { Subject = phrase, Obliques = [], Adverbs = [plain] }, Negative = true }, new Balanced(null, null, [], false)),
+            Argument phrase => Words(language, Denied(spine with { Event = spine.Event with { Subject = phrase, Obliques = [], Adverbs = [plain] } }), new Balanced([], false)),
             Propositional => Words(language, Denial(Plain(manner), standard)),
         };
         return Conjoined(first, second);
@@ -1290,9 +1305,9 @@ public static class Syntax
 
     /*
       a proposition's words, with words said where its obliques go, before them: its verb with its
-      modal, or, where an epistemic modal is a verb, as the complement of that verb. An epistemic
-      modal that isn't a verb is marked on the verb as a situational one is, and a verb takes only
-      one or the other yet
+      operators, or, where an epistemic modal is a verb, as the complement of that verb, which keeps
+      its own. An epistemic modal that isn't a verb is marked on the verb outside everything else
+      there, since it judges the whole proposition, as 'he may have to leave' judges an obligation
      */
     private static ClauseWords Words(Language language, Propositional propositional, IReadOnlyList<Word> adverbs)
     {
@@ -1306,16 +1321,12 @@ public static class Syntax
         var spine = Collected(proposition.StateOfAffairs, proposition.Tense);
         if (epistemic is null)
         {
-            return Words(language, Fold(language, spine, ModalOf(language, spine)), adverbs, false);
-        }
-        if (spine.Modal is not null)
-        {
-            throw new ArgumentException("A verb takes a situational modal or an epistemic one, not both, yet.", nameof(propositional));
+            return Words(language, spine, adverbs, false);
         }
         var marking = language.Modals.Markers[epistemic];
         return marking.Value is ModalVerb verb
             ? Impersonal(language, verb, proposition, denied, adverbs)
-            : Words(language, Fold(language, spine, new Modal(marking, denied)), adverbs, false);
+            : Words(language, spine with { Operators = [.. spine.Operators, epistemic, .. denied ? [Polarity.Negative] : Array.Empty<Operator>()] }, adverbs, false);
     }
 
     //a proposition, its judgment, if it has one, and whether that's denied, which is as much as is said yet
@@ -1341,15 +1352,12 @@ public static class Syntax
     {
         var it = new Pronoun(Person.Third, Number.Singular);
         var subject = Subject(language, it, Role.IntransitiveSubject);
-        var verb = new VerbComplex(modal.Verb, [.. NegationLayers(language.Negation, denied)], new Finite(Tense.Present, Aspect.Imperfective, it));
+        var verb = new VerbComplex(modal.Verb, [.. NegationLayers(language.Negation, denied)], new Finite(Tense.Present, Viewpoint.Imperfective, it));
         var (complement, balanced) = ComplementWords(language, new Said(judged), null);
         var last = balanced && language.Complementation.Last;
         return new([.. Flat(Order(language.WordOrder, subject, Linearized(language, verb), last ? null : complement, WhereObliquesGo(language, [(Closeness.Reason, adverbs)]))), .. last ? complement : []],
             verb.Outermost.Root);
     }
-
-    //how a modal or 'want' is marked on a verb, and whether it's negated
-    private record Modal(ModalMarking Marking, bool Negative);
 
     /*
       a content question puts its question word first, with the rest of its phrase, where the
@@ -1453,76 +1461,150 @@ public static class Syntax
     };
 
     /*
-      a verb with its passive, its modal and its negation, each where the language puts it. A modal
-      verb takes the tense, the agreement and the modal's negation, and the verb itself goes bare
-      beside it with its own, as in French il ne peut pas nager 'he can't swim'. A modal affix goes
-      next to the root, outside only the passive, as in Turkish gör-ül-ebil-ir 'can be seen', and a
-      modal particle beside the verb. With either of those, a negation goes where it always does,
-      whichever it negates
-      A perfect or progressive auxiliary is a verb like a modal verb: it takes the tense, the
-      agreement, the negation and any modal, as English 'hasn't gone' and 'must have gone' do, and
-      the verb goes bare beside it with its passive. Its affix goes next to the root, outside only
-      the passive and inside a modal, as aspect goes nearer the root than mood, and its particle
-      beside the verb. An inceptive or cessative goes nearer the verb still, inside the aspect and
-      outside the passive, as 'begin to be seen' begins what's passive, and stays on the verb where
-      an auxiliary takes the tense, as 'was starting to sing' would say it
-      TODO a language whose negation is an affix could show its scope by its order, as Turkish
-      git-me-meli 'must not go' puts its negation inside the modal and gid-eme-z 'cannot go' outside
+      a verb with its passive and the operators over its event in their scope order, innermost first,
+      as the Mirror Principle has it, and outside them a modal folded into it, as 'want' or an
+      epistemic marker is, with that modal's own negation. Each marker goes next to what's inside
+      it: an affix nearer the root, a particle nearer the verb. A modal verb or an aspect's auxiliary
+      takes the layers outside it, the tense and the agreement, and what's inside it goes bare beside
+      it, as in French il ne peut pas nager 'he can't swim' and English 'must have gone'. The passive
+      goes nearest the root, as voice nearly always does, and an inceptive or cessative next, as
+      'begin to be seen' begins what's passive.
+      The outermost verb inflects for the tense and viewpoint the aspects said on it give, as
+      Aspects.Inflection has them. An aspect's auxiliary says a state, having done or being at it,
+      so it's an imperfective to what's outside it
      */
-    private static VerbComplex Complex(Language language, Lexeme verb, Tense tense, Aspect aspect, Argument subject, bool negative, Modal? modal, Passive? passive,
-        AspectMarking? phase)
+    private static VerbComplex Complex(Language language, Lexeme verb, Tense tense, ValueList<Operator> operators, Argument subject, Passive? passive)
     {
-        var (said, inflected, marking) = language.Aspects.Said(tense, aspect);
-        List<VerbLayer> layers = [.. PassiveLayers(passive), .. PhaseLayers(phase)];
-        if (marking is { } aspectual)
+        var (layers, outermost) = Layers(language, operators, passive);
+        var (said, inflected) = language.Aspects.Inflection(tense, outermost);
+        return new VerbComplex(verb, layers, new Finite(said, inflected, subject));
+    }
+
+    //a verb's layers, in scope order, and the aspects said on its outermost verb, which each auxiliary starts again
+    private static (IReadOnlyList<VerbLayer> Layers, IReadOnlyList<Aspectual> Outermost) Layers(Language language, ValueList<Operator> operators, Passive? passive)
+    {
+        List<VerbLayer> layers = [.. PassiveLayers(passive)];
+        List<Aspectual> outermost = [];
+        void Add(VerbLayer layer)
         {
-            layers.Add(aspectual switch
+            layers.Add(layer);
+            if (layer.Value is Auxiliary)
             {
-                Bound b => new VerbMarker(b, Reach.Root),
-                Free f => new VerbMarker(f, Reach.Root),
-                AspectAuxiliary a => new Auxiliary(language.AuxiliaryVerb(a, aspect), a.BeforeVerb ? Side.Before : Side.After),
-            });
-            //an auxiliary says a state, having done or being at it, so it's imperfective
-            inflected = aspectual.Value is AspectAuxiliary ? Aspect.Imperfective : inflected;
+                outermost.Clear();
+            }
         }
-        if (modal is null)
+        void Aspect(Aspectual aspect)
         {
-            layers.AddRange(NegationLayers(language.Negation, negative));
-        }
-        else
-        {
-            switch (modal.Marking)
+            switch (language.Aspects.MarkingOf(aspect)?.Value)
             {
-                case ModalVerb m:
-                    layers.AddRange(NegationLayers(language.Negation, negative));
-                    layers.Add(new Auxiliary(m.Verb, m.BeforeVerb ? Side.Before : Side.After));
-                    layers.AddRange(NegationLayers(language.Negation, modal.Negative));
+                case null:
+                    outermost.Add(aspect);
                     break;
-                case Bound m:
-                    layers.Add(new VerbMarker(m, Reach.Root));
-                    layers.AddRange(NegationLayers(language.Negation, negative || modal.Negative));
+                case Bound b:
+                    Add(new VerbMarker(b, Reach.Root));
+                    outermost.Add(aspect);
                     break;
-                case Free m:
-                    layers.Add(new VerbMarker(m, Reach.Edge));
-                    layers.AddRange(NegationLayers(language.Negation, negative || modal.Negative));
+                case Free f:
+                    Add(new VerbMarker(f, Reach.Root));
+                    outermost.Add(aspect);
+                    break;
+                case AspectAuxiliary a:
+                    Add(new Auxiliary(language.AuxiliaryVerb(a, aspect), a.BeforeVerb ? Side.Before : Side.After));
+                    outermost.Add(Viewpoint.Imperfective);
                     break;
             }
         }
-        return new VerbComplex(verb, layers, new Finite(said, inflected, subject));
+        foreach (var @operator in operators)
+        {
+            switch (@operator)
+            {
+                case Polarity:
+                    layers.AddRange(NegationLayers(language.Negation, true));
+                    break;
+                case SituationalModality modality:
+                    Add(ModalLayer(language.Modals.Markers[modality]));
+                    break;
+                case EpistemicModality modality:
+                    Add(language.Modals.Markers[modality].Value is ModalVerb
+                        ? throw new ArgumentException("An epistemic modal verb is said impersonally, over its clause.", nameof(operators))
+                        : ModalLayer(language.Modals.Markers[modality]));
+                    break;
+                case Volition:
+                    Add(ModalLayer(language.Complementation.DesiderativeMarking ?? throw new ArgumentException("'Want' folds into a verb only where the language marks it there.", nameof(operators))));
+                    break;
+                case Phase phase:
+                    Add(PhaseLayer(language.Aspects.MarkingOf(phase) ?? throw new ArgumentException("'Begin' and 'stop' fold into a verb only where the language marks them there.", nameof(operators))));
+                    break;
+                case Viewpoint viewpoint:
+                    Aspect(viewpoint);
+                    break;
+                case Recurrence recurrence:
+                    Aspect(recurrence);
+                    break;
+                case RelativeTense relative:
+                    Aspect(relative);
+                    break;
+            }
+        }
+        return (Scoped(layers), outermost);
     }
+
+    //a modal as a layer of the verb: a verb of its own, an affix next to the root or a particle beside the verb
+    private static VerbLayer ModalLayer(ModalMarking marking) => marking switch
+    {
+        ModalVerb m => new Auxiliary(m.Verb, m.BeforeVerb ? Side.Before : Side.After),
+        Bound m => new VerbMarker(m, Reach.Root),
+        Free m => new VerbMarker(m, Reach.Edge),
+    };
+
+    /*
+      the layers, with a marker that goes outside the verb's other markers, as a negation does,
+      brought in next to what's inside it where something outside it, on the same side of the same
+      verb, goes nearer the root or the verb: so a negation goes inside a modal affix it's under, as
+      Turkish git-me-meli 'must not go' has it, and outside one it's over, as gid-eme-z 'cannot go'
+     */
+    private static IReadOnlyList<VerbLayer> Scoped(IReadOnlyList<VerbLayer> layers)
+    {
+        List<VerbLayer> scoped = [.. layers];
+        HashSet<(bool Bound, Side Side)> nearer = [];
+        for (var i = scoped.Count - 1; i >= 0; i--)
+        {
+            switch (scoped[i])
+            {
+                case Auxiliary:
+                    nearer.Clear();
+                    break;
+                case VerbMarker { Reach: Reach.Root } marker:
+                    nearer.Add(SideOf(marker.Exponent));
+                    break;
+                case VerbMarker { Reach: Reach.Edge } marker:
+                    if (nearer.Contains(SideOf(marker.Exponent)))
+                    {
+                        scoped[i] = marker with { Reach = Reach.Root };
+                    }
+                    break;
+            }
+        }
+        return scoped;
+    }
+
+    //whether a marker is an affix or a word of its own, and on which side
+    private static (bool Bound, Side Side) SideOf(Exponent exponent) => exponent switch
+    {
+        Bound b => (true, b.Side),
+        Free f => (false, f.Side),
+    };
 
     //voice sits closer to the root than tense or agreement, as it nearly always does
     private static IEnumerable<VerbLayer> PassiveLayers(Passive? passive) => passive is null ? [] : [new VerbMarker(passive.Exponent, Reach.Root)];
 
     //an inceptive's or cessative's marker, never an auxiliary, since a language without one says it with a verb
-    private static IEnumerable<VerbLayer> PhaseLayers(AspectMarking? phase) => phase is { } p
-        ? [p switch
-        {
-            Bound b => new VerbMarker(b, Reach.Root),
-            Free f => new VerbMarker(f, Reach.Root),
-            AspectAuxiliary => throw new ArgumentException("A phase isn't marked by an auxiliary.", nameof(phase)),
-        }]
-        : [];
+    private static VerbLayer PhaseLayer(AspectMarking phase) => phase switch
+    {
+        Bound b => new VerbMarker(b, Reach.Root),
+        Free f => new VerbMarker(f, Reach.Root),
+        AspectAuxiliary => throw new ArgumentException("A phase isn't marked by an auxiliary.", nameof(phase)),
+    };
 
     //a negation's markers go outside the verb's other affixes, and its words outside its other words
     private static IEnumerable<VerbLayer> NegationLayers(Negation negation, bool negative) =>
@@ -1562,14 +1644,14 @@ public static class Syntax
     //a verb's own words, inflected as its finiteness says, before any of its markers
     private static IReadOnlyList<Word> Inflected(Language language, Lexeme verb, Finiteness finiteness) => finiteness switch
     {
-        Finite f => Verb(language, verb, f.Tense, f.Aspect, f.Subject),
+        Finite f => Verb(language, verb, f.Tense, f.Viewpoint, f.Subject),
         Imperative i => language.Commands.Imperative(verb, i.Marker),
         Nominalized n => AsNoun(language, verb, n.Case),
         Bare => [new Word([verb.Root])],
     };
 
     //the verb agrees with its subject. TODO many ergative languages agree with the absolutive instead
-    private static IReadOnlyList<Word> Verb(Language language, Lexeme verb, Tense tense, Aspect aspect, Argument subject)
+    private static IReadOnlyList<Word> Verb(Language language, Lexeme verb, Tense tense, Viewpoint aspect, Argument subject)
     {
         var (person, number) = AgreementOf(language, subject);
         var paradigm = language.Paradigms.Verbs;
@@ -1895,7 +1977,7 @@ public static class Syntax
         [Number.Paucal] = [Number.Plural],
         [Number.Collective] = [Number.Plural],
         [Tense.Future] = [Tense.Present],
-        [Aspect.Aorist] = [Aspect.Perfective],
+        [Viewpoint.Aorist] = [Viewpoint.Perfective],
         [Mood.Subjunctive] = [Mood.Indicative],
         [Mood.Imperative] = [Mood.Subjunctive, Mood.Indicative],
         [Distance.Proximal] = [Distance.Neutral],
@@ -1932,18 +2014,19 @@ public static class Syntax
     }
 
     /*
-      a clause's negation and modal as its verb says them. A negative indefinite in it, as in 'nobody
-      came', negates the verb too where the language has it do so: always, never, or only where the
-      indefinite comes after the verb, as Spanish has no vino nadie but nadie vino. Where it comes is
-      where its role goes in the clause's order; a question word or relative pronoun put first doesn't
-      move it. With a modal, it's the modal that's negated, as in Russian nikto ne možet 'nobody not
-      can'
+      a clause's operators as its verb says them. A negative indefinite
+      in it, as in 'nobody came', negates the verb too where the language has it do so: always,
+      never, or only where the indefinite comes after the verb, as Spanish has no vino nadie but
+      nadie vino. Where it comes is where its role goes in the clause's order; a question word or
+      relative pronoun put first doesn't move it. A clause with a negation anywhere already has its
+      own. The negation goes over everything else, so with a modal it's the modal that's negated,
+      as in Russian nikto ne možet 'nobody not can'
      */
-    private static (bool Negative, Modal? Modal) Concord(Language language, bool negative, Modal? modal, Argument? subject, Argument? @object, IReadOnlyList<Argument> obliques)
+    private static Spine Concord(Language language, Spine spine, Argument? subject, Argument? @object, IReadOnlyList<Argument> obliques)
     {
-        if (negative || modal is { Negative: true })
+        if (spine.IsNegated)
         {
-            return (negative, modal);
+            return spine;
         }
         var letters = Letters(language.WordOrder, @object is not null, obliques.Count > 0);
         bool After(char letter) => letters.IndexOf(letter) > letters.IndexOf('V');
@@ -1955,7 +2038,7 @@ public static class Syntax
             NegativeIndefiniteNegation.AfterVerb => roles.Any(r => Indefinites.IsNegative(r.Argument) && After(r.Letter)),
             _ => false,
         };
-        return !negated ? (false, modal) : modal is null ? (true, null) : (false, modal with { Negative = true });
+        return negated ? Denied(spine) : spine;
     }
 
     private static IEnumerable<Argument> Given(Argument? argument) => argument.HasValue ? [argument.GetValueOrDefault()] : [];

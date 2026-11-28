@@ -52,9 +52,9 @@ public class ModalTests
         var clauses = new Clause[]
         {
             DogEatsFish,
-            Declared(new Event(new Done("eat", Dog), Fish, [], []), Tense.Past, Aspect.Perfective, false),
-            Declared(new Event(new Being(new Adjective("big", null)), Dog, [], []), Tense.Present, Aspect.Imperfective, false),
-            Declared(new Event(new Being(new Oblique(Role.Location, BareNoun("house", Number.Singular), Configuration.At)), Dog, [], []), Tense.Present, Aspect.Imperfective, false),
+            Declared(new Event(new Done("eat", Dog), Fish, [], []), Tense.Past, Viewpoint.Perfective, false),
+            Declared(new Event(new Being(new Adjective("big", null)), Dog, [], []), Tense.Present, null, false),
+            Declared(new Event(new Being(new Oblique(Role.Location, BareNoun("house", Number.Singular), Configuration.At)), Dog, [], []), Tense.Present, null, false),
         };
         Assert.All(GeneratedLanguages.Sample, l =>
         {
@@ -88,7 +88,7 @@ public class ModalTests
         var languages = GeneratedLanguages.Sample.Where(l => l.Modals.Markers[SituationalModality.Ability].Value is ModalVerb).ToList();
         Assert.All(languages, l =>
         {
-            var clause = DogEatsFish.At(Tense.Past, Aspect.Imperfective);
+            var clause = DogEatsFish.At(Tense.Past, null);
             var sentence = Realized(l, WithModal(clause, SituationalModality.Ability, false));
             var plain = Realized(l, clause);
             var eat = l.Lexicon.Verb("eat").Root;
@@ -107,7 +107,7 @@ public class ModalTests
         Assert.NotEmpty(languages);
         Assert.All(languages, l =>
         {
-            var sentence = Realized(l, WithModal(Declared(new Event(new Done("eat", null), Fish, [], []), Tense.Past, Aspect.Perfective, false), SituationalModality.Ability, false));
+            var sentence = Realized(l, WithModal(Declared(new Event(new Done("eat", null), Fish, [], []), Tense.Past, Viewpoint.Perfective, false), SituationalModality.Ability, false));
             var morphemes = sentence.Words[ModalAt(sentence)].Word.Morphemes.Select(m => m.Value).ToList();
             var root = morphemes.FindIndex(m => m is Root);
             var prefix = ((Bound)l.Modals.Markers[SituationalModality.Ability].Value!).Side == Side.Before;
@@ -144,7 +144,7 @@ public class ModalTests
         Assert.NotEmpty(languages);
         Assert.All(languages, l =>
         {
-            var big = Declared(new Event(new Being(new Adjective("big", null)), Dog, [], []), Tense.Present, Aspect.Imperfective, false);
+            var big = Declared(new Event(new Being(new Adjective("big", null)), Dog, [], []), Tense.Present, null, false);
             var sentence = Realized(l, WithModal(big, SituationalModality.Obligation, false));
 
             Assert.True(IndexOf(sentence, l.Predication.Copula.Root) >= 0);
@@ -159,7 +159,7 @@ public class ModalTests
 
         Assert.All(Enumerable.Range(0, 5).Select(seed => Generator.Generate(seed, spec)), l =>
         {
-            var main = Declared(new Event(new Doing("sleep", null), BareNoun("cat", Number.Singular), [], []), Tense.Present, Aspect.Imperfective, false);
+            var main = Declared(new Event(new Doing("sleep", null), BareNoun("cat", Number.Singular), [], []), Tense.Present, null, false);
             var sentence = Realized(l, Under(main, Subordinator.If, WithModal(DogEatsFish, SituationalModality.Ability, false), false));
             var marker = l.Subordination.Markers[Subordinator.If].Marker;
 
@@ -202,10 +202,66 @@ public class ModalTests
     [Theory]
     [InlineData("go.IMP.ABIL", "A command can't take ABIL")]
     [InlineData("be.OBLIG  subject:marta  adjective:tall.CMPR  standard:man.PL", "A comparison can't take OBLIG")]
-    [InlineData("go.ABIL.OBLIG  subject:2SG", "more than one modality")]
-    [InlineData("go.ABIL.DUB  subject:2SG", "more than one modality")]
+    [InlineData("go.DUB.ABIL  subject:2SG", "ABIL goes before DUB")]
+    [InlineData("go.DUB.PRSM  subject:2SG", "more than one epistemic modal")]
+    [InlineData("go.NEG.DUB.NEG.NEG  subject:2SG", "denied once")]
     public void Parse_BadModals_SayWhy(string gloss, string message) =>
         Assert.Contains(message, Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse($"x\n  {gloss}")).Message);
+
+    [Fact]
+    public void Parse_StackedModals_NestInTheOrderWritten()
+    {
+        var swim = new Event(new Doing("swim", null), new Pronoun(Person.Second, Number.Singular), [], []);
+        StateOfAffairs layers = new Negated(new Modalized(SituationalModality.Obligation, new Negated(new Modalized(SituationalModality.Ability, swim))));
+
+        Assert.Equal(layers, ClauseOf(Parsed("swim.ABIL.NEG.OBLIG.NEG  subject:2SG")).StateOfAffairs);
+    }
+
+    [Fact]
+    public void Parse_EpistemicOverASituationalModal_JudgesIt()
+    {
+        var leave = new Event(new Doing("leave", null), new Pronoun(Person.Third, Number.Singular, Gender: Gender.Masculine), [], []);
+        var judged = new Judged(EpistemicModality.Dubitative, new Proposition(new Modalized(SituationalModality.Obligation, leave), Tense.Present));
+
+        Assert.Equal<Clause>(new Declarative(judged), ClauseOf(Parsed("leave.OBLIG.DUB  subject:3SG.M")));
+    }
+
+    //whether a word says a modal: as a modal verb glossed by what it means here, or an affix or particle glossed by it
+    private static bool Says(Word word, Modality modality) => word.Morphemes.Any(m => m.Value switch
+    {
+        Root r => r.Meaning == ModalityMap.VerbGloss(modality),
+        Affix a => a.Grammemes.Contains(modality),
+        Particle p => p.Grammemes.Contains(modality),
+    });
+
+    [Fact]
+    public void Realize_EpistemicOverASituationalModal_SaysBoth() =>
+        Assert.All(GeneratedLanguages.Sample, l =>
+        {
+            var said = Realized(l, Parsed("eat.OBLIG.DUB  subject:3SG.M  object:fish"));
+            Assert.Contains(said.Words, w => Says(w.Word, SituationalModality.Obligation));
+            Assert.Contains(said.Words, w => Says(w.Word, EpistemicModality.Dubitative));
+        });
+
+    //the glosses of the word with the verb's root, in order
+    private static IReadOnlyList<string> VerbGlosses(Rendering sentence, Language language, string verb) =>
+        sentence.Words.First(w => w.Word.Root == language.Lexicon.Verb(verb).Root).Word.Gloss.Split('-');
+
+    [Fact]
+    public void Realize_NegationUnderAModalAffix_GoesInsideIt()
+    {
+        var languages = GeneratedLanguages.Sample.Where(l => l.Modals.Markers[SituationalModality.Obligation].Value is Bound { Side: var side }
+            && l.Negation.Markers is [{ Value: Bound { Side: var negated } }] && negated == side).ToList();
+        Assert.NotEmpty(languages);
+        Assert.All(languages, l =>
+        {
+            var mustNot = VerbGlosses(Realized(l, Parsed("eat.NEG.OBLIG  subject:2SG")), l, "eat");
+            var needNot = VerbGlosses(Realized(l, Parsed("eat.OBLIG.NEG  subject:2SG")), l, "eat");
+            int Nearer(IReadOnlyList<string> glosses) => glosses.ToList().IndexOf("NEG") - glosses.ToList().IndexOf("OBLIG");
+            //suffixes say a stack left to right, and prefixes right to left
+            Assert.True(Nearer(mustNot) * Nearer(needNot) < 0);
+        });
+    }
 
     //a few languages marking an epistemic modal as this says, each generated for the test
     private static IEnumerable<Language> Epistemic(Modality modality, ModalKind kind, Func<LanguageSpec, LanguageSpec> more) =>
@@ -220,7 +276,7 @@ public class ModalTests
             s => s.Fix(Settings.PropositionBalance, Balance.Balanced).Fix(Settings.Negation, NegationStrategy.Prefix, NegationStrategy.Suffix)), l =>
         {
             var epistemic = ClauseFile.ValuesOf<Modality>().Single(m => m.Name == modality);
-            var clause = DogEatsFish.At(Tense.Past, Aspect.Imperfective);
+            var clause = DogEatsFish.At(Tense.Past, null);
             var sentence = Realized(l, Judging(clause, (EpistemicModality)epistemic, negative));
             var plain = Realized(l, clause);
             var eat = l.Lexicon.Verb("eat").Root;
@@ -239,7 +295,7 @@ public class ModalTests
     public void Realize_EpistemicAffixOrParticle_LeavesTheVerbItsTense(ModalKind kind) =>
         Assert.All(Epistemic(EpistemicModality.Presumptive, kind, s => kind == ModalKind.Affix ? s.Inflecting() : s), l =>
         {
-            var clause = DogEatsFish.At(Tense.Past, Aspect.Perfect);
+            var clause = DogEatsFish.At(Tense.Past, RelativeTense.Perfect);
             var sentence = Realized(l, Judging(clause, EpistemicModality.Presumptive, false));
             var plain = Realized(l, clause);
             var eat = l.Lexicon.Verb("eat").Root;
@@ -257,6 +313,6 @@ public class ModalTests
         var statement = Parsed(gloss);
 
         Assert.Equal(modality, JudgmentOf(statement)?.Name);
-        Assert.Equal(aspect, AspectOf(statement).Name);
+        Assert.Equal(aspect, AspectOf(statement)?.Name);
     }
 }

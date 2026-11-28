@@ -149,7 +149,7 @@ public class IndefiniteTests
     public void GenerateIndefinites_RestrictedNumerals_SayManyWithTheNumeralsWord() =>
         Assert.All(Draws(s => s.Fix(Settings.NumeralBase, NumeralBase.Restricted)), i => Assert.Equal("many", i.Quantifiers[Quantifier.Many].Root.Meaning));
 
-    private static Clause Sees(Argument subject, Argument @object) => Declared(new Event(new Doing("see", @object), subject, [], []), Tense.Present, Aspect.Imperfective, false);
+    private static Clause Sees(Argument subject, Argument @object) => Declared(new Event(new Doing("see", @object), subject, [], []), Tense.Present, null, false);
 
     private static Language With(IndefinitePronouns type) => GeneratedLanguages.With(s => s.Fix(Settings.IndefinitePronouns, type));
 
@@ -199,10 +199,10 @@ public class IndefiniteTests
     [Fact]
     public void Realize_EveryIndefiniteInEveryRole_SaysItsWords()
     {
-        var relative = Declared(new Event(new Doing("sleep", null), new Gap(null), [], []), Tense.Present, Aspect.Imperfective, false);
+        var relative = Declared(new Event(new Doing("sleep", null), new Gap(null), [], []), Tense.Present, null, false);
         Assert.All(GeneratedLanguages.Sample.Take(60), l => Assert.All(Indefinites.Series, series =>
         {
-            var sentence = Syntax.Realize(l, Declared(new Event(new Doing("see", Indefinite(series, Ontology.Thing)), Indefinite(series, Ontology.Person) with { Relative = Relating(relative) }, [new(Role.Location, Indefinite(series, Ontology.Place), Configuration.At)], []), Tense.Past, Aspect.Perfective, false), "x");
+            var sentence = Syntax.Realize(l, Declared(new Event(new Doing("see", Indefinite(series, Ontology.Thing)), Indefinite(series, Ontology.Person) with { Relative = Relating(relative) }, [new(Role.Location, Indefinite(series, Ontology.Place), Configuration.At)], []), Tense.Past, Viewpoint.Perfective, false), "x");
 
             Assert.True(sentence.Words.Count >= 4);
         }));
@@ -237,7 +237,7 @@ public class IndefiniteTests
     public void Realize_Never_NegatesTheVerbAsNobodyDoes(string negation, bool negated)
     {
         var language = Concording(Enum.Parse<NegativeIndefiniteNegation>(negation));
-        var sleeps = Declared(new Event(new Doing("sleep", null), BareNoun("dog", Number.Singular), [new(Role.Time, Indefinite(Quantifier.No, Ontology.Time), Configuration.At)], []), Tense.Present, Aspect.Imperfective, false);
+        var sleeps = Declared(new Event(new Doing("sleep", null), BareNoun("dog", Number.Singular), [new(Role.Time, Indefinite(Quantifier.No, Ontology.Time), Configuration.At)], []), Tense.Present, null, false);
 
         Assert.Equal(negated, Negated(language, sleeps));
         Assert.True(IndexOf(Syntax.Realize(language, sleeps, "x"), Special(language.Indefinites, Ontology.Time).Words[(Quantifier.No, Ontology.Time)].Root) >= 0);
@@ -247,7 +247,7 @@ public class IndefiniteTests
     public void Realize_InterrogativeBasedTime_IsWhenWithItsSeriesMarker()
     {
         var language = With(IndefinitePronouns.InterrogativeBased);
-        var sleeps = Declared(new Event(new Doing("sleep", null), BareNoun("dog", Number.Singular), [new(Role.Time, Indefinite(Quantifier.Every, Ontology.Time), Configuration.At)], []), Tense.Present, Aspect.Imperfective, false);
+        var sleeps = Declared(new Event(new Doing("sleep", null), BareNoun("dog", Number.Singular), [new(Role.Time, Indefinite(Quantifier.Every, Ontology.Time), Configuration.At)], []), Tense.Present, null, false);
         var morphemes = Syntax.Realize(language, sleeps, "x").Words.SelectMany(w => w.Word.Morphemes).ToList();
 
         Assert.Contains(language.Questions.Words[InterrogativeWord.When].Root, morphemes);
@@ -258,7 +258,7 @@ public class IndefiniteTests
     public void Realize_NegativeIndefiniteWithAModal_NegatesItOnce()
     {
         var language = Concording(NegativeIndefiniteNegation.Always);
-        var swims = Declared(new Event(new Doing("swim", null), Indefinite(Quantifier.No, Ontology.Person), [], []), Tense.Present, Aspect.Imperfective, false);
+        var swims = Declared(new Event(new Doing("swim", null), Indefinite(Quantifier.No, Ontology.Person), [], []), Tense.Present, null, false);
         var morphemes = Syntax.Realize(language, WithModal(swims, SituationalModality.Ability, false), "x").Words.SelectMany(w => w.Word.Morphemes).ToList();
 
         Assert.Equal(language.Negation.Markers.Count, morphemes.Count(m => language.Negation.Markers.Any(n => n.Marker.Equals(m))));
@@ -271,7 +271,7 @@ public class IndefiniteTests
     {
         var language = GeneratedLanguages.With(s => s.Fix(Settings.QuantifiersBeforeNoun, before));
         var dogs = new NounPhrase(new Noun("dog", Number.Plural, [new("big", null)], 3, null, Quantifier.All, null, null), null);
-        var sentence = Syntax.Realize(language, Declared(new Event(new Doing("sleep", null), dogs, [], []), Tense.Present, Aspect.Imperfective, false), "x");
+        var sentence = Syntax.Realize(language, Declared(new Event(new Doing("sleep", null), dogs, [], []), Tense.Present, null, false), "x");
         var all = IndexOf(sentence, language.Indefinites.Quantifiers[Quantifier.All].Root);
         var others = new[] { IndexOf(sentence, "three"), IndexOf(sentence, "big"), IndexOf(sentence, "dog") };
 

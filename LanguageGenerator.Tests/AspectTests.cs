@@ -30,26 +30,26 @@ public class AspectTests
     [Fact]
     public void Realize_UnmarkedPerfect_IsAPerfectivePast() =>
         Assert.All(Languages(AspectKind.None, AspectKind.None), l =>
-            Assert.Equal(Glosses(Realized(l, DogEatsFish.At(Tense.Past, Aspect.Perfective))), Glosses(Realized(l, DogEatsFish.At(Tense.Present, Aspect.Perfect)))));
+            Assert.Equal(Glosses(Realized(l, DogEatsFish.At(Tense.Past, Viewpoint.Perfective))), Glosses(Realized(l, DogEatsFish.At(Tense.Present, RelativeTense.Perfect)))));
 
     [Fact]
     public void Realize_UnmarkedPastPerfect_StaysPast() =>
         Assert.All(Languages(AspectKind.None, AspectKind.None), l =>
-            Assert.Equal(Glosses(Realized(l, DogEatsFish.At(Tense.Future, Aspect.Perfective))), Glosses(Realized(l, DogEatsFish.At(Tense.Future, Aspect.Perfect)))));
+            Assert.Equal(Glosses(Realized(l, DogEatsFish.At(Tense.Future, Viewpoint.Perfective))), Glosses(Realized(l, DogEatsFish.At(Tense.Future, RelativeTense.Perfect)))));
+
+    public static TheoryData<Aspectual> ProgressiveAndHabitual => [Viewpoint.Progressive, Recurrence.Habitual];
 
     [Theory]
-    [InlineData("Progressive")]
-    [InlineData("Habitual")]
-    public void Realize_UnmarkedProgressiveOrHabitual_IsAnImperfective(string aspect) =>
+    [MemberData(nameof(ProgressiveAndHabitual))]
+    public void Realize_UnmarkedProgressiveOrHabitual_IsAnImperfective(Aspectual aspect) =>
         Assert.All(Languages(AspectKind.None, AspectKind.None, s => s.Fix(Settings.Habitual, AspectKind.None)), l =>
-            Assert.Equal(Glosses(Realized(l, DogEatsFish.At(Tense.Past, Aspect.Imperfective))),
-                Glosses(Realized(l, DogEatsFish.At(Tense.Past, ClauseFile.ValuesOf<Aspect>().Single(a => a.Name == aspect))))));
+            Assert.Equal(Glosses(Realized(l, DogEatsFish.At(Tense.Past, null))), Glosses(Realized(l, DogEatsFish.At(Tense.Past, aspect)))));
 
     [Fact]
     public void Realize_HabitualBe_IsTheCopulaThatSaysWhat() =>
         Assert.All(Languages(AspectKind.None, AspectKind.None, s => s.Fix(Settings.Habitual, AspectKind.Be).Fix(Settings.LocationalCopula, true)), l =>
         {
-            var habitual = Realized(l, DogEatsFish.At(Tense.Past, Aspect.Habitual));
+            var habitual = Realized(l, DogEatsFish.At(Tense.Past, Recurrence.Habitual));
             Assert.True(IndexOf(habitual, l.Predication.Copula.Root) >= 0);
             Assert.Equal([l.Lexicon.Verb("eat").Root], habitual.Words[IndexOf(habitual, l.Lexicon.Verb("eat").Root)].Word.Morphemes.Select(m => m.Value as Root));
         });
@@ -60,8 +60,8 @@ public class AspectTests
     public void Realize_PerfectAuxiliary_TakesTheTenseAndLeavesTheVerbBare(AspectKind kind, string meaning) =>
         Assert.All(Languages(kind, AspectKind.None), l =>
         {
-            var perfect = Realized(l, DogEatsFish.At(Tense.Past, Aspect.Perfect));
-            var plain = Realized(l, DogEatsFish.At(Tense.Past, Aspect.Imperfective));
+            var perfect = Realized(l, DogEatsFish.At(Tense.Past, RelativeTense.Perfect));
+            var plain = Realized(l, DogEatsFish.At(Tense.Past, null));
             var eat = l.Lexicon.Verb("eat").Root;
 
             Assert.Equal([eat], perfect.Words[IndexOf(perfect, eat)].Word.Morphemes.Select(m => m.Value as Root));
@@ -74,7 +74,7 @@ public class AspectTests
     public void Realize_FinishAuxiliary_FollowsTheVerbInVOAndOV() =>
         Assert.All((bool[])[true, false], objectFirst => Assert.All(Languages(AspectKind.Finish, AspectKind.None, s => s.ObjectFirst(objectFirst)), l =>
         {
-            var perfect = Realized(l, DogEatsFish.At(Tense.Present, Aspect.Perfect));
+            var perfect = Realized(l, DogEatsFish.At(Tense.Present, RelativeTense.Perfect));
             Assert.True(IndexOf(perfect, "finish") > IndexOf(perfect, l.Lexicon.Verb("eat").Root));
         }));
 
@@ -82,7 +82,7 @@ public class AspectTests
     public void Realize_HaveAuxiliary_GoesBeforeTheVerbInVOAndAfterItInOV() =>
         Assert.All((bool[])[true, false], objectFirst => Assert.All(Languages(AspectKind.Have, AspectKind.None, s => s.ObjectFirst(objectFirst)), l =>
         {
-            var perfect = Realized(l, DogEatsFish.At(Tense.Present, Aspect.Perfect));
+            var perfect = Realized(l, DogEatsFish.At(Tense.Present, RelativeTense.Perfect));
             var before = IndexOf(perfect, "have") < IndexOf(perfect, l.Lexicon.Verb("eat").Root);
             Assert.Equal(l.WordOrder.VerbPhraseDirectionality == HeadDirectionality.Initial, before);
         }));
@@ -91,7 +91,7 @@ public class AspectTests
     public void Realize_ProgressiveBe_IsTheCopulaThatSaysWhere() =>
         Assert.All(Languages(AspectKind.None, AspectKind.Be, s => s.Fix(Settings.LocationalCopula, true)), l =>
         {
-            var progressive = Realized(l, DogEatsFish.At(Tense.Present, Aspect.Progressive));
+            var progressive = Realized(l, DogEatsFish.At(Tense.Present, Viewpoint.Progressive));
             Assert.True(IndexOf(progressive, l.Predication.LocationalCopula!.Root) >= 0);
         });
 
@@ -99,7 +99,7 @@ public class AspectTests
     public void Realize_NegatedPerfectAuxiliary_NegatesTheAuxiliaryAndNotTheVerb() =>
         Assert.All(Languages(AspectKind.Have, AspectKind.None, s => s.Fix(Settings.Negation, NegationStrategy.Prefix, NegationStrategy.Suffix)), l =>
         {
-            var hasNot = Realized(l, DogEatsFish.At(Tense.Present, Aspect.Perfect).Not());
+            var hasNot = Realized(l, DogEatsFish.At(Tense.Present, RelativeTense.Perfect).Not());
             static bool Negated(Word word) => word.Morphemes.Any(m => m.Value is Affix { Grammemes: var g } && g.Contains(Polarity.Negative));
 
             Assert.True(Negated(hasNot.Words[IndexOf(hasNot, "have")].Word));
@@ -113,13 +113,13 @@ public class AspectTests
         Assert.NotEmpty(languages);
         Assert.All(languages, l =>
         {
-            var sentence = Realized(l, Declared(new Event(new Done("eat", null), Fish, [], []), Tense.Past, Aspect.Perfect, false));
+            var sentence = Realized(l, Declared(new Event(new Done("eat", null), Fish, [], []), Tense.Past, RelativeTense.Perfect, false));
             var morphemes = sentence.Words[IndexOf(sentence, l.Lexicon.Verb("eat").Root)].Word.Morphemes.Select(m => m.Value).ToList();
             var root = morphemes.FindIndex(m => m is Root);
             var prefix = Assert.IsType<Bound>(l.Aspects.Perfect?.Value).Side == Side.Before;
             var passivePrefix = l.Passive!.Exponent.Side == Side.Before;
 
-            var perfect = morphemes.FindIndex(m => m is Affix { Grammemes: [var g] } && g == Aspect.Perfect);
+            var perfect = morphemes.FindIndex(m => m is Affix { Grammemes: [var g] } && g == RelativeTense.Perfect);
             Assert.Equal(prefix ? root - (passivePrefix ? 2 : 1) : root + (passivePrefix ? 1 : 2), perfect);
         });
     }
@@ -128,8 +128,8 @@ public class AspectTests
     public void Realize_AspectParticle_GoesBesideTheVerb() =>
         Assert.All(Languages(AspectKind.None, AspectKind.Particle), l =>
         {
-            var sentence = Realized(l, DogEatsFish.At(Tense.Present, Aspect.Progressive));
-            var at = sentence.Words.ToList().FindIndex(w => w.Word.Morphemes.Any(m => m.Value is Particle { Grammemes: [var g] } && g == Aspect.Progressive));
+            var sentence = Realized(l, DogEatsFish.At(Tense.Present, Viewpoint.Progressive));
+            var at = sentence.Words.ToList().FindIndex(w => w.Word.Morphemes.Any(m => m.Value is Particle { Grammemes: [var g] } && g == Viewpoint.Progressive));
             var eat = IndexOf(sentence, l.Lexicon.Verb("eat").Root);
             Assert.True(at >= 0);
             Assert.Equal(Assert.IsType<Free>(l.Aspects.Progressive?.Value).Side == Side.Before ? eat - 1 : eat + 1, at);
@@ -139,7 +139,7 @@ public class AspectTests
     public void Realize_CopulaWithAnAspectMarker_IsNeverDropped() =>
         Assert.All(Languages(AspectKind.Particle, AspectKind.None, s => s.Fix(Settings.ZeroCopula, true).Fix(Settings.PredicativeAdjectives, PredicativeAdjectives.Nonverbal)), l =>
         {
-            var big = Declared(new Event(new Being(new Adjective("big", null)), Dog, [], []), Tense.Present, Aspect.Perfect, false);
+            var big = Declared(new Event(new Being(new Adjective("big", null)), Dog, [], []), Tense.Present, RelativeTense.Perfect, false);
             Assert.True(IndexOf(Realized(l, big), l.Predication.Copula.Root) >= 0);
         });
 
@@ -147,8 +147,8 @@ public class AspectTests
     public void Realize_PerfectAuxiliaryUnderASuffix_PutsTheSuffixOnTheAuxiliary() =>
         Assert.All(Languages(AspectKind.Have, AspectKind.None, s => s.Fix(Settings.SubordinatorOf(Subordinator.If), ExponentPosition.Suffix).Fix(Settings.TemporalBalance, Balance.Balanced)), l =>
         {
-            var main = Declared(new Event(new Doing("sleep", null), BareNoun("cat", Number.Singular), [], []), Tense.Present, Aspect.Imperfective, false);
-            var sentence = Realized(l, Under(main, Subordinator.If, DogEatsFish.At(Tense.Present, Aspect.Perfect), false));
+            var main = Declared(new Event(new Doing("sleep", null), BareNoun("cat", Number.Singular), [], []), Tense.Present, null, false);
+            var sentence = Realized(l, Under(main, Subordinator.If, DogEatsFish.At(Tense.Present, RelativeTense.Perfect), false));
 
             Assert.Contains(l.Subordination.Markers[Subordinator.If].Marker, sentence.Words[IndexOf(sentence, "have")].Word.Morphemes);
         });
@@ -156,7 +156,7 @@ public class AspectTests
     [Fact]
     public void Realize_EveryAspectInEveryLanguage_SaysIt()
     {
-        var clauses = new Func<Aspect, Sentence>[]
+        var clauses = new Func<Aspectual, Sentence>[]
         {
             aspect => DogEatsFish.At(Tense.Present, aspect),
             aspect => Declared(new Event(new Done("eat", Dog), Fish, [], []), Tense.Past, aspect, false),
@@ -167,9 +167,9 @@ public class AspectTests
         {
             foreach (var clause in clauses)
             {
-                Assert.NotEmpty(Realized(l, clause(Aspect.Perfect)).Words);
-                Assert.NotEmpty(Realized(l, clause(Aspect.Progressive)).Words);
-                Assert.NotEmpty(Realized(l, clause(Aspect.Habitual)).Words);
+                Assert.NotEmpty(Realized(l, clause(RelativeTense.Perfect)).Words);
+                Assert.NotEmpty(Realized(l, clause(Viewpoint.Progressive)).Words);
+                Assert.NotEmpty(Realized(l, clause(Recurrence.Habitual)).Words);
             }
         });
     }
@@ -180,15 +180,35 @@ public class AspectTests
     [InlineData("mend.PST.PROG  subject:3SG.F  object:net.NDF", "Progressive")]
     [InlineData("walk.PST.HAB  subject:3SG.F", "Habitual")]
     public void Parse_PerfectProgressiveAndHabitual_AreAspects(string gloss, string? aspect) =>
-        Assert.Equal(aspect is null ? Aspect.Imperfective : ClauseFile.ValuesOf<Aspect>().Single(a => a.Name == aspect), AspectOf(Parsed(gloss)));
+        Assert.Equal(aspect, AspectOf(Parsed(gloss))?.Name);
 
     [Theory]
-    [InlineData("go.PRF.OBLIG  subject:3SG.M", "OBLIG can't take PRF")]
-    [InlineData("wait.PROG.ADVS  subject:2SG", "ADVS can't take PROG")]
     [InlineData("go.IMP.PRF", "a command has no tense or aspect")]
-    [InlineData("go.PFV.PRF  subject:2SG", "more than one aspect")]
+    [InlineData("sing.PFV.PROG  subject:3SG.F", "PROG can't go over PFV")]
+    [InlineData("sing.HAB.PROG  subject:3SG.F", "PROG goes before HAB")]
+    [InlineData("go.PRF.PFV  subject:2SG", "PFV goes before PRF")]
+    [InlineData("sing.NEG.PFV  subject:3SG.F", "PFV goes before NEG")]
     public void Parse_BadAspects_SayWhy(string gloss, string message) =>
         Assert.Contains(message, Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse($"x\n  {gloss}")).Message);
+
+    [Fact]
+    public void Parse_StackedAspects_NestInTheOrderWritten()
+    {
+        var sing = new Event(new Doing("sing", null), new Pronoun(Person.Third, Number.Singular, Gender: Gender.Feminine), [], []);
+        StateOfAffairs layers = new Repeated(Recurrence.Habitual, new Related(RelativeTense.Perfect, new Viewed(Viewpoint.Progressive, sing)));
+
+        Assert.Equal(layers, ClauseOf(Parsed("sing.PROG.PRF.HAB  subject:3SG.F")).StateOfAffairs);
+    }
+
+    [Fact]
+    public void Realize_UnmarkedPerfectOverAnImperfective_GoesUnsaid() =>
+        Assert.All(Languages(AspectKind.None, AspectKind.None), l =>
+            Assert.Equal(Glosses(Realized(l, Parsed("live.IPFV  subject:3SG.M"))), Glosses(Realized(l, Parsed("live.IPFV.PRF  subject:3SG.M")))));
+
+    [Fact]
+    public void Realize_UnmarkedPerfectOverAProgressiveAuxiliary_LeavesItPresent() =>
+        Assert.All(Languages(AspectKind.None, AspectKind.Be), l =>
+            Assert.Equal(Glosses(Realized(l, Parsed("sing.PROG  subject:3SG.M"))), Glosses(Realized(l, Parsed("sing.PROG.PRF  subject:3SG.M")))));
 
     public static TheoryData<string, string> Impossible => new()
     {

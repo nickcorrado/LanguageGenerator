@@ -13,7 +13,7 @@ public class InflectionSettingTests
         {
             Assert.Equal([Number.Singular, Number.Dual, Number.Plural], l.Paradigms.Nouns.Categories.Single(c => c.Is<Number>()).Values);
             Assert.False(l.Paradigms.Verbs.Categories.Has<Tense>());
-            Assert.True(l.Paradigms.Verbs.Categories.Has<Aspect>());
+            Assert.True(l.Paradigms.Verbs.Categories.Has<Viewpoint>());
             Assert.False(l.Paradigms.Verbs.Categories.Has<Person>());
         });
     }

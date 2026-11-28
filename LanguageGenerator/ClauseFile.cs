@@ -568,16 +568,6 @@ public static class ClauseFile
                 ? $"A command can't take {modality.Gloss}: it already says what to do."
                 : $"A comparison can't take {modality.Gloss} yet.", number);
         }
-        /*
-          an epistemic modal judges a perfect or progressive whole, as 'he must have left' is sure
-          now of a past; a situational one with either is mostly a regret, as 'you should have gone'
-          is, or the perfect over a modal, as in 'she has had to leave', which can't be said yet
-         */
-        if (features.Modality is SituationalModality situational && features.Aspect is { } aspect && (aspect == Aspect.Perfect || aspect == Aspect.Progressive))
-        {
-            throw new ClauseFormatException($"{situational.Gloss} can't take {aspect.Gloss} yet, as in 'should have gone' or 'should be waiting'. " +
-                $"A modal that's sure or unsure of what happened, as in 'must have gone' or 'might be waiting', is {EpistemicModality.Presumptive.Gloss} or {EpistemicModality.Dubitative.Gloss}.", number);
-        }
         var asked = CheckQuestion(features, roles, adverb, number);
 
         var subject = features.Imperative ? ToDirectiveSubject(verb, features, roles, addressee, number) : ToSubject(roles, impliedSubject, number);
@@ -609,7 +599,9 @@ public static class ClauseFile
             {
                 Polarity => new Negated(layers),
                 SituationalModality modal => new Modalized(modal, layers),
-                Aspect aspected => new Aspected(aspected, layers),
+                Viewpoint viewpoint => Seen(viewpoint, layers, number),
+                Recurrence recurrence => new Repeated(recurrence, layers),
+                RelativeTense relative => new Related(relative, layers),
                 _ => throw new InvalidOperationException($"{@operator.Gloss} scopes over nothing here."),
             };
         }
@@ -619,7 +611,7 @@ public static class ClauseFile
         }
         //a judgment wraps the proposition, and a negation written after it denies the judgment
         Propositional proposition = new Proposition(layers, features.Tense ?? Tense.Present);
-        if (features.Modality is EpistemicModality epistemic)
+        if (features.Epistemic is { } epistemic)
         {
             proposition = new Judged(epistemic, proposition);
             proposition = features.Denied ? new Denied(proposition) : proposition;
@@ -697,10 +689,16 @@ public static class ClauseFile
                 : throw new ClauseFormatException("An event in brackets says something, and can't ask yet.", number);
             layers = layers is { } before ? new Coordinated<StateOfAffairs>(conjunction, before, joined) : joined;
         }
-        //an aspect on the conjunction is over them all
-        foreach (var aspect in features.Operators.OfType<Aspect>())
+        //a recurrence or relative tense on the conjunction is over them all, and a viewpoint goes on each
+        foreach (var @operator in features.Operators)
         {
-            layers = new Aspected(aspect, layers!.Value);
+            layers = @operator switch
+            {
+                Viewpoint viewpoint => Seen(viewpoint, layers!.Value, number),
+                Recurrence recurrence => new Repeated(recurrence, layers!.Value),
+                RelativeTense relative => new Related(relative, layers!.Value),
+                _ => throw new InvalidOperationException($"{@operator.Gloss} is refused on a conjunction above."),
+            };
         }
         return features.Imperative
             ? (Clause)new Directive(layers!.Value)
@@ -807,13 +805,13 @@ public static class ClauseFile
 
     /*
       a verb's glosses: its tense, its mood, the passive and its modal, if it has one, and the
-      operators over its event, negation, a situational modal and aspect, innermost first, as glosses
-      put a morpheme outside what it scopes over: swim.ABIL.NEG is 'can't swim', and sing.NEG.OBLIG
-      'must not sing'. Aspect is the one written, if any, and the imperfective is no operator, since
-      a state of affairs with no aspect has it
+      operators over its event, negation, a situational modal, a viewpoint, a recurrence and a
+      relative tense, innermost first, as glosses put a morpheme outside what it scopes over:
+      swim.ABIL.NEG is 'can't swim', sing.NEG.OBLIG 'must not sing' and swim.ABIL.OBLIG 'must be
+      able to swim'. Its modal and aspect are the first written, if any, for what refuses one
      */
     //a negation after an epistemic modal denies the judgment, as leave.PRF.DUB.NEG is 'can't have left'
-    private record VerbFeatures(Tense? Tense, Aspect? Aspect, bool Imperative, bool Question, bool Passive, Modality? Modality, IReadOnlyList<Grammeme> Operators, bool Denied)
+    private record VerbFeatures(Tense? Tense, Grammeme? Aspect, bool Imperative, bool Question, bool Passive, Modality? Modality, EpistemicModality? Epistemic, IReadOnlyList<Grammeme> Operators, bool Denied)
     {
         public bool Negated => Operators.Contains(Polarity.Negative) || Denied;
     }
@@ -832,29 +830,60 @@ public static class ClauseFile
         public List<int> ComparedManners => [.. Adverbs.Select((a, i) => (a, i)).Where(m => m.a.Value is Manner { Adjective.Grade.Value: Comparative }).Select(m => m.i)];
     }
 
+    //whether a gloss is an aspect: a viewpoint, a recurrence or a relative tense
+    private static bool IsAspect(Grammeme gloss) => gloss is Viewpoint or Recurrence or RelativeTense;
+
+    /*
+      a viewpoint over what's written before it, which sees an event or a modal: over joined events,
+      it goes on each. One over another viewpoint, a recurrence, a relative tense or a negation is
+      refused, since those are above it or contradict it
+     */
+    private static StateOfAffairs Seen(Viewpoint viewpoint, StateOfAffairs layers, int number) => layers switch
+    {
+        Event happening => new Viewed(viewpoint, happening),
+        Modalized modalized => new Viewed(viewpoint, modalized),
+        Coordinated<StateOfAffairs> joined => joined with { First = Seen(viewpoint, joined.First, number), Second = Seen(viewpoint, joined.Second, number) },
+        Viewed viewed => throw new ClauseFormatException($"{viewpoint.Gloss} can't go over {viewed.Viewpoint.Gloss}: what's seen is seen one way, as {Viewpoint.Perfective.Gloss}, {Viewpoint.Imperfective.Gloss}, {Viewpoint.Aorist.Gloss} or {Viewpoint.Progressive.Gloss}.", number),
+        Repeated repeated => throw new ClauseFormatException($"{viewpoint.Gloss} goes before {repeated.Recurrence.Gloss}, which says how often what's seen recurs, as sing.PROG.HAB is 'used to be singing'.", number),
+        Related related => throw new ClauseFormatException($"{viewpoint.Gloss} goes before {related.RelativeTense.Gloss}, which is over what's seen, as live.IPFV.PRF is 'has lived'.", number),
+        Negated => throw new ClauseFormatException($"{viewpoint.Gloss} goes before {Polarity.Negative.Gloss}, which denies what's seen, as sing.PFV.NEG is 'didn't sing it through'.", number),
+    };
+
     private static VerbFeatures ParseVerbFeatures(string verb, IReadOnlyList<Grammeme> glosses, int number)
     {
-        if (glosses.FirstOrDefault(g => g is not (Tense or Aspect or Polarity or Modality) && g != Mood.Imperative && g != Mood.Interrogative && g != Voice.Passive) is { } unsupported)
+        if (glosses.FirstOrDefault(g => g is not (Tense or Viewpoint or Recurrence or RelativeTense or Polarity or Modality) && g != Mood.Imperative && g != Mood.Interrogative && g != Voice.Passive) is { } unsupported)
         {
             throw Unsupported(verb, unsupported, number);
         }
-        //a modal of either kind is one category here, as a verb takes one of them
-        if (glosses.GroupBy(g => g is Modality ? typeof(Modality) : g.GetType()).FirstOrDefault(g => g.Count() > 1) is { } repeated)
+        //any number of negations, situational modals and aspects stack, in the order they're written, but a verb has one of anything else
+        if (glosses.Where(g => g is not (Polarity or SituationalModality) && !IsAspect(g)).GroupBy(g => g.GetType()).FirstOrDefault(g => g.Count() > 1) is { } repeated)
         {
-            throw new ClauseFormatException($"'{verb}' has more than one {repeated.Key.Name.ToLowerInvariant()}.", number);
+            throw new ClauseFormatException($"'{verb}' has more than one {(repeated.Key == typeof(EpistemicModality) ? "epistemic modal" : repeated.Key.Name.ToLowerInvariant())}.", number);
         }
-        var modality = glosses.OfType<Modality>().SingleOrDefault();
+        //an epistemic modal judges what's possible or necessary, as leave.OBLIG.DUB is 'he may have to leave', so a situational one goes before it
+        var epistemic = glosses.OfType<EpistemicModality>().SingleOrDefault();
         var order = glosses.ToList();
-        var denied = modality is EpistemicModality && order.IndexOf(Polarity.Negative) > order.IndexOf(modality);
+        var judged = epistemic is null ? order.Count : order.IndexOf(epistemic);
+        if (order.Skip(judged).OfType<SituationalModality>().FirstOrDefault() is { } situational)
+        {
+            throw new ClauseFormatException($"{situational.Gloss} goes before {epistemic!.Gloss}, which judges what's possible or necessary, as leave.{situational.Gloss}.{epistemic.Gloss} is 'he may have to leave'.", number);
+        }
+        //a negation after an epistemic modal denies the judgment, and one before it is an operator over the event
+        var denials = order.Skip(judged).Count(g => g == Polarity.Negative);
+        if (denials > 1)
+        {
+            throw new ClauseFormatException($"A judgment is denied once yet: write one {Polarity.Negative.Gloss} after {epistemic!.Gloss}.", number);
+        }
         return new VerbFeatures(
             glosses.OfType<Tense>().SingleOrDefault(),
-            glosses.OfType<Aspect>().SingleOrDefault(),
+            glosses.FirstOrDefault(IsAspect),
             glosses.Contains(Mood.Imperative),
             glosses.Contains(Mood.Interrogative),
             glosses.Contains(Voice.Passive),
-            modality,
-            [.. glosses.Where(g => g == Polarity.Negative && !denied || g is SituationalModality || g is Aspect aspect && aspect != Aspect.Imperfective)],
-            denied);
+            glosses.OfType<Modality>().FirstOrDefault(),
+            epistemic,
+            [.. order.Where((g, i) => g == Polarity.Negative && i < judged || g is SituationalModality || IsAspect(g))],
+            denials == 1);
     }
 
     private static ClauseFormatException Unsupported(string verb, Grammeme feature, int number) => feature switch
@@ -1057,7 +1086,7 @@ public static class ClauseFile
         }
         var rest = embedded with { Items = [.. embedded.Items.Skip(1)] };
         if (kind == ComplementKind.Event && rest.Items[0].Value.Value is SyntaxWord verb
-            && ParseWord(verb.Text, number).Features.FirstOrDefault(f => f is Tense or Aspect) is { } time)
+            && ParseWord(verb.Text, number).Features.FirstOrDefault(f => f is Tense || IsAspect(f)) is { } time)
         {
             throw new ClauseFormatException($"A clause starting with to can't take {time.Gloss}: the verb it's the object of says when.", number);
         }

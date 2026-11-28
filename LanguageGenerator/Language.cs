@@ -62,10 +62,10 @@ public class Language
     /// one that says what.
     /// </summary>
     //the lexicon's verbs are coined when the language is generated, so that a frozen lexicon has them
-    public Lexeme AuxiliaryVerb(AspectAuxiliary auxiliary, Aspect aspect) => auxiliary.Verb switch
+    public Lexeme AuxiliaryVerb(AspectAuxiliary auxiliary, Aspectual aspect) => auxiliary.Verb switch
     {
         AspectVerb.Have or AspectVerb.Finish or AspectVerb.Sit => Lexicon.Verb(AuxiliaryMeaning(auxiliary.Verb)!),
-        AspectVerb.Be => Predication.CopulaFor(locational: aspect == Aspect.Progressive),
+        AspectVerb.Be => Predication.CopulaFor(locational: aspect.Value is Viewpoint viewpoint && viewpoint == Viewpoint.Progressive),
         _ => throw new ArgumentOutOfRangeException(nameof(auxiliary), auxiliary.Verb, null),
     };
 

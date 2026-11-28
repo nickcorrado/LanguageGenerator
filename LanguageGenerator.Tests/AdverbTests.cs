@@ -233,8 +233,8 @@ public class AdverbTests
             [
                 Told(new Event(new Doing("eat", BareNoun("fish", Number.Singular)), new Pronoun(Person.Second, Number.Singular), [], [Now]), false),
                 Told(new Event(new Being(AtTheHouse), new Pronoun(Person.Second, Number.Plural), [], [Now]), false),
-                Declared(new Event(new Done("see", null), BareNoun("dog", Number.Singular), [], [Now]), Tense.Past, Aspect.Perfective, false),
-                Under(DogWalks, Subordinator.Purpose, Declared(new Event(new Doing("drink", null), BareNoun("dog", Number.Singular), [], [Now]), Tense.Present, Aspect.Imperfective, false), true),
+                Declared(new Event(new Done("see", null), BareNoun("dog", Number.Singular), [], [Now]), Tense.Past, Viewpoint.Perfective, false),
+                Under(DogWalks, Subordinator.Purpose, Declared(new Event(new Doing("drink", null), BareNoun("dog", Number.Singular), [], [Now]), Tense.Present, null, false), true),
             ];
             Assert.All(statements, s => Assert.Single(Realized(l, s).Words, w => w.Word.Root?.Meaning == "now"));
         });

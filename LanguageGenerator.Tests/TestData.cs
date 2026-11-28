@@ -60,17 +60,17 @@ internal static class Clauses
     public static Clause DogEatsFish { get; } = Stating(Phrases.Dog, new Doing("eat", Phrases.Fish));
     public static Clause CatEatsFish { get; } = Stating(Phrases.Cat, new Doing("eat", Phrases.Fish));
 
-    private static Clause Stating(Argument subject, Predicate predicate) => Declared(new Event(predicate, subject, [], []), Tense.Present, Aspect.Imperfective, false);
+    private static Clause Stating(Argument subject, Predicate predicate) => Declared(new Event(predicate, subject, [], []), Tense.Present, null, false);
 
-    //a stated clause at another time, with an aspect over what it states, which the imperfective isn't
-    public static Clause At(this Clause clause, Tense tense, Aspect aspect) => clause switch
+    //a stated clause at another time, with an aspect over what it states, if it has one
+    public static Clause At(this Clause clause, Tense tense, Aspectual? aspect) => clause switch
     {
         Declarative stated => stated with
         {
             Propositional = stated.Propositional.Rebuilt(p => p with
             {
                 Tense = tense,
-                StateOfAffairs = aspect == Aspect.Imperfective ? p.StateOfAffairs : new Aspected(aspect, p.StateOfAffairs),
+                StateOfAffairs = Aspected(aspect, p.StateOfAffairs),
             }),
         },
         _ => throw new ArgumentException("Only a clause that states something has a tense.", nameof(clause)),
@@ -110,18 +110,33 @@ internal static class Clauses
     //what the parser makes of one gloss line, as it is
     public static Utterance Line(string gloss) => Assert.Single(ClauseFile.Parse($"x\n  {gloss}")).Utterance;
 
-    //a clause stating an event at a time, with an aspect, negated or not, the imperfective being no operator
-    public static Clause Declared(Event @event, Tense tense, Aspect aspect, bool negative) => new Declarative(new Proposition(Layered(@event, aspect, negative), tense));
+    //a clause stating an event at a time, with an aspect, if it has one, negated or not
+    public static Clause Declared(Event @event, Tense tense, Aspectual? aspect, bool negative) => new Declarative(new Proposition(Layered(@event, aspect, negative), tense));
 
     //a clause telling 'you' to bring an event about, or not to
     public static Clause Told(Event @event, bool negative) => new Directive(negative ? new Negated(@event) : @event);
 
     //an event with its aspect, then its negation, over it
-    public static StateOfAffairs Layered(Event @event, Aspect aspect, bool negative)
+    public static StateOfAffairs Layered(Event @event, Aspectual? aspect, bool negative)
     {
-        StateOfAffairs layers = aspect == Aspect.Imperfective ? @event : new Aspected(aspect, @event);
+        var layers = Aspected(aspect, @event);
         return negative ? new Negated(layers) : layers;
     }
+
+    //an aspect over a state of affairs, or nothing over it where there's none
+    private static StateOfAffairs Aspected(Aspectual? aspect, StateOfAffairs layers) => aspect?.Value switch
+    {
+        null => layers,
+        Viewpoint viewpoint => new Viewed(viewpoint, layers.Value switch
+        {
+            Event happening => happening,
+            Modalized modalized => modalized,
+            _ => throw new ArgumentException("A viewpoint sees an event or a modal.", nameof(layers)),
+        }),
+        Recurrence recurrence => new Repeated(recurrence, layers),
+        RelativeTense relative => new Related(relative, layers),
+        _ => throw new ArgumentOutOfRangeException(nameof(aspect), aspect, null),
+    };
 
     //a stated clause with a situational modal over what it states, and the modal's own negation over that
     public static Clause WithModal(Clause clause, SituationalModality modality, bool negative) => clause switch
@@ -218,13 +233,15 @@ internal static class Clauses
     public static Event EventOf(Sentence statement) => ClauseOf(statement).Event;
     public static T PredicateOf<T>(Sentence statement) => Assert.IsType<T>(EventOf(statement).Predicate.Value);
     public static T ForceOf<T>(Sentence statement) => Assert.IsType<T>(ClauseOf(statement).Value);
-    //the aspect over a statement's event, or the unmarked one where it has none
-    public static Aspect AspectOf(Sentence statement) => AspectOf(ClauseOf(statement).StateOfAffairs);
+    //the aspect over a statement's event, or null where it has none
+    public static Grammeme? AspectOf(Sentence statement) => (Grammeme?)AspectOf(ClauseOf(statement).StateOfAffairs)?.Value;
 
-    private static Aspect AspectOf(StateOfAffairs layers) => layers switch
+    private static Aspectual? AspectOf(StateOfAffairs layers) => layers switch
     {
-        Event => Aspect.Imperfective,
-        Aspected aspected => aspected.Aspect,
+        Event => null,
+        Viewed viewed => viewed.Viewpoint,
+        Repeated repeated => repeated.Recurrence,
+        Related related => related.RelativeTense,
         Negated negated => AspectOf(negated.StateOfAffairs),
         Modalized modalized => AspectOf(modalized.StateOfAffairs),
         Coordinated<StateOfAffairs> => throw new Xunit.Sdk.XunitException("Joined states of affairs each have an aspect of their own."),

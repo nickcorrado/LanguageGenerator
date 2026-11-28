@@ -122,7 +122,7 @@ public class ParadigmTests
         { true, true, true, ThirdPersonZero.All, [Person.First, Number.Singular], false },
         { false, false, true, ThirdPersonZero.Singular, [Tense.Present, Person.Third, Number.Singular], true },
         { false, false, false, ThirdPersonZero.Singular, [Tense.Present, Person.Third, Number.Singular], false },
-        { true, true, true, ThirdPersonZero.All, [Aspect.Imperfective], false },
+        { true, true, true, ThirdPersonZero.All, [Viewpoint.Imperfective], false },
     };
 
     [Theory]
@@ -214,14 +214,14 @@ public class ParadigmTests
     public void GenerateParadigm_TamWithAgreement_DecidesWhetherTheyShareASlot()
     {
         var verbs = GeneratedLanguages.Sample.Select(l => (l.MorphologicalProfile.Exponence.TamWithAgreement, Paradigm: l.Paradigms.Verbs))
-            .Where(x => x.Paradigm.Categories.Has<Person>() && x.Paradigm.Categories.Any(c => c.Is<Tense>() || c.Is<Aspect>()))
+            .Where(x => x.Paradigm.Categories.Has<Person>() && x.Paradigm.Categories.Any(c => c.Is<Tense>() || c.Is<Viewpoint>()))
             .ToList();
 
         Assert.Contains(verbs, x => x.TamWithAgreement);
         Assert.All(verbs, x =>
         {
             //agreement fuses with whichever TAM category sits just inside it
-            var tam = x.Paradigm.Categories.Last(c => c.Is<Tense>() || c.Is<Aspect>()).Name;
+            var tam = x.Paradigm.Categories.Last(c => c.Is<Tense>() || c.Is<Viewpoint>()).Name;
             Assert.Equal(x.TamWithAgreement, SlotWith(x.Paradigm, "Person") == SlotWith(x.Paradigm, tam));
         });
     }
