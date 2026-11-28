@@ -151,7 +151,7 @@ public class CommandTests
         var inn = BareNoun("inn", Number.Singular);
 
         var told = Syntax.Realize(language, Told(new Event(new Doing("give", hunter), new Pronoun(Person.Second, Number.Singular), [new(Role.Goal, inn, Configuration.At)], []), false), "");
-        var said = Syntax.Realize(language, Declared(new Event(new Doing("give", hunter), BareNoun("dog", Number.Singular), [new(Role.Goal, inn, Configuration.At)], []), Tense.Present, Aspect.Imperfective, false), "");
+        var said = Syntax.Realize(language, Declared(new Event(new Doing("give", hunter), BareNoun("dog", Number.Singular), [new(Role.Goal, inn, Configuration.At)], []), Tense.Present, null, false), "");
 
         Assert.Equal(said.Words.Single(w => w.Word.Root?.Meaning == "hunter").Gloss, told.Words.Single(w => w.Word.Root?.Meaning == "hunter").Gloss);
         Assert.Equal(said.Words.Single(w => w.Word.Root?.Meaning == "inn").Gloss, told.Words.Single(w => w.Word.Root?.Meaning == "inn").Gloss);

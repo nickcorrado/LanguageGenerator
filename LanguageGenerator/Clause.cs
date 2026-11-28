@@ -62,14 +62,15 @@ public record Event(Predicate Predicate, Argument Subject, ValueList<Oblique> Ob
 public record Filler(Argument Argument, Role Role, Oblique? Oblique);
 
 /// <summary>
-/// An event with the operators that scope over it: negation, a situational modal and aspect, each
-/// wrapping the state of affairs it scopes over, so the order they nest in is their scope, as in
-/// 'you must not sing', a modal over a negation, and 'you don't have to sing', a negation over a
-/// modal; or states of affairs joined under one tense and sentence type, as in 'she turns and
-/// walks away', which Haspelmath tells apart from clauses joined. One with no aspect has the
-/// unmarked one, the imperfective.
+/// An event with the operators that scope over it: negation, a situational modal, a viewpoint,
+/// how often it recurs and a relative tense, each wrapping the state of affairs it scopes over, so
+/// the order they nest in is their scope, as in 'you must not sing', a modal over a negation, and
+/// 'you don't have to sing', a negation over a modal; or states of affairs joined under one tense
+/// and sentence type, as in 'she turns and walks away', which Haspelmath tells apart from clauses
+/// joined. One with no viewpoint takes the one what's over it gives it, as the perfect gives the
+/// perfective, and the imperfective where nothing does.
 /// </summary>
-public union StateOfAffairs(Event, Coordinated<StateOfAffairs>, Negated, Modalized, Aspected)
+public union StateOfAffairs(Event, Coordinated<StateOfAffairs>, Negated, Modalized, Viewed, Repeated, Related)
 {
     /// <summary>The events the operators scope over, in order: one, or each of those joined.</summary>
     public IEnumerable<Event> Events => this switch
@@ -78,7 +79,9 @@ public union StateOfAffairs(Event, Coordinated<StateOfAffairs>, Negated, Modaliz
         Coordinated<StateOfAffairs> joined => [.. joined.First.Events, .. joined.Second.Events],
         Negated negated => negated.StateOfAffairs.Events,
         Modalized modalized => modalized.StateOfAffairs.Events,
-        Aspected aspected => aspected.StateOfAffairs.Events,
+        Viewed viewed => viewed.StateOfAffairs.Events,
+        Repeated repeated => repeated.StateOfAffairs.Events,
+        Related related => related.StateOfAffairs.Events,
     };
 
     /// <summary>The first event, which is the only one where nothing's joined.</summary>
@@ -91,7 +94,9 @@ public union StateOfAffairs(Event, Coordinated<StateOfAffairs>, Negated, Modaliz
         Coordinated<StateOfAffairs> joined => joined with { First = joined.First.Rebuilt(rebuild), Second = joined.Second.Rebuilt(rebuild) },
         Negated negated => negated with { StateOfAffairs = negated.StateOfAffairs.Rebuilt(rebuild) },
         Modalized modalized => modalized with { StateOfAffairs = modalized.StateOfAffairs.Rebuilt(rebuild) },
-        Aspected aspected => aspected with { StateOfAffairs = aspected.StateOfAffairs.Rebuilt(rebuild) },
+        Viewed viewed => viewed with { StateOfAffairs = viewed.StateOfAffairs.Rebuilt(rebuild) },
+        Repeated repeated => repeated with { StateOfAffairs = repeated.StateOfAffairs.Rebuilt(rebuild) },
+        Related related => related with { StateOfAffairs = related.StateOfAffairs.Rebuilt(rebuild) },
     };
 }
 
@@ -101,10 +106,41 @@ public record Negated(StateOfAffairs StateOfAffairs);
 /// <summary>A state of affairs that's possible or necessary, as in 'you can swim' or 'you must find the key'.</summary>
 public record Modalized(SituationalModality Modality, StateOfAffairs StateOfAffairs);
 
-/// <summary>A state of affairs seen with an aspect, as in 'the dog has eaten' or 'the dog was eating'.</summary>
-//the imperfective is the unmarked aspect, which a state of affairs with none has, so the parser
-//never wraps one in it
-public record Aspected(Aspect Aspect, StateOfAffairs StateOfAffairs);
+/// <summary>
+/// A state of affairs seen with a viewpoint, as in 'the dog was eating' or 'the dog ate'. It sees
+/// an event or what's possible or necessary, which starts a state of affairs of its own, as
+/// 'managed to be waiting' is a perfective over an ability over a progressive, so a viewpoint is
+/// never over another, nor over a recurrence or a relative tense, which are above it, or a
+/// negation, as Russian ne spel 'didn't sing it through' is the negation over the perfective.
+/// </summary>
+public record Viewed(Viewpoint Viewpoint, Viewable StateOfAffairs);
+
+/// <summary>What a viewpoint sees: an event, or what's possible or necessary.</summary>
+public union Viewable(Event, Modalized)
+{
+    /// <summary>What's seen, as a state of affairs.</summary>
+    public StateOfAffairs AsStateOfAffairs => this switch
+    {
+        Event happening => happening,
+        Modalized modalized => modalized,
+    };
+
+    /// <summary>The events it scopes over: one, or each of those joined under its modal.</summary>
+    public IEnumerable<Event> Events => AsStateOfAffairs.Events;
+
+    /// <summary>The same operators over what this makes of each event.</summary>
+    public Viewable Rebuilt(Func<Event, Event> rebuild) => this switch
+    {
+        Event happening => rebuild(happening),
+        Modalized modalized => modalized with { StateOfAffairs = modalized.StateOfAffairs.Rebuilt(rebuild) },
+    };
+}
+
+/// <summary>A state of affairs that recurs, as in 'she used to walk there', each time seen its own way, as in 'she used to be singing'.</summary>
+public record Repeated(Recurrence Recurrence, StateOfAffairs StateOfAffairs);
+
+/// <summary>A state of affairs before a time of its own, as in 'nobody has repaired it' and 'he has been singing for an hour'.</summary>
+public record Related(RelativeTense RelativeTense, StateOfAffairs StateOfAffairs);
 
 /// <summary>A state of affairs placed in time, which can be true or false.</summary>
 public record Proposition(StateOfAffairs StateOfAffairs, Tense Tense);

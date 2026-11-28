@@ -317,19 +317,20 @@ public static class LanguageDescription
             ModalVerb v => $"the verb {SpelledWord(v.Verb)} {(v.BeforeVerb ? "before" : "after")} the bare verb",
         };
         output.WriteLine($"Modals: {string.Join(", ", lang.Modals.Markers.Select(m => $"{m.Key.Gloss} {Modal(m.Key, m.Value)}"))}");
-        string Aspectual(Grammeme aspect, AspectMarking? marking, string without) => marking?.Value switch
+        //only an aspect is marked by an auxiliary, so a phase has none to name
+        string Marked(Aspectual? aspect, AspectMarking? marking, string without) => marking?.Value switch
         {
             null => without,
             Bound b => OnVerb(b),
             Free f => OnVerb(f),
-            AspectAuxiliary x when aspect is Aspect auxiliaryOf => $"the verb {SpelledWord(lang.AuxiliaryVerb(x, auxiliaryOf))} {(x.BeforeVerb ? "before" : "after")} the bare verb",
-            _ => throw new InvalidOperationException(),
+            AspectAuxiliary x when aspect is { } auxiliaryOf => $"the verb {SpelledWord(lang.AuxiliaryVerb(x, auxiliaryOf))} {(x.BeforeVerb ? "before" : "after")} the bare verb",
+            _ => throw new InvalidOperationException("A phase isn't marked by an auxiliary."),
         };
-        output.WriteLine($"Perfect: {Aspectual(Aspect.Perfect, lang.Aspects.Perfect, "none, so it's said as a perfective past")}");
-        output.WriteLine($"Progressive: {Aspectual(Aspect.Progressive, lang.Aspects.Progressive, "none, so it's said as an imperfective")}");
-        output.WriteLine($"Habitual: {Aspectual(Aspect.Habitual, lang.Aspects.Habitual, "none, so it's said as an imperfective")}");
-        output.WriteLine($"Inceptive: {Aspectual(Phase.Inceptive, lang.Aspects.MarkingOf(Phase.Inceptive), "none, so it's said with a verb for 'begin'")}");
-        output.WriteLine($"Cessative: {Aspectual(Phase.Cessative, lang.Aspects.MarkingOf(Phase.Cessative), "none, so it's said with a verb for 'stop'")}");
+        output.WriteLine($"Perfect: {Marked(RelativeTense.Perfect, lang.Aspects.Perfect, "none, so it's said as a perfective past")}");
+        output.WriteLine($"Progressive: {Marked(Viewpoint.Progressive, lang.Aspects.Progressive, "none, so it's said as an imperfective")}");
+        output.WriteLine($"Habitual: {Marked(Recurrence.Habitual, lang.Aspects.Habitual, "none, so it's said as an imperfective")}");
+        output.WriteLine($"Inceptive: {Marked(null, lang.Aspects.MarkingOf(Phase.Inceptive), "none, so it's said with a verb for 'begin'")}");
+        output.WriteLine($"Cessative: {Marked(null, lang.Aspects.MarkingOf(Phase.Cessative), "none, so it's said with a verb for 'stop'")}");
         var questions = lang.Questions;
         var polar = questions.Polar switch
         {
@@ -420,29 +421,29 @@ public static class LanguageDescription
         NounPhrase Phrase(string noun, Number number) => new NounPhrase(new Noun(noun, number, [], null, null, null, Definiteness.Definite, null), null);
         (Sentence Clause, string Translation)[] examples =
         [
-            (Declared(new Event(new Doing("see", Phrase("cat", Number.Singular)), Phrase("dog", Number.Singular), [], []), Tense.Past, Aspect.Perfective, false), "the dog saw the cat"),
-            (Declared(new Event(new Doing("sleep", null), Phrase("bird", Number.Plural), [], []), Tense.Present, Aspect.Imperfective, false), "the birds are sleeping"),
-            (Declared(new Event(new Doing("see", new NounPhrase(new Noun("cat", Number.Plural, [], null, null, null, null, null), null)), new NounPhrase(new Noun("dog", Number.Singular, [], null, null, null, Definiteness.Indefinite, null), null), [], []), Tense.Past, Aspect.Perfective, false), "a dog saw cats"),
-            (Declared(new Event(new Doing("see", Phrase("dog", Number.Plural)), Phrase("person", Number.Singular), [], []), Tense.Present, Aspect.Imperfective, false), "the person sees the dogs"),
-            (Declared(new Event(new Doing("see", new Pronoun(Person.Second, Number.Singular)), new Pronoun(Person.First, Number.Singular), [], []), Tense.Present, Aspect.Imperfective, false), "I see you"),
-            (Declared(new Event(new Doing("sleep", null), new Pronoun(Person.First, Number.Plural), [], []), Tense.Past, Aspect.Imperfective, false), "we were sleeping"),
-            (Declared(new Event(new Doing("see", Phrase("cat", Number.Singular)), Phrase("dog", Number.Singular), [], []), Tense.Past, Aspect.Perfective, true), "the dog didn't see the cat"),
-            (Declared(new Event(new Doing("see", new NounPhrase(new Noun("cat", Number.Plural, [new("small", null)], null, null, null, Definiteness.Definite, null), null)), new NounPhrase(new Noun("dog", Number.Singular, [new("big", null)], null, null, null, Definiteness.Definite, null), null), [], []), Tense.Past, Aspect.Perfective, false), "the big dog saw the small cats"),
-            (Declared(new Event(new Doing("see", new NounPhrase(new Noun("sun", Number.Singular, [new("big", null)], null, null, null, Definiteness.Definite, null), null)), new NounPhrase(new Noun("woman", Number.Singular, [new("old", null)], null, null, null, Definiteness.Definite, null), null), [], []), Tense.Past, Aspect.Perfective, false), "the old woman saw the big sun"),
-            (Declared(new Event(new Doing("sleep", null), Phrase("dog", Number.Singular), [new(Role.Location, new NounPhrase(new Noun("house", Number.Singular, [new("big", null)], null, null, null, Definiteness.Definite, null), null), Configuration.In)], []), Tense.Past, Aspect.Imperfective, false), "the dog was sleeping in the big house"),
-            (Declared(new Event(new Doing("give", Phrase("fish", Number.Singular)), Phrase("person", Number.Singular), [new(Role.Recipient, Phrase("cat", Number.Plural), Configuration.At)], []), Tense.Past, Aspect.Perfective, false), "the person gave the fish to the cats"),
-            (Declared(new Event(new Doing("walk", null), new Pronoun(Person.First, Number.Singular), [new(Role.Source, Phrase("tree", Number.Singular), Configuration.At), new(Role.Goal, Phrase("water", Number.Singular), Configuration.At), new(Role.Companion, new Pronoun(Person.Second, Number.Singular), Configuration.At)], []), Tense.Past, Aspect.Perfective, false), "I walked from the tree to the water with you"),
-            (Declared(new Event(new Doing("see", new NounPhrase(new Noun("dog", ClauseFile.NumberFor(3), [new("big", null)], 3, null, null, null, null), null)), Phrase("person", Number.Singular), [], []), Tense.Past, Aspect.Perfective, false), "the person saw three big dogs"),
-            (Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("dog", Number.Singular, [], null, 3, null, Definiteness.Definite, null), null), [new(Role.Location, new NounPhrase(new Noun("house", Number.Singular, [], null, 1, null, Definiteness.Definite, null), null), Configuration.In)], []), Tense.Past, Aspect.Imperfective, false), "the third dog was sleeping in the first house"),
-            (Declared(new Event(new Doing("walk", null), Phrase("cat", Number.Singular), [new(Role.Source, Phrase("house", Number.Singular), Configuration.In), new(Role.Route, Phrase("water", Number.Singular), Configuration.Over)], []), Tense.Past, Aspect.Perfective, false), "the cat walked out of the house over the water"),
-            (Declared(new Event(new Being(new Oblique(Role.Location, Phrase("tree", Number.Singular), Configuration.Under)), Phrase("bird", Number.Singular), [], []), Tense.Present, Aspect.Imperfective, false), "the bird is under the tree"),
-            (Declared(new Event(new Doing("see", new NounPhrase(new Noun("cat", Number.Plural, [], null, null, null, null, new Pronoun(Person.First, Number.Singular)), null)), new NounPhrase(new Noun("dog", Number.Singular, [], null, null, null, null, Phrase("person", Number.Singular)), null), [], []), Tense.Past, Aspect.Perfective, false), "the person's dog saw my cats"),
+            (Declared(new Event(new Doing("see", Phrase("cat", Number.Singular)), Phrase("dog", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false), "the dog saw the cat"),
+            (Declared(new Event(new Doing("sleep", null), Phrase("bird", Number.Plural), [], []), Tense.Present, null, false), "the birds are sleeping"),
+            (Declared(new Event(new Doing("see", new NounPhrase(new Noun("cat", Number.Plural, [], null, null, null, null, null), null)), new NounPhrase(new Noun("dog", Number.Singular, [], null, null, null, Definiteness.Indefinite, null), null), [], []), Tense.Past, Viewpoint.Perfective, false), "a dog saw cats"),
+            (Declared(new Event(new Doing("see", Phrase("dog", Number.Plural)), Phrase("person", Number.Singular), [], []), Tense.Present, null, false), "the person sees the dogs"),
+            (Declared(new Event(new Doing("see", new Pronoun(Person.Second, Number.Singular)), new Pronoun(Person.First, Number.Singular), [], []), Tense.Present, null, false), "I see you"),
+            (Declared(new Event(new Doing("sleep", null), new Pronoun(Person.First, Number.Plural), [], []), Tense.Past, null, false), "we were sleeping"),
+            (Declared(new Event(new Doing("see", Phrase("cat", Number.Singular)), Phrase("dog", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, true), "the dog didn't see the cat"),
+            (Declared(new Event(new Doing("see", new NounPhrase(new Noun("cat", Number.Plural, [new("small", null)], null, null, null, Definiteness.Definite, null), null)), new NounPhrase(new Noun("dog", Number.Singular, [new("big", null)], null, null, null, Definiteness.Definite, null), null), [], []), Tense.Past, Viewpoint.Perfective, false), "the big dog saw the small cats"),
+            (Declared(new Event(new Doing("see", new NounPhrase(new Noun("sun", Number.Singular, [new("big", null)], null, null, null, Definiteness.Definite, null), null)), new NounPhrase(new Noun("woman", Number.Singular, [new("old", null)], null, null, null, Definiteness.Definite, null), null), [], []), Tense.Past, Viewpoint.Perfective, false), "the old woman saw the big sun"),
+            (Declared(new Event(new Doing("sleep", null), Phrase("dog", Number.Singular), [new(Role.Location, new NounPhrase(new Noun("house", Number.Singular, [new("big", null)], null, null, null, Definiteness.Definite, null), null), Configuration.In)], []), Tense.Past, null, false), "the dog was sleeping in the big house"),
+            (Declared(new Event(new Doing("give", Phrase("fish", Number.Singular)), Phrase("person", Number.Singular), [new(Role.Recipient, Phrase("cat", Number.Plural), Configuration.At)], []), Tense.Past, Viewpoint.Perfective, false), "the person gave the fish to the cats"),
+            (Declared(new Event(new Doing("walk", null), new Pronoun(Person.First, Number.Singular), [new(Role.Source, Phrase("tree", Number.Singular), Configuration.At), new(Role.Goal, Phrase("water", Number.Singular), Configuration.At), new(Role.Companion, new Pronoun(Person.Second, Number.Singular), Configuration.At)], []), Tense.Past, Viewpoint.Perfective, false), "I walked from the tree to the water with you"),
+            (Declared(new Event(new Doing("see", new NounPhrase(new Noun("dog", ClauseFile.NumberFor(3), [new("big", null)], 3, null, null, null, null), null)), Phrase("person", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false), "the person saw three big dogs"),
+            (Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("dog", Number.Singular, [], null, 3, null, Definiteness.Definite, null), null), [new(Role.Location, new NounPhrase(new Noun("house", Number.Singular, [], null, 1, null, Definiteness.Definite, null), null), Configuration.In)], []), Tense.Past, null, false), "the third dog was sleeping in the first house"),
+            (Declared(new Event(new Doing("walk", null), Phrase("cat", Number.Singular), [new(Role.Source, Phrase("house", Number.Singular), Configuration.In), new(Role.Route, Phrase("water", Number.Singular), Configuration.Over)], []), Tense.Past, Viewpoint.Perfective, false), "the cat walked out of the house over the water"),
+            (Declared(new Event(new Being(new Oblique(Role.Location, Phrase("tree", Number.Singular), Configuration.Under)), Phrase("bird", Number.Singular), [], []), Tense.Present, null, false), "the bird is under the tree"),
+            (Declared(new Event(new Doing("see", new NounPhrase(new Noun("cat", Number.Plural, [], null, null, null, null, new Pronoun(Person.First, Number.Singular)), null)), new NounPhrase(new Noun("dog", Number.Singular, [], null, null, null, null, Phrase("person", Number.Singular)), null), [], []), Tense.Past, Viewpoint.Perfective, false), "the person's dog saw my cats"),
         ];
         (Sentence Clause, string Translation)[] copular =
         [
-            (Declared(new Event(new Being(new Adjective("big", null)), Phrase("dog", Number.Singular), [], []), Tense.Present, Aspect.Imperfective, false), "the dog is big"),
-            (Declared(new Event(new Being(new NounPhrase(new Noun("bird", Number.Singular, [], null, null, null, Definiteness.Indefinite, null), null)), new Pronoun(Person.Second, Number.Singular), [], []), Tense.Present, Aspect.Imperfective, false), "you are a bird"),
-            (Declared(new Event(new Being(new Oblique(Role.Location, Phrase("house", Number.Singular), Configuration.In)), Phrase("dog", Number.Singular), [], []), Tense.Present, Aspect.Imperfective, false), "the dog is in the house"),
+            (Declared(new Event(new Being(new Adjective("big", null)), Phrase("dog", Number.Singular), [], []), Tense.Present, null, false), "the dog is big"),
+            (Declared(new Event(new Being(new NounPhrase(new Noun("bird", Number.Singular, [], null, null, null, Definiteness.Indefinite, null), null)), new Pronoun(Person.Second, Number.Singular), [], []), Tense.Present, null, false), "you are a bird"),
+            (Declared(new Event(new Being(new Oblique(Role.Location, Phrase("house", Number.Singular), Configuration.In)), Phrase("dog", Number.Singular), [], []), Tense.Present, null, false), "the dog is in the house"),
         ];
         (Sentence Clause, string Translation)[] commands =
         [
@@ -456,124 +457,130 @@ public static class LanguageDescription
         ];
         (Utterance Said, string Translation)[] addressed =
         [
-            (new Message((Sentence)Declared(new Event(new Being(new Oblique(Role.Location, Phrase("house", Number.Singular), Configuration.In)), Phrase("dog", Number.Singular), [], []), Tense.Present, Aspect.Imperfective, false),
+            (new Message((Sentence)Declared(new Event(new Being(new Oblique(Role.Location, Phrase("house", Number.Singular), Configuration.In)), Phrase("dog", Number.Singular), [], []), Tense.Present, null, false),
                 new NounPhrase(new Noun("woman", Number.Singular, [new("old", null)], null, null, null, null, null), null)), "old woman, the dog is in the house"),
             (new Message((Sentence)Told(new Event(new Doing("walk", null), new Pronoun(Person.Second, Number.Plural), [new(Role.Goal, Phrase("water", Number.Singular), Configuration.At)], []), false), new NounPhrase(new Noun("person", Number.Plural, [], null, null, null, null, null), null)),
                 "people, go to the water"),
         ];
         (Sentence Clause, string Translation)[] coordinated =
         [
-            (Declared(new Event(new Doing("see", Phrase("bird", Number.Plural)), new Coordination(Conjunction.And, [Phrase("dog", Number.Singular), Phrase("cat", Number.Singular)]), [], []), Tense.Past, Aspect.Perfective, false),
+            (Declared(new Event(new Doing("see", Phrase("bird", Number.Plural)), new Coordination(Conjunction.And, [Phrase("dog", Number.Singular), Phrase("cat", Number.Singular)]), [], []), Tense.Past, Viewpoint.Perfective, false),
                 "the dog and the cat saw the birds"),
-            (new Coordinated<Sentence>(Conjunction.But, Declared(new Event(new Doing("sleep", null), Phrase("dog", Number.Singular), [], []), Tense.Past, Aspect.Imperfective, false),
-                Declared(new Event(new Doing("eat", Phrase("fish", Number.Singular)), Phrase("cat", Number.Singular), [], []), Tense.Past, Aspect.Imperfective, false)), "the dog was sleeping, but the cat was eating the fish"),
-            (Declared(new Event(new Being(new AdjectiveCoordination(Conjunction.And, [new("big", null), new("old", null)])), Phrase("house", Number.Singular), [], []), Tense.Present, Aspect.Imperfective, false),
+            (new Coordinated<Sentence>(Conjunction.But, Declared(new Event(new Doing("sleep", null), Phrase("dog", Number.Singular), [], []), Tense.Past, null, false),
+                Declared(new Event(new Doing("eat", Phrase("fish", Number.Singular)), Phrase("cat", Number.Singular), [], []), Tense.Past, null, false)), "the dog was sleeping, but the cat was eating the fish"),
+            (Declared(new Event(new Being(new AdjectiveCoordination(Conjunction.And, [new("big", null), new("old", null)])), Phrase("house", Number.Singular), [], []), Tense.Present, null, false),
                 "the house is big and old"),
         ];
         (Sentence Clause, string Translation)[] subordinated =
         [
-            (Under(Declared(new Event(new Doing("eat", Phrase("fish", Number.Singular)), Phrase("cat", Number.Singular), [], []), Tense.Present, Aspect.Imperfective, false), Subordinator.If, Declared(new Event(new Doing("sleep", null), Phrase("dog", Number.Singular), [], []), Tense.Present, Aspect.Imperfective, false), false), "if the dog sleeps, the cat eats the fish"),
-            (Under(Declared(new Event(new Doing("walk", null), Phrase("dog", Number.Singular), [new(Role.Goal, Phrase("water", Number.Singular), Configuration.At)], []), Tense.Past, Aspect.Perfective, false), Subordinator.Purpose, Declared(new Event(new Doing("drink", null), Phrase("dog", Number.Singular), [], []), Tense.Past, Aspect.Perfective, false), true), "the dog walked to the water to drink"),
-            (Under(Declared(new Event(new Doing("sleep", null), Phrase("cat", Number.Singular), [], []), Tense.Past, Aspect.Perfective, false), Subordinator.Because, Declared(new Event(new Being(new Adjective("big", null)), Phrase("dog", Number.Singular), [], []), Tense.Past, Aspect.Imperfective, false), false), "the cat slept because the dog was big"),
+            (Under(Declared(new Event(new Doing("eat", Phrase("fish", Number.Singular)), Phrase("cat", Number.Singular), [], []), Tense.Present, null, false), Subordinator.If, Declared(new Event(new Doing("sleep", null), Phrase("dog", Number.Singular), [], []), Tense.Present, null, false), false), "if the dog sleeps, the cat eats the fish"),
+            (Under(Declared(new Event(new Doing("walk", null), Phrase("dog", Number.Singular), [new(Role.Goal, Phrase("water", Number.Singular), Configuration.At)], []), Tense.Past, Viewpoint.Perfective, false), Subordinator.Purpose, Declared(new Event(new Doing("drink", null), Phrase("dog", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false), true), "the dog walked to the water to drink"),
+            (Under(Declared(new Event(new Doing("sleep", null), Phrase("cat", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false), Subordinator.Because, Declared(new Event(new Being(new Adjective("big", null)), Phrase("dog", Number.Singular), [], []), Tense.Past, null, false), false), "the cat slept because the dog was big"),
         ];
         (Sentence Clause, string Translation)[] passives =
         [
-            (Declared(new Event(new Done("eat", Phrase("cat", Number.Singular)), Phrase("fish", Number.Singular), [], []), Tense.Past, Aspect.Perfective, false), "the fish was eaten by the cat"),
-            (Declared(new Event(new Done("see", null), Phrase("dog", Number.Plural), [], []), Tense.Past, Aspect.Perfective, false), "the dogs were seen"),
+            (Declared(new Event(new Done("eat", Phrase("cat", Number.Singular)), Phrase("fish", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false), "the fish was eaten by the cat"),
+            (Declared(new Event(new Done("see", null), Phrase("dog", Number.Plural), [], []), Tense.Past, Viewpoint.Perfective, false), "the dogs were seen"),
         ];
         (Sentence Clause, string Translation)[] comparatives =
         [
-            (Comparing(Declared(new Event(new Being(new Adjective("big", null)), Phrase("dog", Number.Singular), [], []), Tense.Present, Aspect.Imperfective, false), Phrase("cat", Number.Plural)),
+            (Comparing(Declared(new Event(new Being(new Adjective("big", null)), Phrase("dog", Number.Singular), [], []), Tense.Present, null, false), Phrase("cat", Number.Plural)),
                 "the dog is bigger than the cats"),
-            (Comparing(Declared(new Event(new Being(new Adjective("big", null)), Phrase("cat", Number.Singular), [], []), Tense.Present, Aspect.Imperfective, false), null), "the cat is bigger"),
+            (Comparing(Declared(new Event(new Being(new Adjective("big", null)), Phrase("cat", Number.Singular), [], []), Tense.Present, null, false), null), "the cat is bigger"),
             (Declared(new Event(new Doing("see", new NounPhrase(new Noun("dog", Number.Singular, [new Adjective("big", new Comparative((Argument)Phrase("cat", Number.Singular), null))], null, null, null, Definiteness.Indefinite, null), null)),
-                Phrase("person", Number.Singular), [], []), Tense.Past, Aspect.Perfective, false), "the person saw a bigger dog than the cat"),
-            (Declared(new Event(new Doing("walk", null), Phrase("person", Number.Singular), [], [new Manner(new Adjective("slow", new Comparative((Argument)Phrase("dog", Number.Singular), null)))]), Tense.Past, Aspect.Perfective, false),
+                Phrase("person", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false), "the person saw a bigger dog than the cat"),
+            (Declared(new Event(new Doing("walk", null), Phrase("person", Number.Singular), [], [new Manner(new Adjective("slow", new Comparative((Argument)Phrase("dog", Number.Singular), null)))]), Tense.Past, Viewpoint.Perfective, false),
                 "the person walked more slowly than the dog"),
-            (Declared(new Event(new Doing("sleep", null), Phrase("cat", Number.Singular), [new(Role.Similative, Phrase("dog", Number.Singular), Configuration.At)], []), Tense.Present, Aspect.Imperfective, false),
+            (Declared(new Event(new Doing("sleep", null), Phrase("cat", Number.Singular), [new(Role.Similative, Phrase("dog", Number.Singular), Configuration.At)], []), Tense.Present, null, false),
                 "the cat sleeps like the dog"),
         ];
         (Sentence Clause, string Translation)[] modalized =
         [
-            (WithModal(Declared(new Event(new Doing("drink", Phrase("water", Number.Singular)), Phrase("dog", Number.Singular), [], []), Tense.Present, Aspect.Imperfective, false), SituationalModality.Ability, true),
+            (WithModal(Declared(new Event(new Doing("drink", Phrase("water", Number.Singular)), Phrase("dog", Number.Singular), [], []), Tense.Present, null, false), SituationalModality.Ability, true),
                 "the dog can't drink the water"),
-            (WithModal(Declared(new Event(new Doing("sleep", null), Phrase("cat", Number.Singular), [], []), Tense.Present, Aspect.Imperfective, false), SituationalModality.Permission, false), "the cat may sleep"),
-            (WithModal(Declared(new Event(new Doing("eat", Phrase("fish", Number.Singular)), Phrase("dog", Number.Plural), [], []), Tense.Present, Aspect.Imperfective, true), SituationalModality.Obligation, false),
+            (WithModal(Declared(new Event(new Doing("sleep", null), Phrase("cat", Number.Singular), [], []), Tense.Present, null, false), SituationalModality.Permission, false), "the cat may sleep"),
+            (WithModal(Declared(new Event(new Doing("eat", Phrase("fish", Number.Singular)), Phrase("dog", Number.Plural), [], []), Tense.Present, null, true), SituationalModality.Obligation, false),
                 "the dogs must not eat the fish"),
-            (Judging(Declared(new Event(new Doing("eat", Phrase("fish", Number.Singular)), Phrase("cat", Number.Singular), [], []), Tense.Present, Aspect.Perfect, false), EpistemicModality.Presumptive, false),
+            (Judging(Declared(new Event(new Doing("eat", Phrase("fish", Number.Singular)), Phrase("cat", Number.Singular), [], []), Tense.Present, RelativeTense.Perfect, false), EpistemicModality.Presumptive, false),
                 "the cat must have eaten the fish"),
-            (Judging(Declared(new Event(new Doing("sleep", null), Phrase("dog", Number.Singular), [], []), Tense.Present, Aspect.Progressive, false), EpistemicModality.Dubitative, false), "the dog might be sleeping"),
+            (Judging(Declared(new Event(new Doing("sleep", null), Phrase("dog", Number.Singular), [], []), Tense.Present, Viewpoint.Progressive, false), EpistemicModality.Dubitative, false), "the dog might be sleeping"),
+            (WithModal(WithModal(Declared(new Event(new Doing("sleep", null), Phrase("cat", Number.Singular), [], []), Tense.Present, null, false), SituationalModality.Ability, false), SituationalModality.Obligation, false),
+                "the cat must be able to sleep"),
+            (Judging(WithModal(Declared(new Event(new Doing("eat", Phrase("fish", Number.Singular)), Phrase("dog", Number.Singular), [], []), Tense.Present, null, false), SituationalModality.Obligation, false), EpistemicModality.Dubitative, false),
+                "the dog may have to eat the fish"),
         ];
         (Sentence Clause, string Translation)[] aspects =
         [
-            (Declared(new Event(new Doing("eat", Phrase("fish", Number.Singular)), Phrase("cat", Number.Singular), [], []), Tense.Present, Aspect.Perfect, false), "the cat has eaten the fish"),
-            (Declared(new Event(new Doing("see", Phrase("bird", Number.Plural)), Phrase("dog", Number.Singular), [], []), Tense.Past, Aspect.Perfect, true), "the dog hadn't seen the birds"),
-            (Declared(new Event(new Doing("sleep", null), Phrase("dog", Number.Plural), [], []), Tense.Present, Aspect.Progressive, false), "the dogs are sleeping"),
-            (Asked(Declared(new Event(new Doing("eat", Phrase("fish", Number.Singular)), Phrase("cat", Number.Singular), [], []), Tense.Past, Aspect.Progressive, false), null),
+            (Declared(new Event(new Doing("eat", Phrase("fish", Number.Singular)), Phrase("cat", Number.Singular), [], []), Tense.Present, RelativeTense.Perfect, false), "the cat has eaten the fish"),
+            (Declared(new Event(new Doing("see", Phrase("bird", Number.Plural)), Phrase("dog", Number.Singular), [], []), Tense.Past, RelativeTense.Perfect, true), "the dog hadn't seen the birds"),
+            (Declared(new Event(new Doing("sleep", null), Phrase("dog", Number.Plural), [], []), Tense.Present, Viewpoint.Progressive, false), "the dogs are sleeping"),
+            ((Clause)new Declarative(new Proposition(Aspected(RelativeTense.Perfect, Aspected(Viewpoint.Progressive, new Event(new Doing("sleep", null), Phrase("dog", Number.Plural), [], []))), Tense.Present)),
+                "the dogs have been sleeping"),
+            (Asked(Declared(new Event(new Doing("eat", Phrase("fish", Number.Singular)), Phrase("cat", Number.Singular), [], []), Tense.Past, Viewpoint.Progressive, false), null),
                 "was the cat eating the fish?"),
-            (Declared(new Event(new Doing("eat", new NounPhrase(new Noun("fish", Number.Singular, [], null, null, null, null, null), null)), Phrase("dog", Number.Plural), [], []), Tense.Past, Aspect.Habitual, false), "the dogs used to eat fish"),
-            (Declared(new Event(new Doing("begin", Complementing(ComplementKind.Event, Declared(new Event(new Doing("sleep", null), Phrase("cat", Number.Singular), [], []), Tense.Present, Aspect.Imperfective, false), true)), Phrase("cat", Number.Singular), [], []), Tense.Past, Aspect.Perfective, false),
+            (Declared(new Event(new Doing("eat", new NounPhrase(new Noun("fish", Number.Singular, [], null, null, null, null, null), null)), Phrase("dog", Number.Plural), [], []), Tense.Past, Recurrence.Habitual, false), "the dogs used to eat fish"),
+            (Declared(new Event(new Doing("begin", Complementing(ComplementKind.Event, Declared(new Event(new Doing("sleep", null), Phrase("cat", Number.Singular), [], []), Tense.Present, null, false), true)), Phrase("cat", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false),
                 "the cat began to sleep"),
-            (Declared(new Event(new Doing("stop", Complementing(ComplementKind.Event, Declared(new Event(new Doing("eat", Phrase("fish", Number.Singular)), Phrase("dog", Number.Singular), [], []), Tense.Present, Aspect.Imperfective, false), true)), Phrase("dog", Number.Singular), [], []), Tense.Present, Aspect.Imperfective, false),
+            (Declared(new Event(new Doing("stop", Complementing(ComplementKind.Event, Declared(new Event(new Doing("eat", Phrase("fish", Number.Singular)), Phrase("dog", Number.Singular), [], []), Tense.Present, null, false), true)), Phrase("dog", Number.Singular), [], []), Tense.Present, null, false),
                 "the dog stops eating the fish"),
         ];
         (Sentence Clause, string Translation)[] questions =
         [
-            (Asked(Declared(new Event(new Doing("see", Phrase("cat", Number.Plural)), Phrase("dog", Number.Singular), [], []), Tense.Past, Aspect.Perfective, false), null), "did the dog see the cats?"),
-            (Asked(Declared(new Event(new Doing("eat", Phrase("fish", Number.Singular)), new QuestionWord(InterrogativeWord.Who), [], []), Tense.Present, Aspect.Imperfective, false), null), "who eats the fish?"),
-            (Asked(Declared(new Event(new Doing("eat", new QuestionWord(InterrogativeWord.What)), Phrase("dog", Number.Singular), [], []), Tense.Past, Aspect.Perfective, false), null), "what did the dog eat?"),
-            (Asked(Declared(new Event(new Being(new Oblique(Role.Location, new QuestionWord(InterrogativeWord.Where), Configuration.At)), Phrase("cat", Number.Singular), [], []), Tense.Present, Aspect.Imperfective, false), null),
+            (Asked(Declared(new Event(new Doing("see", Phrase("cat", Number.Plural)), Phrase("dog", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false), null), "did the dog see the cats?"),
+            (Asked(Declared(new Event(new Doing("eat", Phrase("fish", Number.Singular)), new QuestionWord(InterrogativeWord.Who), [], []), Tense.Present, null, false), null), "who eats the fish?"),
+            (Asked(Declared(new Event(new Doing("eat", new QuestionWord(InterrogativeWord.What)), Phrase("dog", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false), null), "what did the dog eat?"),
+            (Asked(Declared(new Event(new Being(new Oblique(Role.Location, new QuestionWord(InterrogativeWord.Where), Configuration.At)), Phrase("cat", Number.Singular), [], []), Tense.Present, null, false), null),
                 "where is the cat?"),
-            (Asked(Declared(new Event(new Doing("sleep", null), Phrase("dog", Number.Singular), [], []), Tense.Present, Aspect.Imperfective, true), QuestionAdverb.Why), "why doesn't the dog sleep?"),
-            (Asked(Declared(new Event(new Doing("walk", null), Phrase("bird", Number.Singular), [new(Role.Time, new QuestionWord(InterrogativeWord.When), Configuration.At)], []), Tense.Past, Aspect.Perfective, false), null),
+            (Asked(Declared(new Event(new Doing("sleep", null), Phrase("dog", Number.Singular), [], []), Tense.Present, null, true), QuestionAdverb.Why), "why doesn't the dog sleep?"),
+            (Asked(Declared(new Event(new Doing("walk", null), Phrase("bird", Number.Singular), [new(Role.Time, new QuestionWord(InterrogativeWord.When), Configuration.At)], []), Tense.Past, Viewpoint.Perfective, false), null),
                 "when did the bird walk?"),
-            (Asked(Declared(new Event(new Doing("eat", Phrase("fish", Number.Singular)), Phrase("cat", Number.Singular), [], []), Tense.Past, Aspect.Perfective, false), QuestionAdverb.How), "how did the cat eat the fish?"),
+            (Asked(Declared(new Event(new Doing("eat", Phrase("fish", Number.Singular)), Phrase("cat", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false), QuestionAdverb.How), "how did the cat eat the fish?"),
         ];
         (Sentence Clause, string Translation)[] complements =
         [
-            (Declared(new Event(new Doing("say", Complementing(ComplementKind.Proposition, Declared(new Event(new Doing("sleep", null), Phrase("dog", Number.Singular), [], []), Tense.Past, Aspect.Imperfective, false), false)), Phrase("person", Number.Singular), [], []), Tense.Past, Aspect.Perfective, false), "the person said that the dog was sleeping"),
-            (Declared(new Event(new Doing("want", Complementing(ComplementKind.Event, Declared(new Event(new Doing("eat", Phrase("fish", Number.Singular)), Phrase("cat", Number.Singular), [], []), Tense.Present, Aspect.Imperfective, false), true)), Phrase("cat", Number.Singular), [], []), Tense.Present, Aspect.Imperfective, false), "the cat wants to eat the fish"),
-            (Declared(new Event(new Doing("say", new Quotation(new Message((Sentence)Told(new Event(new Doing("walk", null), new Pronoun(Person.Second, Number.Singular), [new(Role.Goal, Phrase("house", Number.Singular), Configuration.At)], []), false), null))), Phrase("bird", Number.Singular), [], []), Tense.Past, Aspect.Perfective, false), "the bird said, \"go to the house\""),
+            (Declared(new Event(new Doing("say", Complementing(ComplementKind.Proposition, Declared(new Event(new Doing("sleep", null), Phrase("dog", Number.Singular), [], []), Tense.Past, null, false), false)), Phrase("person", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false), "the person said that the dog was sleeping"),
+            (Declared(new Event(new Doing("want", Complementing(ComplementKind.Event, Declared(new Event(new Doing("eat", Phrase("fish", Number.Singular)), Phrase("cat", Number.Singular), [], []), Tense.Present, null, false), true)), Phrase("cat", Number.Singular), [], []), Tense.Present, null, false), "the cat wants to eat the fish"),
+            (Declared(new Event(new Doing("say", new Quotation(new Message((Sentence)Told(new Event(new Doing("walk", null), new Pronoun(Person.Second, Number.Singular), [new(Role.Goal, Phrase("house", Number.Singular), Configuration.At)], []), false), null))), Phrase("bird", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false), "the bird said, \"go to the house\""),
         ];
         Clause Gapped(string verb, Argument subject, Argument? @object = null, ValueList<Oblique> obliques = default) =>
-            Declared(new Event(new Doing(verb, @object), subject, obliques, []), Tense.Past, Aspect.Perfective, false);
+            Declared(new Event(new Doing(verb, @object), subject, obliques, []), Tense.Past, Viewpoint.Perfective, false);
         (Sentence Clause, string Translation)[] relatives =
         [
-            (Declared(new Event(new Doing("sleep", null), Phrase("dog", Number.Singular) with { Relative = Relating(Gapped("see", new Gap(null), Phrase("cat", Number.Plural))) }, [], []), Tense.Present, Aspect.Imperfective, false),
+            (Declared(new Event(new Doing("sleep", null), Phrase("dog", Number.Singular) with { Relative = Relating(Gapped("see", new Gap(null), Phrase("cat", Number.Plural))) }, [], []), Tense.Present, null, false),
                 "the dog that saw the cats sleeps"),
-            (Declared(new Event(new Doing("see", Phrase("fish", Number.Singular) with { Relative = Relating(Gapped("eat", Phrase("dog", Number.Singular), new Gap(null))) }), Phrase("cat", Number.Singular), [], []), Tense.Present, Aspect.Imperfective, false),
+            (Declared(new Event(new Doing("see", Phrase("fish", Number.Singular) with { Relative = Relating(Gapped("eat", Phrase("dog", Number.Singular), new Gap(null))) }), Phrase("cat", Number.Singular), [], []), Tense.Present, null, false),
                 "the cat sees the fish that the dog ate"),
-            (Declared(new Event(new Doing("walk", null), Phrase("person", Number.Singular), [new(Role.Goal, Phrase("house", Number.Singular) with { Relative = Relating(Gapped("sleep", Phrase("bird", Number.Plural), obliques: [new(Role.Location, new Gap(null), Configuration.In)])) }, Configuration.At)], []), Tense.Past, Aspect.Perfective, false),
+            (Declared(new Event(new Doing("walk", null), Phrase("person", Number.Singular), [new(Role.Goal, Phrase("house", Number.Singular) with { Relative = Relating(Gapped("sleep", Phrase("bird", Number.Plural), obliques: [new(Role.Location, new Gap(null), Configuration.In)])) }, Configuration.At)], []), Tense.Past, Viewpoint.Perfective, false),
                 "the person walked to the house that the birds slept in"),
         ];
         (Sentence Clause, string Translation)[] demonstrated =
         [
-            (Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("dog", Number.Singular, [], null, null, null, Distance.Proximal, null), null), [], []), Tense.Present, Aspect.Imperfective, false), "this dog sleeps"),
-            (Declared(new Event(new Doing("see", new NounPhrase(new Noun("bird", Number.Plural, [], null, null, null, Distance.Distal, null), null)), Phrase("cat", Number.Singular), [], []), Tense.Present, Aspect.Imperfective, false),
+            (Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("dog", Number.Singular, [], null, null, null, Distance.Proximal, null), null), [], []), Tense.Present, null, false), "this dog sleeps"),
+            (Declared(new Event(new Doing("see", new NounPhrase(new Noun("bird", Number.Plural, [], null, null, null, Distance.Distal, null), null)), Phrase("cat", Number.Singular), [], []), Tense.Present, null, false),
                 "the cat sees those birds"),
-            (Declared(new Event(new Doing("eat", new DemonstrativePronoun(Distance.Distal, Number.Singular)), Phrase("dog", Number.Singular), [], []), Tense.Past, Aspect.Perfective, false), "the dog ate that"),
-            (Declared(new Event(new Doing("sleep", null), Phrase("cat", Number.Plural), [new(Role.Location, new DemonstrativePlace(Distance.Proximal), Configuration.At)], []), Tense.Present, Aspect.Imperfective, false),
+            (Declared(new Event(new Doing("eat", new DemonstrativePronoun(Distance.Distal, Number.Singular)), Phrase("dog", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false), "the dog ate that"),
+            (Declared(new Event(new Doing("sleep", null), Phrase("cat", Number.Plural), [new(Role.Location, new DemonstrativePlace(Distance.Proximal), Configuration.At)], []), Tense.Present, null, false),
                 "the cats sleep here"),
         ];
         (Sentence Clause, string Translation)[] quantified =
         [
-            (Declared(new Event(new Doing("see", Phrase("dog", Number.Singular)), new NounPhrase(new IndefinitePronoun(Quantifier.Some, Ontology.Person), null), [], []), Tense.Present, Aspect.Imperfective, false), "someone sees the dog"),
-            (Declared(new Event(new Doing("eat", new NounPhrase(new IndefinitePronoun(Quantifier.No, Ontology.Thing), null)), Phrase("cat", Number.Singular), [], []), Tense.Past, Aspect.Perfective, false), "the cat ate nothing"),
-            (Declared(new Event(new Doing("sleep", null), Phrase("dog", Number.Singular), [new(Role.Time, new NounPhrase(new IndefinitePronoun(Quantifier.No, Ontology.Time), null), Configuration.At)], []), Tense.Present, Aspect.Imperfective, false),
+            (Declared(new Event(new Doing("see", Phrase("dog", Number.Singular)), new NounPhrase(new IndefinitePronoun(Quantifier.Some, Ontology.Person), null), [], []), Tense.Present, null, false), "someone sees the dog"),
+            (Declared(new Event(new Doing("eat", new NounPhrase(new IndefinitePronoun(Quantifier.No, Ontology.Thing), null)), Phrase("cat", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false), "the cat ate nothing"),
+            (Declared(new Event(new Doing("sleep", null), Phrase("dog", Number.Singular), [new(Role.Time, new NounPhrase(new IndefinitePronoun(Quantifier.No, Ontology.Time), null), Configuration.At)], []), Tense.Present, null, false),
                 "the dog never sleeps"),
-            (Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("dog", Number.Plural, [], null, null, Quantifier.All, Definiteness.Definite, null), null), [], []), Tense.Present, Aspect.Imperfective, false), "all the dogs sleep"),
-            (Declared(new Event(new Doing("see", Phrase("fish", Number.Singular)), new NounPhrase(new Noun("bird", Number.Plural, [], null, null, Quantifier.Few, null, null), null), [], []), Tense.Past, Aspect.Perfective, false),
+            (Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("dog", Number.Plural, [], null, null, Quantifier.All, Definiteness.Definite, null), null), [], []), Tense.Present, null, false), "all the dogs sleep"),
+            (Declared(new Event(new Doing("see", Phrase("fish", Number.Singular)), new NounPhrase(new Noun("bird", Number.Plural, [], null, null, Quantifier.Few, null, null), null), [], []), Tense.Past, Viewpoint.Perfective, false),
                 "few birds saw the fish"),
         ];
         (Sentence Clause, string Translation)[] adverbs =
         [
-            (Declared(new Event(new Doing("sleep", null), Phrase("dog", Number.Singular), [], [new Adverb("now", AdverbKind.When)]), Tense.Present, Aspect.Imperfective, false), "the dog is sleeping now"),
-            (Declared(new Event(new Doing("walk", null), Phrase("person", Number.Singular), [], [new Manner(new Adjective("slow", new Intensified()))]), Tense.Past, Aspect.Perfective, false),
+            (Declared(new Event(new Doing("sleep", null), Phrase("dog", Number.Singular), [], [new Adverb("now", AdverbKind.When)]), Tense.Present, null, false), "the dog is sleeping now"),
+            (Declared(new Event(new Doing("walk", null), Phrase("person", Number.Singular), [], [new Manner(new Adjective("slow", new Intensified()))]), Tense.Past, Viewpoint.Perfective, false),
                 "the person walked very slowly"),
-            (Declared(new Event(new Being(new Adjective("big", new Intensified())), Phrase("dog", Number.Singular), [], []), Tense.Present, Aspect.Imperfective, false), "the dog is very big"),
-            (Declared(new Event(new Doing("sleep", null), Phrase("cat", Number.Plural), [new(Role.Time, new NounPhrase(new Noun("night", Number.Singular, [], null, null, null, null, null), null), Configuration.At)], []), Tense.Present, Aspect.Imperfective, false),
+            (Declared(new Event(new Being(new Adjective("big", new Intensified())), Phrase("dog", Number.Singular), [], []), Tense.Present, null, false), "the dog is very big"),
+            (Declared(new Event(new Doing("sleep", null), Phrase("cat", Number.Plural), [new(Role.Time, new NounPhrase(new Noun("night", Number.Singular, [], null, null, null, null, null), null), Configuration.At)], []), Tense.Present, null, false),
                 "the cats sleep at night"),
-            (Declared(new Event(new Doing("sleep", null), Phrase("bird", Number.Singular), [new(Role.Duration, new NounPhrase(new Noun("year", ClauseFile.NumberFor(3), [], 3, null, null, null, null), null), Configuration.At)], []), Tense.Past, Aspect.Perfective, false), "the bird slept for three years"),
+            (Declared(new Event(new Doing("sleep", null), Phrase("bird", Number.Singular), [new(Role.Duration, new NounPhrase(new Noun("year", ClauseFile.NumberFor(3), [], 3, null, null, null, null), null), Configuration.At)], []), Tense.Past, Viewpoint.Perfective, false), "the bird slept for three years"),
         ];
         (Utterance Said, string Translation)[] all =
             [.. Said(examples), .. Said(copular), .. Said(commands), .. Said(copularCommands), .. Said(coordinated), .. Said(subordinated), .. Said(passives), .. Said(comparatives),
@@ -589,18 +596,33 @@ public static class LanguageDescription
             statements.Select(s => ((Utterance)new Message(s.Clause, null), s.Translation));
     }
 
-    //a clause stating an event at a time, with an aspect, negated or not, the imperfective being no operator
-    private static Clause Declared(Event @event, Tense tense, Aspect aspect, bool negative) => new Declarative(new Proposition(Layered(@event, aspect, negative), tense));
+    //a clause stating an event at a time, with an aspect, if it has one, negated or not
+    private static Clause Declared(Event @event, Tense tense, Aspectual? aspect, bool negative) => new Declarative(new Proposition(Layered(@event, aspect, negative), tense));
 
     //a clause telling 'you' to bring an event about, or not to
     private static Clause Told(Event @event, bool negative) => new Directive(negative ? new Negated(@event) : @event);
 
     //an event with its aspect, then its negation, over it
-    private static StateOfAffairs Layered(Event @event, Aspect aspect, bool negative)
+    private static StateOfAffairs Layered(Event @event, Aspectual? aspect, bool negative)
     {
-        StateOfAffairs layers = aspect == Aspect.Imperfective ? @event : new Aspected(aspect, @event);
+        var layers = Aspected(aspect, @event);
         return negative ? new Negated(layers) : layers;
     }
+
+    //an aspect over a state of affairs, or nothing over it where there's none
+    private static StateOfAffairs Aspected(Aspectual? aspect, StateOfAffairs layers) => aspect?.Value switch
+    {
+        null => layers,
+        Viewpoint viewpoint => new Viewed(viewpoint, layers.Value switch
+        {
+            Event happening => happening,
+            Modalized modalized => modalized,
+            _ => throw new ArgumentException("A viewpoint sees an event or a modal.", nameof(layers)),
+        }),
+        Recurrence recurrence => new Repeated(recurrence, layers),
+        RelativeTense relative => new Related(relative, layers),
+        _ => throw new ArgumentOutOfRangeException(nameof(aspect), aspect, null),
+    };
 
     //a stated clause with a situational modal over what it states, and the modal's own negation over that
     private static Clause WithModal(Clause clause, SituationalModality modality, bool negative) => clause switch

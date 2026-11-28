@@ -95,7 +95,7 @@ public class CoordinationTests
     //only the basic meanings, since coining new ones would add to the shared sample's lexicons
     private static readonly NounPhrase Birds = BareNoun("bird", Number.Plural);
 
-    private static Rendering Saw(Language l, Argument subject) => Syntax.Realize(l, Declared(new Event(new Doing("see", Birds), subject, [], []), Tense.Past, Aspect.Perfective, false), "x");
+    private static Rendering Saw(Language l, Argument subject) => Syntax.Realize(l, Declared(new Event(new Doing("see", Birds), subject, [], []), Tense.Past, Viewpoint.Perfective, false), "x");
 
     private static string VerbGloss(Rendering sentence) => sentence.Words[IndexOf(sentence, "see")].Gloss;
 
@@ -176,8 +176,8 @@ public class CoordinationTests
     [Fact]
     public void Realize_ClausesJoined_AreEachAsTheyWouldBeAloneWithTheConjunctionBetween()
     {
-        var first = Declared(new Event(new Doing("sleep", null), Dog, [], []), Tense.Past, Aspect.Imperfective, false);
-        var second = Declared(new Event(new Doing("sleep", null), Cat, [], []), Tense.Past, Aspect.Imperfective, false);
+        var first = Declared(new Event(new Doing("sleep", null), Dog, [], []), Tense.Past, null, false);
+        var second = Declared(new Event(new Doing("sleep", null), Cat, [], []), Tense.Past, null, false);
 
         Assert.All(GeneratedLanguages.Sample, l =>
         {
@@ -197,7 +197,7 @@ public class CoordinationTests
     {
         Assert.All(GeneratedLanguages.Sample, l =>
         {
-            var sentence = Syntax.Realize(l, Declared(new Event(new Being(new AdjectiveCoordination(Conjunction.And, [new("big", null), new("old", null)])), Dog, [], []), Tense.Present, Aspect.Imperfective, false), "x");
+            var sentence = Syntax.Realize(l, Declared(new Event(new Being(new AdjectiveCoordination(Conjunction.And, [new("big", null), new("old", null)])), Dog, [], []), Tense.Present, null, false), "x");
 
             Assert.True(IndexOf(sentence, "big") >= 0 && IndexOf(sentence, "old") > IndexOf(sentence, "big"));
         });
@@ -228,7 +228,16 @@ public class CoordinationTests
     {
         var joined = new Coordinated<StateOfAffairs>(Conjunction.And, Doing("eat", Dog), Doing("drink", Dog));
 
-        Assert.Equal<Clause>(new Declarative(new Proposition(new Aspected(Aspect.Perfect, joined), Tense.Past)), ClauseOf(Parsed("and.PST.PRF  subject:dog  [eat]  [drink]")));
+        Assert.Equal<Clause>(new Declarative(new Proposition(new Related(RelativeTense.Perfect, joined), Tense.Past)), ClauseOf(Parsed("and.PST.PRF  subject:dog  [eat]  [drink]")));
+    }
+
+    [Fact]
+    public void Parse_JoinedEvents_HaveTheViewpointOnEach()
+    {
+        var joined = new Coordinated<StateOfAffairs>(Conjunction.And,
+            new Viewed(Viewpoint.Perfective, Doing("eat", Dog)), new Viewed(Viewpoint.Perfective, Doing("drink", Dog)));
+
+        Assert.Equal<Clause>(new Declarative(new Proposition(joined, Tense.Past)), ClauseOf(Parsed("and.PST.PFV  subject:dog  [eat]  [drink]")));
     }
 
     [Fact]

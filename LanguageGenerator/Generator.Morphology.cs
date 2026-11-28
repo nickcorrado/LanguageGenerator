@@ -44,7 +44,7 @@ public static partial class Generator
         var categories = new List<InflectionalCategory>();
         if (rand.NextDouble() < 0.3)
         {
-            categories.Add(new("Aspect", [Aspect.Imperfective, Aspect.Perfective]));
+            categories.Add(new("Aspect", [Viewpoint.Imperfective, Viewpoint.Perfective]));
         }
         if (rand.NextDouble() < 0.8)
         {
@@ -69,8 +69,8 @@ public static partial class Generator
         //with them both
         (Number, Localization) => exponence.CaseWithNumber,
         (Localization, Case) => exponence.CaseWithLocalization || exponence.CaseWithNumber,
-        (Tense or Aspect, Person) => exponence.TamWithAgreement,
-        (Aspect, Tense) => exponence.TenseWithAspect,
+        (Tense or Viewpoint, Person) => exponence.TamWithAgreement,
+        (Viewpoint, Tense) => exponence.TenseWithAspect,
         _ => false,
     };
 

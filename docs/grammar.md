@@ -78,9 +78,9 @@ The agent is a role on the [semantic map](#alignment-and-cases), marked like an 
 
 ### Perfect, progressive and habitual
 
-'Has gone', 'is waiting' and 'used to go', each by an affix, a word of its own, or an auxiliary verb that takes the tense and agreement, as a [modal verb](#modals) does.
+'Has gone', 'is waiting' and 'used to go', each by an affix, a word of its own, or an auxiliary verb that takes the tense and agreement, as a [modal verb](#modals) does. The progressive is a viewpoint, as the perfective and imperfective are, the habitual says what's seen recurs, and the perfect is a relative tense, as Comrie, Bybee and Hengeveld and Mackenzie have them, so 'has been waiting' and 'used to be waiting' each say both.
 
-A perfect follows WALS 68A: none in about half of languages, which say it as a perfective past, and otherwise from 'have', as English does, from 'finish', as in much of Southeast Asia, or another way, as French *est venu* uses the copula.
+A perfect follows WALS 68A: none in about half of languages, which say it as a perfective past, or over an imperfective as that imperfective, as Russian does, and otherwise from 'have', as English does, from 'finish', as in much of Southeast Asia, or another way, as French *est venu* uses the copula.
 
 A progressive is mostly the copula that says where, as Spanish *está esperando* is, or 'sit', as Dutch *zit te wachten* is, and where there's none it's an imperfective, as a habitual is in most languages.
 
@@ -93,6 +93,10 @@ Beginning and ceasing to do something are verbs, 'begin' and 'stop', in most lan
 Ability and permission often share a marker, as English *can* does, and so do 'must' and 'should', as French *devoir* does, along a semantic map like the [subordinators'](#subordinate-clauses), and a shared marker is glossed by what it means in each use.
 
 Epistemic 'might' and 'must', the speaker's judgment of the whole clause, as in 'he must have left', are an affix, a particle or an impersonal verb with the clause as its complement, as Greek *borí na éfige* 'it may that he left' is, in WALS 75A's proportions, and share the situational markers as often as WALS 76A counts.
+
+### Stacked operators
+
+Any number of negations, modals and aspects, each said where its scope puts it, as Baker's Mirror Principle has it: an affix or a particle next to what it's over, and a modal verb or an auxiliary outside it, taking the tense, with what's inside bare beside it. So 'must be able to swim', 'has had to leave' and 'he may have to leave' are each said, and a negation under a modal affix goes inside it, as Turkish *git-me-meli* 'must not go' has it, apart from *gid-eme-z* 'cannot go'. A verb inflects for the outermost viewpoint on it, and 'want', 'begin' and 'stop' fold onto what's already there, as Japanese *tabe-taku-nai* 'eat-DESID-NEG' is 'doesn't want to eat'. [Stacked operators](stacked-operators.md) has the details.
 
 ## Clauses
 

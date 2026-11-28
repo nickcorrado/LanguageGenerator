@@ -52,6 +52,12 @@ public record AspectAuxiliary(AspectVerb Verb, bool BeforeVerb)
 public union AspectMarking(Bound, Free, AspectAuxiliary);
 
 /// <summary>
+/// An aspect a language can mark beside the verb's inflection, or say by it: a viewpoint, how often
+/// a state of affairs recurs, or a relative tense.
+/// </summary>
+public union Aspectual(Viewpoint, Recurrence, RelativeTense);
+
+/// <summary>
 /// How a language marks the perfect, as in 'nobody has repaired it', the progressive, as in 'a
 /// woman is waiting', and the habitual, as in 'she used to walk there', and whether it marks
 /// beginning or ceasing to do something on the verb, as an inceptive or a cessative. A language
@@ -66,28 +72,52 @@ public record Aspects(AspectMarking? Perfect, AspectMarking? Progressive, Aspect
     public IReadOnlyList<AspectMarking?> All => [Perfect, Progressive, Habitual, Inceptive, Cessative];
 
     /// <summary>
-    /// How a clause's tense and aspect are said: the tense and aspect its verb inflects for, and the
-    /// marker of a perfect, progressive or habitual beside them, if the language has one. A perfect
-    /// the language doesn't mark is a perfective, and in the past where it's present, as 'nobody
-    /// has repaired it' is 'nobody repaired it'; a progressive or habitual it doesn't mark is an
-    /// imperfective, as WALS 65A finds imperfectives covering habituals.
+    /// The tense and viewpoint a verb inflects for, from the aspects said on it, innermost first. The
+    /// viewpoint decides, the outermost where there's more than one, and the habitual and the perfect
+    /// decide only their markers; a progressive is an imperfective. With no viewpoint, it's the
+    /// default of the innermost habitual or perfect: the imperfective for a habitual, as WALS 65A
+    /// finds imperfectives covering habituals, and the perfective for a perfect, its completed
+    /// reading; with neither, the imperfective. A perfect the language doesn't mark is said in the
+    /// past where it's present over a perfective, as 'nobody has repaired it' is 'nobody repaired
+    /// it', and goes unsaid over an imperfective, as Russian says 'he has been singing for an hour'
+    /// in the present imperfective.
     /// </summary>
-    public (Tense Tense, Aspect Aspect, AspectMarking? Marking) Said(Tense tense, Aspect aspect)
+    public (Tense Tense, Viewpoint Viewpoint) Inflection(Tense tense, IReadOnlyList<Aspectual> aspects)
     {
-        if (aspect == Aspect.Perfect)
-        {
-            return (Perfect is null && tense == Tense.Present ? Tense.Past : tense, Aspect.Perfective, Perfect);
-        }
-        if (aspect == Aspect.Progressive)
-        {
-            return (tense, Aspect.Imperfective, Progressive);
-        }
-        if (aspect == Aspect.Habitual)
-        {
-            return (tense, Aspect.Imperfective, Habitual);
-        }
-        return (tense, aspect, null);
+        var seen = aspects.Select(a => a.Value).OfType<Viewpoint>().LastOrDefault();
+        var viewpoint = seen is not null ? Inflected(seen) : Default(aspects.Where(a => a.Value is Recurrence or RelativeTense).Select(a => (Aspectual?)a).FirstOrDefault());
+        var perfective = viewpoint == Viewpoint.Perfective || viewpoint == Viewpoint.Aorist;
+        var unmarkedPerfect = aspects.Any(a => a.Value is RelativeTense && MarkingOf(a) is null);
+        return (perfective && unmarkedPerfect && tense == Tense.Present ? Tense.Past : tense, viewpoint);
     }
+
+    //the viewpoint a verb inflects for, which for the progressive is the imperfective it's a kind of
+    private static Viewpoint Inflected(Viewpoint viewpoint) =>
+        viewpoint == Viewpoint.Progressive ? Viewpoint.Imperfective
+        : viewpoint == Viewpoint.Perfective || viewpoint == Viewpoint.Imperfective || viewpoint == Viewpoint.Aorist ? viewpoint
+        : throw new ArgumentOutOfRangeException(nameof(viewpoint), viewpoint, null);
+
+    //the viewpoint a habitual or perfect gives what it's over where nothing in it says one, or the imperfective with neither
+    private static Viewpoint Default(Aspectual? over) => over?.Value switch
+    {
+        null => Viewpoint.Imperfective,
+        Recurrence r when r == Recurrence.Habitual => Viewpoint.Imperfective,
+        RelativeTense t when t == RelativeTense.Perfect => Viewpoint.Perfective,
+        _ => throw new ArgumentOutOfRangeException(nameof(over), over, null),
+    };
+
+    /// <summary>
+    /// The marker of an aspect beside the verb's inflection, or null where the language has none for
+    /// it or it's the inflection itself, as the perfective and imperfective are.
+    /// </summary>
+    public AspectMarking? MarkingOf(Aspectual aspect) => aspect switch
+    {
+        Viewpoint v => v == Viewpoint.Progressive ? Progressive
+            : v == Viewpoint.Perfective || v == Viewpoint.Imperfective || v == Viewpoint.Aorist ? null
+            : throw new ArgumentOutOfRangeException(nameof(aspect), v, null),
+        Recurrence r => r == Recurrence.Habitual ? Habitual : throw new ArgumentOutOfRangeException(nameof(aspect), r, null),
+        RelativeTense t => t == RelativeTense.Perfect ? Perfect : throw new ArgumentOutOfRangeException(nameof(aspect), t, null),
+    };
 
     /// <summary>The marking of beginning or ceasing on the verb, or null where the language says it with a verb.</summary>
     public AspectMarking? MarkingOf(Phase phase) =>

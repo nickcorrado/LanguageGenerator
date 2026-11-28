@@ -98,9 +98,9 @@ public static partial class Generator
     {
         var coining = new AspectCoining(rand, phonology, morphology, new DistinctForms(), wordOrder.VerbPhraseDirectionality == HeadDirectionality.Initial);
         AspectMarking? Marker((AspectMarker Value, int Languages)[] counts, Grammeme meaning) => Sampling.Categorical(rand, counts)(coining, meaning);
-        var perfect = Marker(PerfectCounts, Aspect.Perfect);
-        var progressive = Marker(ProgressiveCounts, Aspect.Progressive);
-        var habitual = Marker(HabitualCounts, Aspect.Habitual);
+        var perfect = Marker(PerfectCounts, RelativeTense.Perfect);
+        var progressive = Marker(ProgressiveCounts, Viewpoint.Progressive);
+        var habitual = Marker(HabitualCounts, Recurrence.Habitual);
         var inceptive = Marker(InceptiveCounts, Phase.Inceptive);
         return new Aspects(perfect, progressive, habitual, inceptive, Marker(CessativeCounts, Phase.Cessative));
     }

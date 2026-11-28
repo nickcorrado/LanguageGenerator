@@ -145,7 +145,7 @@ public partial class GlossTests
         var prompt = GlossPrompt.System;
 
         Assert.All(ClauseFile.RoleNames, role => Assert.Contains(role, prompt));
-        Assert.All(ClauseFile.ValuesOf<Tense>().Concat<Grammeme>(ClauseFile.ValuesOf<Aspect>()).Concat(ClauseFile.ValuesOf<Polarity>()).Concat(ClauseFile.ValuesOf<Number>()).Concat(ClauseFile.ValuesOf<Modality>()),
+        Assert.All(ClauseFile.ValuesOf<Tense>().Concat<Grammeme>(ClauseFile.ValuesOf<Viewpoint>()).Concat(ClauseFile.ValuesOf<Polarity>()).Concat(ClauseFile.ValuesOf<Number>()).Concat(ClauseFile.ValuesOf<Modality>()),
             value => Assert.Contains($"{value.Gloss} ({value.Name.ToLowerInvariant()})", prompt));
     }
 

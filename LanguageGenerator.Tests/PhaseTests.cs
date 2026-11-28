@@ -9,7 +9,7 @@ public class PhaseTests
 {
 
     //the dog begins or stops what's begun, which shares its subject
-    private static Clause Phased(string verb, Tense tense, Aspect aspect, Clause begun, bool negative) =>
+    private static Clause Phased(string verb, Tense tense, Aspectual? aspect, Clause begun, bool negative) =>
         Declared(new Event(new Doing(verb, Complementing(ComplementKind.Event, begun, true)), Dog, [], []), tense, aspect, negative);
 
 
@@ -30,8 +30,8 @@ public class PhaseTests
         Assert.All(Languages(kind, kind), l =>
         {
             var phase = Aspects.PhaseOf(verb)!;
-            var sentence = Realized(l, Phased(verb, Tense.Past, Aspect.Perfective, DogEatsFish, negative: false));
-            var plain = Realized(l, DogEatsFish.At(Tense.Past, Aspect.Perfective));
+            var sentence = Realized(l, Phased(verb, Tense.Past, Viewpoint.Perfective, DogEatsFish, negative: false));
+            var plain = Realized(l, DogEatsFish.At(Tense.Past, Viewpoint.Perfective));
             var eat = l.Lexicon.Verb("eat").Root;
 
             Assert.Equal(-1, IndexOf(sentence, verb));
@@ -57,21 +57,19 @@ public class PhaseTests
     public void Realize_UnmarkedPhase_SaysTheVerb() =>
         Assert.All(Languages(AspectKind.None, AspectKind.None), l =>
         {
-            Assert.True(IndexOf(Realized(l, Phased("begin", Tense.Past, Aspect.Perfective, DogEatsFish, negative: false)), "begin") >= 0);
-            Assert.True(IndexOf(Realized(l, Phased("stop", Tense.Present, Aspect.Imperfective, DogEatsFish, negative: false)), "stop") >= 0);
+            Assert.True(IndexOf(Realized(l, Phased("begin", Tense.Past, Viewpoint.Perfective, DogEatsFish, negative: false)), "begin") >= 0);
+            Assert.True(IndexOf(Realized(l, Phased("stop", Tense.Present, null, DogEatsFish, negative: false)), "stop") >= 0);
         });
 
     public static TheoryData<string, Clause> Unfoldable => new()
     {
         { "what's begun has its own subject", Declared(new Event(new Doing("begin",
-            Complementing(ComplementKind.Event, Declared(new Event(new Doing("sleep", null), BareNoun("cat", Number.Singular), [], []), Tense.Present, Aspect.Imperfective, false), false)),
-            Dog, [], []), Tense.Past, Aspect.Perfective, false) },
-        { "what's begun is negated", Phased("begin", Tense.Past, Aspect.Perfective, DogEatsFish.Not(), negative: false) },
-        { "what's begun is said with be", Phased("begin", Tense.Past, Aspect.Perfective,
-            Declared(new Event(new Being(new Adjective("big", null)), Dog, [], []), Tense.Present, Aspect.Imperfective, false), negative: false) },
-        { "what's begun begins something itself", Phased("begin", Tense.Past, Aspect.Perfective, Phased("begin", Tense.Present, Aspect.Imperfective, DogEatsFish, negative: false), negative: false) },
-        { "nothing is begun", Declared(new Event(new Doing("begin", null), Dog, [], []), Tense.Past, Aspect.Perfective, false) },
-        { "what's begun is a thing", Declared(new Event(new Doing("begin", Fish), Dog, [], []), Tense.Past, Aspect.Perfective, false) },
+            Complementing(ComplementKind.Event, Declared(new Event(new Doing("sleep", null), BareNoun("cat", Number.Singular), [], []), Tense.Present, null, false), false)),
+            Dog, [], []), Tense.Past, Viewpoint.Perfective, false) },
+        { "what's begun is said with be", Phased("begin", Tense.Past, Viewpoint.Perfective,
+            Declared(new Event(new Being(new Adjective("big", null)), Dog, [], []), Tense.Present, null, false), negative: false) },
+        { "nothing is begun", Declared(new Event(new Doing("begin", null), Dog, [], []), Tense.Past, Viewpoint.Perfective, false) },
+        { "what's begun is a thing", Declared(new Event(new Doing("begin", Fish), Dog, [], []), Tense.Past, Viewpoint.Perfective, false) },
     };
 
     [Theory]
@@ -80,12 +78,38 @@ public class PhaseTests
         Assert.All(Languages(AspectKind.Affix, AspectKind.Affix, s => s.Inflecting()), l =>
             Assert.True(IndexOf(Realized(l, clause), "begin") >= 0, because));
 
+    //what a phase folds onto with what's over it already, and the glosses then on the verb begun
+    public static TheoryData<string, Clause, string[]> Stacked => new()
+    {
+        { "what's begun is negated", Phased("begin", Tense.Past, Viewpoint.Perfective, DogEatsFish.Not(), negative: false), ["NEG", "INCEP"] },
+        { "what's begun begins something itself", Phased("begin", Tense.Past, Viewpoint.Perfective, Phased("begin", Tense.Present, null, DogEatsFish, negative: false), negative: false), ["INCEP", "INCEP"] },
+    };
+
+    [Theory]
+    [MemberData(nameof(Stacked))]
+    public void Realize_PhaseOverWhatsAlreadyOnTheVerb_FoldsOntoIt(string because, Clause clause, string[] glosses) =>
+        Assert.All(Languages(AspectKind.Affix, AspectKind.Affix, s => s.Inflecting()), l =>
+        {
+            var sentence = Realized(l, clause);
+            Assert.True(IndexOf(sentence, "begin") < 0, because);
+            //a negation can be a particle of its own, so every marker in the sentence counts
+            var said = sentence.Words.SelectMany(w => w.Word.Morphemes).SelectMany(m => m.Value switch
+            {
+                Affix a => a.Grammemes,
+                Particle p => p.Grammemes,
+                Root => [],
+            }).Select(g => g.Gloss).Where(glosses.Contains).ToList();
+            //a negation can have two markers, as French ne … pas does, so it counts once
+            List<string> counted = [.. said.Where(g => g != "NEG"), .. said.Contains("NEG") ? ["NEG"] : Array.Empty<string>()];
+            Assert.Equal(glosses.Order(), counted.Order());
+        });
+
     [Fact]
     public void Realize_NegatedPhaseVerb_NegatesTheFoldedVerb() =>
         Assert.All(Languages(AspectKind.Affix, AspectKind.Affix, s => s.Inflecting().Fix(Settings.Negation, NegationStrategy.Prefix, NegationStrategy.Suffix)), l =>
         {
-            var sentence = Realized(l, Phased("stop", Tense.Past, Aspect.Perfective, DogEatsFish, negative: true));
-            var plain = Realized(l, DogEatsFish.At(Tense.Past, Aspect.Perfective).Not());
+            var sentence = Realized(l, Phased("stop", Tense.Past, Viewpoint.Perfective, DogEatsFish, negative: true));
+            var plain = Realized(l, DogEatsFish.At(Tense.Past, Viewpoint.Perfective).Not());
             var eat = l.Lexicon.Verb("eat").Root;
 
             Assert.Equal(plain.Words[IndexOf(plain, eat)].Gloss, sentence.Words[IndexOf(sentence, eat)].Gloss.Replace("-CESS", "").Replace("CESS-", ""));
@@ -99,8 +123,8 @@ public class PhaseTests
         Assert.NotEmpty(languages);
         Assert.All(languages, l =>
         {
-            var begun = Declared(new Event(new Done("eat", null), Dog, [], []), Tense.Present, Aspect.Imperfective, false);
-            var sentence = Realized(l, Phased("begin", Tense.Past, Aspect.Perfect, begun, negative: false));
+            var begun = Declared(new Event(new Done("eat", null), Dog, [], []), Tense.Present, null, false);
+            var sentence = Realized(l, Phased("begin", Tense.Past, RelativeTense.Perfect, begun, negative: false));
             var morphemes = sentence.Words[IndexOf(sentence, l.Lexicon.Verb("eat").Root)].Word.Morphemes.Select(m => m.Value).ToList();
             int Distance(Grammeme grammeme) => Math.Abs(morphemes.FindIndex(m => m is Affix { Grammemes: var g } && g.Contains(grammeme)) - morphemes.FindIndex(m => m is Root));
 
@@ -112,7 +136,7 @@ public class PhaseTests
             }
             if (inceptive == Assert.IsType<Bound>(l.Aspects.Perfect?.Value).Side)
             {
-                Assert.True(Distance(Phase.Inceptive) < Distance(Aspect.Perfect));
+                Assert.True(Distance(Phase.Inceptive) < Distance(RelativeTense.Perfect));
             }
         });
     }
@@ -121,8 +145,8 @@ public class PhaseTests
     public void Realize_FoldedPhaseUnderASuffix_PutsTheSuffixOnWhatsBegun() =>
         Assert.All(Languages(AspectKind.Affix, AspectKind.None, s => s.Inflecting().Fix(Settings.SubordinatorOf(Subordinator.If), ExponentPosition.Suffix).Fix(Settings.TemporalBalance, Balance.Balanced)), l =>
         {
-            var main = Declared(new Event(new Doing("sleep", null), BareNoun("cat", Number.Singular), [], []), Tense.Present, Aspect.Imperfective, false);
-            var sentence = Realized(l, Under(main, Subordinator.If, Phased("begin", Tense.Present, Aspect.Imperfective, DogEatsFish, negative: false), false));
+            var main = Declared(new Event(new Doing("sleep", null), BareNoun("cat", Number.Singular), [], []), Tense.Present, null, false);
+            var sentence = Realized(l, Under(main, Subordinator.If, Phased("begin", Tense.Present, null, DogEatsFish, negative: false), false));
 
             Assert.Contains(l.Subordination.Markers[Subordinator.If].Marker, sentence.Words[IndexOf(sentence, l.Lexicon.Verb("eat").Root)].Word.Morphemes);
         });
@@ -131,8 +155,8 @@ public class PhaseTests
     public void Realize_DerankedPhase_FoldsToo() =>
         Assert.All(Languages(AspectKind.Affix, AspectKind.None, s => s.Inflecting().Fix(Settings.EventBalance, Balance.Deranked).Fix(Settings.Desiderative, DesiderativeKind.Verb)), l =>
         {
-            var wanted = Complementing(ComplementKind.Event, Phased("begin", Tense.Present, Aspect.Imperfective, DogEatsFish, negative: false), true);
-            var sentence = Realized(l, Declared(new Event(new Doing("want", wanted), Dog, [], []), Tense.Present, Aspect.Imperfective, false));
+            var wanted = Complementing(ComplementKind.Event, Phased("begin", Tense.Present, null, DogEatsFish, negative: false), true);
+            var sentence = Realized(l, Declared(new Event(new Doing("want", wanted), Dog, [], []), Tense.Present, null, false));
 
             Assert.Equal(-1, IndexOf(sentence, "begin"));
             Assert.True(Marks(sentence.Words[IndexOf(sentence, l.Lexicon.Verb("eat").Root)].Word, Phase.Inceptive));

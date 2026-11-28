@@ -21,7 +21,7 @@ public record Auxiliary(Lexeme Verb, Side Side);
 public union VerbLayer(VerbMarker, Auxiliary);
 
 /// <summary>Inflected for tense, aspect and agreement with its subject.</summary>
-public record Finite(Tense Tense, Aspect Aspect, Argument Subject);
+public record Finite(Tense Tense, Viewpoint Viewpoint, Argument Subject);
 
 /// <summary>A command, with the imperative's marker, which takes no tense or agreement.</summary>
 public record Imperative(Morpheme Marker);

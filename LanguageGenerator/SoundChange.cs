@@ -135,7 +135,7 @@ public sealed class SoundChange(string name, Func<Site, bool> when, Func<Site, P
             }
             if (places is null && site.Next is { } next && insertsAfter?.Invoke(site, phonology) is { } inserted)
             {
-                result.Add(new Segment(inserted, inserted, next.Morpheme, false, false));
+                result.Add(new Segment(inserted, inserted, next.Morpheme, next.Position, false, false));
             }
         }
         return result;
@@ -727,7 +727,7 @@ public sealed class SoundChange(string name, Func<Site, bool> when, Func<Site, P
 
     /// <summary>The first of two vowels that meet at a morpheme boundary is lost.</summary>
     public static SoundChange VowelElision { get; } = new("vowel elision (ka-a → ka, ka-o → ko)",
-        site => site.Sound is Vowel && site.Next is { Phoneme: Vowel } next && !next.Morpheme.Equals(site.Segment.Morpheme),
+        site => site.Sound is Vowel && site.Next is { Phoneme: Vowel } next && next.Position != site.Segment.Position,
         Nothing);
 
     /// <summary>

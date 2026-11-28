@@ -118,12 +118,12 @@ public class ComplementationTests
             Assert.NotEqual(DesiderativeKind.Affix, c.DesiderativeKind);
         });
 
-    private static readonly Clause DogSlept = DogSleeps.At(Tense.Past, Aspect.Imperfective);
+    private static readonly Clause DogSlept = DogSleeps.At(Tense.Past, null);
 
-    private static Clause Says(Argument said) => Declared(new Event(new Doing("say", said), BareNoun("woman", Number.Singular), [], []), Tense.Past, Aspect.Perfective, false);
+    private static Clause Says(Argument said) => Declared(new Event(new Doing("say", said), BareNoun("woman", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false);
 
     private static Clause Wants(Argument wanter, Clause wanted, bool shares) =>
-        Declared(new Event(new Doing("want", Complementing(ComplementKind.Event, wanted, shares)), wanter, [], []), Tense.Present, Aspect.Imperfective, false);
+        Declared(new Event(new Doing("want", Complementing(ComplementKind.Event, wanted, shares)), wanter, [], []), Tense.Present, null, false);
 
     [Fact]
     public void Realize_PropositionWithItsComplementizerFirst_PutsItBetweenTheClauses()
@@ -189,6 +189,20 @@ public class ComplementationTests
         {
             Assert.Contains(sentence.Words, w => w.Gloss == "DESID");
         }
+    }
+
+    [Theory]
+    [InlineData("want.OBLIG  subject:cat  object:[to  eat  object:fish]", "OBLIG")]
+    [InlineData("want  subject:cat  object:[to  eat.ABIL  object:fish]", "ABIL")]
+    public void Realize_WantWithAModal_StillGoesOnTheVerb(string gloss, string modal)
+    {
+        var language = GeneratedLanguages.With(s => s.Inflecting().Fix(Settings.Desiderative, DesiderativeKind.Affix));
+        var sentence = Syntax.Realize(language, Stated(Line(gloss)), "x");
+
+        //on the modal's own verb where it's one, as it's outside it
+        Assert.Equal(-1, IndexOf(sentence, "want"));
+        Assert.Contains(sentence.Words, w => w.Gloss.Contains("DESID"));
+        Assert.Contains(sentence.Words, w => w.Gloss.Contains(modal) || w.Word.Root?.Meaning == ModalityMap.VerbGloss(ClauseFile.ValuesOf<SituationalModality>().Single(m => m.Gloss == modal)));
     }
 
     [Fact]

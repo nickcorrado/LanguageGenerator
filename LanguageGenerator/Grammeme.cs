@@ -43,17 +43,40 @@ public record Tense(string Name, string Gloss) : Grammeme(Name, Gloss)
     public static Tense Future { get; } = new("Future", "FUT");
 }
 
-public record Aspect(string Name, string Gloss) : Grammeme(Name, Gloss)
+/// <summary>
+/// How a state of affairs is seen: whole, as the perfective sees it, or from inside, as the
+/// imperfective does, or as going on, as the progressive, a kind of the imperfective, does, as
+/// Comrie classifies them. A state of affairs is seen one way.
+/// </summary>
+public record Viewpoint(string Name, string Gloss) : Grammeme(Name, Gloss)
 {
-    public static Aspect Imperfective { get; } = new("Imperfective", "IPFV");
-    public static Aspect Perfective { get; } = new("Perfective", "PFV");
-    public static Aspect Aorist { get; } = new("Aorist", "AOR");
-    /// <summary>What's done with a result that holds at the time of the clause, as in 'nobody has repaired it'.</summary>
-    public static Aspect Perfect { get; } = new("Perfect", "PRF");
+    public static Viewpoint Imperfective { get; } = new("Imperfective", "IPFV");
+    public static Viewpoint Perfective { get; } = new("Perfective", "PFV");
+    public static Viewpoint Aorist { get; } = new("Aorist", "AOR");
     /// <summary>What's going on at the time of the clause, as in 'a woman is waiting'.</summary>
-    public static Aspect Progressive { get; } = new("Progressive", "PROG");
+    public static Viewpoint Progressive { get; } = new("Progressive", "PROG");
+}
+
+/// <summary>
+/// How often a state of affairs happens, each time seen with its own viewpoint, which Bybee,
+/// Perkins and Pagliuca count a gram of its own and Hengeveld and Mackenzie put a layer above the
+/// viewpoint.
+/// </summary>
+public record Recurrence(string Name, string Gloss) : Grammeme(Name, Gloss)
+{
     /// <summary>What's done habitually or customarily, as in 'she used to walk there'.</summary>
-    public static Aspect Habitual { get; } = new("Habitual", "HAB");
+    public static Recurrence Habitual { get; } = new("Habitual", "HAB");
+}
+
+/// <summary>
+/// A state of affairs placed before or after a time of its own, not an aspect: Bybee, Perkins and
+/// Pagliuca's anterior, a relative tense, and Comrie's perfect, a state that a situation before it
+/// is relevant to.
+/// </summary>
+public record RelativeTense(string Name, string Gloss) : Grammeme(Name, Gloss)
+{
+    /// <summary>What's done with a result that holds at the time of the clause, as in 'nobody has repaired it'.</summary>
+    public static RelativeTense Perfect { get; } = new("Perfect", "PRF");
 }
 
 /// <summary>

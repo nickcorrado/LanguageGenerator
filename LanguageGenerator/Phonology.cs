@@ -15,7 +15,7 @@
   A silent sound is one a language's final consonant loss took from what's said, which is still
   spelled and may be said again before a vowel (see Phonology.Silenced)
  */
-public record Segment(Phoneme Phoneme, Phoneme Realizes, Morpheme Morpheme, bool Accented, bool Silent);
+public record Segment(Phoneme Phoneme, Phoneme Realizes, Morpheme Morpheme, int Position, bool Accented, bool Silent);
 
 /// <summary>What a language does with a consonant cluster its syllables can't hold.</summary>
 public enum ClusterRepair
@@ -120,9 +120,9 @@ public record Phonology
     private SurfaceForm Realize(IReadOnlyList<Word> words, int host)
     {
         var word = words.Count == 1 ? words[0] : new Word([.. words.SelectMany(w => w.Morphemes)], words[host].Covert);
-        var hostMorphemes = words[host].Morphemes;
+        var hostPositions = PositionsOf(words, host);
         var segments = new List<Segment>();
-        foreach (var morpheme in word.Morphemes)
+        foreach (var (morpheme, position) in word.Morphemes.Select((m, i) => (m, i)))
         {
             var accent = morpheme.Value switch
             {
@@ -138,7 +138,7 @@ public record Phonology
             var vowels = 0;
             foreach (var phoneme in morpheme.Form)
             {
-                segments.Add(new Segment(phoneme, phoneme, morpheme, phoneme is Vowel && vowels++ == accent, false));
+                segments.Add(new Segment(phoneme, phoneme, morpheme, position, phoneme is Vowel && vowels++ == accent, false));
             }
         }
         foreach (var change in SoundChanges)
@@ -149,10 +149,10 @@ public record Phonology
         var syllables = Repaired(word, ref segments);
         foreach (var change in SyllableChanges)
         {
-            segments = change.Apply(segments, this, Places(syllables, StressedSyllable(word, hostMorphemes, segments, syllables)));
+            segments = change.Apply(segments, this, Places(syllables, StressedSyllable(word, hostPositions, segments, syllables)));
             syllables = Repaired(word, ref segments);
         }
-        var stressed = StressedSyllable(word, hostMorphemes, segments, syllables);
+        var stressed = StressedSyllable(word, hostPositions, segments, syllables);
         //marked against the syllables before any consonant is silenced, since it's still spelled
         var marked = stressed is { } s && s != Stress.Rule.StressedSyllable(syllables);
         if (Sandhi.FinalConsonantLoss && Silenced(words, segments) is var silenced && silenced.Any(x => x.Silent))
@@ -169,7 +169,7 @@ public record Phonology
       without a root has no stress, so null. Where clitics keep the stress of their host, as Spanish
       dígamelo keeps díga's, only the host's syllables count, and the rule applies to them alone
      */
-    private int? StressedSyllable(Word word, IReadOnlyList<Morpheme> host, List<Segment> segments, List<Syllable> syllables)
+    private int? StressedSyllable(Word word, IReadOnlySet<int> host, List<Segment> segments, List<Syllable> syllables)
     {
         if (word.Root is null)
         {
@@ -179,7 +179,7 @@ public record Phonology
         List<int> own = Sandhi.CliticStress switch
         {
             CliticStress.Group => [],
-            CliticStress.Host => [.. Enumerable.Range(0, nuclei.Count).Where(k => host.Contains(nuclei[k].Morpheme))],
+            CliticStress.Host => [.. Enumerable.Range(0, nuclei.Count).Where(k => host.Contains(nuclei[k].Position))],
             _ => throw new InvalidOperationException($"No stress for clitics like {Sandhi.CliticStress}."),
         };
         //a word alone is all host, and a host left with no vowel of its own is stressed as a whole
@@ -187,6 +187,13 @@ public record Phonology
         var accented = Enumerable.Range(start, end - start).FirstOrDefault(k => nuclei[k].Accented, -1);
         return accented >= 0 ? accented : start + Stress.Rule.StressedSyllable(syllables[start..end]);
     }
+
+    /*
+      the positions, among the morphemes of words run together, of one word's morphemes, which tell
+      its sounds from the others' even where two morphemes are the same, as two negations can be
+     */
+    internal static IReadOnlySet<int> PositionsOf(IReadOnlyList<Word> words, int word) =>
+        Enumerable.Range(words.Take(word).Sum(w => w.Morphemes.Count), words[word].Morphemes.Count).ToHashSet();
 
     //the sounds that are said, without those a language's final consonant loss silenced
     private static List<Segment> Said(IEnumerable<Segment> segments) => [.. segments.Where(s => !s.Silent)];
@@ -203,11 +210,12 @@ public record Phonology
     private List<Segment> Silenced(IReadOnlyList<Word> words, List<Segment> segments)
     {
         var result = segments.ToList();
-        foreach (var word in words)
+        for (var word = 0; word < words.Count; word++)
         {
-            var last = result.FindLastIndex(s => word.Morphemes.Contains(s.Morpheme));
+            var positions = PositionsOf(words, word);
+            var last = result.FindLastIndex(s => positions.Contains(s.Position));
             if (last < 1 || result[last].Phoneme is not Consonant { IsObstruent: true }
-                || result[last - 1].Phoneme is not Vowel || !word.Morphemes.Contains(result[last - 1].Morpheme)
+                || result[last - 1].Phoneme is not Vowel || !positions.Contains(result[last - 1].Position)
                 || last + 1 < result.Count && result[last + 1].Phoneme is Vowel)
             {
                 continue;
@@ -479,8 +487,11 @@ public record SurfaceForm(Word Word, IReadOnlyList<Segment> Segments, IReadOnlyL
     public string Spell(Orthography orthography) => string.Concat(Segments.Select((_, i) => Spell(orthography, i)));
 
     /// <summary>The sounds of one of the words it was said from, spelled.</summary>
-    public string Spell(Orthography orthography, Word word) =>
-        string.Concat(Enumerable.Range(0, Segments.Count).Where(i => word.Morphemes.Contains(Segments[i].Morpheme)).Select(i => Spell(orthography, i)));
+    public string Spell(Orthography orthography, Word word)
+    {
+        var positions = Phonology.PositionsOf(Words, Words.Select((w, i) => (w, i)).First(x => ReferenceEquals(x.w, word)).i);
+        return string.Concat(Enumerable.Range(0, Segments.Count).Where(i => positions.Contains(Segments[i].Position)).Select(i => Spell(orthography, i)));
+    }
 
     //spelled by syllable, with a silent sound spelled at the end of the syllable before it
     public string Syllabified(Orthography orthography)
@@ -533,9 +544,9 @@ public record SurfaceForm(Word Word, IReadOnlyList<Segment> Segments, IReadOnlyL
       morphemes and = between a host and its clitics, as the Leipzig rules have it. A morpheme that
       lost all of its sounds to a sound change or cluster repair shows as ∅
      */
-    public string Segmented(Orthography orthography) => string.Join("=", Words.Select(word => string.Join("-", word.Morphemes.Select(morpheme =>
-        Segments.Any(s => s.Morpheme.Equals(morpheme))
-            ? string.Concat(Enumerable.Range(0, Segments.Count).Where(i => Segments[i].Morpheme.Equals(morpheme)).Select(i => Spell(orthography, i)))
+    public string Segmented(Orthography orthography) => string.Join("=", Words.Select((word, w) => string.Join("-", Phonology.PositionsOf(Words, w).Order().Select(position =>
+        Segments.Any(s => s.Position == position)
+            ? string.Concat(Enumerable.Range(0, Segments.Count).Where(i => Segments[i].Position == position).Select(i => Spell(orthography, i)))
             : "∅"))));
 
     public string Gloss => string.Join("=", Words.Select(w => w.Gloss));

@@ -35,7 +35,7 @@ public class GrammemeTests
     [Fact]
     public void NameAndGloss_OfAnyCategory_ComeFromTheUnderlyingRecord()
     {
-        Grammeme grammeme = Aspect.Perfective;
+        Grammeme grammeme = Viewpoint.Perfective;
 
         Assert.Equal("Perfective", grammeme.Name);
         Assert.Equal("PFV", grammeme.Gloss);

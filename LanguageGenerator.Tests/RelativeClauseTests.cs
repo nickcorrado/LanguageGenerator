@@ -93,10 +93,10 @@ public class RelativeClauseTests
     private static NounPhrase Head(string noun, Number number, Clause relative) => new NounPhrase(new Noun(noun, number, [], null, null, null, Definiteness.Definite, null), Relating(relative));
 
     //'the dogs that sleep sleep', with the gap as the relative clause's subject
-    private static readonly Clause Sleeps = Declared(new Event(new Doing("sleep", null), new Gap(null), [], []), Tense.Present, Aspect.Imperfective, false);
+    private static readonly Clause Sleeps = Declared(new Event(new Doing("sleep", null), new Gap(null), [], []), Tense.Present, null, false);
 
     //'the woman sees the fish that the cat ate', with the gap as its object
-    private static Clause SeesWhatTheCatAte() => Declared(new Event(new Doing("see", Head("fish", Number.Singular, Declared(new Event(new Doing("eat", new Gap(null)), BareNoun("cat", Number.Singular), [], []), Tense.Past, Aspect.Perfective, false))), BareNoun("woman", Number.Singular), [], []), Tense.Present, Aspect.Imperfective, false);
+    private static Clause SeesWhatTheCatAte() => Declared(new Event(new Doing("see", Head("fish", Number.Singular, Declared(new Event(new Doing("eat", new Gap(null)), BareNoun("cat", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false))), BareNoun("woman", Number.Singular), [], []), Tense.Present, null, false);
 
     [Theory]
     [InlineData(true)]
@@ -115,7 +115,7 @@ public class RelativeClauseTests
         var language = GeneratedLanguages.With(s => s.Fix(Settings.SubjectRelativization, RelativeStrategy.Gap).Fix(Settings.Relativizer, RelativizerKind.None));
         var dogs = new NounPhrase(new Noun("dog", Number.Plural, [], null, null, null, Definiteness.Definite, null), null);
         var alone = Syntax.Realize(language, Sleeps.WithEvent(e => e with { Subject = dogs }), "x");
-        var relative = Syntax.Realize(language, Declared(new Event(new Doing("bark", null), Head("dog", Number.Plural, Sleeps), [], []), Tense.Present, Aspect.Imperfective, false), "x");
+        var relative = Syntax.Realize(language, Declared(new Event(new Doing("bark", null), Head("dog", Number.Plural, Sleeps), [], []), Tense.Present, null, false), "x");
 
         Assert.Single(relative.Words, w => w.Word.Root?.Meaning == "dog");
         Assert.Equal(alone.Words[IndexOf(alone, "sleep")].Gloss, relative.Words[IndexOf(relative, "sleep")].Gloss);
@@ -170,9 +170,9 @@ public class RelativeClauseTests
     public void Realize_GappedOblique_LeavesNoAdpositionBehind()
     {
         var language = GeneratedLanguages.With(s => s.Fix(Settings.ObliqueRelativization, RelativeStrategy.Gap).Fix(Settings.Relativizer, RelativizerKind.None));
-        var grows = Declared(new Event(new Doing("grow", null), BareNoun("tree", Number.Plural), [new(Role.Location, new Gap(null), Configuration.At)], []), Tense.Present, Aspect.Imperfective, false);
-        var relative = Syntax.Realize(language, Declared(new Event(new Doing("sleep", null), Head("field", Number.Singular, grows), [], []), Tense.Present, Aspect.Imperfective, false), "x");
-        var main = Syntax.Realize(language, Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("field", Number.Singular, [], null, null, null, Definiteness.Definite, null), null), [], []), Tense.Present, Aspect.Imperfective, false), "x");
+        var grows = Declared(new Event(new Doing("grow", null), BareNoun("tree", Number.Plural), [new(Role.Location, new Gap(null), Configuration.At)], []), Tense.Present, null, false);
+        var relative = Syntax.Realize(language, Declared(new Event(new Doing("sleep", null), Head("field", Number.Singular, grows), [], []), Tense.Present, null, false), "x");
+        var main = Syntax.Realize(language, Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("field", Number.Singular, [], null, null, null, Definiteness.Definite, null), null), [], []), Tense.Present, null, false), "x");
         var placeless = Syntax.Realize(language, grows.WithEvent(e => e with { Obliques = [] }), "x");
 
         //the relative clause is the clause without its place, nothing of the oblique left

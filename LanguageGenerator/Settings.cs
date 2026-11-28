@@ -309,8 +309,8 @@ public static class Settings
         SettingWrites.TensesOf, SettingWrites.Unwritable<Paradigm, Tenses>("A verb paradigm with other tenses"),
         Choice<Tenses>.Of(Enum.GetValues<Tenses>()));
     /// <summary>Whether verbs inflect for perfective and imperfective aspect.</summary>
-    public static Setting<Paradigm, bool> Aspect { get; } = VerbParadigmStage.Declare("aspect", Morphology,
-        p => p.Categories.Has<Aspect>(), SettingWrites.Unwritable<Paradigm, bool>("A verb paradigm with or without aspect"), YesNo);
+    public static Setting<Paradigm, bool> Viewpoint { get; } = VerbParadigmStage.Declare("aspect", Morphology,
+        p => p.Categories.Has<Viewpoint>(), SettingWrites.Unwritable<Paradigm, bool>("A verb paradigm with or without aspect"), YesNo);
     /// <summary>Whether verbs agree with their subject in person and number.</summary>
     public static Setting<Paradigm, bool> VerbAgreement { get; } = VerbParadigmStage.Declare("verb-agreement", Morphology,
         p => p.Categories.Has<Person>(), SettingWrites.Unwritable<Paradigm, bool>("A verb paradigm with or without agreement"), YesNo);
@@ -403,13 +403,13 @@ public static class Settings
     private static readonly AspectKind[] PhaseKinds = [AspectKind.None, AspectKind.Affix, AspectKind.Particle];
     /// <summary>How the perfect is marked: not at all, by an affix, a particle, or an auxiliary 'have', 'be' or 'finish'.</summary>
     public static Setting<Aspects, AspectKind> Perfect { get; } = AspectStage.Declare("perfect", Clauses,
-        a => SettingWrites.KindOf(a.Perfect), (a, kind) => a with { Perfect = SettingWrites.WithAspectKind(a, a.Perfect, LanguageGenerator.Aspect.Perfect, kind) }, Choice<AspectKind>.Of(PerfectKinds));
+        a => SettingWrites.KindOf(a.Perfect), (a, kind) => a with { Perfect = SettingWrites.WithAspectKind(a, a.Perfect, LanguageGenerator.RelativeTense.Perfect, kind) }, Choice<AspectKind>.Of(PerfectKinds));
     /// <summary>How the progressive is marked: not at all, by an affix, a particle, or an auxiliary 'be' or 'sit'.</summary>
     public static Setting<Aspects, AspectKind> Progressive { get; } = AspectStage.Declare("progressive", Clauses,
-        a => SettingWrites.KindOf(a.Progressive), (a, kind) => a with { Progressive = SettingWrites.WithAspectKind(a, a.Progressive, LanguageGenerator.Aspect.Progressive, kind) }, Choice<AspectKind>.Of(ProgressiveKinds));
+        a => SettingWrites.KindOf(a.Progressive), (a, kind) => a with { Progressive = SettingWrites.WithAspectKind(a, a.Progressive, LanguageGenerator.Viewpoint.Progressive, kind) }, Choice<AspectKind>.Of(ProgressiveKinds));
     /// <summary>How the habitual is marked: not at all, by an affix, a particle, or an auxiliary 'be'.</summary>
     public static Setting<Aspects, AspectKind> Habitual { get; } = AspectStage.Declare("habitual", Clauses,
-        a => SettingWrites.KindOf(a.Habitual), (a, kind) => a with { Habitual = SettingWrites.WithAspectKind(a, a.Habitual, LanguageGenerator.Aspect.Habitual, kind) }, Choice<AspectKind>.Of(HabitualKinds));
+        a => SettingWrites.KindOf(a.Habitual), (a, kind) => a with { Habitual = SettingWrites.WithAspectKind(a, a.Habitual, LanguageGenerator.Recurrence.Habitual, kind) }, Choice<AspectKind>.Of(HabitualKinds));
     /// <summary>How beginning to do something is marked on the verb: not at all, where it's said with 'begin', by an affix or by a particle.</summary>
     public static Setting<Aspects, AspectKind> Inceptive { get; } = AspectStage.Declare("inceptive", Clauses,
         a => SettingWrites.KindOf(a.Inceptive), (a, kind) => a with { Inceptive = SettingWrites.WithAspectKind(a, a.Inceptive, Phase.Inceptive, kind) }, Choice<AspectKind>.Of(PhaseKinds));

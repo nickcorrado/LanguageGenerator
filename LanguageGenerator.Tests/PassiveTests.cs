@@ -9,7 +9,7 @@ public class PassiveTests
     private static Sentence Parsed(string gloss) => Stated(Assert.Single(ClauseFile.Parse($"x\n  {gloss}")).Utterance);
 
     //only the basic meanings, since coining new ones would add to the shared sample's lexicons
-    private static Clause EatenBy(Argument? agent) => Declared(new Event(new Done("eat", agent), Fish, [], []), Tense.Past, Aspect.Perfective, false);
+    private static Clause EatenBy(Argument? agent) => Declared(new Event(new Done("eat", agent), Fish, [], []), Tense.Past, Viewpoint.Perfective, false);
 
     private static IEnumerable<string> Glosses(Rendering sentence) => sentence.Words.Select(w => w.Gloss);
 
@@ -60,7 +60,7 @@ public class PassiveTests
         Assert.All(GeneratedLanguages.Sample.Where(l => l.Passive is not null), l =>
         {
             var passive = Syntax.Realize(l, EatenBy(null), "x");
-            var intransitive = Syntax.Realize(l, Declared(new Event(new Doing("sleep", null), Fish, [], []), Tense.Past, Aspect.Perfective, false), "x");
+            var intransitive = Syntax.Realize(l, Declared(new Event(new Doing("sleep", null), Fish, [], []), Tense.Past, Viewpoint.Perfective, false), "x");
 
             Assert.Contains(passive.Words.SelectMany(w => w.Word.Morphemes), m => m.Value is Affix { Grammemes: [Voice] } or Particle { Grammemes: [Voice] });
             Assert.Equal(intransitive.Words[IndexOf(intransitive, "fish")].Gloss, passive.Words[IndexOf(passive, "fish")].Gloss);
@@ -89,8 +89,8 @@ public class PassiveTests
     {
         Assert.All(GeneratedLanguages.Sample.Where(l => l.Passive is null), l =>
         {
-            Assert.Equal(Glosses(Syntax.Realize(l, Declared(new Event(new Doing("eat", Fish), Cat, [], []), Tense.Past, Aspect.Perfective, false), "x")), Glosses(Syntax.Realize(l, EatenBy(Cat), "x")));
-            Assert.Equal(Glosses(Syntax.Realize(l, Declared(new Event(new Doing("eat", Fish), new Pronoun(Person.Third, Number.Plural), [], []), Tense.Past, Aspect.Perfective, false), "x")),
+            Assert.Equal(Glosses(Syntax.Realize(l, Declared(new Event(new Doing("eat", Fish), Cat, [], []), Tense.Past, Viewpoint.Perfective, false), "x")), Glosses(Syntax.Realize(l, EatenBy(Cat), "x")));
+            Assert.Equal(Glosses(Syntax.Realize(l, Declared(new Event(new Doing("eat", Fish), new Pronoun(Person.Third, Number.Plural), [], []), Tense.Past, Viewpoint.Perfective, false), "x")),
                 Glosses(Syntax.Realize(l, EatenBy(null), "x")));
         });
     }
