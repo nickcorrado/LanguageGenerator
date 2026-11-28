@@ -29,7 +29,7 @@ public static class GlossPrompt
 
             Words are English meanings in dictionary form, lowercase even for names: wolf, not wolves; see, not saw; marta, not Marta.
             Features follow a word after periods, in Leipzig glossing style.
-            - Verb features: {Values<Tense>()}; {Values<Aspect>()}; {Values<Polarity>()}; PASS (passive);
+            - Verb features: {Values<Tense>()}; {Values<Viewpoint>()}, {Values<Recurrence>()}, {Values<RelativeTense>()}; {Values<Polarity>()}; PASS (passive);
               {Values<Modality>()}; Q (yes-no question).
             - A modal is a feature of the verb: ABIL for 'can' or 'be able to', PERM for 'may' or 'can'
               meaning allowed, OBLIG for 'must' or 'have to', and ADVS for 'should' or 'ought to'.
@@ -45,10 +45,20 @@ public static class GlossPrompt
                 you should not follow them
                   follow.NEG.ADVS  subject:2SG  object:3PL
 
+              Modals, aspects and NEG stack, each over what's written before it:
+
+                you must be able to swim
+                  swim.ABIL.OBLIG  subject:2SG
+                you should have gone
+                  go.PRF.ADVS  subject:2SG
+                she has had to leave
+                  leave.OBLIG.PRF  subject:3SG.F
+
             - A modal can also be the speaker's judgment of whether something is so: DUB for 'may',
               'might' or 'could' meaning perhaps, and for 'maybe' or 'perhaps', and PRSM for 'must'
               meaning surely, and for 'surely' or 'probably'. These judge the clause whole, so its
-              tense and aspect stay what they'd be without the modal, and they can take PRF and PROG.
+              tense and aspect stay what they'd be without the modal, and a modal of the other kind
+              goes before one, as 'he may have to leave' is leave.OBLIG.DUB.
               'You must find the key' is OBLIG, but 'she must be tired' is PRSM; 'you may go' is PERM,
               but 'it may rain' is DUB:
 
@@ -97,24 +107,25 @@ public static class GlossPrompt
                   see.PST.PFV  subject:1SG  object:nobody
             - Unmarked defaults: present, imperfective, affirmative, singular. Leave defaults out.
             - 'Has' or 'have' with a past participle is PRF, a perfect, and 'had' with one is PST.PRF:
-              'nobody has repaired it' is repair.PRF, 'I have watched them for years' watch.PRF, 'he has
-              been dead' be.PRF, and 'they had gone' go.PST.PRF. A simple past, done and over, is
-              PST.PFV, and 'have' meaning to own something stays the verb have.
+              'nobody has repaired it' is repair.PRF and 'they had gone' go.PST.PRF. A perfect of what's
+              still so goes over IPFV: 'I have watched them for years' is watch.IPFV.PRF, and 'he has
+              been dead for a year' be.IPFV.PRF. A simple past, done and over, is PST.PFV, and 'have'
+              meaning to own something stays the verb have.
             - 'Be' with an -ing verb is PROG, a progressive: 'a woman is waiting' is wait.PROG and 'she
               was mending a net' mend.PST.PROG. A present that isn't going on right now, as in 'smoke
-              rises from the chimneys' or 'the crows tell me everything', has neither.
+              rises from the chimneys' or 'the crows tell me everything', has neither. 'Has been' with
+              an -ing verb is PROG under PRF, as 'he has been singing' is sing.PROG.PRF.
             - HAB, a habitual, is for what English says is done again and again: 'used to', 'would'
               for a past habit, or a word saying it's usual, as 'usually' or 'every night'. 'She used
               to walk there' is walk.PST.HAB, 'each night he would sit by the fire' sit.PST.HAB, and
-              'he usually drinks alone' drink.HAB. 'Would' that isn't a habit, as in 'would it be so
+              'he usually drinks alone' drink.HAB, and 'she used to be singing' sing.PST.PROG.HAB, with
+              HAB after the PROG. 'Would' that isn't a habit, as in 'would it be so
               terrible?', isn't HAB and has no gloss yet.
             - Beginning or ceasing to do something is begin or stop with a to clause, whatever verb
               English uses: 'she began to hum' is begin.PST.PFV object:[to  hum], 'they started
               running' begin.PST.PFV object:[to  run], and 'everyone stops talking' stop
               object:[to  talk]. Begin or stop with no verb after it stays as it is, as in 'the forest
               begins where the fields end' or 'they stop'.
-            - Only DUB and PRSM take PRF or PROG, so 'should have gone' or 'should be waiting' can't
-              be expressed.
 
             Pronouns are a person and number instead of a word, as in subject:1SG or object:3PL, then
             optionally .INCL or .EXCL for 'we' (whether it includes the hearer), and a gender for a

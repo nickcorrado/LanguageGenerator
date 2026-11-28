@@ -49,18 +49,22 @@ record Event(Predicate Predicate, Argument Subject, ValueList<Oblique> Obliques,
 
 ### The state of affairs
 
-An event with what scopes over it, or several joined: Dik's and Hengeveld and Mackenzie's state of affairs. Negation, the situational modals and aspect are operators, each a case wrapping the state of affairs it scopes over, so the order they nest in is their scope.
+An event with what scopes over it, or several joined: Dik's and Hengeveld and Mackenzie's state of affairs. Negation, the situational modals, a viewpoint, the habitual and the perfect are operators, each a case wrapping the state of affairs it scopes over, so the order they nest in is their scope.
 
 ```
-union StateOfAffairs(Event, Coordinated<StateOfAffairs>, Negated, Modalized, Aspected)
+union StateOfAffairs(Event, Coordinated<StateOfAffairs>, Negated, Modalized, Viewed, Repeated, Related)
 record Negated(StateOfAffairs StateOfAffairs)
 record Modalized(SituationalModality Modality, StateOfAffairs StateOfAffairs)   // ability, permission, obligation, advice
-record Aspected(Aspect Aspect, StateOfAffairs StateOfAffairs)                   // perfective, imperfective, perfect, progressive, habitual
+record Viewed(Viewpoint Viewpoint, Viewable StateOfAffairs)                     // perfective, imperfective, aorist, progressive
+union Viewable(Event, Modalized)
+record Repeated(Recurrence Recurrence, StateOfAffairs StateOfAffairs)           // the habitual
+record Related(RelativeTense RelativeTense, StateOfAffairs StateOfAffairs)      // the perfect
 ```
 
 - **Scope is nesting.** 'You must not sing' is `Modalized(OBLIG, Negated(sing))` and 'you don't have to sing' `Negated(Modalized(OBLIG, sing))`, in place of today's `Modalized.Negative` flag. 'You can't eat and drink here', read as 'not both', is one `Negated(Modalized(ABIL, ...))` over the joined pair, and 'you can't eat and you can't drink here' joins two that each have one. These are operators at the layer they scope over, as Hengeveld's are, not wrappers at the wrong level, which is what the old `Modalized` was.
-- **Operators stack.** 'Must be able to swim' is a modal over a modal, as many languages say, and 'I didn't not go' a negation over a negation, as colloquial English does. 'You should have gone' is a modal over the perfect, and 'she has had to leave' the perfect over a modal, as Russian *smog*, the perfective of *moč'* 'be able', is 'managed to'. 'Has been waiting' is the perfect over the progressive. Which stacks of aspect languages allow, as the perfective over the imperfective may be nonsense, is for the work on stacked aspects to settle; until it does, the parser refuses what Syntax can't say.
-- **A state of affairs with no aspect has the unmarked one,** imperfective, as a clause without `PFV` or `IPFV` does today.
+- **Operators stack.** 'Must be able to swim' is a modal over a modal, as many languages say, and 'I didn't not go' a negation over a negation, as colloquial English does. 'You should have gone' is a modal over the perfect, and 'she has had to leave' the perfect over a modal. 'Has been waiting' is the perfect over the progressive, and 'used to be waiting' the habitual over it.
+- **Aspect is three kinds of operator,** after Comrie: a viewpoint, which sees what happens whole or from inside, of which the progressive is a kind; the habitual, which says it recurs, each time seen its own way; and the perfect, which isn't an aspect but a relative tense, Bybee, Perkins and Pagliuca's anterior. The habitual and the perfect go over a viewpoint, and a viewpoint sees only an event or a modal, so two viewpoints in one state of affairs, which contradict each other, can't be built. [Stacked operators](stacked-operators.md) has the reasons and how each is said.
+- **A state of affairs with no viewpoint takes the one what's over it gives it,** the perfective under a perfect and the imperfective otherwise, as a clause without `PFV` or `IPFV` does.
 - **Only a situational modal goes here.** `Modality` has two kinds, `SituationalModality` and `EpistemicModality`, so an epistemic modal, which judges a proposition, can't be put on a state of affairs at all.
 - **A directive holds a state of affairs,** so it can have an aspect, as Russian perfective and imperfective imperatives do, and a negation, which is a prohibitive. It can have a situational modal too, as 'be able to swim by summer!' does; the roadmap has a modal on a command as something to build, so Syntax refuses one until it is, as a limit of what's built rather than of the model.
 
@@ -160,7 +164,8 @@ Utterance = Message(Content, Addressee?) | Call(Addressee)
         Propositional = Proposition | Judged(EpistemicModality, Propositional) | Denied(Propositional)
         Proposition(StateOfAffairs, Tense)
           StateOfAffairs = Event | Coordinated<StateOfAffairs>
-                         | Negated(StateOfAffairs) | Modalized(SituationalModality, StateOfAffairs) | Aspected(Aspect, StateOfAffairs)
+                         | Negated(StateOfAffairs) | Modalized(SituationalModality, StateOfAffairs)
+                         | Viewed(Viewpoint, Event | Modalized) | Repeated(Recurrence, StateOfAffairs) | Related(RelativeTense, StateOfAffairs)
             Event(Predicate, Subject, Obliques, Adverbs)
       AdverbialClause = Purpose(StateOfAffairs) | Circumstance(Relation, Propositional) | Absolute(StateOfAffairs, Taxis)
   Fragment = Standalone | Oblique | Heading | Interjection | Answer
@@ -183,7 +188,6 @@ The model has to take these without another redesign. For each, where it goes an
 | Insubordination, as in 'If you come back.' | A `Sentence` case holding an `AdverbialClause` with no main clause | The case; the glosser stops refusing it |
 | Experiencers, as in 'I like it' or Spanish *me gusta* | An event's participant, in a role of its own | The role, and verbs that take one |
 | Predicative possession, as in 'I have a book' | A predicate of its own, having, which a language says as 'have', 'at me is' or the others WALS 117A counts | The predicate and its marking |
-| A situational modal with a perfect, as in 'you should have gone' | A modal over the perfect, already, and the perfect over a modal, as in 'she has had to leave' | Saying an auxiliary chain where both are verbs |
 | Comparison with a clause as its standard, as in 'warmer than it should be', of a manner and inside a noun phrase | A comparative's standard as a clause, and a grade on any adjective, built: see the [degree model](degree-model.md) | Ellipsis in the standard's clause |
 | Dropping a repeated subject, as in 'she turns and walks away' | A joined `StateOfAffairs`, built: each event said at the shared tense, a shared subject once | Chaining, serializing and switch reference; a negation, a modal or a question over joined events |
 | A negated comparison, or one with a modal | `Negated` and `Modalized` over it, already | Saying them, in two clauses where the language compares that way |
@@ -191,9 +195,9 @@ The model has to take these without another redesign. For each, where it goes an
 
 ## How it's read and said
 
-- **The clause file** writes the layers the way its glosses already did: mood on the verb (`IMP`, `Q`), modals as features, and comparison on the adjective. The order of a verb's glosses is scope, the innermost first, as the Mirror Principle has it: `sing.NEG.OBLIG` is 'must not sing' and `go.OBLIG.NEG` 'doesn't have to go'. Tense, mood and an epistemic modal belong to the layers above, so where they're written doesn't matter, but for a negation after an epistemic modal, which denies the judgment, as `leave.PRF.DUB.NEG` is 'can't have left'. Stacked modals and aspects, as `swim.ABIL.OBLIG` for 'must be able to swim' or `leave.OBLIG.PRF` for 'has had to leave', fit the model and are refused until Syntax can say them, as is a directive to anyone but 'you'. Joined events are written as [the clause format](clause-format.md#joined-events) describes.
+- **The clause file** writes the layers the way its glosses already did: mood on the verb (`IMP`, `Q`), modals as features, and comparison on the adjective. The order of a verb's glosses is scope, the innermost first, as the Mirror Principle has it: `sing.NEG.OBLIG` is 'must not sing' and `go.OBLIG.NEG` 'doesn't have to go'. Tense and mood belong to the layers above, so where they're written doesn't matter. An epistemic modal does too, but for a negation after it, which denies the judgment, as `leave.PRF.DUB.NEG` is 'can't have left', and a situational modal, which it judges and so goes after, as `leave.OBLIG.DUB` is 'he may have to leave'. Any number of negations, modals and aspects stack, as `swim.ABIL.OBLIG` for 'must be able to swim' or `leave.OBLIG.PRF` for 'has had to leave', and a directive to anyone but 'you' is refused. Joined events are written as [the clause format](clause-format.md#joined-events) describes.
 - **The parser** builds the layers, nesting operators in gloss order.
-- **Syntax** says a dependent clause as a clause stating it, at its own time where it has one and at the present where the clause it's in sets its time, which the main clause's time would say more truly. It keeps everything it decides about form, and reads it from layers: finiteness from the sentence type and the clause's place, rank from the language, folding of 'want' and 'begin' into the verb. It collects what a clause's verb says from the layers around its event into a `Spine`: the tense, the aspect, the negation, and a situational modal with its own, refusing layers stacked beyond what's built, as two aspects, the perfect over a modal, or a negation over a negation. An aspect is said the same on either side of a modal until stacked aspects are built. Joined events are each said as a clause at the shared tense.
+- **Syntax** says a dependent clause as a clause stating it, at its own time where it has one and at the present where the clause it's in sets its time, which the main clause's time would say more truly. It keeps everything it decides about form, and reads it from layers: finiteness from the sentence type and the clause's place, rank from the language, folding of 'want' and 'begin' into the verb. It collects what a clause's verb says from the layers around its event into a `Spine`, its tense and its operators in scope order, and says them as [stacked operators](stacked-operators.md) describes. Joined events are each said as a clause at the shared tense.
 - **Tests** build clauses through a few builders in `TestData`, as `LanguageDescription` builds its samples through its own.
 
 ## Names

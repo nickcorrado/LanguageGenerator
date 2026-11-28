@@ -35,13 +35,24 @@ A command has no subject, unless it's `subject:2PL` for several people.
 
 ### Perfect, progressive and habitual
 
-`PRF`, `PROG` and `HAB` are aspects, so they take the place of `PFV` and `IPFV`, and go with any tense. A language marks each with an affix, a word of its own, or an auxiliary verb, as WALS 68A counts the perfect: from 'have', as English *has gone* is, from 'finish', as in much of Southeast Asia, or with the copula, as French *est venu* is. A progressive is mostly made with the copula that says where, as Spanish *está esperando* is, or with 'sit', as Dutch *zit te wachten* is. An auxiliary takes the tense, agreement and negation, with the verb bare beside it, as a modal verb does, and is glossed by what it means, `have`, `finish`, `sit`, or the copula's gloss. About half of languages have no perfect, and say it as a perfective, in the past where it's present, as Russian *nikto ne počinil* 'nobody repaired' says 'nobody has repaired'; a language with no progressive says it as an imperfective. A modal can't take either yet, so 'must have gone' can't be said.
+`PFV`, `IPFV`, `AOR` and `PROG` are viewpoints, how what happens is seen, and a verb takes one. `HAB` says what's seen recurs, and `PRF` that it's before a time of its own, so each goes over a viewpoint, written after it, and over each other either way:
+
+| Written | Means |
+| --- | --- |
+| `sing.PROG.PRF  subject:3SG.M` | 'he has been singing' |
+| `sing.PST.PROG.HAB  subject:3SG.F` | 'she used to be singing' |
+| `live.IPFV.PRF  subject:3SG.M  location:here` | 'he has lived here', and still does |
+| `walk.HAB.PRF  subject:3SG.F` | 'she has been walking there for years' |
+
+A viewpoint written over another, over `HAB` or `PRF`, or over `NEG`, as in `sing.PFV.PROG` or `sing.NEG.PFV`, is refused, since what's seen is seen one way; a viewpoint on a conjunction goes on each event joined. A perfect with no viewpoint is a completed one, as 'nobody has repaired it' is; a perfect of something still so, as 'I have watched them for years' or 'he has been dead', takes `IPFV`.
+
+A language marks each with an affix, a word of its own, or an auxiliary verb, as WALS 68A counts the perfect: from 'have', as English *has gone* is, from 'finish', as in much of Southeast Asia, or with the copula, as French *est venu* is. A progressive is mostly made with the copula that says where, as Spanish *está esperando* is, or with 'sit', as Dutch *zit te wachten* is. An auxiliary takes the tense, agreement and negation, with the verb bare beside it, as a modal verb does, and is glossed by what it means, `have`, `finish`, `sit`, or the copula's gloss. About half of languages have no perfect, and say it as a perfective, in the past where it's present, as Russian *nikto ne počinil* 'nobody repaired' says 'nobody has repaired', or over an imperfective as that imperfective, as Russian *on uže čas poët* 'he already hour sings' says 'he has been singing for an hour'; a language with no progressive says it as an imperfective.
 
 `HAB` is for what's done again and again, as English says with *used to*, a past *would*, or a word like *usually*. WALS has no chapter on it, so its odds are guesses after Bybee, Perkins and Pagliuca and Dahl, who find habituals more often affixes than progressives are, as Turkish *-Ir* is, and some made with the copula, as Hindi *jātā hai* 'goes, habitually' is. Most languages have none, and say a habit as an imperfective, as WALS 65A finds theirs covering habituals.
 
 ### Beginning and ceasing
 
-Beginning or ceasing to do something is written with the verbs `begin` and `stop` and a clause starting with `to`, as in `begin.PST.PFV  subject:3SG.N  object:[to  hum]` for 'it began to hum', since that's how most languages say it. A language that marks it on the verb, with an inceptive or a cessative, as Russian *za-pel* 'started singing' does, says that clause as `hum.PST.PFV.INCEP` instead, or `CESS` for one with `stop`: what's begun takes the tense, aspect, negation and modifiers of `begin`, and goes as one clause. Its marker, an affix or a word of its own, goes nearer the verb than an aspect's and further than a passive's. Where what's begun has a subject of its own, is negated itself, is a clause with `be`, or begins, stops or wants something itself, the language says `begin` or `stop` as a verb, as it does `begin` or `stop` with no clause, as in 'the song stops'. `INCEP` and `CESS` can't be written in a clause file. Nobody counts inceptives or cessatives on the verb, so their odds are guesses too, a cessative rarer than an inceptive.
+Beginning or ceasing to do something is written with the verbs `begin` and `stop` and a clause starting with `to`, as in `begin.PST.PFV  subject:3SG.N  object:[to  hum]` for 'it began to hum', since that's how most languages say it. A language that marks it on the verb, with an inceptive or a cessative, as Russian *za-pel* 'started singing' does, says that clause as `hum.PST.PFV.INCEP` instead, or `CESS` for one with `stop`: what's begun takes the tense, operators and modifiers of `begin`, and goes as one clause. Its marker, an affix or a word of its own, goes over what's begun's own operators and under `begin`'s, so 'stopped not caring' is `care.NEG.CESS`, and 'wants to start singing' `sing.INCEP.DESID`. Where what's begun has a subject of its own or is a clause with `be`, the language says `begin` or `stop` as a verb, as it does `begin` or `stop` with no clause, as in 'the song stops'. `INCEP` and `CESS` can't be written in a clause file. Nobody counts inceptives or cessatives on the verb, so their odds are guesses too, a cessative rarer than an inceptive.
 
 ### Modals
 
@@ -53,20 +64,24 @@ Beginning or ceasing to do something is written with the verbs `begin` and `stop
 | `sing.NEG.OBLIG  subject:2SG` | 'you must not sing' |
 | `go.OBLIG.NEG  subject:2SG` | 'you don't have to go' |
 | `follow.NEG.ADVS  subject:2SG  object:3PL` | 'you shouldn't follow them' |
+| `swim.ABIL.OBLIG  subject:2SG` | 'you must be able to swim' |
+| `go.PRF.ADVS  subject:2SG` | 'you should have gone' |
+| `leave.OBLIG.PRF  subject:3SG.F` | 'she has had to leave' |
 
-'Could' is `ABIL.PST`. A modal works with `be` and `PASS` too, as in `be.OBLIG  subject:2SG  adjective:careful`, but not with a command or a comparison.
+Modals, aspects and negations stack in any number, each over what's written before it, and the language says each where its scope puts it, as [stacked operators](stacked-operators.md) describes. 'Could' is `ABIL.PST`. A modal works with `be` and `PASS` too, as in `be.OBLIG  subject:2SG  adjective:careful`, but not with a command or a comparison.
 
 A language marks each modal with an affix, a word of its own or a verb, as WALS 74A counts them. A modal verb takes the tense and agreement, with the verb bare beside it, and is glossed by what it means, `can`, `may`, `must` or `should`, while an affix or a word of its own is glossed `ABIL`, `PERM`, `OBLIG` or `ADVS`. The Leipzig rules have none of these; the first three are what grammars commonly use, and `ADVS`, for advisability, is coined here, since grammars have no common gloss for 'should'.
 
 #### Epistemic modals
 
-`DUB`, the dubitative, says the speaker thinks something may be so, as 'might', 'may', 'could', 'maybe' and 'perhaps' do, and `PRSM`, the presumptive, that it surely is, as 'must' and 'probably' do. They're the speaker's judgment of the whole clause rather than something about its subject, so the clause keeps the tense and aspect it would have without them, and they can take `PRF` and `PROG`, which the other modals can't yet:
+`DUB`, the dubitative, says the speaker thinks something may be so, as 'might', 'may', 'could', 'maybe' and 'perhaps' do, and `PRSM`, the presumptive, that it surely is, as 'must' and 'probably' do. They're the speaker's judgment of the whole clause rather than something about its subject, so the clause keeps the tense and aspect it would have without them, and a situational modal goes before one, which judges it:
 
 | Written | Means |
 | --- | --- |
 | `leave.PRF.PRSM  subject:3SG.M` | 'he must have left' |
 | `wait.PROG.DUB  subject:3PL  object:1PL` | 'maybe they're waiting for us' |
 | `come.NEG.DUB  subject:3SG.F` | 'she might not come' |
+| `leave.OBLIG.DUB  subject:3SG.M` | 'he may have to leave' |
 
 WALS 75A counts how 240 languages say epistemic possibility: with an affix on the verb in 84, a verb in 65, and something else in 91, mostly adverbs and particles like English *maybe*, which are a particle here. Epistemic necessity isn't counted, so it's drawn the same way. An affix or particle goes on the verb as any modal's does, which leaves the verb its tense. A verb is said impersonally, with the clause as its complement, marked as the language marks what's said or known, as Greek *borí na éfige* 'it-may that he-left' and Hungarian *lehet, hogy elment* 'it may be that he left' are. It's glossed `might` or `must`, is present, since the judgment is the speaker's now, and takes 'it' as its subject, which a language that drops its pronouns leaves unsaid. A language that deranks such complements loses the clause's tense there, as it does under 'know'.
 
@@ -356,7 +371,7 @@ A complement is marked as its language marks its kind: by a complementizer, glos
 
 Its verb may be deranked, bare of tense and agreement, as WALS 125A to 127A count for subordinate clauses: always, never, or where the two clauses share a subject, which a deranked clause leaves unsaid. Cristofaro finds the complements of 'say', 'know' and 'think' deranked far less often than those of 'want', so a proposition's mostly isn't. An event's follows WALS 124A, which counts how 'want' says the subject of what's wanted: left implicit, as Turkish *Ankara-ya git-mek ist-iyor-um* 'I want to go to Ankara' does with a deranked verb, in 144 languages, and expressed, as Greek *thélo na páo* 'I want that I go' does with a balanced one, in 72. A deranked complement can be marked like a role in place of its complementizer, with the object's case, as Turkish puts a nominalized clause in the accusative, or for an event with a goal's marker, as English *to go* is.
 
-In the other 53 languages WALS counts, 'want' isn't a verb at all, but an affix on the verb of what's wanted, as Japanese *tabe-ta-i* 'eat-DESID-PRS' is 'wants to eat', in 45, or a word beside it, in 8. Either is glossed `DESID`, which grammars commonly coin, and takes the tense, agreement and negation that 'want' would have had. 'I want you to go' still needs a verb for 'want', since what's wanted isn't the wanter's own doing.
+In the other 53 languages WALS counts, 'want' isn't a verb at all, but an affix on the verb of what's wanted, as Japanese *tabe-ta-i* 'eat-DESID-PRS' is 'wants to eat', in 45, or a word beside it, in 8. Either is glossed `DESID`, which grammars commonly coin, and goes over what's wanted's own operators, as `swim.ABIL.DESID` is 'wants to be able to swim', taking the tense, agreement and operators that 'want' would have had, as `go.DESID.DUB` is 'they might want to go'. 'I want you to go' still needs a verb for 'want', since what's wanted isn't the wanter's own doing.
 
 A complement that keeps its verb, and a quotation, go where the object does or last in the clause. In VO languages they nearly always go last, and in OV languages mostly where a word starts them, as Hindi *ki* and Persian *ke* clauses follow the verb while Japanese ones, marked at their end, go before it, as Dryer and Hawkins find. A deranked complement is a noun phrase, and goes where the object does. A quotation is marked with the complementizer, as Japanese *to* and Ewe *bé* mark both, since words for 'say' so often become complementizers, with a word of its own, as Turkish *diye* 'saying', or not at all, as in English; Güldemann finds quotatives all over Africa and Asia, but nobody counts them, so the odds are guesses. A quotative is glossed `QUOT`.
 
