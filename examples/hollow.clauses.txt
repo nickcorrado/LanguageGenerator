@@ -417,7 +417,7 @@ they come when the moon is dark
 
 # > I have watched them for years.
 I have watched them for years
-  watch.PRF  subject:1SG  object:3PL  duration:year.PL
+  watch.IPFV.PRF  subject:1SG  object:3PL  duration:year.PL
 
 # > They walk in a line, and they sing.
 they walk and they sing
@@ -564,7 +564,7 @@ the ferryman is dead
 
 # > He has been dead for a long time.
 he has been dead for a long time
-  be.PRF  subject:3SG.M  adjective:dead  duration:(time.NDF long)
+  be.IPFV.PRF  subject:3SG.M  adjective:dead  duration:(time.NDF long)
 
 # > His hand is still closed around his pole.
 his hand still holds his pole
