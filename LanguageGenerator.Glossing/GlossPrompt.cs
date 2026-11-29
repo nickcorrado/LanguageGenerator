@@ -366,7 +366,15 @@ public static class GlossPrompt
                 "sit down," he says
                   say  subject:3SG.M  quote:[sit.IMP]
 
-              quote: is only for what a verb of saying in the same sentence says. A sentence in
+              Words someone has written, as on a wall, a sign or a note, are quoted the same way,
+              on the verb that writes them, as what they say to whoever reads them, so their hearer:
+              is general unless they're written to someone in particular, as a letter is. They
+              take the place of an object, so the words they're written as are left out:
+
+                beneath it, someone has written "do not sing"
+                  write.PRF  subject:someone  location.under:3SG.N  quote:[sing.IMP.NEG  hearer:general]
+
+              quote: is only for what a verb of saying or writing in the same sentence says. A sentence in
               quotation marks with no verb of saying, as in a conversation, is glossed as the
               sentence it is, with no quote: and no quotation marks: '"Where did you get that?"' is
 
