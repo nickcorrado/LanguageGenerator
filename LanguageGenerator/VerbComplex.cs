@@ -23,7 +23,10 @@ public union VerbLayer(VerbMarker, Auxiliary);
 /// <summary>Inflected for tense, aspect and agreement with its subject.</summary>
 public record Finite(Tense Tense, Viewpoint Viewpoint, Argument Subject);
 
-/// <summary>A command, with the imperative's marker, which takes no tense or agreement.</summary>
+/// <summary>
+/// A command, with the imperative's marker, or a hortative's or jussive's of the imperative's kind,
+/// which takes no tense or agreement.
+/// </summary>
 public record Imperative(Morpheme Marker);
 
 /// <summary>Inflected as a singular noun in a case, as a nominalized verb is.</summary>

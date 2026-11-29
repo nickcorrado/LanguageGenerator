@@ -164,6 +164,10 @@ public static class SpecRules
         SpecRule.Together(Settings.Fusion, Settings.IndefiniteArticle,
             (fusion, kind) => fusion != Fusion.Isolating || kind != IndefiniteArticle.Affix,
             "An indefinite article can only be an affix where words take affixes, so fusion can't be Isolating."),
+        //hortatives like the imperative are like it in both numbers, which needs an imperative for both
+        SpecRule.Together(Settings.Imperatives, Settings.Hortatives,
+            (imperatives, hortatives) => hortatives != HortativeForms.LikeImperative || imperatives is ImperativeForms.SingularAndPlural or ImperativeForms.OneForBoth,
+            "Hortatives can only be LikeImperative where there's an imperative for both numbers, so imperatives has to be SingularAndPlural or OneForBoth."),
         //an article agreeing in gender needs genders to agree in, and an article of its own: 'one'
         //agrees in nothing
         SpecRule.Together(Settings.Genders, Settings.ArticleGenderAgreement, (genders, agrees) => !agrees || genders != NounGenders.None,

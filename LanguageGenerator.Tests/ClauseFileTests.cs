@@ -31,11 +31,25 @@ public class ClauseFileTests
         Assert.Equal(Told(new Event(new Doing("go", null), new Pronoun(Person.Second, Number.Plural), [], []), false), Stated(Single("go, all of you\n  go.IMP  subject:2PL").Utterance).Value);
     }
 
+    [Fact]
+    public void Parse_CommandToAnyoneElse_HasThemDoIt()
+    {
+        Assert.Equal(Told(new Event(new Doing("go", null), new Pronoun(Person.First, Number.Plural, Clusivity.Inclusive), [], []), false),
+            Stated(Single("let's go\n  go.IMP  subject:1PL.INCL").Utterance).Value);
+        Assert.Equal(Told(new Event(new Doing("sleep", null), new NounPhrase(new Noun("dog", Number.Singular, [], null, null, null, Definiteness.Definite, null), null), [], []), true),
+            Stated(Single("don't let the dog sleep\n  sleep.IMP.NEG  subject:dog.DEF").Utterance).Value);
+    }
+
+    [Fact]
+    public void Parse_CommandToAWoman_KeepsHerGender()
+    {
+        Assert.Equal(Told(new Event(new Doing("go", null), new Pronoun(Person.Second, Number.Singular, Gender: Gender.Feminine), [], []), false),
+            Stated(Single("go\n  go.IMP  subject:2SG.F").Utterance).Value);
+    }
+
     [Theory]
     [InlineData("go.IMP.PST", "no tense or aspect")]
     [InlineData("go.IMP.PFV", "no tense or aspect")]
-    [InlineData("go.IMP  subject:dog", "said to 'you'")]
-    [InlineData("go.IMP  subject:1PL", "said to 'you'")]
     [InlineData("go.IMP.IMP", "more than one mood")]
     [InlineData("be.IMP", "be needs a noun, adjective or location")]
     [InlineData("be.IMP  object:fool", "be has no object")]

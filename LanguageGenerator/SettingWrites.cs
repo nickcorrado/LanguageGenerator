@@ -209,6 +209,12 @@ internal static class SettingWrites
         }
     }
 
+    public static HortativeForms HortativesOf(Commands commands) => commands.Hortatives switch
+    {
+        HortativeMarkers => HortativeForms.LikeImperative,
+        HortativeParticle => HortativeForms.WithParticle,
+    };
+
     public static Commands WithProhibitiveNegator(Commands drawn, bool has) =>
         has ? (drawn.Prohibitive is not null ? drawn : throw NoForm("A prohibitive negator")) : drawn with { Prohibitive = null };
 

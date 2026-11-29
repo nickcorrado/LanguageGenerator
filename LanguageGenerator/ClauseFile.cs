@@ -674,7 +674,7 @@ public static class ClauseFile
         {
             throw new ClauseFormatException($"A conjunction heading a clause joins two events or more, each in brackets, as in {Example}.", number);
         }
-        var shared = features.Imperative ? new Pronoun(Person.Second, Told(subject, addressee, number)) : subject;
+        var shared = features.Imperative ? Told(subject, addressee, number) : subject;
         StateOfAffairs? layers = null;
         foreach (var @event in events)
         {
@@ -1020,15 +1020,13 @@ public static class ClauseFile
         };
     }
 
-    //a command is said to one person or several: as many as its subject says, or as its addressee
-    //is, as 'children, come' tells several
-    private static Pronoun ToDirectiveSubject(string verb, VerbFeatures features, ClauseRoles roles, NounPhrase? addressee, int number)
+    private static Argument ToDirectiveSubject(string verb, VerbFeatures features, ClauseRoles roles, NounPhrase? addressee, int number)
     {
         if (features.Tense is not null || features.Aspect is not null)
         {
             throw new ClauseFormatException($"'{verb}' can't take {(features.Tense as Grammeme ?? features.Aspect)!.Gloss}: a command has no tense or aspect.", number);
         }
-        return new Pronoun(Person.Second, Told(roles.Arguments.TryGetValue("subject", out var subject) ? subject : (Argument?)null, addressee, number));
+        return Told(roles.Arguments.TryGetValue("subject", out var subject) ? subject : (Argument?)null, addressee, number);
     }
 
     //a clause that isn't a command needs a subject
@@ -1037,16 +1035,12 @@ public static class ClauseFile
             ? subject
             : throw new ClauseFormatException("The clause needs a subject, as in subject:dog.", number);
 
-    //how many a command is said to
-    private static Number Told(Argument? subject, NounPhrase? addressee, int number)
-    {
-        if (subject is { } said)
-        {
-            return said.Value is Pronoun { Person: var person, Number: var count } && person == Person.Second ? count
-                : throw new ClauseFormatException("A command is said to 'you', so its subject can only be 2SG or 2PL, as in subject:2PL.", number);
-        }
-        return addressee?.Head.Value is Noun { Number: var called } && called != Number.Singular ? Number.Plural : Number.Singular;
-    }
+    /*
+      who a command would have do it: its subject, any person, as 'let's go' has us and 'let him go'
+      him, or else 'you', as many as its addressee is, as 'children, come' tells several
+     */
+    private static Argument Told(Argument? subject, NounPhrase? addressee, int number) => subject
+        ?? new Pronoun(Person.Second, addressee?.Head.Value is Noun { Number: var called } && called != Number.Singular ? Number.Plural : Number.Singular);
 
     //a clause in brackets anywhere but an object: or quote:, which can come up wherever a value is
     //read: in a role, among a noun phrase's parts, or joined to others

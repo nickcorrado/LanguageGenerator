@@ -142,6 +142,7 @@ Words without a root, particles, are clitics. Each leans on the word with a root
 | `imperatives` | `SingularAndPlural`, `SingularOnly`, `PluralOnly`, `OneForBoth` or `None`, which numbers have an imperative of their own |
 | `prohibitive-uses-imperative` | `true` if 'don't eat' uses the imperative's form of the verb |
 | `prohibitive-negator` | `true` if a prohibitive has a negator of its own, as Latin has nē beside nōn |
+| `hortatives` | `LikeImperative`, a marker of the imperative's kind for 'let's go' and another for 'let him go', or `WithParticle`, a particle beside the present, as English *let* is. `LikeImperative` needs an imperative for both numbers |
 | `negation` | `ParticleBefore`, `ParticleAfter`, `Prefix`, `Suffix`, `Double`, for a word on each side of the verb |
 | `polar-questions` | `InitialParticle`, `FinalParticle`, `SecondParticle`, `Prefix`, `Suffix`, `Inversion`, `Intonation` |
 | `fronts-question-words` | `true` if a question word goes first in its clause, as English who does |

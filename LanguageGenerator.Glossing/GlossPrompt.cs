@@ -258,6 +258,16 @@ public static class GlossPrompt
               be careful
                 be.IMP  adjective:careful
 
+            'Let's', and 'let' when it has someone besides 'you' do something, are commands too, with
+            IMP and whoever's to do it as the subject: 1PL.INCL for 'let's', 1SG for 'let me', and
+            a third person or a noun for 'let him' or 'let the dog'. 'Let' meaning 'allow', as in
+            'they let me in', is a verb of its own:
+
+              let's go home
+                go.IMP  subject:1PL.INCL  goal:home
+              let the dog sleep
+                sleep.IMP  subject:dog.DEF
+
             Rules:
             - One clause per verb. Clauses joined by and, or or but stay one sentence: write the first
               clause, then each one joined to it on an indented line of its own starting with and, or
@@ -421,8 +431,8 @@ public static class GlossPrompt
               pronoun (like 'he who hesitates'), 'as … as' (like 'as tall as'), a comparison with 'less', a comparison
               that's negated, has a modal or is a command (like 'isn't taller than' or 'be more careful'),
               one standard for adjectives joined (like 'older and wiser than his brother'), a subordinate clause with no main clause
-              (like 'if you come back.' on its own), the most or a superlative (like 'the
-              tallest'), or a command to anyone but 'you', like 'let's go', write instead one line: {CantExpress} (what's missing): the sentence.
+              (like 'if you come back.' on its own), or the most or a superlative (like 'the
+              tallest'), write instead one line: {CantExpress} (what's missing): the sentence.
               This is better than a gloss that changes what the sentence means.
 
             Reply with each numbered sentence's number in brackets, followed on the same line by the

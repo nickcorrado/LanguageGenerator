@@ -169,7 +169,7 @@ public static class Syntax
             : Words(language, Collected(told.StateOfAffairs, null), new Balanced([], false)),
     };
 
-    /// <summary>Who or what a statement is about: its first clause's subject, which is 'you' for a command.</summary>
+    /// <summary>Who or what a statement is about: its first clause's subject, which is 'you' for most commands.</summary>
     public static Argument SubjectOf(Sentence statement) => statement switch
     {
         Clause c => c.Event.Subject,
@@ -264,10 +264,9 @@ public static class Syntax
         operators.Reverse();
         var @event = (Event)at.Value!;
         var spine = new Spine(@event, tense, [.. operators]);
-        if (tense is null && (spine.HasModal || spine.HasPhase || spine.Aspects.Count > 0 || operators.Count(o => o.Value is Polarity) > 1
-            || @event.Subject.Value is not Pronoun told || told.Person != Person.Second))
+        if (tense is null && (spine.HasModal || spine.HasPhase || spine.Aspects.Count > 0 || operators.Count(o => o.Value is Polarity) > 1))
         {
-            throw new ArgumentException("A directive can't take a modal, an aspect or a negation over a negation yet, and is said to 'you'.", nameof(layers));
+            throw new ArgumentException("A directive can't take a modal, an aspect or a negation over a negation yet.", nameof(layers));
         }
         return spine;
     }
@@ -738,7 +737,7 @@ public static class Syntax
         ? new Pronoun(person, number, Gender: GenderOf(language, nominal))
         : throw new InvalidOperationException();
 
-    //a command's subject is always 'you'
+    //a command is never under another clause, so it never shares one's subject
     private static Sentence WithSubject(Sentence statement, Argument subject) => statement.Value switch
     {
         Clause { Value: Directive } => statement,
@@ -776,18 +775,34 @@ public static class Syntax
     };
 
     /*
-      the verb takes the language's imperative, or its ordinary second person where it has none for
-      this number or doesn't use it to forbid, and only its prohibitive negator says 'don't', if it
-      has one
+      the verb takes the language's imperative for 'you', and for anyone else its hortative or
+      jussive, as its subject's person is, where these are like the imperative. Where the language
+      has none for this number, or doesn't use them to forbid, it's the ordinary present, as Latin
+      forbids with nē and the subjunctive; a hortative particle goes beside the ordinary present,
+      outside any negation, as in 'let's not go'. Only the prohibitive negator says 'don't', if
+      there is one, as Latin nē goes with the jussive too
      */
-    private static VerbComplex Commanded(Language language, Lexeme verb, Number number, bool negative)
+    private static VerbComplex Commanded(Language language, Lexeme verb, Argument subject, bool negative)
     {
         var commands = language.Commands;
-        var imperative = negative && !commands.ProhibitiveUsesImperative ? null : commands.MarkerFor(number);
-        Finiteness finiteness = imperative.HasValue
-            ? new Imperative(imperative.GetValueOrDefault())
-            : new Finite(Tense.Present, Viewpoint.Imperfective, new Pronoun(Person.Second, number));
-        return new VerbComplex(verb, [.. NegationLayers(commands.Prohibitive ?? language.Negation, negative)], finiteness);
+        var (person, number) = AgreementOf(language, subject);
+        IReadOnlyList<VerbLayer> negation = [.. NegationLayers(commands.Prohibitive ?? language.Negation, negative)];
+        var told = person == Person.Second;
+        var marker = negative && !commands.ProhibitiveUsesImperative ? null
+            : told ? commands.MarkerFor(number)
+            : commands.Hortatives switch
+            {
+                HortativeMarkers markers => person == Person.First ? markers.Hortative : markers.Jussive,
+                HortativeParticle => (Morpheme?)null,
+            };
+        if (marker.HasValue)
+        {
+            return new VerbComplex(verb, negation, new Imperative(marker.GetValueOrDefault()));
+        }
+        Finiteness present = new Finite(Tense.Present, Viewpoint.Imperfective, subject);
+        return !told && commands.Hortatives.Value is HortativeParticle particle
+            ? new VerbComplex(verb, [.. negation, new VerbMarker(new Free(person == Person.First ? particle.Hortative : particle.Jussive, particle.Side), Reach.Edge)], present)
+            : new VerbComplex(verb, negation, present);
     }
 
     //a clause that states something, with what's folded into its verb, and with words said where its obliques go, before them
@@ -832,9 +847,14 @@ public static class Syntax
         };
     }
 
-    //a clause's subject's words, unsaid in a command, even in a language that says its pronouns, as in English, and in a deranked clause that shares its subject
+    /*
+      a clause's subject's words, unsaid in a command to 'you', even in a language that says its
+      pronouns, as in English, and in a deranked clause that shares its subject. Anyone else a
+      command has do something is said as any subject is, as 'let the dog sleep' says the dog
+     */
     private static IReadOnlyList<Word> SubjectWords(Language language, Spine spine, Rank rank, Role role) =>
-        spine.Tense is null || rank.Value is Deranked { DropSubject: true } or Balanced { DropSubject: true } ? [] : Subject(language, spine.Event.Subject, role);
+        spine.Tense is null && spine.Event.Subject.Value is Pronoun { Person: var person } && person == Person.Second
+            || rank.Value is Deranked { DropSubject: true } or Balanced { DropSubject: true } ? [] : Subject(language, spine.Event.Subject, role);
 
     //the words said where a statement's obliques go, before them, as a question's 'why' or 'how' is
     private static IReadOnlyList<Word> AdverbsOf(Rank rank) => rank.Value is Balanced balanced ? balanced.Adverbs : [];
@@ -842,13 +862,13 @@ public static class Syntax
     /*
       a verb as a clause says it at its rank, with its passive and its operators. A deranked verb
       has no auxiliary to take its place, so it's the clause's verb, without its aspects, which it
-      loses with its tense. A command's is said to the number its subject, 'you', has
+      loses with its tense. A command's is said to its subject's person and number
      */
     private static VerbComplex Complex(Language language, Lexeme verb, Spine spine, Rank rank, Passive? passive) => rank switch
     {
         Balanced => spine.Tense is { } tense
             ? Complex(language, verb, tense, spine.Operators, spine.Event.Subject, passive)
-            : Commanded(language, verb, ((Pronoun)spine.Event.Subject.Value!).Number, spine.IsNegated),
+            : Commanded(language, verb, spine.Event.Subject, spine.IsNegated),
         Deranked deranked => new VerbComplex(verb, Layers(language, [.. spine.Operators.Where(o => AspectualOf(o) is null)], passive).Layers,
             deranked.Marker is { Case: { } @case, Adposition: null } ? new Nominalized(@case) : new Bare()),
     };
@@ -1030,7 +1050,7 @@ public static class Syntax
       A command keeps its copula even in a language that drops it in the present, since a command
       isn't a statement about the present: Russian has no copula in 'you are careful' but has one
       in bud' ostorozhen 'be careful'. Its verbal adjective takes the imperative itself, and its
-      predicate noun or adjective is what it would be said of 'you'
+      predicate noun or adjective is what it would be said of its subject
      */
     private static ClauseWords Copular(Language language, Spine spine, Being being, Rank rank, IReadOnlyList<Word> standard)
     {

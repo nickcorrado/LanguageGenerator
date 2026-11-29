@@ -1,6 +1,6 @@
 # The clause model
 
-What a sentence means before any language says it: the types `ClauseFile` builds from the [clause format](clause-format.md) and `Syntax` realizes. It replaced `Statement`, `Force`, `Directive`, `Question`, `Modalized`, `Comparative` and `Addressed` as they stood, for the reasons [Why](#why) gives. What's in the model but not built yet, as an absolute clause or a jussive, is marked so.
+What a sentence means before any language says it: the types `ClauseFile` builds from the [clause format](clause-format.md) and `Syntax` realizes. It replaced `Statement`, `Force`, `Directive`, `Question`, `Modalized`, `Comparative` and `Addressed` as they stood, for the reasons [Why](#why) gives. What's in the model but not built yet, as an absolute clause, is marked so.
 
 ## Why
 
@@ -96,7 +96,7 @@ record Directive(StateOfAffairs StateOfAffairs)        // no tense, since its ti
 
 - **Each type holds the layer it needs,** so a directive can't have a tense and a declarative can't lack one, with no check.
 - **A content question is one with a question word in a role,** as now. 'Why' and 'how' become question words among the adverbs, a `QuestionAdverbial`, in place of `Question.Adverb`, so a question is only its type. The question words that fill roles are `InterrogativeWord`, which was `Interrogative` before the sentence type took the name.
-- **A directive is any person's.** 'Go!' has a second person subject, 'let's go' a first person inclusive one, and 'let him go' a third person one, which WALS 72A counts as imperative-hortative systems: some languages have a form for each person, some only the imperative and say the rest with a word like 'let' or with the subjunctive, as Latin *eat* 'let him go' does. The model has them all today; saying them is a generator stage of its own (see [Roadmap items](#roadmap-items)).
+- **A directive is any person's.** 'Go!' has a second person subject, 'let's go' a first person inclusive one, and 'let him go' a third person one, which WALS 72A counts as imperative-hortative systems: some languages have a form for each person, some only the imperative and say the rest with a word like 'let' or with the subjunctive, as Latin *eat* 'let him go' does. Each language says them as [grammar.md](grammar.md#commands) describes.
 - **An optative,** a wish, as in 'may you live long', and an **exclamative**, as in 'how tall you are!', would be further types. Grammars differ on whether a wish is a directive in the third person, so the union leaves room rather than deciding.
 
 ### Clause combining
@@ -182,7 +182,6 @@ The model has to take these without another redesign. For each, where it goes an
 | Item | Where it goes | Still to build |
 | --- | --- | --- |
 | Questions inside clauses, as in 'did anyone see what happened?' | A third complement, `Asked(Proposition)`, an interrogative clause type with no question's force, as König and Siemund separate the two | Its marking, 'whether' as 'if' or as the yes-no particle |
-| Jussives and hortatives, as in 'let's go' | A directive with any subject, already | A generator stage after WALS 72A; the glosser stops refusing 'let's go' |
 | Absolute clauses, as in 'the work done, we left' | `Absolute`, a state of affairs and its taxis, a third `AdverbialClause` | The case, and its marking, as a participle, a converb or an aspect |
 | Existentials, as in 'there is a fallen tree upstream' | A predicate of its own, existing, beside be's | The predicate, and how languages say it |
 | Insubordination, as in 'If you come back.' | A `Sentence` case holding an `AdverbialClause` with no main clause | The case; the glosser stops refusing it |
@@ -195,7 +194,7 @@ The model has to take these without another redesign. For each, where it goes an
 
 ## How it's read and said
 
-- **The clause file** writes the layers the way its glosses already did: mood on the verb (`IMP`, `Q`), modals as features, and comparison on the adjective. The order of a verb's glosses is scope, the innermost first, as the Mirror Principle has it: `sing.NEG.OBLIG` is 'must not sing' and `go.OBLIG.NEG` 'doesn't have to go'. Tense and mood belong to the layers above, so where they're written doesn't matter. An epistemic modal does too, but for a negation after it, which denies the judgment, as `leave.PRF.DUB.NEG` is 'can't have left', and a situational modal, which it judges and so goes after, as `leave.OBLIG.DUB` is 'he may have to leave'. Any number of negations, modals and aspects stack, as `swim.ABIL.OBLIG` for 'must be able to swim' or `leave.OBLIG.PRF` for 'has had to leave', and a directive to anyone but 'you' is refused. Joined events are written as [the clause format](clause-format.md#joined-events) describes.
+- **The clause file** writes the layers the way its glosses already did: mood on the verb (`IMP`, `Q`), modals as features, and comparison on the adjective. The order of a verb's glosses is scope, the innermost first, as the Mirror Principle has it: `sing.NEG.OBLIG` is 'must not sing' and `go.OBLIG.NEG` 'doesn't have to go'. Tense and mood belong to the layers above, so where they're written doesn't matter. An epistemic modal does too, but for a negation after it, which denies the judgment, as `leave.PRF.DUB.NEG` is 'can't have left', and a situational modal, which it judges and so goes after, as `leave.OBLIG.DUB` is 'he may have to leave'. Any number of negations, modals and aspects stack, as `swim.ABIL.OBLIG` for 'must be able to swim' or `leave.OBLIG.PRF` for 'has had to leave', and a directive's subject is anyone's, as `go.IMP  subject:1PL.INCL` is 'let's go'. Joined events are written as [the clause format](clause-format.md#joined-events) describes.
 - **The parser** builds the layers, nesting operators in gloss order.
 - **Syntax** says a dependent clause as a clause stating it, at its own time where it has one and at the present where the clause it's in sets its time, which the main clause's time would say more truly. It keeps everything it decides about form, and reads it from layers: finiteness from the sentence type and the clause's place, rank from the language, folding of 'want' and 'begin' into the verb. It collects what a clause's verb says from the layers around its event into a `Spine`, its tense and its operators in scope order, and says them as [stacked operators](stacked-operators.md) describes. Joined events are each said as a clause at the shared tense.
 - **Tests** build clauses through a few builders in `TestData`, as `LanguageDescription` builds its samples through its own.

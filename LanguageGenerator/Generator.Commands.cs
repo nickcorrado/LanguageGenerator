@@ -54,8 +54,35 @@ public static partial class Generator
 
         var (usesImperative, ownNegator) = Sampling.Categorical(rand, ProhibitiveCounts);
         var prohibitive = ownNegator ? GenerateNegation(rand, morphology, phonology, Mood.Prohibitive) : null;
-        return new Commands(singular, plural, position, usesImperative, prohibitive);
+
+        Hortatives hortatives = Sampling.Categorical(rand, HortativeImperatives(singular, plural) ? HortativeCounts : ParticleHortatives) switch
+        {
+            HortativeForms.LikeImperative => new HortativeMarkers(Marked(Mood.Hortative), Marked(Mood.Jussive)),
+            HortativeForms.WithParticle => Particles(forms.Draw(() => MarkerForm(rand, false, phonology)),
+                wordOrder.VerbPhraseDirectionality == HeadDirectionality.Initial ? Side.Before : Side.After),
+            var other => throw new ArgumentOutOfRangeException(nameof(other), other, null),
+        };
+        return new Commands(singular, plural, position, usesImperative, prohibitive, hortatives);
 
         static (Morpheme?, Morpheme?) Both(Morpheme marker) => (marker, marker);
+        static HortativeParticle Particles(List<Phoneme> form, Side side) => new(new Particle(form, [Mood.Hortative]), new Particle(form, [Mood.Jussive]), side);
     }
+
+    /*
+      WALS 72A: whether a language's hortatives are like its imperative, in its maximal systems (133
+      languages) and those with both kinds (21), or not, in its minimal ones (20) and those with
+      neither (201). A maximal system has the singular imperative like the plural, so it needs an
+      imperative for both numbers, and the 375 languages are spread over all of WALS 70A, where 381 of
+      548 have that. Drawn only among those, 154 of 375 is 59%, which these weights give
+     */
+    private static readonly (HortativeForms Value, int Languages)[] HortativeCounts =
+    [
+        (HortativeForms.LikeImperative, 154),
+        (HortativeForms.WithParticle, 107),
+    ];
+
+    //whether the imperatives leave hortatives like them possible: a form for both numbers, one or the same
+    public static bool HortativeImperatives(Morpheme? singular, Morpheme? plural) => singular is not null && plural is not null;
+
+    private static readonly (HortativeForms Value, int Languages)[] ParticleHortatives = [(HortativeForms.WithParticle, 1)];
 }
