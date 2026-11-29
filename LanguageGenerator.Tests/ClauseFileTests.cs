@@ -4,12 +4,12 @@ namespace LanguageGenerator.Tests;
 
 public class ClauseFileTests
 {
-    private static ClauseFile.Entry Single(string text) => Assert.Single(ClauseFile.Parse(text));
+    private static ClauseFile.Entry Single(string text) => Assert.Single(ClauseFile.Parse(Hearers.Heard(text)));
 
     //the clause an entry says, which most of these tests expect to be a verb's
     private static Clause Verbal(ClauseFile.Entry entry) => Assert.IsType<Clause>(Stated(entry.Utterance).Value);
 
-    private static ClauseFormatException Error(string text) => Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse(text));
+    private static ClauseFormatException Error(string text) => Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse(Hearers.Heard(text)));
 
     [Fact]
     public void Parse_Command_NeedsNoSubject()
@@ -59,6 +59,52 @@ public class ClauseFileTests
     public void Parse_BadCommand_SaysWhatsWrong(string gloss, string message)
     {
         Assert.Contains(message, Error($"go\n  {gloss}").Message);
+    }
+
+    //a line as written, with no hearer added for it
+    private static Utterance Written(string gloss) => Assert.Single(ClauseFile.Parse($"x\n  {gloss}")).Utterance;
+    private static ClauseFormatException Unheard(string gloss) => Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse($"x\n  {gloss}"));
+
+    [Fact]
+    public void Parse_Hearer_SaysHowTheyStandOrThatItsNoOneInParticular()
+    {
+        Assert.Equal(new Particular(new Standing(Power.Below, SocialDistance.Distant), null), Assert.IsType<Message>(Written("sleep  subject:dog  hearer:below.distant").Value).Hearer.Value);
+        Assert.IsType<General>(Assert.IsType<Message>(Written("label:item  noun:key  hearer:general").Value).Hearer.Value);
+    }
+
+    [Fact]
+    public void Parse_HearerCalled_IsWhoTheLineCalls()
+    {
+        var marta = BareNoun("marta", Number.Singular);
+
+        Assert.Equal(new Particular(new Standing(Power.Above, SocialDistance.Close), marta), Assert.IsType<Message>(Written("sleep  subject:dog  addressee:marta  hearer:above.close").Value).Hearer.Value);
+        Assert.Equal(new Call(marta, new Standing(Power.Equal, SocialDistance.Distant)), Written("addressee:marta  hearer:equal.distant").Value);
+    }
+
+    [Fact]
+    public void Parse_Quote_HasAHearerOfItsOwn()
+    {
+        var said = Assert.IsType<Message>(Written("say  subject:3SG.F  quote:[be  subject:2SG  adjective:late  hearer:below.distant]  hearer:equal.distant").Value);
+        var saying = Assert.IsType<Doing>(Assert.IsType<Clause>(Stated(said).Value).Event.Predicate.Value);
+        var quote = Assert.IsType<Quotation>(saying.Object!.Value.Value);
+
+        Assert.Equal(new Particular(new Standing(Power.Equal, SocialDistance.Distant), null), said.Hearer.Value);
+        Assert.Equal(new Particular(new Standing(Power.Below, SocialDistance.Distant), null), Assert.IsType<Message>(quote.Utterance.Value).Hearer.Value);
+    }
+
+    [Theory]
+    [InlineData("sleep  subject:dog", "Every line says who it's said to")]
+    [InlineData("noun:key", "Every line says who it's said to")]
+    [InlineData("say  subject:3SG.F  quote:[sleep  subject:dog]  hearer:general", "Every line says who it's said to")]
+    [InlineData("sleep  subject:dog  hearer:high.far", "isn't a hearer")]
+    [InlineData("sleep  subject:dog  hearer:above", "isn't a hearer")]
+    [InlineData("sleep  subject:dog  addressee:marta  hearer:general", "not general")]
+    [InlineData("sleep  subject:dog  hearer:general  hearer:general", "more than one hearer")]
+    [InlineData("hearer:general", "hearer: alone says nothing")]
+    [InlineData("sleep  subject:dog  hearer:general\n  when  wake  subject:cat  hearer:general", "in the main clause")]
+    public void Parse_BadHearers_SayWhy(string gloss, string message)
+    {
+        Assert.Contains(message, Unheard(gloss).Message);
     }
 
     [Fact]
@@ -273,7 +319,7 @@ public class ClauseFileTests
     [Fact]
     public void Parse_CommentsBlankLinesAndWindowsLineEndings_AreSkipped()
     {
-        var entries = ClauseFile.Parse("# a scene\r\n\r\nthe dog sleeps\r\n  # not this\r\n  sleep subject:dog\r\n\r\nthe cat sleeps\r\n\tsleep subject:cat\r\n");
+        var entries = ClauseFile.Parse(Hearers.Heard("# a scene\r\n\r\nthe dog sleeps\r\n  # not this\r\n  sleep subject:dog\r\n\r\nthe cat sleeps\r\n\tsleep subject:cat\r\n"));
 
         Assert.Equal(["dog", "cat"], entries.Select(e => Verbal(e).Event.Subject.Value is NounPhrase { Head.Value: Noun n } ? n.Meaning : null));
     }
@@ -366,7 +412,7 @@ public class ClauseFileTests
     public void ExampleScene_ParsesAndTranslatesInEveryLanguage()
     {
         var path = Path.Combine(AppContext.BaseDirectory, "scene.txt");
-        var entries = ClauseFile.Parse(File.ReadAllText(path));
+        var entries = ClauseFile.Parse(Hearers.Heard(File.ReadAllText(path)));
 
         Assert.NotEmpty(entries);
         foreach (var seed in Enumerable.Range(0, 20))

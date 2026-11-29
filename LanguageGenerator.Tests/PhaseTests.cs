@@ -13,7 +13,7 @@ public class PhaseTests
         Declared(new Event(new Doing(verb, Complementing(ComplementKind.Event, begun, true)), Dog, [], []), tense, aspect, negative);
 
 
-    private static Rendering Realized(Language language, Sentence statement) => Syntax.Realize(language, statement, "x");
+    private static Rendering Realized(Language language, Sentence statement) => Syntax.Realize(language, Hearers.Friend, statement, "x");
 
     //a few languages marking beginning and ceasing as these say, each generated for the test
     private static IEnumerable<Language> Languages(AspectKind inceptive, AspectKind cessative, Func<LanguageSpec, LanguageSpec>? more = null) =>
@@ -166,5 +166,5 @@ public class PhaseTests
     [InlineData("hum.INCEP  subject:3SG.N", "Write hum.INCEP as begin object:[to  hum]")]
     [InlineData("talk.CESS  subject:everyone", "Write talk.CESS as stop object:[to  talk]")]
     public void Parse_PhaseGloss_SaysToWriteItsVerb(string gloss, string message) =>
-        Assert.Contains(message, Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse($"x\n  {gloss}")).Message);
+        Assert.Contains(message, Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse(Hearers.Heard($"x\n  {gloss}"))).Message);
 }

@@ -91,7 +91,7 @@ public class NumeralTests
 
     //only the basic meanings, since coining new ones would add to the shared sample's lexicons
     private static Rendering ThreeBigDogsSlept(Language l) =>
-        Syntax.Realize(l, Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("dog", Number.Paucal, [new("big", null)], 3, null, null, null, null), null), [], []), Tense.Past, Viewpoint.Perfective, false), "x");
+        Syntax.Realize(l, Hearers.Friend, Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("dog", Number.Paucal, [new("big", null)], 3, null, null, null, null), null), [], []), Tense.Past, Viewpoint.Perfective, false), "x");
 
     [Fact]
     public void Realize_Numeral_GoesOutsideTheAdjectivesOnItsSide()
@@ -114,7 +114,7 @@ public class NumeralTests
         {
             var counted = ThreeBigDogsSlept(language);
             var expected = BareNoun("dog", language.Numerals.NounStaysSingular ? Number.Singular : Number.Paucal);
-            var plain = Syntax.Realize(language, Declared(new Event(new Doing("sleep", null), expected, [], []), Tense.Past, Viewpoint.Perfective, false), "x");
+            var plain = Syntax.Realize(language, Hearers.Friend, Declared(new Event(new Doing("sleep", null), expected, [], []), Tense.Past, Viewpoint.Perfective, false), "x");
 
             Assert.Equal(plain.Words[IndexOf(plain, "dog")].Gloss, counted.Words[IndexOf(counted, "dog")].Gloss);
             Assert.Equal(plain.Words[IndexOf(plain, "sleep")].Gloss, counted.Words[IndexOf(counted, "sleep")].Gloss);
@@ -125,7 +125,7 @@ public class NumeralTests
     public void Realize_Numerals_AreGlossedByTheirNumbers()
     {
         var decimalLanguage = GeneratedLanguages.With(s => s.Fix(Settings.NumeralBase, NumeralBase.Decimal));
-        var sentence = Syntax.Realize(decimalLanguage, Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("dog", Number.Plural, [], 37, null, null, null, null), null), [], []), Tense.Past, Viewpoint.Perfective, false), "x");
+        var sentence = Syntax.Realize(decimalLanguage, Hearers.Friend, Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("dog", Number.Plural, [], 37, null, null, null, null), null), [], []), Tense.Past, Viewpoint.Perfective, false), "x");
 
         //a language that marks the noun phrase at its edge can put the marking on a numeral, as in ten-PL-NOM
         var glosses = sentence.Words.SelectMany(w => w.Gloss.Split('-', '[', ']')).Where(g => g is "three" or "ten" or "seven").ToList();
@@ -202,7 +202,7 @@ public class NumeralTests
     {
         Assert.All(GeneratedLanguages.Sample, l =>
         {
-            var sentence = Syntax.Realize(l, Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("dog", Number.Dual, [new("big", null)], 2, 3, null, null, null), null), [], []), Tense.Past, Viewpoint.Perfective, false), "x");
+            var sentence = Syntax.Realize(l, Hearers.Friend, Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("dog", Number.Dual, [new("big", null)], 2, 3, null, null, null), null), [], []), Tense.Past, Viewpoint.Perfective, false), "x");
             var (two, third, big, dog) = (IndexOf(sentence, "two"), IndexOf(sentence, "three"), IndexOf(sentence, "big"), IndexOf(sentence, "dog"));
             var headFirst = l.WordOrder.NounPhraseDirectionality == HeadDirectionality.Initial;
 

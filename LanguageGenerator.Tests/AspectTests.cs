@@ -6,10 +6,10 @@ namespace LanguageGenerator.Tests;
 
 public class AspectTests
 {
-    private static Sentence Parsed(string gloss) => Stated(Assert.Single(ClauseFile.Parse($"x\n  {gloss}")).Utterance);
+    private static Sentence Parsed(string gloss) => Stated(Assert.Single(ClauseFile.Parse(Hearers.Heard($"x\n  {gloss}"))).Utterance);
 
 
-    private static Rendering Realized(Language language, Sentence statement) => Syntax.Realize(language, statement, "x");
+    private static Rendering Realized(Language language, Sentence statement) => Syntax.Realize(language, Hearers.Friend, statement, "x");
 
     //a few languages marking the perfect and the progressive as these say, each generated for the test
     private static IEnumerable<Language> Languages(AspectKind perfect, AspectKind progressive, Func<LanguageSpec, LanguageSpec>? more = null) =>
@@ -189,7 +189,7 @@ public class AspectTests
     [InlineData("go.PRF.PFV  subject:2SG", "PFV goes before PRF")]
     [InlineData("sing.NEG.PFV  subject:3SG.F", "PFV goes before NEG")]
     public void Parse_BadAspects_SayWhy(string gloss, string message) =>
-        Assert.Contains(message, Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse($"x\n  {gloss}")).Message);
+        Assert.Contains(message, Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse(Hearers.Heard($"x\n  {gloss}"))).Message);
 
     [Fact]
     public void Parse_StackedAspects_NestInTheOrderWritten()

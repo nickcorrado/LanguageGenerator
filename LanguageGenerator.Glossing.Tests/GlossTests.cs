@@ -29,7 +29,7 @@ public partial class GlossTests
     private static string Good(string sentence)
     {
         var words = sentence.TrimEnd('.').ToLowerInvariant().Split(' ');
-        return $"{sentence}\n  sleep.PST  subject:{words[1]}";
+        return $"{sentence}\n  sleep.PST  subject:{words[1]}  hearer:equal.distant";
     }
 
     private static readonly string Text = "The dog slept. The cat slept. The bird slept. The fish slept. The wolf slept.";
@@ -48,7 +48,7 @@ public partial class GlossTests
     }
 
     private static IReadOnlyList<ClauseFile.Entry> Clauses(params string[] nouns) =>
-        ClauseFile.Parse(string.Join("\n", nouns.Select(n => $"the {n} slept\n  sleep.PST  subject:{n}")));
+        ClauseFile.Parse(string.Join("\n", nouns.Select(n => $"the {n} slept\n  sleep.PST  subject:{n}  hearer:equal.distant")));
 
     private static readonly Dictionary<string, SemanticClass> NoNouns = [];
 
@@ -164,7 +164,20 @@ public partial class GlossTests
         var examples = Regex.Matches(GlossPrompt.System, @"^( {2,})(\S.*)\n\1 {2}(\S.*)$", RegexOptions.Multiline);
 
         Assert.Contains(examples, m => m.Groups[3].Value.Contains(".OBLIG"));
-        Assert.All(examples, m => Assert.Single(ClauseFile.Parse($"{m.Groups[2].Value}\n  {m.Groups[3].Value}")));
+        Assert.Contains(examples, m => m.Groups[3].Value.Contains("hearer:"));
+        Assert.All(examples, m => Assert.Single(ClauseFile.Parse($"{m.Groups[2].Value}\n  {Heard(m.Groups[3].Value.TrimEnd('\r'))}")));
+    }
+
+    /*
+      an example's line with the hearer the prompt leaves out to keep it short: last on the line,
+      and last in each quote that has none, since a quote has a hearer of its own
+     */
+    private static string Heard(string line)
+    {
+        const string Hearer = "  hearer:equal.distant";
+        var quoted = Regex.Replace(line, @"quote:\[((?:[^\[\]]|\[(?:[^\[\]]|\[[^\[\]]*\])*\])*)\]",
+            m => m.Groups[1].Value.Contains("hearer:") ? m.Value : $"quote:[{m.Groups[1].Value}{Hearer}]");
+        return Regex.Replace(quoted, @"\[[^\]]*\]|\([^)]*\)", "").Contains("hearer:") ? quoted : quoted + Hearer;
     }
 
     [Fact]
@@ -236,7 +249,7 @@ public partial class GlossTests
     [Fact]
     public async Task Gloss_AgainWithTheEarlierOutput_SendsOnlyWhatsNewOrFailed()
     {
-        var edited = "the dog slept soundly\n  sleep.PST.PFV  subject:dog";
+        var edited = "the dog slept soundly\n  sleep.PST.PFV  subject:dog  hearer:equal.distant";
         var previous = $"# header\n\n{Glosser.SentenceMarker}The dog slept.\n{edited}\n\n{Glosser.SentenceMarker}The cat slept.\n{Glosser.CouldNotGloss} (whatever)\n";
         var model = new FakeModel((s, _) => Good(s));
 
@@ -303,7 +316,7 @@ public partial class GlossTests
     [Fact]
     public async Task Gloss_AnswersOutOfStep_AreSentBackAndNotKept()
     {
-        var shifted = "[1] The dog slept.\nthe dog slept\n  sleep.PST  subject:dog\n[2] The dog slept.\nit slept\n  sleep.PST  subject:3SG.N\n[3] The cat slept.\n" + Good("The cat slept.");
+        var shifted = "[1] The dog slept.\nthe dog slept\n  sleep.PST  subject:dog  hearer:equal.distant\n[2] The dog slept.\nit slept\n  sleep.PST  subject:3SG.N  hearer:equal.distant\n[3] The cat slept.\n" + Good("The cat slept.");
         var fixedReply = "[1] The cat slept.\n" + Good("The cat slept.") + "\n[2] The bird slept.\n" + Good("The bird slept.");
         var model = new ScriptedModel(shifted, fixedReply);
 

@@ -8,7 +8,7 @@ public class PossessionTests
 {
     //only the basic meanings, since coining new ones would add to the shared sample's lexicons
     private static Rendering Slept(Language l, Argument possessor, Number? number = null) =>
-        Syntax.Realize(l, Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("dog", number ?? Number.Singular, [], null, null, null, null, possessor), null), [], []), Tense.Past, Viewpoint.Perfective, false), "x");
+        Syntax.Realize(l, Hearers.Friend, Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("dog", number ?? Number.Singular, [], null, null, null, null, possessor), null), [], []), Tense.Past, Viewpoint.Perfective, false), "x");
 
     private static readonly NounPhrase ThePerson = BareNoun("person", Number.Singular);
     private static readonly Pronoun Me = new(Person.First, Number.Singular);

@@ -10,11 +10,11 @@ public class SpatialTests
     private static readonly NounPhrase Stone = BareNoun("stone", Number.Singular);
 
     private static Rendering Walk(Language language, Role role, Configuration configuration) =>
-        Syntax.Realize(language, Declared(new Event(new Doing("walk", null), BareNoun("dog", Number.Singular), [new(role, Stone, configuration)], []), Tense.Past, Viewpoint.Perfective, false), "x");
+        Syntax.Realize(language, Hearers.Friend, Declared(new Event(new Doing("walk", null), BareNoun("dog", Number.Singular), [new(role, Stone, configuration)], []), Tense.Past, Viewpoint.Perfective, false), "x");
 
-    private static Sentence Parsed(string gloss) => Stated(Assert.Single(ClauseFile.Parse($"x\n  {gloss}")).Utterance);
+    private static Sentence Parsed(string gloss) => Stated(Assert.Single(ClauseFile.Parse(Hearers.Heard($"x\n  {gloss}"))).Utterance);
 
-    private static ClauseFormatException Error(string gloss) => Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse($"x\n  {gloss}"));
+    private static ClauseFormatException Error(string gloss) => Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse(Hearers.Heard($"x\n  {gloss}")));
 
     private static string[] Glosses(Rendering sentence) => string.Join(" ", sentence.Words.Select(w => w.Gloss)).Split('-', '.', ' ', '[', ']');
 
@@ -163,7 +163,7 @@ public class SpatialTests
         Assert.All(languages, l =>
         {
             var (configuration, marker) = l.Configurations.Markers.First(m => m.Value.Value is SpatialCase);
-            var sentence = Syntax.Realize(l, Declared(new Event(new Doing("walk", null), BareNoun("dog", Number.Singular), [new(Role.Location, new Pronoun(Person.Third, Number.Singular), configuration)], []), Tense.Past, Viewpoint.Perfective, false), "x");
+            var sentence = Syntax.Realize(l, Hearers.Friend, Declared(new Event(new Doing("walk", null), BareNoun("dog", Number.Singular), [new(Role.Location, new Pronoun(Person.Third, Number.Singular), configuration)], []), Tense.Past, Viewpoint.Perfective, false), "x");
 
             Assert.Contains(((SpatialCase)marker.Value!).Localization.Gloss, Glosses(sentence));
         });

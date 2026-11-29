@@ -465,8 +465,8 @@ public static class LanguageDescription
         (Utterance Said, string Translation)[] addressed =
         [
             (new Message((Sentence)Declared(new Event(new Being(new Oblique(Role.Location, Phrase("house", Number.Singular), Configuration.In)), Phrase("dog", Number.Singular), [], []), Tense.Present, null, false),
-                new NounPhrase(new Noun("woman", Number.Singular, [new("old", null)], null, null, null, null, null), null)), "old woman, the dog is in the house"),
-            (new Message((Sentence)Told(new Event(new Doing("walk", null), new Pronoun(Person.Second, Number.Plural), [new(Role.Goal, Phrase("water", Number.Singular), Configuration.At)], []), false), new NounPhrase(new Noun("person", Number.Plural, [], null, null, null, null, null), null)),
+                Calling(new NounPhrase(new Noun("woman", Number.Singular, [new("old", null)], null, null, null, null, null), null))), "old woman, the dog is in the house"),
+            (new Message((Sentence)Told(new Event(new Doing("walk", null), new Pronoun(Person.Second, Number.Plural), [new(Role.Goal, Phrase("water", Number.Singular), Configuration.At)], []), false), Calling(new NounPhrase(new Noun("person", Number.Plural, [], null, null, null, null, null), null))),
                 "people, go to the water"),
         ];
         (Sentence Clause, string Translation)[] coordinated =
@@ -547,7 +547,7 @@ public static class LanguageDescription
         [
             (Declared(new Event(new Doing("say", Complementing(ComplementKind.Proposition, Declared(new Event(new Doing("sleep", null), Phrase("dog", Number.Singular), [], []), Tense.Past, null, false), false)), Phrase("person", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false), "the person said that the dog was sleeping"),
             (Declared(new Event(new Doing("want", Complementing(ComplementKind.Event, Declared(new Event(new Doing("eat", Phrase("fish", Number.Singular)), Phrase("cat", Number.Singular), [], []), Tense.Present, null, false), true)), Phrase("cat", Number.Singular), [], []), Tense.Present, null, false), "the cat wants to eat the fish"),
-            (Declared(new Event(new Doing("say", new Quotation(new Message((Sentence)Told(new Event(new Doing("walk", null), new Pronoun(Person.Second, Number.Singular), [new(Role.Goal, Phrase("house", Number.Singular), Configuration.At)], []), false), null))), Phrase("bird", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false), "the bird said, \"go to the house\""),
+            (Declared(new Event(new Doing("say", new Quotation(new Message((Sentence)Told(new Event(new Doing("walk", null), new Pronoun(Person.Second, Number.Singular), [new(Role.Goal, Phrase("house", Number.Singular), Configuration.At)], []), false), Friend))), Phrase("bird", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false), "the bird said, \"go to the house\""),
         ];
         Clause Gapped(string verb, Argument subject, Argument? @object = null, ValueList<Oblique> obliques = default) =>
             Declared(new Event(new Doing(verb, @object), subject, obliques, []), Tense.Past, Viewpoint.Perfective, false);
@@ -598,10 +598,14 @@ public static class LanguageDescription
             output.WriteLine(Syntax.Realize(lang, said, translation).Interlinear(phonetic));
         }
 
-        //statements said to no one
+        //statements said to a close equal, who gets the familiar 'you'
         static IEnumerable<(Utterance Said, string Translation)> Said(IEnumerable<(Sentence Clause, string Translation)> statements) =>
-            statements.Select(s => ((Utterance)new Message(s.Clause, null), s.Translation));
+            statements.Select(s => ((Utterance)new Message(s.Clause, Friend), s.Translation));
     }
+
+    //a close equal, who gets the familiar 'you', and one called by name or by what they are
+    private static readonly Hearer Friend = new Particular(new Standing(Power.Equal, SocialDistance.Close), null);
+    private static Hearer Calling(NounPhrase addressee) => new Particular(new Standing(Power.Equal, SocialDistance.Close), addressee);
 
     //a clause stating an event at a time, with an aspect, if it has one, negated or not
     private static Clause Declared(Event @event, Tense tense, Aspectual? aspect, bool negative) => new Declarative(new Proposition(Layered(@event, aspect, negative), tense));

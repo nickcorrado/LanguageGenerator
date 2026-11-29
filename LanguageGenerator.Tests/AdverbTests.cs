@@ -13,12 +13,12 @@ public class AdverbTests
 
     private static Rendering Realized(Language l, Sentence statement) => statement.Value switch
     {
-        Clause c => Syntax.Realize(l, c, "x"),
-        Subordinated s => Syntax.Realize(l, s, "x"),
+        Clause c => Syntax.Realize(l, Hearers.Friend, c, "x"),
+        Subordinated s => Syntax.Realize(l, Hearers.Friend, s, "x"),
         _ => throw new ArgumentException("Not a statement these tests realize.", nameof(statement)),
     };
 
-    private static Sentence Parsed(string gloss) => Stated(Assert.Single(ClauseFile.Parse($"x\n  {gloss}")).Utterance);
+    private static Sentence Parsed(string gloss) => Stated(Assert.Single(ClauseFile.Parse(Hearers.Heard($"x\n  {gloss}"))).Utterance);
 
     [Fact]
     public void Realize_Adverb_IsItsBareRootWhereObliquesGo() =>
@@ -286,7 +286,7 @@ public class AdverbTests
 
     [Fact]
     public void Nouns_IncludeTimesSaidOfBe() =>
-        Assert.Contains("night", ClauseFile.Nouns(ClauseFile.Parse("x\n  be  subject:dog  adjective:big  time:night")).Select(n => n.Noun));
+        Assert.Contains("night", ClauseFile.Nouns(ClauseFile.Parse(Hearers.Heard("x\n  be  subject:dog  adjective:big  time:night"))).Select(n => n.Noun));
 
     [Theory]
     [InlineData("walk  subject:dog  adverb:now", "Say what an adverb says: when:now")]
@@ -306,5 +306,5 @@ public class AdverbTests
     [InlineData("walk  subject:dog  duration:what", "can't ask for how long")]
     [InlineData("walk  subject:dog  time:night  time:sun", "more than one time")]
     public void Parse_BadAdverbs_SayWhy(string gloss, string message) =>
-        Assert.Contains(message, Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse($"x\n  {gloss}")).Message);
+        Assert.Contains(message, Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse(Hearers.Heard($"x\n  {gloss}"))).Message);
 }

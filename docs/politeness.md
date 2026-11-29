@@ -19,15 +19,17 @@ English never makes it, so the clause file has to say what it can't: who's speak
 ## The hearer
 
 ```
-record Message(Content Content, NounPhrase? Addressee, Hearer Hearer)
+record Message(Content Content, Hearer Hearer)
 record Call(NounPhrase Addressee, Standing Standing)   // whoever's called is someone in particular
 union Hearer(Particular, General)
-record Particular(Standing Standing)   // someone in particular, as the stranger is to the old woman
+record Particular(Standing Standing, NounPhrase? Addressee)   // someone in particular, as the stranger is to the old woman, called or not
 record General                          // no one in particular, as a sign, a notice or a heading is to its readers
-record Standing(Power Power, Distance Distance)   // the hearer's, against the speaker
+record Standing(Power Power, SocialDistance SocialDistance)   // the hearer's, against the speaker
 enum Power { Above, Equal, Below }                 // the hearer above the speaker, as an elder or a lord is to most
-enum Distance { Close, Distant }                   // close as family and friends are, distant as strangers are
+enum SocialDistance { Close, Distant }             // close as family and friends are, distant as strangers are
 ```
+
+- **Someone called is someone in particular,** so the addressee is a `Particular`'s, and the types can't call someone said to no one in particular. `SocialDistance` is named apart from the demonstratives' `Distance`.
 
 - **No one in particular is a hearer of its own,** not a missing one. Text for whoever reads it, as a sign on a gate, a notice or a heading like *Item: Crow Feather* is, is said in a register of its own in some languages: Korean books and newspapers use a plain written style, *-n-da*, that's neither polite nor intimate, since nobody in particular is addressed, and Japanese written narration uses the plain *da* and *dearu* style rather than *desu* and *masu*. A narrator speaking to the player, as Hollow's does, has someone in particular.
 - **A hearer is never unknown.** Where the story leaves how they stand unclear, the glosser judges it as a reader would; uncertainty isn't a meaning a language can say.
@@ -134,4 +136,4 @@ What the design takes without another redesign, beyond what it builds:
 - **The odds of the sources,** after Head's counts, which should be checked before they're set.
 - **Pro-drop,** since Spanish says *usted* more often than *tú*, whose verb already shows who's meant, where a third person verb doesn't.
 - **A pronoun of its own that agrees as a plural** even for one person, as Hindi *āp* does.
-- **The names:** `Hearer`, `Particular`, `General`, `Standing`, `Power`, `Distance`, and `hearer:` beside `addressee:`.
+- **The names:** `Hearer`, `Particular`, `General`, `Standing`, `Power`, `SocialDistance`, `Speech`, and `hearer:` beside `addressee:`.

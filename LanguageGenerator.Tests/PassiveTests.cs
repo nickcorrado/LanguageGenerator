@@ -6,7 +6,7 @@ namespace LanguageGenerator.Tests;
 
 public class PassiveTests
 {
-    private static Sentence Parsed(string gloss) => Stated(Assert.Single(ClauseFile.Parse($"x\n  {gloss}")).Utterance);
+    private static Sentence Parsed(string gloss) => Stated(Assert.Single(ClauseFile.Parse(Hearers.Heard($"x\n  {gloss}"))).Utterance);
 
     //only the basic meanings, since coining new ones would add to the shared sample's lexicons
     private static Clause EatenBy(Argument? agent) => Declared(new Event(new Done("eat", agent), Fish, [], []), Tense.Past, Viewpoint.Perfective, false);
@@ -52,15 +52,15 @@ public class PassiveTests
     [InlineData("carry.PASS.IMP  object:box", "A command can't be passive")]
     [InlineData("be.PASS  subject:light  adjective:big", "be can't be passive")]
     public void Parse_BadPassives_SayWhy(string gloss, string message) =>
-        Assert.Contains(message, Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse($"x\n  {gloss}")).Message);
+        Assert.Contains(message, Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse(Hearers.Heard($"x\n  {gloss}"))).Message);
 
     [Fact]
     public void Realize_Passive_MarksTheVerbAndPutsThePatientInTheIntransitiveSubjectsCase()
     {
         Assert.All(GeneratedLanguages.Sample.Where(l => l.Passive is not null), l =>
         {
-            var passive = Syntax.Realize(l, EatenBy(null), "x");
-            var intransitive = Syntax.Realize(l, Declared(new Event(new Doing("sleep", null), Fish, [], []), Tense.Past, Viewpoint.Perfective, false), "x");
+            var passive = Syntax.Realize(l, Hearers.Friend, EatenBy(null), "x");
+            var intransitive = Syntax.Realize(l, Hearers.Friend, Declared(new Event(new Doing("sleep", null), Fish, [], []), Tense.Past, Viewpoint.Perfective, false), "x");
 
             Assert.Contains(passive.Words.SelectMany(w => w.Word.Morphemes), m => m.Value is Affix { Grammemes: [Voice] } or Particle { Grammemes: [Voice] });
             Assert.Equal(intransitive.Words[IndexOf(intransitive, "fish")].Gloss, passive.Words[IndexOf(passive, "fish")].Gloss);
@@ -72,7 +72,7 @@ public class PassiveTests
     {
         Assert.All(GeneratedLanguages.Sample.Where(l => l.Passive is not null), l =>
         {
-            var sentence = Syntax.Realize(l, EatenBy(Cat), "x");
+            var sentence = Syntax.Realize(l, Hearers.Friend, EatenBy(Cat), "x");
             var marked = l.RoleMarkers[Role.Agent] switch
             {
                 { Adposition: { } a } => IndexOf(sentence, a.Lexeme.Root) >= 0,
@@ -89,9 +89,9 @@ public class PassiveTests
     {
         Assert.All(GeneratedLanguages.Sample.Where(l => l.Passive is null), l =>
         {
-            Assert.Equal(Glosses(Syntax.Realize(l, Declared(new Event(new Doing("eat", Fish), Cat, [], []), Tense.Past, Viewpoint.Perfective, false), "x")), Glosses(Syntax.Realize(l, EatenBy(Cat), "x")));
-            Assert.Equal(Glosses(Syntax.Realize(l, Declared(new Event(new Doing("eat", Fish), new Pronoun(Person.Third, Number.Plural), [], []), Tense.Past, Viewpoint.Perfective, false), "x")),
-                Glosses(Syntax.Realize(l, EatenBy(null), "x")));
+            Assert.Equal(Glosses(Syntax.Realize(l, Hearers.Friend, Declared(new Event(new Doing("eat", Fish), Cat, [], []), Tense.Past, Viewpoint.Perfective, false), "x")), Glosses(Syntax.Realize(l, Hearers.Friend, EatenBy(Cat), "x")));
+            Assert.Equal(Glosses(Syntax.Realize(l, Hearers.Friend, Declared(new Event(new Doing("eat", Fish), new Pronoun(Person.Third, Number.Plural), [], []), Tense.Past, Viewpoint.Perfective, false), "x")),
+                Glosses(Syntax.Realize(l, Hearers.Friend, EatenBy(null), "x")));
         });
     }
 

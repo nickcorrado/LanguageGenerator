@@ -92,10 +92,10 @@ internal static class Clauses
         Directive told => told with { StateOfAffairs = told.StateOfAffairs.Rebuilt(rebuild) },
     };
 
-    //what a line or a quotation states, where it's a statement said to no one
+    //what a line or a quotation states, where it's a statement calling no one
     public static Sentence Stated(Utterance utterance) => utterance.Value is Message { Addressee: null } message
         ? SentenceOf(message)
-        : throw new Xunit.Sdk.XunitException($"Expected a statement said to no one, but got {utterance.Value}.");
+        : throw new Xunit.Sdk.XunitException($"Expected a statement calling no one, but got {utterance.Value}.");
 
     //a line said to someone, with who it's said to
     public static Message Addressed(Utterance utterance) => utterance.Value is Message { Addressee: not null } message
@@ -108,7 +108,7 @@ internal static class Clauses
         : throw new Xunit.Sdk.XunitException($"Expected a statement, but got {message.Content.Value}.");
 
     //what the parser makes of one gloss line, as it is
-    public static Utterance Line(string gloss) => Assert.Single(ClauseFile.Parse($"x\n  {gloss}")).Utterance;
+    public static Utterance Line(string gloss) => Assert.Single(ClauseFile.Parse(Hearers.Heard($"x\n  {gloss}"))).Utterance;
 
     //a clause stating an event at a time, with an aspect, if it has one, negated or not
     public static Clause Declared(Event @event, Tense tense, Aspectual? aspect, bool negative) => new Declarative(new Proposition(Layered(@event, aspect, negative), tense));
@@ -299,6 +299,90 @@ internal static class TestNouns
   a word into one would change what every other test sees; a test that needs new words generates
   a language of its own
  */
+//who a test's sentences are said to
+internal static class Hearers
+{
+    //a close equal, who gets the familiar 'you' in every language
+    public static Standing Close { get; } = new(Power.Equal, SocialDistance.Close);
+    public static Hearer Friend { get; } = new Particular(Close, null);
+
+    //a close equal called by name, or by what they are
+    public static Hearer Calling(NounPhrase addressee) => new Particular(Close, addressee);
+
+    private const string Written = "  hearer:equal.close";
+
+    /*
+      clause-file text with each line and quote that says no hearer said to a close equal, for tests
+      of something else: the first clause line under each English line, and each quote:[...] in
+      brackets, which gets its hearer last, since a line starting with a role is a fragment
+     */
+    public static string Heard(string text)
+    {
+        var lines = text.Split('\n');
+        var underEnglish = false;
+        for (var i = 0; i < lines.Length; i++)
+        {
+            var line = lines[i].TrimEnd('\r');
+            if (line.Trim().Length == 0 || line.TrimStart().StartsWith('#'))
+            {
+                continue;
+            }
+            if (!char.IsWhiteSpace(line[0]))
+            {
+                underEnglish = true;
+                continue;
+            }
+            if (underEnglish && !TopLevel(line).Contains("hearer:"))
+            {
+                lines[i] = line + Written + (lines[i].EndsWith('\r') ? "\r" : "");
+            }
+            underEnglish = false;
+        }
+        var heard = string.Join('\n', lines);
+        for (var at = heard.IndexOf("quote:[", StringComparison.Ordinal); at >= 0; at = heard.IndexOf("quote:[", at + 1, StringComparison.Ordinal))
+        {
+            var open = at + "quote:".Length;
+            var close = Matching(heard, open);
+            if (close > open && !TopLevel(heard[(open + 1)..close]).Contains("hearer:"))
+            {
+                heard = heard[..close] + Written + heard[close..];
+            }
+        }
+        return heard;
+    }
+
+    //the text outside any brackets or parentheses in it
+    private static string TopLevel(string text)
+    {
+        var depth = 0;
+        var outside = new System.Text.StringBuilder();
+        foreach (var c in text)
+        {
+            depth += c is '[' or '(' ? 1 : c is ']' or ')' ? -1 : 0;
+            if (depth == 0 && c is not (']' or ')'))
+            {
+                outside.Append(c);
+            }
+        }
+        return outside.ToString();
+    }
+
+    //where the bracket opened at closes, or -1 if it doesn't
+    private static int Matching(string text, int open)
+    {
+        var depth = 0;
+        for (var i = open; i < text.Length; i++)
+        {
+            depth += text[i] == '[' ? 1 : text[i] == ']' ? -1 : 0;
+            if (depth == 0)
+            {
+                return i;
+            }
+        }
+        return -1;
+    }
+}
+
 internal static class GeneratedLanguages
 {
     private static readonly Lazy<IReadOnlyList<Language>> sample = new(() => [.. Enumerable.Range(0, 300).Select(seed =>

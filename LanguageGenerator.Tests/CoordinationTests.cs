@@ -6,9 +6,9 @@ namespace LanguageGenerator.Tests;
 
 public class CoordinationTests
 {
-    private static Sentence Parsed(string gloss) => Stated(Assert.Single(ClauseFile.Parse($"x\n  {gloss}")).Utterance);
+    private static Sentence Parsed(string gloss) => Stated(Assert.Single(ClauseFile.Parse(Hearers.Heard($"x\n  {gloss}"))).Utterance);
 
-    private static ClauseFormatException Error(string text) => Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse(text));
+    private static ClauseFormatException Error(string text) => Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse(Hearers.Heard(text)));
 
     private static Argument SubjectOf(Sentence statement) => EventOf(statement).Subject;
 
@@ -43,12 +43,12 @@ public class CoordinationTests
     [Fact]
     public void Parse_LinesStartingWithAConjunction_JoinTheirClausesToTheOnesAbove()
     {
-        var entry = Assert.Single(ClauseFile.Parse("""
+        var entry = Assert.Single(ClauseFile.Parse(Hearers.Heard("""
             they sit and argue, but she sleeps
               sit  subject:hunter.PL
               and  argue  subject:hunter.PL
               but  sleep  subject:3SG.F
-            """));
+            """)));
 
         var outer = Assert.IsType<Coordinated<Sentence>>(Stated(entry.Utterance).Value);
         Assert.Equal(Conjunction.But, outer.Conjunction);
@@ -60,7 +60,7 @@ public class CoordinationTests
     [Fact]
     public void Parse_EntriesAfterAJoinedOne_StartAfresh()
     {
-        var entries = ClauseFile.Parse("one\n  sit  subject:dog\n  and  sleep  subject:dog\ntwo\n  sleep  subject:cat");
+        var entries = ClauseFile.Parse(Hearers.Heard("one\n  sit  subject:dog\n  and  sleep  subject:dog\ntwo\n  sleep  subject:cat"));
 
         Assert.Equal(2, entries.Count);
         Assert.IsType<Clause>(Stated(entries[1].Utterance).Value);
@@ -77,7 +77,7 @@ public class CoordinationTests
 
     [Fact]
     public void Nouns_IncludeEveryConjunct() =>
-        Assert.Equal(["dog", "cat", "bird"], ClauseFile.Nouns(ClauseFile.Parse("x\n  see  subject:(and dog cat)\n  and  sleep  subject:bird")).Select(n => n.Noun));
+        Assert.Equal(["dog", "cat", "bird"], ClauseFile.Nouns(ClauseFile.Parse(Hearers.Heard("x\n  see  subject:(and dog cat)\n  and  sleep  subject:bird"))).Select(n => n.Noun));
 
     [Fact]
     public void GenerateConjunctions_ManyDraws_AreConjunctionsAndJuxtaposeClausesWhereTheyJuxtaposeNouns()
@@ -95,7 +95,7 @@ public class CoordinationTests
     //only the basic meanings, since coining new ones would add to the shared sample's lexicons
     private static readonly NounPhrase Birds = BareNoun("bird", Number.Plural);
 
-    private static Rendering Saw(Language l, Argument subject) => Syntax.Realize(l, Declared(new Event(new Doing("see", Birds), subject, [], []), Tense.Past, Viewpoint.Perfective, false), "x");
+    private static Rendering Saw(Language l, Argument subject) => Syntax.Realize(l, Hearers.Friend, Declared(new Event(new Doing("see", Birds), subject, [], []), Tense.Past, Viewpoint.Perfective, false), "x");
 
     private static string VerbGloss(Rendering sentence) => sentence.Words[IndexOf(sentence, "see")].Gloss;
 
@@ -183,11 +183,11 @@ public class CoordinationTests
         {
             foreach (var conjunction in Enum.GetValues<Conjunction>())
             {
-                var joined = Syntax.Realize(l, new Coordinated<Sentence>(conjunction, first, second), "x").Words.Select(w => w.Gloss);
+                var joined = Syntax.Realize(l, Hearers.Friend, new Coordinated<Sentence>(conjunction, first, second), "x").Words.Select(w => w.Gloss);
                 var word = l.Conjunctions.BetweenClauses(conjunction);
                 IEnumerable<string> between = word is null ? [] : [word.Root.Meaning];
 
-                Assert.Equal(Syntax.Realize(l, first, "x").Words.Select(w => w.Gloss).Concat(between).Concat(Syntax.Realize(l, second, "x").Words.Select(w => w.Gloss)), joined);
+                Assert.Equal(Syntax.Realize(l, Hearers.Friend, first, "x").Words.Select(w => w.Gloss).Concat(between).Concat(Syntax.Realize(l, Hearers.Friend, second, "x").Words.Select(w => w.Gloss)), joined);
             }
         });
     }
@@ -197,7 +197,7 @@ public class CoordinationTests
     {
         Assert.All(GeneratedLanguages.Sample, l =>
         {
-            var sentence = Syntax.Realize(l, Declared(new Event(new Being(new AdjectiveCoordination(Conjunction.And, [new("big", null), new("old", null)])), Dog, [], []), Tense.Present, null, false), "x");
+            var sentence = Syntax.Realize(l, Hearers.Friend, Declared(new Event(new Being(new AdjectiveCoordination(Conjunction.And, [new("big", null), new("old", null)])), Dog, [], []), Tense.Present, null, false), "x");
 
             Assert.True(IndexOf(sentence, "big") >= 0 && IndexOf(sentence, "old") > IndexOf(sentence, "big"));
         });
@@ -259,7 +259,7 @@ public class CoordinationTests
     [Fact]
     public void Parse_JoinedEventsThenAClause_JoinsTheClauseToThem()
     {
-        var coordinated = Assert.IsType<Coordinated<Sentence>>(Stated(Assert.Single(ClauseFile.Parse("x\n  and.PST  subject:dog  [eat]  [drink]\n  but  sleep.PST  subject:cat")).Utterance).Value);
+        var coordinated = Assert.IsType<Coordinated<Sentence>>(Stated(Assert.Single(ClauseFile.Parse(Hearers.Heard("x\n  and.PST  subject:dog  [eat]  [drink]\n  but  sleep.PST  subject:cat"))).Utterance).Value);
 
         Assert.Equal(2, ClauseOf(coordinated.First).StateOfAffairs.Events.Count());
     }
@@ -283,7 +283,7 @@ public class CoordinationTests
     {
         Assert.All(GeneratedLanguages.Sample, l =>
         {
-            var sentence = Syntax.Realize(l, new Declarative(new Proposition(new Coordinated<StateOfAffairs>(Conjunction.And, Doing("eat", Dog), Doing("sleep", Dog)), Tense.Past)), "x");
+            var sentence = Syntax.Realize(l, Hearers.Friend, new Declarative(new Proposition(new Coordinated<StateOfAffairs>(Conjunction.And, Doing("eat", Dog), Doing("sleep", Dog)), Tense.Past)), "x");
 
             Assert.Single(sentence.Words, w => w.Word.Root?.Meaning == "dog");
             Assert.True(IndexOf(sentence, "eat") >= 0 && IndexOf(sentence, "sleep") > IndexOf(sentence, "eat"));
@@ -296,9 +296,9 @@ public class CoordinationTests
         Assert.All(GeneratedLanguages.Sample, l =>
         {
             var (eats, sleeps) = (Doing("eat", Dog), Doing("sleep", Cat));
-            var joined = Syntax.Realize(l, new Declarative(new Proposition(new Coordinated<StateOfAffairs>(Conjunction.And, eats, sleeps), Tense.Past)), "x").Words.Select(w => w.Gloss);
+            var joined = Syntax.Realize(l, Hearers.Friend, new Declarative(new Proposition(new Coordinated<StateOfAffairs>(Conjunction.And, eats, sleeps), Tense.Past)), "x").Words.Select(w => w.Gloss);
             IEnumerable<string> between = l.Conjunctions.BetweenClauses(Conjunction.And) is { } word ? [word.Root.Meaning] : [];
-            IEnumerable<string> Alone(Event e) => Syntax.Realize(l, new Declarative(new Proposition(e, Tense.Past)), "x").Words.Select(w => w.Gloss);
+            IEnumerable<string> Alone(Event e) => Syntax.Realize(l, Hearers.Friend, new Declarative(new Proposition(e, Tense.Past)), "x").Words.Select(w => w.Gloss);
 
             Assert.Equal(Alone(eats).Concat(between).Concat(Alone(sleeps)), joined);
         });
@@ -310,7 +310,7 @@ public class CoordinationTests
         Assert.All(GeneratedLanguages.Sample, l =>
         {
             var you = new Pronoun(Person.Second, Number.Singular);
-            var sentence = Syntax.Realize(l, new Directive(new Coordinated<StateOfAffairs>(Conjunction.And, Doing("eat", you), Doing("drink", you))), "x");
+            var sentence = Syntax.Realize(l, Hearers.Friend, new Directive(new Coordinated<StateOfAffairs>(Conjunction.And, Doing("eat", you), Doing("drink", you))), "x");
 
             Assert.True(IndexOf(sentence, "eat") >= 0 && IndexOf(sentence, "drink") > IndexOf(sentence, "eat"));
         });

@@ -6,12 +6,12 @@ namespace LanguageGenerator.Tests;
 
 public class QuestionTests
 {
-    private static Sentence Parsed(string gloss) => Stated(Assert.Single(ClauseFile.Parse($"x\n  {gloss}")).Utterance);
+    private static Sentence Parsed(string gloss) => Stated(Assert.Single(ClauseFile.Parse(Hearers.Heard($"x\n  {gloss}"))).Utterance);
 
     //only the basic meanings, since coining new ones would add to the shared sample's lexicons
     private static Clause DogEats(Argument food) => DogEatsFish.WithEvent(e => e with { Predicate = new Doing("eat", food) });
 
-    private static Rendering Realized(Language language, Sentence statement) => Syntax.Realize(language, statement, "x");
+    private static Rendering Realized(Language language, Sentence statement) => Syntax.Realize(language, Hearers.Friend, statement, "x");
 
     //where a yes-no question's marker is: the word with its particle or affix
     private static int MarkerAt(Rendering sentence) => sentence.Words.ToList().FindIndex(w => w.Word.Morphemes.Any(m => m.Value switch
@@ -212,7 +212,7 @@ public class QuestionTests
             {
                 Assert.NotEmpty(Realized(l, clause).Words);
             }
-            Assert.NotEmpty(Syntax.Realize(l, new Message((Sentence)Asked(DogEatsFish, null), Dog), "x").Words);
+            Assert.NotEmpty(Syntax.Realize(l, new Message((Sentence)Asked(DogEatsFish, null), Hearers.Calling(Dog)), "x").Words);
         });
     }
 
@@ -266,11 +266,11 @@ public class QuestionTests
     [InlineData("be  subject:marta  adjective:tall.CMPR  standard:who", "standard")]
     [InlineData("be  subject:2SG  adjective:what", "isn't an adjective")]
     public void Parse_BadQuestions_SayWhy(string gloss, string message) =>
-        Assert.Contains(message, Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse($"x\n  {gloss}")).Message);
+        Assert.Contains(message, Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse(Hearers.Heard($"x\n  {gloss}"))).Message);
 
     [Theory]
     [InlineData("x\n  sleep subject:dog\n  if see.PST.Q subject:2SG", "can't be a question")]
     [InlineData("x\n  see.PST.Q subject:2SG\n  and sleep subject:dog", "can't be joined")]
     public void Parse_QuestionJoinedToAnotherClause_IsAnError(string text, string message) =>
-        Assert.Contains(message, Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse(text)).Message);
+        Assert.Contains(message, Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse(Hearers.Heard(text))).Message);
 }

@@ -12,108 +12,110 @@
 # verb to negate the clause, and DEF for 'the' and NDF for 'a' on a noun), and pronouns are a person and number (1SG, 3PL, 1PL.INCL, 3SG.F).
 # Anything left out is present, imperfective and singular, 'we' is exclusive, and a gendered
 # pronoun is masculine.
+# Each line says who it's told to with hearer:, their power against the speaker's and how close
+# they are: this is told to a friend, hearer:equal.close, and the children are told as by a parent.
 
 the hunter saw the wolves
-  see.PST.PFV  subject:hunter.DEF  object:wolf.PL.DEF
+  see.PST.PFV  subject:hunter.DEF  object:wolf.PL.DEF  hearer:equal.close
 
 the wolves were sleeping
-  sleep.PST  subject:wolf.PL.DEF
+  sleep.PST  subject:wolf.PL.DEF  hearer:equal.close
 
 the hunter walked away from the river
-  walk.PST.PFV  subject:hunter.DEF  source:river.DEF
+  walk.PST.PFV  subject:hunter.DEF  source:river.DEF  hearer:equal.close
 
 we went to the village with the dogs
-  walk.PST.PFV  subject:1PL  goal:village.DEF  companion:dog.PL.DEF
+  walk.PST.PFV  subject:1PL  goal:village.DEF  companion:dog.PL.DEF  hearer:equal.close
 
 the hunter gave the fish to the queen
-  give.PST.PFV  subject:hunter.DEF  object:fish.DEF  recipient:queen.DEF
+  give.PST.PFV  subject:hunter.DEF  object:fish.DEF  recipient:queen.DEF  hearer:equal.close
 
 she cut the rope with a knife
-  cut.PST.PFV  subject:3SG.F  object:rope.DEF  instrument:knife.NDF
+  cut.PST.PFV  subject:3SG.F  object:rope.DEF  instrument:knife.NDF  hearer:equal.close
 
 the two birds drank the water
-  drink.PST.PFV  subject:(bird.DEF 2)  object:water.DEF
+  drink.PST.PFV  subject:(bird.DEF 2)  object:water.DEF  hearer:equal.close
 
 the hunter saw three gray wolves
-  see.PST.PFV  subject:hunter.DEF  object:(wolf 3 gray)
+  see.PST.PFV  subject:hunter.DEF  object:(wolf 3 gray)  hearer:equal.close
 
 he had killed twenty-seven deer
-  kill.PST.PFV  subject:3SG.M  object:(deer 27)
+  kill.PST.PFV  subject:3SG.M  object:(deer 27)  hearer:equal.close
 
 the hunter will eat the fish
-  eat.FUT.PFV  subject:hunter.DEF  object:fish.DEF
+  eat.FUT.PFV  subject:hunter.DEF  object:fish.DEF  hearer:equal.close
 
 the dog knows the hunter
-  know  subject:dog.DEF  object:hunter.DEF
+  know  subject:dog.DEF  object:hunter.DEF  hearer:equal.close
 
 I see you
-  see  subject:1SG  object:2SG
+  see  subject:1SG  object:2SG  hearer:equal.close
 
 we saw them, you and I
-  see.PST.PFV  subject:1PL.INCL  object:3PL
+  see.PST.PFV  subject:1PL.INCL  object:3PL  hearer:equal.close
 
 they will hear us
-  hear.FUT  subject:3PL  object:1PL
+  hear.FUT  subject:3PL  object:1PL  hearer:equal.close
 
 she saw him
-  see.PST.PFV  subject:3SG.F  object:3SG.M
+  see.PST.PFV  subject:3SG.F  object:3SG.M  hearer:equal.close
 
 but he didn't see her
-  see.PST.PFV.NEG  subject:3SG.M  object:3SG.F
+  see.PST.PFV.NEG  subject:3SG.M  object:3SG.F  hearer:equal.close
 
 I don't know
-  know.NEG  subject:1SG
+  know.NEG  subject:1SG  hearer:equal.close
 
 the wolves are big
-  be  subject:wolf.PL.DEF  adjective:big
+  be  subject:wolf.PL.DEF  adjective:big  hearer:equal.close
 
 you are a fool
-  be  subject:2SG  noun:fool.NDF
+  be  subject:2SG  noun:fool.NDF  hearer:equal.close
 
 the hunter was not a fool
-  be.PST.NEG  subject:hunter.DEF  noun:fool.NDF
+  be.PST.NEG  subject:hunter.DEF  noun:fool.NDF  hearer:equal.close
 
 the old hunter saw the big gray wolves
-  see.PST.PFV  subject:(hunter.DEF old)  object:(wolf.PL.DEF big gray)
+  see.PST.PFV  subject:(hunter.DEF old)  object:(wolf.PL.DEF big gray)  hearer:equal.close
 
 you are a good dog
-  be  subject:2SG  noun:(dog.NDF good)
+  be  subject:2SG  noun:(dog.NDF good)  hearer:equal.close
 
 the old queen slept in the big house
-  sleep.PST  subject:(queen.DEF old)  location:(house.DEF big)
+  sleep.PST  subject:(queen.DEF old)  location:(house.DEF big)  hearer:equal.close
 
 the young king saw the old queen
-  see.PST.PFV  subject:(king.DEF young)  object:(queen.DEF old)
+  see.PST.PFV  subject:(king.DEF young)  object:(queen.DEF old)  hearer:equal.close
 
 the queen is in the house
-  be  subject:queen.DEF  location:house.DEF
+  be  subject:queen.DEF  location:house.DEF  hearer:equal.close
 
 the queen's dogs slept in the king's house
-  sleep.PST  subject:(dog.PL possessor:queen.DEF)  location:(house possessor:king.DEF)
+  sleep.PST  subject:(dog.PL possessor:queen.DEF)  location:(house possessor:king.DEF)  hearer:equal.close
 
 he walked to the river with his two dogs
-  walk.PST.PFV  subject:3SG.M  goal:river.DEF  companion:(dog 2 possessor:3SG.M)
+  walk.PST.PFV  subject:3SG.M  goal:river.DEF  companion:(dog 2 possessor:3SG.M)  hearer:equal.close
 
 the wolves weren't in the village
-  be.PST.NEG  subject:wolf.PL.DEF  location:village.DEF
+  be.PST.NEG  subject:wolf.PL.DEF  location:village.DEF  hearer:equal.close
 
 hunter, the wolves are coming
-  walk  subject:wolf.PL.DEF  addressee:hunter
+  walk  subject:wolf.PL.DEF  addressee:hunter  hearer:equal.close
 
 go home, children
-  walk.IMP  goal:house  addressee:child.PL
+  walk.IMP  goal:house  addressee:child.PL  hearer:below.close
 
 be careful
-  be.IMP  adjective:careful
+  be.IMP  adjective:careful  hearer:equal.close
 
 the hunter and the dogs walked to the river, but the queen slept
-  walk.PST.PFV  subject:(and hunter.DEF dog.PL.DEF)  goal:river.DEF
+  walk.PST.PFV  subject:(and hunter.DEF dog.PL.DEF)  goal:river.DEF  hearer:equal.close
   but  sleep.PST  subject:queen.DEF
 
 if the wolves come, the hunter will run
-  run.FUT  subject:hunter.DEF
+  run.FUT  subject:hunter.DEF  hearer:equal.close
   if  come  subject:wolf.PL.DEF
 
 the queen walked to the river to drink
-  walk.PST.PFV  subject:queen.DEF  goal:river.DEF
+  walk.PST.PFV  subject:queen.DEF  goal:river.DEF  hearer:equal.close
   purpose  drink

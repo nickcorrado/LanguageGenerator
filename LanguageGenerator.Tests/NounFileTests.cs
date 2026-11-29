@@ -55,14 +55,14 @@ public class NounFileTests
     [Fact]
     public void Clauses_IgnoreCaseInWords_ButNotInGlosses()
     {
-        var entries = ClauseFile.Parse("""
+        var entries = ClauseFile.Parse(Hearers.Heard("""
             one
               See.PST  subject:Marta  object:(Wolf.PL Big)
             two
               see.PST  subject:marta  object:wolf.PL
             three
               Be  subject:Marta  adjective:Big
-            """);
+            """));
 
         Assert.Equal(["marta", "wolf"], ClauseFile.Nouns(entries).Select(n => n.Noun));
         var (first, second) = ((Clause)Stated(entries[0].Utterance).Value!, (Clause)Stated(entries[1].Utterance).Value!);
@@ -70,7 +70,7 @@ public class NounFileTests
         Assert.Equal(second.Event.Subject, first.Event.Subject);
         Assert.Equal("big", Assert.Single(NounOf(PredicateOf<Doing>(first).Object.GetValueOrDefault()).Adjectives).Meaning);
         PredicateOf<Being>(Stated(entries[2].Utterance));
-        Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse("one\n  see.pst  subject:marta"));
+        Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse(Hearers.Heard("one\n  see.pst  subject:marta")));
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public class NounFileTests
     [Fact]
     public void Nouns_FindsThemEverywhereTheClausesPutThem()
     {
-        var entries = ClauseFile.Parse("""
+        var entries = ClauseFile.Parse(Hearers.Heard("""
             one
               see  subject:(hunter possessor:king)  object:wolf  location:(house old)
             two
@@ -100,7 +100,7 @@ public class NounFileTests
               see  subject:hunter
             seven
               sleep  subject:dog  addressee:marta
-            """);
+            """));
 
         var nouns = ClauseFile.Nouns(entries);
 

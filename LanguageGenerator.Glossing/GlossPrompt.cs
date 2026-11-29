@@ -167,6 +167,27 @@ public static class GlossPrompt
             for 'Marta, the wolves are coming' or addressee:(man old) for 'old man, ...'. A command to
             an addressee in the plural, as in addressee:child.PL, is to all of them.
 
+            Every line says who it's said to with hearer:, last on its first line, and so does each
+            quote:[...], last inside its brackets, since a quote has a speaker and a hearer of its
+            own. hearer:general is for no one in particular, as a heading, a sign or a notice is said
+            to whoever reads it. Otherwise it's the hearer's power against the speaker's, above,
+            equal or below, then how close they are, close or distant, as in hearer:below.distant for
+            a stranger younger or humbler than the speaker, or hearer:above.close for a parent or a
+            master the speaker knows well. Many languages say 'you' differently by these, as French
+            tu and vous do, and English never shows them, so judge them from the story as a careful
+            reader would: who's speaking to whom, their ages, ranks and offices, whether they've met,
+            and how they talk to each other. A narrator speaking to the reader or the player is
+            someone in particular, and so is a game telling its player what to do. Judge it even
+            when it's hard to: general is only for what has no particular hearer, never for a hearer
+            whose standing is unclear. Give the same two the same standing throughout, unless the
+            story changes how they stand. The examples here leave hearer: out to keep them short,
+            but every line you write has one:
+
+              "you are late," she says
+                say  subject:3SG.F  quote:[be  subject:2SG  adjective:late  hearer:below.distant]  hearer:equal.distant
+              item: rusty key
+                label:item  noun:(key rusty)  hearer:general
+
             The verb be says what its subject is, with noun: or adjective: in place of an object, or
             where it is, with location:, and nothing else:
 
@@ -368,9 +389,9 @@ public static class GlossPrompt
 
               A fragment says one noun:, one oblique, one interjection or one answer, can be said to someone with
               addressee:, and can be quoted, as in '"for your ears," he says', which is
-              say  subject:3SG.M  quote:[beneficiary:(ear.PL possessor:2SG)]. A heading is said to no
-              one and can't be quoted, and no line starting with and, or, but or a subordinator can
-              follow a fragment.
+              say  subject:3SG.M  quote:[beneficiary:(ear.PL possessor:2SG)]. A heading calls no
+              one with addressee: and can't be quoted, and no line starting with and, or, but or a
+              subordinator can follow a fragment.
             - A relative clause goes in its noun's parentheses as relative:[...], a clause of its own
               with _ in the role its noun fills in it, whether English says who, which, that, where
               or nothing. A clause that English shortens, as in 'a bow made of yew', is still a

@@ -6,7 +6,7 @@ namespace LanguageGenerator.Tests;
 
 public class VocativeTests
 {
-    private static ClauseFormatException Error(string gloss) => Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse($"x\n  {gloss}"));
+    private static ClauseFormatException Error(string gloss) => Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse(Hearers.Heard($"x\n  {gloss}")));
 
     [Fact]
     public void Parse_Addressee_WrapsTheClause()
@@ -52,7 +52,7 @@ public class VocativeTests
         Assert.All(GeneratedLanguages.Sample, l =>
         {
             var sentence = Syntax.Realize(l, new Message((Sentence)Declared(new Event(new Doing("sleep", null), BareNoun("dog", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false),
-                BareNoun("person", Number.Singular)), "x");
+                Hearers.Calling(BareNoun("person", Number.Singular))), "x");
             var (person, dog, sleep) = (IndexOf(sentence, "person"), IndexOf(sentence, "dog"), IndexOf(sentence, "sleep"));
             var vocative = sentence.Words.Any(w => w.Gloss.Contains("VOC"));
 
@@ -66,8 +66,8 @@ public class VocativeTests
     {
         var language = GeneratedLanguages.Sample[0];
         var clause = Declared(new Event(new Doing("sleep", null), BareNoun("dog", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false);
-        var plain = Syntax.Realize(language, clause, "x");
-        var addressed = Syntax.Realize(language, new Message((Sentence)clause, BareNoun("person", Number.Singular)), "x");
+        var plain = Syntax.Realize(language, Hearers.Friend, clause, "x");
+        var addressed = Syntax.Realize(language, new Message((Sentence)clause, Hearers.Calling(BareNoun("person", Number.Singular))), "x");
 
         Assert.Equal(plain.Words.Select(w => w.Gloss), addressed.Words.Skip(addressed.Words.Count - plain.Words.Count).Select(w => w.Gloss));
     }

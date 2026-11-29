@@ -6,11 +6,11 @@ namespace LanguageGenerator.Tests;
 
 public class ModalTests
 {
-    private static Sentence Parsed(string gloss) => Stated(Assert.Single(ClauseFile.Parse($"x\n  {gloss}")).Utterance);
+    private static Sentence Parsed(string gloss) => Stated(Assert.Single(ClauseFile.Parse(Hearers.Heard($"x\n  {gloss}"))).Utterance);
 
     //only the basic meanings, since coining new ones would add to the shared sample's lexicons
 
-    private static Rendering Realized(Language language, Sentence statement) => Syntax.Realize(language, statement, "x");
+    private static Rendering Realized(Language language, Sentence statement) => Syntax.Realize(language, Hearers.Friend, statement, "x");
 
     //where the modal's marker is in a sentence: the modal verb's word, or the word with its affix or particle
     private static int ModalAt(Rendering sentence) => sentence.Words.ToList().FindIndex(w => w.Word.Morphemes.Any(m => m.Value switch
@@ -206,7 +206,7 @@ public class ModalTests
     [InlineData("go.DUB.PRSM  subject:2SG", "more than one epistemic modal")]
     [InlineData("go.NEG.DUB.NEG.NEG  subject:2SG", "denied once")]
     public void Parse_BadModals_SayWhy(string gloss, string message) =>
-        Assert.Contains(message, Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse($"x\n  {gloss}")).Message);
+        Assert.Contains(message, Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse(Hearers.Heard($"x\n  {gloss}"))).Message);
 
     [Fact]
     public void Parse_StackedModals_NestInTheOrderWritten()

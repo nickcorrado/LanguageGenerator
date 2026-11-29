@@ -6,9 +6,9 @@ namespace LanguageGenerator.Tests;
 
 public class SubordinationTests
 {
-    private static Sentence Parsed(string text) => Stated(Assert.Single(ClauseFile.Parse(text)).Utterance);
+    private static Sentence Parsed(string text) => Stated(Assert.Single(ClauseFile.Parse(Hearers.Heard(text))).Utterance);
 
-    private static ClauseFormatException Error(string text) => Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse(text));
+    private static ClauseFormatException Error(string text) => Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse(Hearers.Heard(text)));
 
     [Fact]
     public void Parse_LineStartingWithASubordinator_PutsItsClauseUnderTheMainOne()
@@ -53,7 +53,7 @@ public class SubordinationTests
 
     [Fact]
     public void Nouns_IncludeTheSubordinateClauses() =>
-        Assert.Equal(["dog", "cat"], ClauseFile.Nouns(ClauseFile.Parse("x\n  sleep  subject:dog\n  because  eat  subject:cat")).Select(n => n.Noun));
+        Assert.Equal(["dog", "cat"], ClauseFile.Nouns(ClauseFile.Parse(Hearers.Heard("x\n  sleep  subject:dog\n  because  eat  subject:cat"))).Select(n => n.Noun));
 
     private static List<Subordination> Draws(Func<LanguageSpec, LanguageSpec> fix)
     {
@@ -122,7 +122,7 @@ public class SubordinationTests
         Assert.NotEmpty(marked);
         Assert.All(marked, l =>
         {
-            var sentence = Syntax.Realize(l, Under(DogEatsFish, Subordinator.Purpose, DogSleeps, true), "x");
+            var sentence = Syntax.Realize(l, Hearers.Friend, Under(DogEatsFish, Subordinator.Purpose, DogSleeps, true), "x");
             var sleep = IndexOf(sentence, "sleep");
 
             Assert.DoesNotContain(sentence.Words, w => w.Word.Morphemes.Any(IsMarker));
@@ -156,7 +156,7 @@ public class SubordinationTests
             foreach (var subordinator in Enum.GetValues<Subordinator>())
             {
                 var marking = l.Subordination.Markers[subordinator];
-                var sentence = Syntax.Realize(l, Under(CatEatsFish, subordinator, DogSleeps, false), "x");
+                var sentence = Syntax.Realize(l, Hearers.Friend, Under(CatEatsFish, subordinator, DogSleeps, false), "x");
                 var (dog, cat, sleep) = (IndexOf(sentence, "dog"), IndexOf(sentence, "cat"), IndexOf(sentence, "sleep"));
                 var marker = sentence.Words.ToList().FindIndex(w => w.Word.Morphemes.Any(IsMarker));
 
@@ -183,7 +183,7 @@ public class SubordinationTests
     {
         Assert.All(GeneratedLanguages.Sample.Where(l => l.Subordination.Markers[Subordinator.If].Balance == Balance.Deranked), l =>
         {
-            var sentence = Syntax.Realize(l, Under(CatEatsFish, Subordinator.If, DogSleeps, false), "x");
+            var sentence = Syntax.Realize(l, Hearers.Friend, Under(CatEatsFish, Subordinator.If, DogSleeps, false), "x");
             var verb = sentence.Words[IndexOf(sentence, "sleep")].Word;
 
             Assert.All(verb.Morphemes, m => Assert.True(m.Value is Root || IsMarker(m)));
@@ -197,7 +197,7 @@ public class SubordinationTests
 
         Assert.All(GeneratedLanguages.Sample, l =>
         {
-            var sentence = Syntax.Realize(l, Under(DogEatsFish, Subordinator.Purpose, DogSleeps, true), "x");
+            var sentence = Syntax.Realize(l, Hearers.Friend, Under(DogEatsFish, Subordinator.Purpose, DogSleeps, true), "x");
 
             Assert.Single(sentence.Words, w => w.Word.Root?.Meaning == "dog");
         });
@@ -208,8 +208,8 @@ public class SubordinationTests
     {
         Assert.All(GeneratedLanguages.Sample.Where(l => l.Subordination.Markers[Subordinator.When] is { Balance: Balance.Balanced, Position: not ExponentPosition.Suffix }), l =>
         {
-            var sentence = Syntax.Realize(l, Under(CatEatsFish, Subordinator.When, DogSleeps, false), "x");
-            var alone = Syntax.Realize(l, DogSleeps, "x").Words.Select(w => w.Gloss);
+            var sentence = Syntax.Realize(l, Hearers.Friend, Under(CatEatsFish, Subordinator.When, DogSleeps, false), "x");
+            var alone = Syntax.Realize(l, Hearers.Friend, DogSleeps, "x").Words.Select(w => w.Gloss);
 
             Assert.Contains(string.Join(" ", alone), string.Join(" ", sentence.Words.Select(w => w.Gloss)));
         });
