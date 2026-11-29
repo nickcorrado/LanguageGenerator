@@ -283,6 +283,10 @@ the map is rolled inside a leather tube
 someone has drawn a red circle around the old stone circle that is in the deep woods
   draw.PRF  subject:someone  object:(circle.NDF red)  location.around:(circle.DEF old stone relative:[be  subject:_  location.in:(wood.PL.DEF deep)])  hearer:equal.distant
 
+# > Beneath it, in a shaking hand, someone has written three words: Do not sing.
+beneath it someone has written "do not sing" shakily
+  write.PRF  subject:someone  location.under:3SG.N  manner:shaky  quote:[sing.IMP.NEG  hearer:general]  hearer:equal.distant
+
 # > You hear footsteps on the stairs below you.
 you hear footsteps on the stairs that are below you
   hear  subject:2SG  object:footstep.PL  location.on:(stair.PL.DEF relative:[be  subject:_  location.under:2SG])  hearer:equal.distant
