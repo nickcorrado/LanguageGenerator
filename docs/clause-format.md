@@ -23,7 +23,7 @@ Anything the generator can't express yet, like a superlative, is an error naming
 | `PRF` | A perfect, as in 'has gone', or with `PST` 'had gone' | `repair.PRF  subject:nobody  object:3SG.N` |
 | `PROG` | A progressive, as in 'is waiting', or with `PST` 'was waiting' | `mend.PST.PROG  subject:3SG.F  object:net.NDF` |
 | `HAB` | A habitual, as in 'usually drinks', or with `PST` 'used to drink' | `walk.PST.HAB  subject:3SG.F  goal:there` |
-| `IMP` | A command, with no tense or aspect | `drink.IMP.NEG  object:wine` |
+| `IMP` | A command, with no tense or aspect, to 'you' or to anyone its subject says | `drink.IMP.NEG  object:wine` |
 | `PASS` | Passive, with what's done to as its subject and `agent:` saying who does it | `carry.PASS  subject:light.DEF  agent:(figure.NDF small)` |
 | `ABIL` | Its subject can, as in 'you can swim' | `swim.ABIL  subject:2SG` |
 | `PERM` | Its subject may, or is allowed to | `go.PERM  subject:2SG` |
@@ -31,7 +31,7 @@ Anything the generator can't express yet, like a superlative, is an error naming
 | `ADVS` | Its subject should, or ought to | `rest.ADVS  subject:2SG` |
 | `Q` | A yes-no question | `see.PST.Q  subject:2SG  object:3PL` |
 
-A command has no subject, unless it's `subject:2PL` for several people.
+A command has no subject, unless it's `subject:2PL` for several people, or someone besides 'you' is to do it: `subject:1PL.INCL` for 'let's', `subject:1SG` for 'let me', and a third person or a noun for 'let him' or 'let the dog', as in `sleep.IMP  subject:dog.DEF`. 'Let' meaning 'allow' is a verb of its own.
 
 ### Perfect, progressive and habitual
 
@@ -323,7 +323,7 @@ sit down and eat
   and.IMP  [sit]  [eat]
 ```
 
-An event with no subject has the shared one, or a command's 'you'. Three or more go under one conjunction, as in `and  subject:dog  [see]  [eat]  [sleep]`, and a line starting with `and`, `or` or `but` can join a clause to them. An oblique that applies to all of them is written in each.
+An event with no subject has the shared one, or a command's 'you' where it has none, so `and.IMP  subject:1PL.INCL  [sit]  [eat]` is 'let's sit and eat'. Three or more go under one conjunction, as in `and  subject:dog  [see]  [eat]  [sleep]`, and a line starting with `and`, `or` or `but` can join a clause to them. An oblique that applies to all of them is written in each.
 
 Each event is said as a clause of its own at the shared tense, with the aspect on the conjunction on each, as 'had eaten and drunk' has, and the language's word for the conjunction between, as clauses are joined. A subject the event before it has isn't said again. A negation, a modal or `Q` on the conjunction can't be said yet, since saying it on each changes what it says: 'you can't eat and drink here', meaning not both, isn't 'you can't eat and you can't drink here'. Nor can a question word in one of the events, joined events in a relative clause, or 'but' heading them.
 

@@ -95,6 +95,10 @@ public record Mood(string Name, string Gloss) : Grammeme(Name, Gloss)
     public static Mood Indicative { get; } = new("Indicative", "IND");
     public static Mood Subjunctive { get; } = new("Subjunctive", "SBJV");
     public static Mood Imperative { get; } = new("Imperative", "IMP");
+    /// <summary>A command in the first person, as in 'let's go' or 'let me go'.</summary>
+    public static Mood Hortative { get; } = new("Hortative", "HORT");
+    /// <summary>A command in the third person, as in 'let him go'.</summary>
+    public static Mood Jussive { get; } = new("Jussive", "JUSS");
     /// <summary>A negative command, as in 'don't go', where a language marks it apart.</summary>
     public static Mood Prohibitive { get; } = new("Prohibitive", "PROH");
     /// <summary>A yes-no question, glossed Q as the Leipzig rules gloss a question marker.</summary>

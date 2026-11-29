@@ -194,6 +194,11 @@ public static class LanguageDescription
         string Imperative(Morpheme? marker) => marker.HasValue ? Spelled(commands.Position, marker.GetValueOrDefault()) : "second person present";
         output.WriteLine($"Imperative: SG {Imperative(commands.Singular)}, PL {Imperative(commands.Plural)}");
         output.WriteLine($"Prohibitive: {(commands.ProhibitiveUsesImperative ? "the imperative" : "the second person present")} with {(commands.Prohibitive is { } prohibitive ? Negator(prohibitive) : "ordinary negation")}");
+        output.WriteLine(commands.Hortatives switch
+        {
+            HortativeMarkers markers => $"Hortatives like the imperative: 1 {Spelled(commands.Position, markers.Hortative)}, 3 {Spelled(commands.Position, markers.Jussive)}",
+            HortativeParticle particle => $"Hortatives with a particle {(particle.Side == Side.Before ? "before" : "after")} the present: {Spelled(particle.Side == Side.Before ? ExponentPosition.PrecedingParticle : ExponentPosition.FollowingParticle, particle.Hortative)}",
+        });
         var predication = lang.Predication;
         var copula = phonology.Realize(new Word([predication.Copula.Root])).Spell(orthography);
         var genders = lang.Genders;
@@ -450,6 +455,8 @@ public static class LanguageDescription
             (Told(new Event(new Doing("eat", Phrase("fish", Number.Singular)), new Pronoun(Person.Second, Number.Singular), [], []), false), "eat the fish"),
             (Told(new Event(new Doing("walk", null), new Pronoun(Person.Second, Number.Plural), [new(Role.Goal, Phrase("house", Number.Singular), Configuration.At)], []), false), "go to the house, all of you"),
             (Told(new Event(new Doing("eat", Phrase("fish", Number.Singular)), new Pronoun(Person.Second, Number.Singular), [], []), true), "don't eat the fish"),
+            (Told(new Event(new Doing("eat", Phrase("fish", Number.Singular)), new Pronoun(Person.First, Number.Plural, Clusivity.Inclusive), [], []), false), "let's eat the fish"),
+            (Told(new Event(new Doing("eat", Phrase("fish", Number.Singular)), Phrase("bird", Number.Singular), [], []), false), "let the bird eat the fish"),
         ];
         (Sentence Clause, string Translation)[] copularCommands =
         [

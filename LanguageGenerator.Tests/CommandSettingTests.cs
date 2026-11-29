@@ -53,6 +53,17 @@ public class CommandSettingTests
         Assert.Contains("can't be written in", Assert.Throws<NoFormException>(() => Settings.Imperatives.Write(drawn, [ImperativeForms.SingularAndPlural])).Message);
     }
 
+    [Theory]
+    [InlineData("SingularOnly")]
+    [InlineData("None")]
+    public void Problems_HortativesLikeAnImperativeThatsMissing_SayWhy(string imperatives)
+    {
+        var spec = SpecFile.Parse($$"""{ "imperatives": "{{imperatives}}", "hortatives": "LikeImperative" }""");
+
+        Assert.Contains(spec.Problems(), p => p.Contains("imperative for both numbers"));
+        Assert.Throws<SpecException>(() => Generator.Generate(1, spec));
+    }
+
     [Fact]
     public void Write_ProhibitiveNegator_IsTakenAwayButNeverMade()
     {

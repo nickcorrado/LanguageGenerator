@@ -362,6 +362,10 @@ public static class Settings
     /// <summary>Whether a prohibitive has a negator of its own, as Latin has nē beside nōn.</summary>
     public static Setting<Commands, bool> ProhibitiveNegator { get; } = CommandStage.Declare("prohibitive-negator", Clauses,
         c => c.Prohibitive is not null, SettingWrites.WithProhibitiveNegator, YesNo);
+    /// <summary>Whether 'let's go' and 'let him go' are said like the imperative, or with a particle.</summary>
+    public static Setting<Commands, HortativeForms> Hortatives { get; } = CommandStage.Declare("hortatives", Clauses,
+        SettingWrites.HortativesOf, SettingWrites.Unwritable<Commands, HortativeForms>("Hortatives said another way"),
+        Choice<HortativeForms>.Of(Enum.GetValues<HortativeForms>()));
 
     public static Stage<Negation> NegationStage { get; } = new("negation", l => l.Negation, null);
     public static Setting<Negation, NegationStrategy> Negation { get; } = NegationStage.Declare("negation", Clauses,

@@ -143,6 +143,55 @@ public class CommandTests
         Assert.DoesNotContain(words, w => w.Word.Root is { } root && language.Pronouns.Forms.Values.Any(p => p.Root == root));
     }
 
+    private static Clause Let(Argument subject) => Eat.WithEvent(e => e with { Subject = subject });
+    private static readonly Clause LetUsEat = Let(new Pronoun(Person.First, Number.Plural, Clusivity.Inclusive));
+    private static readonly Clause LetHimEat = Let(new Pronoun(Person.Third, Number.Singular, Gender: Gender.Masculine));
+
+    [Fact]
+    public void Realize_HortativesLikeTheImperative_TakeTheirMarkerWithNoTense()
+    {
+        var language = GeneratedLanguages.With(s => s.Fix(Settings.Hortatives, HortativeForms.LikeImperative).Fix(Settings.VerbAgreement, true));
+
+        var (us, him) = (Glosses(Say(language, LetUsEat)), Glosses(Say(language, LetHimEat)));
+
+        Assert.Contains("HORT", us);
+        Assert.Contains("JUSS", him);
+        Assert.DoesNotContain("PRS", us + him);
+    }
+
+    [Fact]
+    public void Realize_HortativesWithAParticle_SayThePresentBesideIt()
+    {
+        var language = GeneratedLanguages.With(s => s.Fix(Settings.Hortatives, HortativeForms.WithParticle).Fix(Settings.VerbAgreement, true));
+        var particle = Assert.IsType<HortativeParticle>(language.Commands.Hortatives.Value);
+
+        var us = Say(language, LetUsEat).Words;
+        var him = Say(language, LetHimEat).Words;
+
+        Assert.Contains(us, w => w.Word.Morphemes.Contains(particle.Hortative));
+        Assert.Contains(him, w => w.Word.Morphemes.Contains(particle.Jussive));
+        Assert.Contains("1PL", string.Join(" ", us.Select(w => w.Gloss)));
+        Assert.Contains("3SG", string.Join(" ", him.Select(w => w.Gloss)));
+    }
+
+    [Fact]
+    public void Realize_Jussive_SaysWhoItHasDoIt()
+    {
+        Assert.All(Sample, l =>
+            Assert.Contains(Say(l, Let(BareNoun("dog", Number.Singular))).Words, w => w.Word.Root == l.Lexicon.Noun("dog").Root));
+    }
+
+    [Fact]
+    public void Realize_NegatedHortative_TakesTheProhibitiveNegator()
+    {
+        var language = GeneratedLanguages.With(s => s.Fix(Settings.ProhibitiveNegator, true));
+
+        var gloss = Glosses(Say(language, LetUsEat.Not()));
+
+        Assert.Contains("PROH", gloss);
+        Assert.Contains("HORT", gloss);
+    }
+
     [Fact]
     public void Realize_CommandWithAnObjectAndOblique_MarksThemAsUsual()
     {
@@ -162,11 +211,14 @@ public class CommandTests
     {
         foreach (var language in GeneratedLanguages.Sample)
         {
-            foreach (var number in new[] { Number.Singular, Number.Dual, Number.Plural })
+            foreach (var person in new[] { Person.First, Person.Second, Person.Third })
             {
-                foreach (var negative in new[] { false, true })
+                foreach (var number in new[] { Number.Singular, Number.Dual, Number.Plural })
                 {
-                    Assert.NotEmpty(Syntax.Realize(language, Told(new Event(new Doing("eat", BareNoun("fish", Number.Plural)), new Pronoun(Person.Second, number), [new(Role.Location, BareNoun("house", Number.Singular), Configuration.At)], []), negative), "").Text);
+                    foreach (var negative in new[] { false, true })
+                    {
+                        Assert.NotEmpty(Syntax.Realize(language, Told(new Event(new Doing("eat", BareNoun("fish", Number.Plural)), new Pronoun(person, number), [new(Role.Location, BareNoun("house", Number.Singular), Configuration.At)], []), negative), "").Text);
+                    }
                 }
             }
         }
