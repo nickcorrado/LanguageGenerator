@@ -104,7 +104,7 @@ public class RelativeClauseTests
     public void Realize_RelativeClause_GoesOnTheSideTheLanguageHasIt(bool before)
     {
         var language = GeneratedLanguages.With(s => s.Fix(Settings.RelativeClausesFirst, before));
-        var sentence = Syntax.Realize(language, Hearers.Friend, SeesWhatTheCatAte(), "x");
+        var sentence = Syntax.Realize(language, Hearers.Familiar, SeesWhatTheCatAte(), "x");
 
         Assert.Equal(before, IndexOf(sentence, "eat") < IndexOf(sentence, "fish"));
     }
@@ -114,8 +114,8 @@ public class RelativeClauseTests
     {
         var language = GeneratedLanguages.With(s => s.Fix(Settings.SubjectRelativization, RelativeStrategy.Gap).Fix(Settings.Relativizer, RelativizerKind.None));
         var dogs = new NounPhrase(new Noun("dog", Number.Plural, [], null, null, null, Definiteness.Definite, null), null);
-        var alone = Syntax.Realize(language, Hearers.Friend, Sleeps.WithEvent(e => e with { Subject = dogs }), "x");
-        var relative = Syntax.Realize(language, Hearers.Friend, Declared(new Event(new Doing("bark", null), Head("dog", Number.Plural, Sleeps), [], []), Tense.Present, null, false), "x");
+        var alone = Syntax.Realize(language, Hearers.Familiar, Sleeps.WithEvent(e => e with { Subject = dogs }), "x");
+        var relative = Syntax.Realize(language, Hearers.Familiar, Declared(new Event(new Doing("bark", null), Head("dog", Number.Plural, Sleeps), [], []), Tense.Present, null, false), "x");
 
         Assert.Single(relative.Words, w => w.Word.Root?.Meaning == "dog");
         Assert.Equal(alone.Words[IndexOf(alone, "sleep")].Gloss, relative.Words[IndexOf(relative, "sleep")].Gloss);
@@ -125,7 +125,7 @@ public class RelativeClauseTests
     public void Realize_ResumedObject_LeavesAPronounInItsPlace()
     {
         var language = GeneratedLanguages.With(s => s.Fix(Settings.ObjectRelativization, RelativeStrategy.Resumptive).Fix(Settings.Relativizer, RelativizerKind.None));
-        var sentence = Syntax.Realize(language, Hearers.Friend, SeesWhatTheCatAte(), "x");
+        var sentence = Syntax.Realize(language, Hearers.Familiar, SeesWhatTheCatAte(), "x");
 
         Assert.Contains(sentence.Words, w => w.Gloss.StartsWith("3SG"));
     }
@@ -134,7 +134,7 @@ public class RelativeClauseTests
     public void Realize_RelativePronoun_GoesFirstInItsClause()
     {
         var language = GeneratedLanguages.With(s => s.Fix(Settings.ObjectRelativization, RelativeStrategy.Pronoun).Fix(Settings.Relativizer, RelativizerKind.None));
-        var sentence = Syntax.Realize(language, Hearers.Friend, SeesWhatTheCatAte(), "x");
+        var sentence = Syntax.Realize(language, Hearers.Familiar, SeesWhatTheCatAte(), "x");
         var pronoun = language.Relativization.Pronoun;
         var words = sentence.Words.Select(w => w.Word.Root).ToList();
         var at = words.FindIndex(r => r is not null && (pronoun.Value is OwnRelativePronoun own && r == own.Word.Root || language.Questions.Words.Values.Any(q => q.Root == r)));
@@ -148,7 +148,7 @@ public class RelativeClauseTests
     public void Realize_ParticleRelativizer_GoesBesideTheNoun()
     {
         var language = GeneratedLanguages.With(s => s.Fix(Settings.Relativizer, RelativizerKind.Particle).Fix(Settings.ObjectRelativization, RelativeStrategy.Gap));
-        var sentence = Syntax.Realize(language, Hearers.Friend, SeesWhatTheCatAte(), "x");
+        var sentence = Syntax.Realize(language, Hearers.Familiar, SeesWhatTheCatAte(), "x");
         var relativizer = sentence.Words.ToList().FindIndex(w => w.Gloss == "REL");
 
         Assert.True(relativizer >= 0);
@@ -159,7 +159,7 @@ public class RelativeClauseTests
     public void Realize_AffixRelativizer_MakesTheVerbAParticiple()
     {
         var language = GeneratedLanguages.With(s => s.Inflecting().Fix(Settings.Relativizer, RelativizerKind.Affix));
-        var sentence = Syntax.Realize(language, Hearers.Friend, SeesWhatTheCatAte(), "x");
+        var sentence = Syntax.Realize(language, Hearers.Familiar, SeesWhatTheCatAte(), "x");
         var eat = sentence.Words[IndexOf(sentence, "eat")].Gloss;
 
         Assert.Contains("REL", eat);
@@ -171,9 +171,9 @@ public class RelativeClauseTests
     {
         var language = GeneratedLanguages.With(s => s.Fix(Settings.ObliqueRelativization, RelativeStrategy.Gap).Fix(Settings.Relativizer, RelativizerKind.None));
         var grows = Declared(new Event(new Doing("grow", null), BareNoun("tree", Number.Plural), [new(Role.Location, new Gap(null), Configuration.At)], []), Tense.Present, null, false);
-        var relative = Syntax.Realize(language, Hearers.Friend, Declared(new Event(new Doing("sleep", null), Head("field", Number.Singular, grows), [], []), Tense.Present, null, false), "x");
-        var main = Syntax.Realize(language, Hearers.Friend, Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("field", Number.Singular, [], null, null, null, Definiteness.Definite, null), null), [], []), Tense.Present, null, false), "x");
-        var placeless = Syntax.Realize(language, Hearers.Friend, grows.WithEvent(e => e with { Obliques = [] }), "x");
+        var relative = Syntax.Realize(language, Hearers.Familiar, Declared(new Event(new Doing("sleep", null), Head("field", Number.Singular, grows), [], []), Tense.Present, null, false), "x");
+        var main = Syntax.Realize(language, Hearers.Familiar, Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("field", Number.Singular, [], null, null, null, Definiteness.Definite, null), null), [], []), Tense.Present, null, false), "x");
+        var placeless = Syntax.Realize(language, Hearers.Familiar, grows.WithEvent(e => e with { Obliques = [] }), "x");
 
         //the relative clause is the clause without its place, nothing of the oblique left
         Assert.Equal(main.Words.Count + placeless.Words.Count, relative.Words.Count);

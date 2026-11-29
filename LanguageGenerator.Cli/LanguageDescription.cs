@@ -180,6 +180,12 @@ public static class LanguageDescription
         output.WriteLine($"Pronouns ({pronouns.FirstPersonPlural} 'we'{gender}{(pronouns.DropsSubjects ? ", subjects usually dropped" : "")}):");
         output.WriteLine("  " + string.Join(", ", pronouns.Forms.Values.Distinct().Select(p =>
             $"{p.Root.Meaning} {phonology.Realize(new Word([p.Root])).Spell(orthography)}")));
+        var politeness = lang.Politeness;
+        if (politeness.Degrees.Value is not OneDegree)
+        {
+            output.WriteLine($"Polite 'you' ({politeness.System}, from {politeness.Source}, predicates agreeing by {(politeness.PredicatesByMeaning ? "meaning" : "form")}):");
+            output.WriteLine("  " + string.Join(", ", politeness.Forms.Select(p => $"{p.Root.Meaning} {phonology.Realize(new Word([p.Root])).Spell(orthography)}")));
+        }
 
         //spelled as they're written, not realized: an affix can be a lone consonant, which isn't a word
         string Spelled(ExponentPosition position, Morpheme marker) => marker.Form.Count == 0 ? "∅" : position switch
@@ -469,6 +475,15 @@ public static class LanguageDescription
             (new Message((Sentence)Told(new Event(new Doing("walk", null), new Pronoun(Person.Second, Number.Plural), [new(Role.Goal, Phrase("water", Number.Singular), Configuration.At)], []), false), Calling(new NounPhrase(new Noun("person", Number.Plural, [], null, null, null, null, null), null))),
                 "people, go to the water"),
         ];
+        //said to a stranger above the speaker, who gets the most polite 'you' the language has
+        Hearer elder = new Particular(new Standing(Power.Above, SocialDistance.Distant), null);
+        (Utterance Said, string Translation)[] polite =
+        [
+            (new Message((Sentence)Declared(new Event(new Being(new Adjective("good", null)), new Pronoun(Person.Second, Number.Singular), [], []), Tense.Present, null, false), elder),
+                "you are good, said to a stranger above the speaker"),
+            (new Message((Sentence)Told(new Event(new Doing("eat", Phrase("fish", Number.Singular)), new Pronoun(Person.Second, Number.Singular), [], []), false), elder),
+                "eat the fish, said to a stranger above the speaker"),
+        ];
         (Sentence Clause, string Translation)[] coordinated =
         [
             (Declared(new Event(new Doing("see", Phrase("bird", Number.Plural)), new Coordination(Conjunction.And, [Phrase("dog", Number.Singular), Phrase("cat", Number.Singular)]), [], []), Tense.Past, Viewpoint.Perfective, false),
@@ -547,7 +562,7 @@ public static class LanguageDescription
         [
             (Declared(new Event(new Doing("say", Complementing(ComplementKind.Proposition, Declared(new Event(new Doing("sleep", null), Phrase("dog", Number.Singular), [], []), Tense.Past, null, false), false)), Phrase("person", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false), "the person said that the dog was sleeping"),
             (Declared(new Event(new Doing("want", Complementing(ComplementKind.Event, Declared(new Event(new Doing("eat", Phrase("fish", Number.Singular)), Phrase("cat", Number.Singular), [], []), Tense.Present, null, false), true)), Phrase("cat", Number.Singular), [], []), Tense.Present, null, false), "the cat wants to eat the fish"),
-            (Declared(new Event(new Doing("say", new Quotation(new Message((Sentence)Told(new Event(new Doing("walk", null), new Pronoun(Person.Second, Number.Singular), [new(Role.Goal, Phrase("house", Number.Singular), Configuration.At)], []), false), Friend))), Phrase("bird", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false), "the bird said, \"go to the house\""),
+            (Declared(new Event(new Doing("say", new Quotation(new Message((Sentence)Told(new Event(new Doing("walk", null), new Pronoun(Person.Second, Number.Singular), [new(Role.Goal, Phrase("house", Number.Singular), Configuration.At)], []), false), Familiar))), Phrase("bird", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false), "the bird said, \"go to the house\""),
         ];
         Clause Gapped(string verb, Argument subject, Argument? @object = null, ValueList<Oblique> obliques = default) =>
             Declared(new Event(new Doing(verb, @object), subject, obliques, []), Tense.Past, Viewpoint.Perfective, false);
@@ -591,21 +606,22 @@ public static class LanguageDescription
         ];
         (Utterance Said, string Translation)[] all =
             [.. Said(examples), .. Said(copular), .. Said(commands), .. Said(copularCommands), .. Said(coordinated), .. Said(subordinated), .. Said(passives), .. Said(comparatives),
-                .. addressed, .. Said(modalized), .. Said(aspects), .. Said(questions), .. Said(complements), .. Said(relatives), .. Said(demonstrated), .. Said(quantified), .. Said(adverbs)];
+                .. addressed, .. polite, .. Said(modalized), .. Said(aspects), .. Said(questions), .. Said(complements), .. Said(relatives), .. Said(demonstrated), .. Said(quantified), .. Said(adverbs)];
         foreach (var (said, translation) in all)
         {
             output.WriteLine();
             output.WriteLine(Syntax.Realize(lang, said, translation).Interlinear(phonetic));
         }
 
-        //statements said to a close equal, who gets the familiar 'you'
+        //statements said to the familiar hearer
         static IEnumerable<(Utterance Said, string Translation)> Said(IEnumerable<(Sentence Clause, string Translation)> statements) =>
-            statements.Select(s => ((Utterance)new Message(s.Clause, Friend), s.Translation));
+            statements.Select(s => ((Utterance)new Message(s.Clause, Familiar), s.Translation));
     }
 
-    //a close equal, who gets the familiar 'you', and one called by name or by what they are
-    private static readonly Hearer Friend = new Particular(new Standing(Power.Equal, SocialDistance.Close), null);
-    private static Hearer Calling(NounPhrase addressee) => new Particular(new Standing(Power.Equal, SocialDistance.Close), addressee);
+    //someone close and below the speaker, who gets the familiar 'you' in every language, and one
+    //called by name or by what they are
+    private static readonly Hearer Familiar = new Particular(new Standing(Power.Below, SocialDistance.Close), null);
+    private static Hearer Calling(NounPhrase addressee) => new Particular(new Standing(Power.Below, SocialDistance.Close), addressee);
 
     //a clause stating an event at a time, with an aspect, if it has one, negated or not
     private static Clause Declared(Event @event, Tense tense, Aspectual? aspect, bool negative) => new Declarative(new Proposition(Layered(@event, aspect, negative), tense));

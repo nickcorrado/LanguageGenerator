@@ -868,10 +868,12 @@ public static class Syntax
     /*
       a clause's subject's words, unsaid in a command to 'you', even in a language that says its
       pronouns, as in English, and in a deranked clause that shares its subject. Anyone else a
-      command has do something is said as any subject is, as 'let the dog sleep' says the dog
+      command has do something is said as any subject is, as 'let the dog sleep' says the dog, and
+      so is a polite 'you' that agrees as a third person, whose command is a jussive, as German
+      setzen Sie sich says Sie and Spanish siéntese leaves usted unsaid as it does any pronoun
      */
     private static IReadOnlyList<Word> SubjectWords(Speech speech, Spine spine, Rank rank, Role role) =>
-        spine.Tense is null && spine.Event.Subject.Value is Pronoun { Person: var person } && person == Person.Second
+        spine.Tense is null && spine.Event.Subject.Value is Pronoun && AgreementOf(speech, spine.Event.Subject).Person == Person.Second
             || rank.Value is Deranked { DropSubject: true } or Balanced { DropSubject: true } ? [] : Subject(speech, spine.Event.Subject, role);
 
     //the words said where a statement's obliques go, before them, as a question's 'why' or 'how' is
@@ -1329,10 +1331,10 @@ public static class Syntax
         Adjective { Grade.Value: DegreeGap } => [],
         NounPhrase noun => Inflect(speech, noun, Role.IntransitiveSubject),
         AdjectiveCoordination together => Join(together.Adjectives.Select(a => PredicateComplement(speech, Unstandarded(a), subject)), speech.Language.Conjunctions.BetweenClauses(together.Conjunction)),
-        Adjective adjective when speech.Language.AdjectiveAgreement == AdjectiveAgreement.Agreement =>
+        Adjective adjective when speech.Language.AdjectiveAgreement == AdjectiveAgreement.Agreement && PredicateAgreementOf(speech, subject) is var (number, gender) =>
             Graded(speech, [AgreeingAdjective(speech, speech.Language.Lexicon.Adjective(adjective.Meaning),
-                Features(speech.Language.Paradigms.Nouns, [AgreementOf(speech, subject).Number, CaseFor(speech, speech.Language.RoleMarkers[Role.IntransitiveSubject])]),
-                GenderOf(speech, subject))], speech.Language.Lexicon.Adjective(adjective.Meaning).Root, adjective),
+                Features(speech.Language.Paradigms.Nouns, [number, CaseFor(speech, speech.Language.RoleMarkers[Role.IntransitiveSubject])]),
+                gender)], speech.Language.Lexicon.Adjective(adjective.Meaning).Root, adjective),
         Adjective adjective => Graded(speech, [new Word([speech.Language.Lexicon.Adjective(adjective.Meaning).Root])], speech.Language.Lexicon.Adjective(adjective.Meaning).Root, adjective),
         _ => throw new ArgumentException("A predicate is a noun or an adjective.", nameof(attribute)),
     };
@@ -1719,6 +1721,8 @@ public static class Syntax
     private static (Person Person, Number Number) AgreementOf(Speech speech, Argument argument) => argument switch
     {
         NounPhrase n => AgreementOf(speech, n.Head),
+        //a polite 'you' agrees as what it's borrowed from, as vous does as a second person plural
+        Pronoun p when PoliteFor(speech, p) is { } polite => polite.AgreesAs(p.Number),
         Pronoun p => (p.Person, p.Number),
         DemonstrativePronoun d => (Person.Third, d.Number),
         QuestionWord or DemonstrativePlace => (Person.Third, Number.Singular),
@@ -1750,6 +1754,8 @@ public static class Syntax
     private static Gender? GenderOf(Speech speech, Argument argument) => argument.Value switch
     {
         NounPhrase n => GenderOf(speech, n.Head),
+        //a polite 'you' whose form has a gender agrees in it, as Italian Lei is feminine
+        Pronoun p when PoliteFor(speech, p) is { Gender: { } g } && speech.Language.Genders.Values.Contains(g) => g,
         Pronoun { Gender: { } g } when speech.Language.Genders.Values.Contains(g) => g,
         Gap { Head: { } head } => GenderOf(speech, head),
         RelativeWord word => GenderOf(speech, word.Head),
@@ -1759,6 +1765,20 @@ public static class Syntax
     };
 
     private static Gender? GenderOf(Speech speech, Nominal nominal) => speech.Language.GenderOf(speech.Language.Lexicon.Noun(nominal.Meaning));
+
+    //the polite 'you' a second person pronoun is, said to this hearer, or null for the familiar one
+    private static PoliteYou? PoliteFor(Speech speech, Pronoun pronoun) =>
+        pronoun.Person == Person.Second ? speech.Language.Politeness.For(speech.Hearer) : null;
+
+    /*
+      the number and gender a predicate adjective takes from its subject: what agreement says, but
+      with a polite 'you' in a language whose predicates agree with it by who's meant, theirs, as
+      French vous êtes gentil, said to one man, is singular and masculine
+     */
+    private static (Number Number, Gender? Gender) PredicateAgreementOf(Speech speech, Argument subject) =>
+        subject.Value is Pronoun pronoun && PoliteFor(speech, pronoun) is not null && speech.Language.Politeness.PredicatesByMeaning
+            ? (pronoun.Number, pronoun.Gender is { } g && speech.Language.Genders.Values.Contains(g) ? g : null)
+            : (AgreementOf(speech, subject).Number, GenderOf(speech, subject));
 
     private static Gender? Resolved(IReadOnlyList<Gender?> genders) =>
         genders.Distinct().Count() == 1 ? genders[0]
@@ -1805,7 +1825,7 @@ public static class Syntax
                 IndefinitePronoun pronoun => Indefinite(speech, pronoun, @case, localization),
                 Noun noun => Possessed(speech, noun, Determined(speech, noun, Modified(speech, noun, Features(nouns, [NumberOf(speech, noun), @case, localization])))),
             }),
-            Pronoun pronoun => pronouns.Inflect(speech.Language.Pronouns.For(pronoun), Features(pronouns, [@case, localization])),
+            Pronoun pronoun => pronouns.Inflect(PoliteFor(speech, pronoun) is { } polite ? polite.For(pronoun.Number) : speech.Language.Pronouns.For(pronoun), Features(pronouns, [@case, localization])),
             //a demonstrative standing alone, or 'here' or 'there', inflects as a noun does
             DemonstrativePronoun demonstrative => nouns.Inflect(speech.Language.Demonstratives.Pronoun(demonstrative.Distance), Features(nouns, [demonstrative.Number, @case, localization])),
             DemonstrativePlace place => nouns.Inflect(speech.Language.Demonstratives.Place(place.Distance), Features(nouns, [Number.Singular, @case, localization])),

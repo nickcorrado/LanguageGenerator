@@ -9,7 +9,7 @@ public class AspectTests
     private static Sentence Parsed(string gloss) => Stated(Assert.Single(ClauseFile.Parse(Hearers.Heard($"x\n  {gloss}"))).Utterance);
 
 
-    private static Rendering Realized(Language language, Sentence statement) => Syntax.Realize(language, Hearers.Friend, statement, "x");
+    private static Rendering Realized(Language language, Sentence statement) => Syntax.Realize(language, Hearers.Familiar, statement, "x");
 
     //a few languages marking the perfect and the progressive as these say, each generated for the test
     private static IEnumerable<Language> Languages(AspectKind perfect, AspectKind progressive, Func<LanguageSpec, LanguageSpec>? more = null) =>

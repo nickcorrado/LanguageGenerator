@@ -293,26 +293,20 @@ internal static class TestNouns
     public static SemanticClass Of(string meaning) => All.GetValueOrDefault(meaning, SemanticClass.Thing);
 }
 
-/*
-  generated languages, shared between tests since generating them is the slow part. Seeds are
-  fixed, so tests over them are deterministic. Their lexicons are frozen, since a test that coined
-  a word into one would change what every other test sees; a test that needs new words generates
-  a language of its own
- */
 //who a test's sentences are said to
 internal static class Hearers
 {
-    //a close equal, who gets the familiar 'you' in every language
-    public static Standing Close { get; } = new(Power.Equal, SocialDistance.Close);
-    public static Hearer Friend { get; } = new Particular(Close, null);
+    //someone close and below the speaker, as a child is, who gets the familiar 'you' in every language
+    public static Standing Close { get; } = new(Power.Below, SocialDistance.Close);
+    public static Hearer Familiar { get; } = new Particular(Close, null);
 
-    //a close equal called by name, or by what they are
+    //the same, called by name, or by what they are
     public static Hearer Calling(NounPhrase addressee) => new Particular(Close, addressee);
 
-    private const string Written = "  hearer:equal.close";
+    private const string Written = "  hearer:below.close";
 
     /*
-      clause-file text with each line and quote that says no hearer said to a close equal, for tests
+      clause-file text with each line and quote that says no hearer said to the familiar hearer, for tests
       of something else: the first clause line under each English line, and each quote:[...] in
       brackets, which gets its hearer last, since a line starting with a role is a fragment
      */
@@ -383,6 +377,12 @@ internal static class Hearers
     }
 }
 
+/*
+  generated languages, shared between tests since generating them is the slow part. Seeds are
+  fixed, so tests over them are deterministic. Their lexicons are frozen, since a test that coined
+  a word into one would change what every other test sees; a test that needs new words generates
+  a language of its own
+ */
 internal static class GeneratedLanguages
 {
     private static readonly Lazy<IReadOnlyList<Language>> sample = new(() => [.. Enumerable.Range(0, 300).Select(seed =>

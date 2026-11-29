@@ -207,7 +207,7 @@ public class PhonologyTests
             Told(new Event(new Doing("see", null), new Pronoun(Person.Second, Number.Plural), [], []), true),
         ];
         var example = ClauseFile.Parse(Hearers.Heard(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "scene.txt"))));
-        var utterances = example.Select(e => e.Utterance).Concat(commands.Select(c => (Utterance)new Message(c, Hearers.Friend))).ToList();
+        var utterances = example.Select(e => e.Utterance).Concat(commands.Select(c => (Utterance)new Message(c, Hearers.Familiar))).ToList();
         foreach (var language in Enumerable.Range(0, 100).Select(seed => Generator.Generate(seed, LanguageSpec.Free)))
         {
             var said = utterances.SelectMany(u => Syntax.Realize(language, u, "").Words.Select(w => w.Word));

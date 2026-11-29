@@ -390,4 +390,13 @@ public record Derivation(string Name, string Gloss) : Grammeme(Name, Gloss)
     public static Derivation Adverbial { get; } = new("Adverbial", "ADV");
 }
 
-//TODO politeness
+/// <summary>
+/// How polite a 'you' is, as French vous is beside tu: a pronoun's, glossed after its person and
+/// number, as in 2SG.POL.
+/// </summary>
+public record Respect(string Name, string Gloss) : Grammeme(Name, Gloss)
+{
+    public static Respect Polite { get; } = new("Polite", "POL");
+    /// <summary>A step above the polite, as Hindi āp is above tum.</summary>
+    public static Respect Honorific { get; } = new("Honorific", "HON");
+}

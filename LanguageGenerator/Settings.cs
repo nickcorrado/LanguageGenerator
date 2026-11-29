@@ -330,6 +330,20 @@ public static class Settings
     public static Setting<PronounSystem, bool> DropsSubjects { get; } = PronounStage.Declare("drops-subjects", Nouns,
         p => p.DropsSubjects, SettingWrites.WithDropsSubjects, YesNo);
 
+    //politeness
+
+    public static Stage<Politeness> PolitenessStage { get; } = new("politeness", l => l.Politeness, null);
+    /// <summary>Which hearers get a polite 'you': none, the distant, those above, both, or three degrees of it.</summary>
+    public static Setting<Politeness, PolitenessSystem> PolitenessSystem { get; } = PolitenessStage.Declare("politeness", Nouns,
+        p => p.System, SettingWrites.WithPolitenessSystem, Choice<PolitenessSystem>.Of(Enum.GetValues<PolitenessSystem>()));
+    /// <summary>What the polite 'you' is, or the highest of three: another pronoun borrowed, or a word of its own.</summary>
+    public static Setting<Politeness, PoliteSource> PoliteSource { get; } = PolitenessStage.Declare("polite-source", Nouns,
+        p => p.Source, SettingWrites.Unwritable<Politeness, PoliteSource>("A polite 'you' from another source"),
+        Choice<PoliteSource>.Of(Enum.GetValues<PoliteSource>()));
+    /// <summary>Whether a predicate adjective agrees with a polite 'you' by who's meant, as French vous êtes gentil does, or by its form.</summary>
+    public static Setting<Politeness, bool> PolitePredicatesByMeaning { get; } = PolitenessStage.Declare("polite-predicates-by-meaning", Nouns,
+        p => p.PredicatesByMeaning, (p, byMeaning) => p with { PredicatesByMeaning = byMeaning }, YesNo);
+
     //predication
 
     public static Stage<Predication> PredicationStage { get; } = new("predication", l => l.Predication, null);
@@ -611,7 +625,7 @@ public static class Settings
     public static IReadOnlyList<IStage> Stages { get; } =
     [
         VowelStage, ConsonantStage, AllophoneStage, SyllableStage, StressStage, ClusterRepairStage, SyllableContactStage, DropoffStage, SoundChangeStage, SyllableChangeStage, SandhiStage, WordOrderStage, MorphologyStage, AlignmentStage,
-        RoleRegionStage, CaseStage, ConfigurationRegionStage, ConfigurationPlanStage, NounParadigmStage, VerbParadigmStage, PronounStage, PredicationStage, LocationalCopulaStage, AdjectiveAgreementStage,
+        RoleRegionStage, CaseStage, ConfigurationRegionStage, ConfigurationPlanStage, NounParadigmStage, VerbParadigmStage, PronounStage, PolitenessStage, PredicationStage, LocationalCopulaStage, AdjectiveAgreementStage,
         CommandStage, NegationStage, QuestionStage, PassiveStage, ModalStage, AspectStage, PossessionStage, GenderStage, NumeralStage, DemonstrativeStage, ArticleStage, IndefiniteStage, ConjunctionStage, SubordinationStage, ComplementationStage, RelativizationStage, ComparisonStage, DegreeStage, SimilativeStage,
     ];
 
@@ -621,7 +635,7 @@ public static class Settings
         .. VowelStage.Settings, .. ConsonantStage.Settings, .. AllophoneStage.Settings, .. SyllableStage.Settings, .. StressStage.Settings, .. ClusterRepairStage.Settings,
         .. SyllableContactStage.Settings, .. DropoffStage.Settings, .. SoundChangeStage.Settings, .. SyllableChangeStage.Settings, .. SandhiStage.Settings, .. WordOrderStage.Settings, .. MorphologyStage.Settings, .. AlignmentStage.Settings, .. RoleRegionStage.Settings,
         .. CaseStage.Settings, .. ConfigurationRegionStage.Settings, .. ConfigurationPlanStage.Settings, .. NounParadigmStage.Settings,
-        .. VerbParadigmStage.Settings, .. PronounStage.Settings, .. PredicationStage.Settings, .. LocationalCopulaStage.Settings, .. AdjectiveAgreementStage.Settings,
+        .. VerbParadigmStage.Settings, .. PronounStage.Settings, .. PolitenessStage.Settings, .. PredicationStage.Settings, .. LocationalCopulaStage.Settings, .. AdjectiveAgreementStage.Settings,
         .. CommandStage.Settings, .. NegationStage.Settings, .. QuestionStage.Settings, .. PassiveStage.Settings, .. ModalStage.Settings, .. AspectStage.Settings, .. PossessionStage.Settings, .. GenderStage.Settings,
         .. NumeralStage.Settings, .. DemonstrativeStage.Settings, .. ArticleStage.Settings, .. IndefiniteStage.Settings, .. ConjunctionStage.Settings, .. SubordinationStage.Settings, .. ComplementationStage.Settings, .. RelativizationStage.Settings, .. ComparisonStage.Settings,
         .. DegreeStage.Settings, .. SimilativeStage.Settings,

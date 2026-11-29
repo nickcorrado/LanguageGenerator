@@ -5,7 +5,7 @@ namespace LanguageGenerator.Tests;
 public class NegationTests
 {
     private static Rendering DogDidNotSeeCat(Language l, bool negative = true) =>
-        Syntax.Realize(l, Hearers.Friend, Declared(new Event(new Doing("see", BareNoun("cat", Number.Singular)), BareNoun("dog", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, negative), "the dog didn't see the cat");
+        Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Doing("see", BareNoun("cat", Number.Singular)), BareNoun("dog", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, negative), "the dog didn't see the cat");
 
     //which word is the verb itself, rather than a particle or an argument
     private static int VerbIndex(Rendering sentence) => sentence.Words.ToList().FindIndex(w => w.Word.Root?.Meaning == "see");

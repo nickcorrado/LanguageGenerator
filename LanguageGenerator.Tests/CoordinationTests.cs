@@ -95,7 +95,7 @@ public class CoordinationTests
     //only the basic meanings, since coining new ones would add to the shared sample's lexicons
     private static readonly NounPhrase Birds = BareNoun("bird", Number.Plural);
 
-    private static Rendering Saw(Language l, Argument subject) => Syntax.Realize(l, Hearers.Friend, Declared(new Event(new Doing("see", Birds), subject, [], []), Tense.Past, Viewpoint.Perfective, false), "x");
+    private static Rendering Saw(Language l, Argument subject) => Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Doing("see", Birds), subject, [], []), Tense.Past, Viewpoint.Perfective, false), "x");
 
     private static string VerbGloss(Rendering sentence) => sentence.Words[IndexOf(sentence, "see")].Gloss;
 
@@ -183,11 +183,11 @@ public class CoordinationTests
         {
             foreach (var conjunction in Enum.GetValues<Conjunction>())
             {
-                var joined = Syntax.Realize(l, Hearers.Friend, new Coordinated<Sentence>(conjunction, first, second), "x").Words.Select(w => w.Gloss);
+                var joined = Syntax.Realize(l, Hearers.Familiar, new Coordinated<Sentence>(conjunction, first, second), "x").Words.Select(w => w.Gloss);
                 var word = l.Conjunctions.BetweenClauses(conjunction);
                 IEnumerable<string> between = word is null ? [] : [word.Root.Meaning];
 
-                Assert.Equal(Syntax.Realize(l, Hearers.Friend, first, "x").Words.Select(w => w.Gloss).Concat(between).Concat(Syntax.Realize(l, Hearers.Friend, second, "x").Words.Select(w => w.Gloss)), joined);
+                Assert.Equal(Syntax.Realize(l, Hearers.Familiar, first, "x").Words.Select(w => w.Gloss).Concat(between).Concat(Syntax.Realize(l, Hearers.Familiar, second, "x").Words.Select(w => w.Gloss)), joined);
             }
         });
     }
@@ -197,7 +197,7 @@ public class CoordinationTests
     {
         Assert.All(GeneratedLanguages.Sample, l =>
         {
-            var sentence = Syntax.Realize(l, Hearers.Friend, Declared(new Event(new Being(new AdjectiveCoordination(Conjunction.And, [new("big", null), new("old", null)])), Dog, [], []), Tense.Present, null, false), "x");
+            var sentence = Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Being(new AdjectiveCoordination(Conjunction.And, [new("big", null), new("old", null)])), Dog, [], []), Tense.Present, null, false), "x");
 
             Assert.True(IndexOf(sentence, "big") >= 0 && IndexOf(sentence, "old") > IndexOf(sentence, "big"));
         });
@@ -283,7 +283,7 @@ public class CoordinationTests
     {
         Assert.All(GeneratedLanguages.Sample, l =>
         {
-            var sentence = Syntax.Realize(l, Hearers.Friend, new Declarative(new Proposition(new Coordinated<StateOfAffairs>(Conjunction.And, Doing("eat", Dog), Doing("sleep", Dog)), Tense.Past)), "x");
+            var sentence = Syntax.Realize(l, Hearers.Familiar, new Declarative(new Proposition(new Coordinated<StateOfAffairs>(Conjunction.And, Doing("eat", Dog), Doing("sleep", Dog)), Tense.Past)), "x");
 
             Assert.Single(sentence.Words, w => w.Word.Root?.Meaning == "dog");
             Assert.True(IndexOf(sentence, "eat") >= 0 && IndexOf(sentence, "sleep") > IndexOf(sentence, "eat"));
@@ -296,9 +296,9 @@ public class CoordinationTests
         Assert.All(GeneratedLanguages.Sample, l =>
         {
             var (eats, sleeps) = (Doing("eat", Dog), Doing("sleep", Cat));
-            var joined = Syntax.Realize(l, Hearers.Friend, new Declarative(new Proposition(new Coordinated<StateOfAffairs>(Conjunction.And, eats, sleeps), Tense.Past)), "x").Words.Select(w => w.Gloss);
+            var joined = Syntax.Realize(l, Hearers.Familiar, new Declarative(new Proposition(new Coordinated<StateOfAffairs>(Conjunction.And, eats, sleeps), Tense.Past)), "x").Words.Select(w => w.Gloss);
             IEnumerable<string> between = l.Conjunctions.BetweenClauses(Conjunction.And) is { } word ? [word.Root.Meaning] : [];
-            IEnumerable<string> Alone(Event e) => Syntax.Realize(l, Hearers.Friend, new Declarative(new Proposition(e, Tense.Past)), "x").Words.Select(w => w.Gloss);
+            IEnumerable<string> Alone(Event e) => Syntax.Realize(l, Hearers.Familiar, new Declarative(new Proposition(e, Tense.Past)), "x").Words.Select(w => w.Gloss);
 
             Assert.Equal(Alone(eats).Concat(between).Concat(Alone(sleeps)), joined);
         });
@@ -310,7 +310,7 @@ public class CoordinationTests
         Assert.All(GeneratedLanguages.Sample, l =>
         {
             var you = new Pronoun(Person.Second, Number.Singular);
-            var sentence = Syntax.Realize(l, Hearers.Friend, new Directive(new Coordinated<StateOfAffairs>(Conjunction.And, Doing("eat", you), Doing("drink", you))), "x");
+            var sentence = Syntax.Realize(l, Hearers.Familiar, new Directive(new Coordinated<StateOfAffairs>(Conjunction.And, Doing("eat", you), Doing("drink", you))), "x");
 
             Assert.True(IndexOf(sentence, "eat") >= 0 && IndexOf(sentence, "drink") > IndexOf(sentence, "eat"));
         });

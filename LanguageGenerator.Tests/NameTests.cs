@@ -13,7 +13,7 @@ public class NameTests
     {
         Assert.All(GeneratedLanguages.Sample, l =>
         {
-            var sentence = Syntax.Realize(l, Hearers.Friend, Declared(new Event(new Doing("sleep", null), BareNoun("person", Number.Plural), [], []), Tense.Past, Viewpoint.Perfective, false), "the people slept");
+            var sentence = Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Doing("sleep", null), BareNoun("person", Number.Plural), [], []), Tense.Past, Viewpoint.Perfective, false), "the people slept");
             var people = sentence.Words[IndexOf(sentence, "person")].Spell(l.Orthography);
 
             Assert.Equal(people, char.ToLowerInvariant(l.Name[0]) + l.Name[1..]);

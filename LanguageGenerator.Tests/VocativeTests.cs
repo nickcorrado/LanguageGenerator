@@ -66,7 +66,7 @@ public class VocativeTests
     {
         var language = GeneratedLanguages.Sample[0];
         var clause = Declared(new Event(new Doing("sleep", null), BareNoun("dog", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false);
-        var plain = Syntax.Realize(language, Hearers.Friend, clause, "x");
+        var plain = Syntax.Realize(language, Hearers.Familiar, clause, "x");
         var addressed = Syntax.Realize(language, new Message((Sentence)clause, Hearers.Calling(BareNoun("person", Number.Singular))), "x");
 
         Assert.Equal(plain.Words.Select(w => w.Gloss), addressed.Words.Skip(addressed.Words.Count - plain.Words.Count).Select(w => w.Gloss));

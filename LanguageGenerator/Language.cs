@@ -24,6 +24,8 @@ public class Language
     /// <summary>How the language says in, on, under and the rest, beside the role a place is in.</summary>
     public required Configurations Configurations { get; init; }
     public required PronounSystem Pronouns { get; init; }
+    /// <summary>Which 'you' each hearer gets, and how a predicate agrees with a polite one.</summary>
+    public required Politeness Politeness { get; init; }
     public required Negation Negation { get; init; }
     public required Predication Predication { get; init; }
     public required AdjectiveAgreement AdjectiveAgreement { get; init; }

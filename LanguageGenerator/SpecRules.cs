@@ -164,6 +164,11 @@ public static class SpecRules
         SpecRule.Together(Settings.Fusion, Settings.IndefiniteArticle,
             (fusion, kind) => fusion != Fusion.Isolating || kind != IndefiniteArticle.Affix,
             "An indefinite article can only be an affix where words take affixes, so fusion can't be Isolating."),
+        //a polite 'you' comes from somewhere just where there is one, and the highest of three degrees
+        //is never the second person plural, which is the middle one
+        SpecRule.Together(Settings.PolitenessSystem, Settings.PoliteSource,
+            (system, source) => (system == PolitenessSystem.None) == (source == PoliteSource.None) && !(system == PolitenessSystem.ThreeDegrees && source == PoliteSource.SecondPlural),
+            "A polite-source is None just where politeness is None, and isn't SecondPlural with ThreeDegrees, whose middle degree that is."),
         //hortatives like the imperative are like it in both numbers, which needs an imperative for both
         SpecRule.Together(Settings.Imperatives, Settings.Hortatives,
             (imperatives, hortatives) => hortatives != HortativeForms.LikeImperative || imperatives is ImperativeForms.SingularAndPlural or ImperativeForms.OneForBoth,

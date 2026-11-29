@@ -13,8 +13,8 @@ public class AdverbTests
 
     private static Rendering Realized(Language l, Sentence statement) => statement.Value switch
     {
-        Clause c => Syntax.Realize(l, Hearers.Friend, c, "x"),
-        Subordinated s => Syntax.Realize(l, Hearers.Friend, s, "x"),
+        Clause c => Syntax.Realize(l, Hearers.Familiar, c, "x"),
+        Subordinated s => Syntax.Realize(l, Hearers.Familiar, s, "x"),
         _ => throw new ArgumentException("Not a statement these tests realize.", nameof(statement)),
     };
 

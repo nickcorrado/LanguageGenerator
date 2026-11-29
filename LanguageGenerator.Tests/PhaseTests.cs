@@ -13,7 +13,7 @@ public class PhaseTests
         Declared(new Event(new Doing(verb, Complementing(ComplementKind.Event, begun, true)), Dog, [], []), tense, aspect, negative);
 
 
-    private static Rendering Realized(Language language, Sentence statement) => Syntax.Realize(language, Hearers.Friend, statement, "x");
+    private static Rendering Realized(Language language, Sentence statement) => Syntax.Realize(language, Hearers.Familiar, statement, "x");
 
     //a few languages marking beginning and ceasing as these say, each generated for the test
     private static IEnumerable<Language> Languages(AspectKind inceptive, AspectKind cessative, Func<LanguageSpec, LanguageSpec>? more = null) =>

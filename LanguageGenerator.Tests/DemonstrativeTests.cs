@@ -133,7 +133,7 @@ public class DemonstrativeTests
     {
         var position = side == "Before" ? ExponentPosition.PrecedingParticle : ExponentPosition.FollowingParticle;
         var language = GeneratedLanguages.With(s => s.Fix(Settings.DemonstrativePosition, position));
-        var sentence = Syntax.Realize(language, Hearers.Friend, TheseDogsSleep(Distance.Proximal), "x");
+        var sentence = Syntax.Realize(language, Hearers.Familiar, TheseDogsSleep(Distance.Proximal), "x");
         var demonstrative = sentence.Words.ToList().FindIndex(w => w.Word.Morphemes.Any(IsDemonstrative));
         var others = new[] { IndexOf(sentence, "three"), IndexOf(sentence, "big"), IndexOf(sentence, "dog") };
 
@@ -144,7 +144,7 @@ public class DemonstrativeTests
     public void Realize_DemonstrativeSuffix_GoesOnTheNounOutsideItsNumber()
     {
         var language = WithGender(s => s.Fix(Settings.DemonstrativePosition, ExponentPosition.Suffix).Fix(Settings.NounNumber, NounNumber.SingularPlural));
-        var sentence = Syntax.Realize(language, Hearers.Friend, Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("dog", Number.Plural, [], null, null, null, Distance.Distal, null), null), [], []), Tense.Present, null, false), "x");
+        var sentence = Syntax.Realize(language, Hearers.Familiar, Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("dog", Number.Plural, [], null, null, null, Distance.Distal, null), null), [], []), Tense.Present, null, false), "x");
         var dog = sentence.Words[IndexOf(sentence, "dog")].Word.Morphemes.ToList();
         var marker = dog.FindIndex(IsDemonstrative);
 
@@ -157,7 +157,7 @@ public class DemonstrativeTests
     {
         Assert.All(GeneratedLanguages.Sample.Take(100), l =>
         {
-            var sentence = Syntax.Realize(l, Hearers.Friend, Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("dog", Number.Plural, [], null, null, null, Distance.Medial, null), null), [], []), Tense.Present, null, false), "x");
+            var sentence = Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("dog", Number.Plural, [], null, null, null, Distance.Medial, null), null), [], []), Tense.Present, null, false), "x");
             var expected = l.Demonstratives.For(Distance.Medial, l.GenderOf(l.Lexicon.Noun("dog")), Number.Plural);
 
             Assert.Contains(expected, sentence.Words.SelectMany(w => w.Word.Morphemes));
@@ -172,7 +172,7 @@ public class DemonstrativeTests
     public void Realize_DefiniteArticle_StaysBesideADemonstrativeOnlyWhereTheLanguageKeepsIt(bool keeps)
     {
         var language = GeneratedLanguages.With(s => s.Fix(Settings.DefiniteArticle, DefiniteArticle.Word).Fix(Settings.ArticleWithDemonstrative, keeps));
-        var morphemes = Syntax.Realize(language, Hearers.Friend, TheseDogsSleep(Distance.Proximal), "x").Words.SelectMany(w => w.Word.Morphemes).ToList();
+        var morphemes = Syntax.Realize(language, Hearers.Familiar, TheseDogsSleep(Distance.Proximal), "x").Words.SelectMany(w => w.Word.Morphemes).ToList();
 
         Assert.Contains(morphemes, IsDemonstrative);
         Assert.Equal(keeps, morphemes.Any(IsDefinite));
@@ -201,7 +201,7 @@ public class DemonstrativeTests
     public void Realize_DemonstrativeAlone_IsItsPronounInflectedAsANoun(bool ownStem)
     {
         var language = GeneratedLanguages.With(s => s.Fix(Settings.DemonstrativePosition, ExponentPosition.PrecedingParticle).Fix(Settings.DemonstrativePronounsOwnStem, ownStem));
-        var sentence = Syntax.Realize(language, Hearers.Friend, Declared(new Event(new Doing("eat", new DemonstrativePronoun(Distance.Distal, Number.Singular)), BareNoun("dog", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false), "x");
+        var sentence = Syntax.Realize(language, Hearers.Familiar, Declared(new Event(new Doing("eat", new DemonstrativePronoun(Distance.Distal, Number.Singular)), BareNoun("dog", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false), "x");
         var pronoun = language.Demonstratives.Pronoun(Distance.Distal);
 
         Assert.True(IndexOf(sentence, pronoun.Root) >= 0);
@@ -215,8 +215,8 @@ public class DemonstrativeTests
     {
         var language = GeneratedLanguages.With(s => s.Fix(Settings.PlacesFromDemonstratives, fromDemonstratives));
         Clause SleepsAt(Argument place) => Declared(new Event(new Doing("sleep", null), BareNoun("cat", Number.Plural), [new(Role.Location, place, Configuration.At)], []), Tense.Present, null, false);
-        var here = Syntax.Realize(language, Hearers.Friend, SleepsAt(new DemonstrativePlace(Distance.Proximal)), "x");
-        var house = Syntax.Realize(language, Hearers.Friend, SleepsAt(BareNoun("house", Number.Singular)), "x");
+        var here = Syntax.Realize(language, Hearers.Familiar, SleepsAt(new DemonstrativePlace(Distance.Proximal)), "x");
+        var house = Syntax.Realize(language, Hearers.Familiar, SleepsAt(BareNoun("house", Number.Singular)), "x");
         var place = language.Demonstratives.Place(Distance.Proximal);
 
         Assert.Equal(fromDemonstratives, place == language.Demonstratives.Pronoun(Distance.Proximal));
