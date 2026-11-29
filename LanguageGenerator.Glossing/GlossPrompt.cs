@@ -371,8 +371,8 @@ public static class GlossPrompt
               is general unless they're written to someone in particular, as a letter is. They
               take the place of an object, so the words they're written as are left out:
 
-                beneath it, someone has written "do not sing"
-                  write.PRF  subject:someone  location.under:3SG.N  quote:[sing.IMP.NEG  hearer:general]
+                on the door, in red paint, someone has written "do not enter"
+                  write.PRF  subject:someone  location.on:door.DEF  instrument:(paint red)  quote:[enter.IMP.NEG  hearer:general]
 
               quote: is only for what a verb of saying or writing in the same sentence says. A sentence in
               quotation marks with no verb of saying, as in a conversation, is glossed as the
