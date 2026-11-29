@@ -1,35 +1,37 @@
-# Glossed from story.txt by claude-opus-5-5. Glossing it again keeps the sentences here that
+# Glossed from story.txt by claude-sonnet-5-5. Glossing it again keeps the sentences here that
 # still parse, so edit those freely; delete one to have it glossed again.
+
+# The cast, judged once from the whole text, which every sentence's hearer: follows. Delete these lines to have it judged again.
+# cast: the narrator to the reader: equal.distant, a plain third-person story told to an unknown reader
 
 # > The old hunter walked to the river with his dogs.
 the old hunter walked to the river with his dogs
-  walk.PST.PFV  subject:(hunter old)  goal:river  companion:(dog.PL possessor:3SG.M)
+  walk.PST.PFV  subject:(hunter.DEF old)  goal:river.DEF  companion:(dog.PL possessor:3SG.M)  hearer:equal.distant
 
 # > He saw three wolves in the trees.
 he saw three wolves in the trees
-  see.PST.PFV  subject:3SG.M  object:(wolf 3)  location:tree.PL
+  see.PST.PFV  subject:3SG.M  object:(wolf 3)  location.in:tree.PL.DEF  hearer:equal.distant
 
 # > The wolves didn't see him.
 the wolves didn't see him
-  see.PST.PFV.NEG  subject:wolf.PL  object:3SG.M
+  see.PST.PFV.NEG  subject:wolf.PL.DEF  object:3SG.M  hearer:equal.distant
 
 # > They were sleeping.
 they were sleeping
-  sleep.PST  subject:3PL.N
+  sleep.PST.PROG  subject:3PL  hearer:equal.distant
 
 # > He gave the fish to the dogs and went home.
-he gave the fish to the dogs
-  give.PST.PFV  subject:3SG.M  object:fish  recipient:dog.PL
-he went home
-  go.PST.PFV  subject:3SG.M  goal:home
+he gave the fish to the dogs and went home
+  and.PST.PFV  subject:3SG.M  [give  object:fish.DEF  recipient:dog.PL.DEF]  [go  goal:home]  hearer:equal.distant
 
 # > The queen was in the big house.
 the queen was in the big house
-  be.PST  subject:queen  location:(house big)
+  be.PST  subject:queen.DEF  location.in:(house.DEF big)  hearer:equal.distant
 
 # > Where was the king?
-# can't express yet (question): Where was the king?
+where was the king
+  be.PST  subject:king.DEF  location:where  hearer:equal.distant
 
 # > He was sleeping in the house too.
 he was sleeping in the house
-  sleep.PST  subject:3SG.M  location:house
+  sleep.PST.PROG  subject:3SG.M  location.in:house.DEF  hearer:equal.distant

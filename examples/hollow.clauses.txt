@@ -1,797 +1,807 @@
 # Glossed from hollow.txt by claude-sonnet-5-5. Glossing it again keeps the sentences here that
 # still parse, so edit those freely; delete one to have it glossed again.
 
+# The cast, judged once from the whole text, which every sentence's hearer: follows. Delete these lines to have it judged again.
+# cast: the narrator to the player: equal.distant, a second-person story and game instructions addressed to an unknown player
+# cast: the old woman to the player: below.distant, she is old and eerily knowing, and he is a young stranger she bids and warns, then calls "stranger" at the circle
+# cast: the player to the old woman: above.distant, a stranger speaking to a much older woman, wary and then accusing, but still not familiar
+# cast: Marta to the player: equal.distant, a host and stranger she hopes will help, blunt and bossy with him but not close
+# cast: the player to Marta: equal.distant, a stranger asking questions of the innkeeper
+# cast: the hunter to the player: equal.distant, a villager warning an unknown outsider
+# cast: the miller to the player: equal.distant, a drunken villager confiding in a stranger, pleading and a little familiar
+# cast: the player to the miller: equal.distant, a stranger answering a villager he has just met briefly
+
 # > The village of Hollow sits at the edge of the old forest.
-Hollow sits beside the old forest
-  sit  subject:hollow  location.beside:(forest.DEF old)
+Hollow sits at the edge of the old forest
+  sit  subject:hollow  location:(edge.DEF possessor:(forest.DEF old))  hearer:equal.distant
 
 # > Few travelers come here now.
 few travelers come here now
-  come  subject:(traveler.PL few)  goal:here  when:now
+  come  subject:(traveler.PL few)  goal:here  when:now  hearer:equal.distant
 
 # > The road from the coast washed out three winters ago, and nobody has repaired it.
-the road that goes from the coast collapsed, and nobody has repaired it
-  collapse.PST.PFV  subject:(road.DEF relative:[go  subject:_  source:coast.DEF])
+the road from the coast collapsed, and nobody has repaired it
+  collapse.PST.PFV  subject:(road.DEF relative:[go  subject:_  source:coast.DEF])  hearer:equal.distant
   and  repair.PRF  subject:nobody  object:3SG.N
 
 # > Smoke rises from a dozen chimneys.
 smoke rises from twelve chimneys
-  rise  subject:smoke  source.in:(chimney 12)
+  rise  subject:smoke  source:(chimney.PL 12)  hearer:equal.distant
 
 # > A dog barks somewhere behind the mill.
 a dog barks behind the mill
-  bark  subject:dog.NDF  location.behind:mill.DEF
+  bark  subject:dog.NDF  location.behind:mill.DEF  hearer:equal.distant
 
 # > You arrive at dusk with an empty purse and a sword that has seen better days.
-you arrive at dusk with an empty purse and a sword that is old
-  arrive  subject:2SG  time:dusk  companion:(and (purse.NDF empty) (sword.NDF relative:[be  subject:_  adjective:old]))
+you arrive at dusk and have an empty purse and a worn sword
+  and  subject:2SG  [arrive  time:dusk]  [have  object:(and (purse.NDF empty) (sword.NDF worn))]  hearer:equal.distant
 
 # > The gate stands open.
 the gate is open
-  be  subject:gate.DEF  adjective:open
+  be  subject:gate.DEF  adjective:open  hearer:equal.distant
 
 # > An old woman sits beside it, mending a net.
 an old woman sits beside it, mending a net
-  and  subject:(woman.NDF old)  [sit  location.beside:3SG.N]  [mend.PROG  object:net.NDF]
+  and  subject:(woman.NDF old)  [sit  location.beside:3SG.N]  [mend.PROG  object:net.NDF]  hearer:equal.distant
 
 # > "You're late," she says.
 "you are late," she says
-  say  subject:3SG.F  quote:[be  subject:2SG  adjective:late]
+  say  subject:3SG.F  quote:[be  subject:2SG  adjective:late  hearer:below.distant]  hearer:equal.distant
 
 # > "We expected you yesterday."
 we expected you yesterday
-  expect.PST  subject:1PL.EXCL  object:2SG  when:yesterday
+  expect.PST  subject:1PL.EXCL  object:2SG  when:yesterday  hearer:below.distant
 
 # > "Who told you I was coming?"
 who told you that I was coming?
-  tell.PST.PFV  subject:who  recipient:2SG  object:[that  come.PST  subject:1SG]
+  tell.PST.PFV  subject:who  recipient:2SG  object:[that  come.PST.PROG  subject:1SG]  hearer:above.distant
 
 # > "The crows tell me everything."
 the crows tell me everything
-  tell  subject:crow.PL.DEF  recipient:1SG  object:everything
+  tell  subject:crow.PL.DEF  recipient:1SG  object:everything  hearer:below.distant
 
 # > She bites through the thread.
 she bites the thread
-  bite  subject:3SG.F  object:thread.DEF
+  bite  subject:3SG.F  object:thread.DEF  hearer:equal.distant
 
 # > "Go to the inn.
 go to the inn
-  go.IMP  goal:inn.DEF
+  go.IMP  goal:inn.DEF  hearer:below.distant
 
 # > Ask for Marta.
-ask for marta
-  ask.IMP  object:marta
+ask for Marta
+  ask.IMP  object:marta  hearer:below.distant
 
 # > Don't drink the red wine."
 don't drink the red wine
-  drink.IMP.NEG  object:(wine.DEF red)
+  drink.IMP.NEG  object:(wine.DEF red)  hearer:below.distant
 
 # > The inn is warm and crowded.
 the inn is warm and crowded
-  be  subject:inn.DEF  adjective:(and warm crowded)
+  be  subject:inn.DEF  adjective:(and warm crowded)  hearer:equal.distant
 
 # > Hunters sit by the fire and argue about the price of furs.
 hunters sit by the fire and argue
-  and  subject:hunter.PL  [sit  location.beside:fire.DEF]  [argue]
+  and  subject:hunter.PL  [sit  location.beside:fire.DEF]  [argue]  hearer:equal.distant
 
 # > A boy carries bread to the long table.
 a boy carries bread to the long table
-  carry  subject:boy.NDF  object:bread  goal:(table.DEF long)
+  carry  subject:boy.NDF  object:bread  goal:(table.DEF long)  hearer:equal.distant
 
 # > Everyone stops talking when you walk in.
 everyone stops talking when you enter
-  stop  subject:everyone  object:[to  talk]
+  stop  subject:everyone  object:[to  talk]  hearer:equal.distant
   when  enter  subject:2SG
 
 # > Marta wipes her hands on her apron.
 Marta wipes her hands on her apron
-  wipe  subject:marta  object:(hand.PL possessor:3SG.F)  instrument:(apron possessor:3SG.F)
+  wipe  subject:marta  object:(hand.PL possessor:3SG.F)  instrument:(apron possessor:3SG.F)  hearer:equal.distant
 
 # > She is taller than most of the men here.
-she is taller than most of the men who are here
-  be  subject:3SG.F  adjective:tall.CMPR  standard:(man.PL.DEF most relative:[be  subject:_  location:here])
+she is taller than most of the men here
+  be  subject:3SG.F  adjective:tall.CMPR  standard:(man.PL.DEF most relative:[be  subject:_  location:here])  hearer:equal.distant
 
 # > "So you're the one," she says.
 "you are the one," she says
-  say  subject:3SG.F  quote:[be  subject:2SG  noun:one.DEF]
+  say  subject:3SG.F  quote:[be  subject:2SG  noun:one.DEF  hearer:equal.distant]  hearer:equal.distant
 
 # > "Sit down.
 sit
-  sit.IMP
+  sit.IMP  hearer:equal.distant
 
 # > Eat something first.
 eat something first
-  eat.IMP  object:something  when:first
+  eat.IMP  object:something  when:first  hearer:equal.distant
 
 # > You look terrible."
 you are terrible
-  be  subject:2SG  adjective:terrible
+  be  subject:2SG  adjective:terrible  hearer:equal.distant
 
 # > She brings you a bowl of stew and a cup of water.
 she brings you a bowl that contains stew and a cup that contains water
-  bring  subject:3SG.F  recipient:2SG  object:(and (bowl.NDF relative:[contain  subject:_  object:stew]) (cup.NDF relative:[contain  subject:_  object:water]))
+  bring  subject:3SG.F  recipient:2SG  object:(and (bowl.NDF relative:[contain  subject:_  object:stew]) (cup.NDF relative:[contain  subject:_  object:water]))  hearer:equal.distant
 
 # > The stew is mostly turnips.
 the stew is turnips
-  be  subject:stew.DEF  noun:turnip.PL
+  be  subject:stew.DEF  noun:turnip.PL  hearer:equal.distant
 
 # > You eat it anyway.
 you eat it
-  eat  subject:2SG  object:3SG.N
+  eat  subject:2SG  object:3SG.N  hearer:equal.distant
 
 # > "Three of our children have gone missing," she says.
-"our three children have disappeared," she says
-  say  subject:3SG.F  quote:[disappear.PRF  subject:(child 3 possessor:1PL.EXCL)]
+"three of our children have disappeared," she says
+  say  subject:3SG.F  quote:[disappear.PRF  subject:(child 3 possessor:1PL.EXCL)  hearer:equal.distant]  hearer:equal.distant
 
 # > "The first disappeared at the harvest.
-the first one disappeared at the harvest
-  disappear.PST.PFV  subject:(one.DEF 1st)  time:harvest.DEF
+the first child disappeared at the harvest
+  disappear.PST.PFV  subject:(child.DEF 1st)  time:harvest.DEF  hearer:equal.distant
 
 # > The second vanished a month later.
-the second one vanished
-  vanish.PST.PFV  subject:(one.DEF 2nd)
+the second child vanished
+  vanish.PST.PFV  subject:(child.DEF 2nd)  hearer:equal.distant
 
 # > Last night, my sister's son did not come home."
-last night my sister's son did not come home
-  come.PST.PFV.NEG  subject:(son possessor:(sister possessor:1SG))  goal:home  time:(night last)
+last night, my sister's son did not come home
+  come.PST.PFV.NEG  subject:(son possessor:(sister possessor:1SG))  goal:home  time:(night last)  hearer:equal.distant
 
 # > "Did anyone see what happened?"
 # can't express yet (question inside another clause): Did anyone see what happened?
 
 # > "The miller saw lights in the forest.
 the miller saw lights that were in the forest
-  see.PST.PFV  subject:miller.DEF  object:(light.PL relative:[be  subject:_  location.in:forest.DEF])
+  see.PST.PFV  subject:miller.DEF  object:(light.PL relative:[be  subject:_  location.in:forest.DEF])  hearer:equal.distant
 
 # > He says they moved against the wind.
 he says that they moved
-  say  subject:3SG.M  object:[that  move.PST  subject:3PL.N]
+  say  subject:3SG.M  object:[that  move.PST.PFV  subject:3PL.N]  hearer:equal.distant
 
 # > Nobody believes him, because he drinks.
-nobody believes him because he drinks
-  believe  subject:nobody  object:3SG.M
-  because  drink  subject:3SG.M
+nobody believes him, because he drinks
+  believe  subject:nobody  object:3SG.M  hearer:equal.distant
+  because  drink.HAB  subject:3SG.M
 
 # > But I believe him."
 I believe him
-  believe  subject:1SG  object:3SG.M
+  believe  subject:1SG  object:3SG.M  hearer:equal.distant
 
 # > "Why didn't you send for the king's soldiers?"
 why didn't you summon the king's soldiers?
-  summon.PST.PFV.NEG  subject:2SG  object:(soldier.PL possessor:king.DEF)  why
+  summon.PST.PFV.NEG  subject:2SG  object:(soldier.PL possessor:king.DEF)  why  hearer:equal.distant
 
 # > Marta laughs without smiling.
 Marta laughs without smiling
-  and  subject:marta  [laugh]  [smile.NEG]
+  and  subject:marta  [laugh]  [smile.NEG]  hearer:equal.distant
 
 # > "The king doesn't know this village exists.
-the king doesn't know that this village exists
-  know.NEG  subject:king.DEF  object:[that  exist  subject:village.PROX]
+the king does not know that this village exists
+  know.NEG  subject:king.DEF  object:[that  exist  subject:village.PROX]  hearer:equal.distant
 
 # > We sent a letter in the spring.
 we sent a letter in the spring
-  send.PST.PFV  subject:1PL.EXCL  object:letter.NDF  time:spring.DEF
+  send.PST.PFV  subject:1PL.EXCL  object:letter.NDF  time:spring.DEF  hearer:equal.distant
 
 # > No one answered."
 nobody answered
-  answer.PST.PFV  subject:nobody
+  answer.PST.PFV  subject:nobody  hearer:equal.distant
 
 # > She puts a small iron key on the table.
 she puts a small iron key on the table
-  put  subject:3SG.F  object:(key.NDF small iron)  goal.on:table.DEF
+  put  subject:3SG.F  object:(key.NDF small iron)  goal.on:table.DEF  hearer:equal.distant
 
 # > "This opens the old watchtower.
 this opens the old watchtower
-  open  subject:PROX  object:(watchtower.DEF old)
+  open  subject:PROX  object:(watchtower.DEF old)  hearer:equal.distant
 
 # > My husband kept it before he died.
 my husband kept it before he died
-  keep.PST.PFV  subject:(husband possessor:1SG)  object:3SG.N
+  keep.PST.PFV  subject:(husband possessor:1SG)  object:3SG.N  hearer:equal.distant
   before  die.PST.PFV  subject:3SG.M
 
 # > There is a map inside, if the rats haven't eaten it."
-a map exists if the rats haven't eaten it
-  exist  subject:map.NDF
-  if  eat.PRF.NEG  subject:rat.PL.DEF  object:3SG.N
+a map is in the watchtower if the rats have not eaten it
+  be  subject:map.NDF  location.in:watchtower.DEF  hearer:equal.distant
+  if  eat.NEG.PRF  subject:rat.PL.DEF  object:3SG.N
 
 # > A hunter at the fire turns around.
-a hunter who is at the fire turns
-  turn  subject:(hunter.NDF relative:[be  subject:_  location:fire.DEF])
+a hunter at the fire turns
+  turn  subject:(hunter.NDF relative:[be  subject:_  location:fire.DEF])  hearer:equal.distant
 
 # > His left hand has only two fingers.
 his left hand has two fingers
-  have  subject:(hand possessor:3SG.M left)  object:(finger 2)
+  have  subject:(hand possessor:3SG.M left)  object:(finger 2)  hearer:equal.distant
 
 # > "Don't listen to her," he says.
 "don't listen to her," he says
-  say  subject:3SG.M  quote:[listen.IMP.NEG  object:3SG.F]
+  say  subject:3SG.M  quote:[listen.IMP.NEG  object:3SG.F  hearer:equal.distant]  hearer:equal.distant
 
 # > "Nobody who goes into the forest at night comes back."
-nobody who goes into the forest at night comes back
-  return  subject:(nobody relative:[go  subject:_  goal.in:forest.DEF  time:night])
+nobody who goes into the forest at night returns
+  return  subject:(nobody relative:[go  subject:_  goal.in:forest.DEF  time:night])  hearer:equal.distant
 
 # > "Then you can go in the morning," says Marta.
-"then you can go in the morning," says marta
-  say  subject:marta  quote:[go.ABIL  subject:2SG  when:then  time:morning.DEF]
+"then you can go in the morning," says Marta
+  say  subject:marta  quote:[go.ABIL  subject:2SG  time:morning.DEF  hearer:equal.distant]  hearer:equal.distant
 
 # > New quest: The Missing Children.
 new quest: the missing children
-  label:(quest new)  noun:(child.PL.DEF missing)
+  label:(quest new)  noun:(child.PL.DEF missing)  hearer:general
 
 # > Find the watchtower and recover the map.
 find the watchtower and recover the map
-  and.IMP  [find  object:watchtower.DEF]  [recover  object:map.DEF]
+  and.IMP  [find  object:watchtower.DEF]  [recover  object:map.DEF]  hearer:equal.distant
 
 # > The watchtower stands on a hill north of the village.
 the watchtower stands on a hill
-  stand  subject:watchtower.DEF  location.on:hill.NDF
+  stand  subject:watchtower.DEF  location.on:hill.NDF  hearer:equal.distant
 
 # > Its door is swollen with rain, but the key still turns.
 its door is swollen, but the key still turns
-  be  subject:(door possessor:3SG.N)  adjective:swollen
+  be  subject:(door possessor:3SG.N)  adjective:swollen  hearer:equal.distant
   but  turn  subject:key.DEF  often:still
 
 # > Inside, the stairs are rotten.
 the stairs are rotten
-  be  subject:stair.PL.DEF  adjective:rotten
+  be  subject:stair.PL.DEF  adjective:rotten  hearer:equal.distant
 
 # > You climb carefully.
 you climb carefully
-  climb  subject:2SG  manner:careful
+  climb  subject:2SG  manner:careful  hearer:equal.distant
 
 # > On the top floor you find a table, a broken chair, and a chest.
 on the top floor you find a table, a broken chair and a chest
-  find  subject:2SG  object:(and table.NDF (chair.NDF broken) chest.NDF)  location.on:(floor.DEF top)
+  find  subject:2SG  object:(and table.NDF (chair.NDF broken) chest.NDF)  location.on:(floor.DEF top)  hearer:equal.distant
 
 # > The chest is locked.
 the chest is locked
-  be  subject:chest.DEF  adjective:locked
+  be  subject:chest.DEF  adjective:locked  hearer:equal.distant
 
 # > You can pick the lock if you have a lockpick.
 you can pick the lock if you have a lockpick
-  pick.ABIL  subject:2SG  object:lock.DEF
+  pick.ABIL  subject:2SG  object:lock.DEF  hearer:equal.distant
   if  have  subject:2SG  object:lockpick.NDF
 
 # > Otherwise, you must find the key.
 you must find the key
-  find.OBLIG  subject:2SG  object:key.DEF
+  find.OBLIG  subject:2SG  object:key.DEF  hearer:equal.distant
 
 # > Search the room to look for hidden objects.
-search the room in order to look for hidden things
-  search.IMP  object:room.DEF
-  purpose  seek  object:(thing.PL hidden)
+search the room to seek hidden objects
+  search.IMP  object:room.DEF  hearer:equal.distant
+  purpose  seek  object:(object.PL hidden)
 
 # > Press the left button to open your bag.
-press the left button in order to open your bag
-  press.IMP  object:(button.DEF left)
+press the left button to open your bag
+  press.IMP  object:(button.DEF left)  hearer:equal.distant
   purpose  open  object:(bag possessor:2SG)
 
 # > The map is rolled inside a leather tube.
-the map is rolled in a leather tube
-  roll.PASS  subject:map.DEF  location.in:(tube.NDF leather)
+the map is rolled inside a leather tube
+  roll.PASS  subject:map.DEF  location.in:(tube.NDF leather)  hearer:equal.distant
 
 # > Someone has drawn a red circle around the old stone circle in the deep woods.
-someone has drawn a red circle around the old stone circle that is in the deep forest
-  draw.PRF  subject:someone  object:(circle.NDF red)  location.around:(circle.DEF old stone relative:[be  subject:_  location.in:(forest.DEF deep)])
+someone has drawn a red circle around the old stone circle that is in the deep woods
+  draw.PRF  subject:someone  object:(circle.NDF red)  location.around:(circle.DEF old stone relative:[be  subject:_  location.in:(wood.PL.DEF deep)])  hearer:equal.distant
 
 # > Beneath it, in a shaking hand, someone has written three words: Do not sing.
-beneath it, someone has shakily written "do not sing"
-  write.PRF  subject:someone  quote:[sing.IMP.NEG]  location.under:3SG.N  manner:shaky
+beneath it, someone has written three words shakily
+  write.PRF  subject:someone  object:(word.PL 3)  location.under:3SG.N  manner:shaky  hearer:equal.distant
+do not sing
+  sing.IMP.NEG  hearer:equal.distant
 
 # > You hear footsteps on the stairs below you.
-you hear footsteps that are on the stairs that are under you
-  hear  subject:2SG  object:(footstep.PL relative:[be  subject:_  location.on:(stair.PL.DEF relative:[be  subject:_  location.under:2SG])])
+you hear footsteps on the stairs that are below you
+  hear  subject:2SG  object:footstep.PL  location.on:(stair.PL.DEF relative:[be  subject:_  location.under:2SG])  hearer:equal.distant
 
 # > They stop.
 they stop
-  stop  subject:3PL
+  stop  subject:3PL.N  hearer:equal.distant
 
 # > Then they start again, slower than before.
-then they begin again more slowly than they began before
-  begin  subject:3PL.N  when:then  often:again  manner:slow.CMPR  standard:[begin.PST  subject:3PL.N  manner:_]
+then they start again, slower than they started before
+  begin  subject:3PL.N  when:then  often:again  manner:slow.CMPR  standard:[begin.PST  subject:3PL.N  manner:_]  hearer:equal.distant
 
 # > A pale figure stands in the doorway.
 a pale figure stands in the doorway
-  stand  subject:(figure.NDF pale)  location.in:doorway.DEF
+  stand  subject:(figure.NDF pale)  location.in:doorway.DEF  hearer:equal.distant
 
 # > It wears the clothes of a child, but its face is wrong.
-it wears the clothes of a child, but its face is wrong
-  wear  subject:3SG.N  object:(clothes possessor:child.NDF)
+it wears the clothing of a child, but its face is wrong
+  wear  subject:3SG.N  object:(clothing possessor:child.NDF)  hearer:equal.distant
   but  be  subject:(face possessor:3SG.N)  adjective:wrong
 
 # > It tilts its head and begins to hum.
 it tilts its head and begins to hum
-  and  subject:3SG.N  [tilt  object:(head possessor:3SG.N)]  [begin  object:[to  hum]]
+  and  subject:3SG.N  [tilt  object:(head possessor:3SG.N)]  [begin  object:[to  hum]]  hearer:equal.distant
 
 # > Your sword is in your hand before you know it.
-your sword is suddenly in your hand
-  be  subject:(sword possessor:2SG)  location.in:(hand possessor:2SG)  manner:sudden
+your sword is in your hand before you know it
+  be  subject:(sword possessor:2SG)  location.in:(hand possessor:2SG)  hearer:equal.distant
+  before  know  subject:2SG  object:3SG.N
 
 # > The thing does not move.
 the thing does not move
-  move.NEG  subject:thing.DEF
+  move.NEG  subject:thing.DEF  hearer:equal.distant
 
 # > Slowly, it raises one finger and points at the map.
-slowly, it raises one finger and points at the map
-  and  subject:3SG.N  [raise  object:(finger 1)  manner:slow]  [point  goal:map.DEF]
+it slowly raises one finger and points at the map
+  and  subject:3SG.N  [raise  object:(finger 1)  manner:slow]  [point  goal:map.DEF]  hearer:equal.distant
 
 # > Then it turns and walks down the stairs, and the humming fades.
-then it turns and walks down the stairs, and the hum fades
-  and  subject:3SG.N  [turn  when:then]  [walk  route:stair.PL.DEF]
-  and  fade  subject:hum.DEF
+then it turns and walks down the stairs, and the humming fades
+  and  subject:3SG.N  [turn  when:then]  [walk  route:stair.PL.DEF]  hearer:equal.distant
+  and  fade  subject:humming.DEF
 
 # > You wait a long time before you follow it.
 you wait a long time before you follow it
-  wait  subject:2SG  duration:(time.NDF long)
+  wait  subject:2SG  duration:(time.NDF long)  hearer:equal.distant
   before  follow  subject:2SG  object:3SG.N
 
 # > The stairs are empty.
 the stairs are empty
-  be  subject:stair.PL.DEF  adjective:empty
+  be  subject:stair.PL.DEF  adjective:empty  hearer:equal.distant
 
 # > There are small wet footprints in the dust.
 small wet footprints are in the dust
-  be  subject:(footprint.PL small wet)  location.in:dust.DEF
+  be  subject:(footprint.PL small wet)  location.in:dust.DEF  hearer:equal.distant
 
 # > Item: Rusty Key.
 item: rusty key
-  label:item  noun:(key rusty)
+  label:item  noun:(key rusty)  hearer:general
 
 # > An old iron key.
 an old iron key
-  noun:(key.NDF old iron)
+  noun:(key.NDF old iron)  hearer:equal.distant
 
 # > It opens a door somewhere in the north.
 it opens a door that is in the north
-  open  subject:3SG.N  object:(door.NDF relative:[be  subject:_  location.in:north.DEF])
+  open  subject:3SG.N  object:(door.NDF relative:[be  subject:_  location.in:north.DEF])  hearer:equal.distant
 
 # > Item: Healing Moss.
 item: healing moss
-  label:item  noun:(moss healing)
+  label:item  noun:(moss healing)  hearer:general
 
 # > Grows on the shaded side of stones.
 it grows on the shaded side of stones
-  grow  subject:3SG.N  location.on:(side.DEF shaded possessor:stone.PL)
+  grow  subject:3SG.N  location.on:(side.DEF shaded possessor:stone.PL)  hearer:equal.distant
 
 # > Restores a little health when eaten.
-it restores a little health when it is eaten
-  restore  subject:3SG.N  object:(health little)
+it restores health when it is eaten
+  restore  subject:3SG.N  object:health  hearer:equal.distant
   when  eat.PASS  subject:3SG.N
 
 # > Tastes like a wet boot.
 it tastes like a wet boot
-  taste  subject:3SG.N  like:(boot.NDF wet)
+  taste  subject:3SG.N  like:(boot.NDF wet)  hearer:equal.distant
 
 # > Item: Hunter's Bow.
 item: hunter's bow
-  label:item  noun:(bow possessor:hunter)
+  label:item  noun:(bow possessor:hunter)  hearer:general
 
 # > A short bow made of yew.
-a short bow made of yew
-  noun:(bow.NDF short relative:[make.PASS  subject:_  source:yew])
+a short bow that was made of yew
+  noun:(bow.NDF short relative:[make.PASS  subject:_  instrument:yew])  hearer:equal.distant
 
 # > It was made for someone with stronger arms than yours.
-it was made for someone who has stronger arms than your arms
-  make.PST.PFV.PASS  subject:3SG.N  beneficiary:(someone relative:[have  subject:_  object:(arm.PL strong.CMPR  standard:(arm.PL possessor:2SG))])
+it was made for someone who has stronger arms than yours
+  make.PST.PFV.PASS  subject:3SG.N  beneficiary:(someone relative:[have  subject:_  object:(arm.PL strong.CMPR  standard:(arm.PL possessor:2SG))])  hearer:equal.distant
 
 # > Item: Crow Feather.
 item: crow feather
-  label:item  noun:(feather possessor:crow)
+  label:item  noun:(feather possessor:crow)  hearer:general
 
 # > The old woman gave you this.
 the old woman gave you this
-  give.PST.PFV  subject:(woman.DEF old)  recipient:2SG  object:PROX
+  give.PST.PFV  subject:(woman.DEF old)  recipient:2SG  object:PROX  hearer:equal.distant
 
 # > It feels warmer than it should.
 it is warmer than it should be
-  be  subject:3SG.N  adjective:warm.CMPR  standard:[be.ADVS  subject:3SG.N  adjective:_]
+  be  subject:3SG.N  adjective:warm.CMPR  standard:[be.ADVS  subject:3SG.N  adjective:_]  hearer:equal.distant
 
 # > The next morning, the miller finds you at the well.
-the next morning, the miller finds you at the well
-  find  subject:miller.DEF  object:2SG  location:well.DEF  time:(morning.DEF next)
+the next morning, the miller found you at the well
+  find.PST.PFV  subject:miller.DEF  object:2SG  location:well.DEF  time:(morning.DEF next)  hearer:equal.distant
 
 # > He smells of beer, and his eyes are red.
 he smells like beer, and his eyes are red
-  smell  subject:3SG.M  like:beer
+  smell  subject:3SG.M  like:beer  hearer:equal.distant
   and  be  subject:(eye.PL possessor:3SG.M)  adjective:red
 
 # > "You went to the tower," he says.
 "you went to the tower," he says
-  say  subject:3SG.M  quote:[go.PST.PFV  subject:2SG  goal:tower.DEF]
+  say  subject:3SG.M  quote:[go.PST.PFV  subject:2SG  goal:tower.DEF  hearer:equal.distant]  hearer:equal.distant
 
 # > "I saw your torch.
 I saw your torch
-  see.PST.PFV  subject:1SG  object:(torch possessor:2SG)
+  see.PST.PFV  subject:1SG  object:(torch possessor:2SG)  hearer:equal.distant
 
 # > Did you see them?"
 did you see them?
-  see.PST.PFV.Q  subject:2SG  object:3PL
+  see.PST.PFV.Q  subject:2SG  object:3PL  hearer:equal.distant
 
 # > "I saw something."
 I saw something
-  see.PST.PFV  subject:1SG  object:something
+  see.PST.PFV  subject:1SG  object:something  hearer:equal.distant
 
 # > "They come when the moon is dark.
 they come when the moon is dark
-  come  subject:3PL
+  come.HAB  subject:3PL  hearer:equal.distant
   when  be  subject:moon.DEF  adjective:dark
 
 # > I have watched them for years.
 I have watched them for years
-  watch.IPFV.PRF  subject:1SG  object:3PL  duration:year.PL
+  watch.IPFV.PRF  subject:1SG  object:3PL  duration:year.PL  hearer:equal.distant
 
 # > They walk in a line, and they sing.
-they walk and they sing
-  walk  subject:3PL
-  and  sing  subject:3PL
+they walk and sing
+  and  subject:3PL  [walk]  [sing]  hearer:equal.distant
 
 # > If you hear the song, cover your ears.
 if you hear the song, cover your ears
-  cover.IMP  object:(ear.PL possessor:2SG)
+  cover.IMP  object:(ear.PL possessor:2SG)  hearer:equal.distant
   if  hear  subject:2SG  object:song.DEF
 
 # > My brother heard it.
 my brother heard it
-  hear.PST.PFV  subject:(brother possessor:1SG)  object:3SG.N
+  hear.PST.PFV  subject:(brother possessor:1SG)  object:3SG.N  hearer:equal.distant
 
 # > He walked into the river with his boots on."
 he walked into the river
-  walk.PST.PFV  subject:3SG.M  goal.in:river.DEF
+  walk.PST.PFV  subject:3SG.M  goal.in:river.DEF  hearer:equal.distant
 
 # > "What do they want?"
 what do they want?
-  want  subject:3PL  object:what
+  want  subject:3PL  object:what  hearer:equal.distant
 
 # > "I don't know.
 I don't know
-  know.NEG  subject:1SG
+  know.NEG  subject:1SG  hearer:equal.distant
 
 # > Maybe they want what we all want.
 maybe they want what we want
-  want.DUB  subject:3PL  object:(thing relative:[want  subject:1PL.INCL  object:_])
+  want.DUB  subject:3PL  object:(thing relative:[want  subject:1PL.INCL  object:_])  hearer:equal.distant
 
 # > Maybe they just want to go home."
 maybe they want to go home
-  want.DUB  subject:3PL  object:[to  go  goal:home]
+  want.DUB  subject:3PL  object:[to  go  goal:home]  hearer:equal.distant
 
 # > He presses a small bag into your hand.
 he presses a small bag into your hand
-  press  subject:3SG.M  object:(bag.NDF small)  goal.in:(hand possessor:2SG)
+  press  subject:3SG.M  object:(bag.NDF small)  goal.in:(hand possessor:2SG)  hearer:equal.distant
 
 # > It contains wax.
 it contains wax
-  contain  subject:3SG.N  object:wax
+  contain  subject:3SG.N  object:wax  hearer:equal.distant
 
 # > "For your ears," he says.
 "for your ears," he says
-  say  subject:3SG.M  quote:[beneficiary:(ear.PL possessor:2SG)]
+  say  subject:3SG.M  quote:[beneficiary:(ear.PL possessor:2SG)  hearer:equal.distant]  hearer:equal.distant
 
 # > "Buy me a drink when you come back.
 buy me a drink when you return
-  buy.IMP  recipient:1SG  object:drink.NDF
+  buy.IMP  beneficiary:1SG  object:drink.NDF  hearer:equal.distant
   when  return  subject:2SG
 
 # > If you come back."
-# can't express yet (an if clause with no main clause): If you come back."
+# can't express yet (subordinate clause with no main clause): If you come back."
 
 # > The forest begins where the fields end.
 the forest begins where the fields end
-  begin  subject:forest.DEF  location:(place.DEF relative:[end  subject:field.PL.DEF  location:_])
+  begin  subject:forest.DEF  location:(place.DEF relative:[end  subject:field.PL.DEF  location:_])  hearer:equal.distant
 
 # > The trees here are older than the village, older than the kingdom.
 the trees here are older than the village and older than the kingdom
-  and  subject:(tree.PL.DEF relative:[be  subject:_  location:here])  [be  adjective:old.CMPR  standard:village.DEF]  [be  adjective:old.CMPR  standard:kingdom.DEF]
+  and  subject:(tree.PL.DEF relative:[be  subject:_  location:here])  [be  adjective:old.CMPR  standard:village.DEF]  [be  adjective:old.CMPR  standard:kingdom.DEF]  hearer:equal.distant
 
 # > Their branches close over the path and shut out the sun.
 their branches close over the path and block the sun
-  and  subject:(branch.PL possessor:3PL.N)  [close  location.over:path.DEF]  [block  object:sun.DEF]
+  and  subject:(branch.PL possessor:3PL.N)  [close  location.over:path.DEF]  [block  object:sun.DEF]  hearer:equal.distant
 
 # > Birds do not sing here.
 birds do not sing here
-  sing.NEG  subject:bird.PL  location:here
+  sing.NEG  subject:bird.PL  location:here  hearer:equal.distant
 
 # > Your footsteps sound very loud.
 your footsteps are very loud
-  be  subject:(footstep.PL possessor:2SG)  adjective:loud.INTS
+  be  subject:(footstep.PL possessor:2SG)  adjective:loud.INTS  hearer:equal.distant
 
 # > You follow the map for most of the day.
 you follow the map for most of the day
-  follow  subject:2SG  object:map.DEF  duration:(day.DEF most)
+  follow  subject:2SG  object:map.DEF  duration:(day.DEF most)  hearer:equal.distant
 
 # > The path splits twice.
 the path splits
-  split  subject:path.DEF
+  split  subject:path.DEF  hearer:equal.distant
 
 # > At the first fork you go left, because the moss grows thicker on that side.
-at the first fork you go because the moss that is on that side is thicker
-  go  subject:2SG  location:(fork.DEF 1st)
-  because  be  subject:(moss.DEF relative:[be  subject:_  location.on:side.DIST])  adjective:thick.CMPR
+at the first fork you go because the moss grows thicker on that side
+  go  subject:2SG  location:(fork.DEF 1st)  hearer:equal.distant
+  because  grow  subject:moss  manner:thick.CMPR  location.on:side.DIST
 
 # > At the second fork you find a child's shoe, and you stop for a while.
-at the second fork you find a child's shoe and you stop for a while
-  find  subject:2SG  object:(shoe possessor:child.NDF)  location:(fork.DEF 2nd)
-  and  stop  subject:2SG  duration:while.NDF
+at the second fork you find a child's shoe and stop for a while
+  and  subject:2SG  [find  object:(shoe possessor:child.NDF)  location:(fork.DEF 2nd)]  [stop  duration:while.NDF]  hearer:equal.distant
 
 # > By evening you reach a river.
-at evening you reach a river
-  reach  subject:2SG  object:river.NDF  time:evening
+in the evening you arrive at a river
+  arrive  subject:2SG  goal:river.NDF  time:evening  hearer:equal.distant
 
 # > The bridge has fallen.
 the bridge has fallen
-  fall.PRF  subject:bridge.DEF
+  fall.PRF  subject:bridge.DEF  hearer:equal.distant
 
 # > A ferryman sits on the far bank with his back to you.
 a ferryman sits on the far bank
-  sit  subject:ferryman.NDF  location.on:(bank.DEF far)
+  sit  subject:ferryman.NDF  location.on:(bank.DEF far)  hearer:equal.distant
 
 # > You call out, but he does not turn around.
 you call but he does not turn
-  call  subject:2SG
+  call  subject:2SG  hearer:equal.distant
   but  turn.NEG  subject:3SG.M
 
 # > To cross the river, you need a rope or a boat.
-you need a rope or a boat in order to cross the river
-  need  subject:2SG  object:(or rope.NDF boat.NDF)
+to cross the river you need a rope or a boat
+  need  subject:2SG  object:(or rope.NDF boat.NDF)  hearer:equal.distant
   purpose  cross  object:river.DEF
 
 # > There is a fallen tree upstream.
-# can't express yet (upstream as the point of the sentence): There is a fallen tree upstream.
+# can't express yet (upstream is the point of the sentence): There is a fallen tree upstream.
 
 # > Be careful: the current is strong, and you cannot swim in armor.
-be careful and the current is strong and you cannot swim
-  be.IMP  adjective:careful
-  and  be  subject:current.DEF  adjective:strong
+be careful
+  be.IMP  adjective:careful  hearer:equal.distant
+the current is strong and you cannot swim
+  be  subject:current.DEF  adjective:strong  hearer:equal.distant
   and  swim.ABIL.NEG  subject:2SG
 
 # > You cross on the fallen tree.
-you cross over the fallen tree
-  cross  subject:2SG  route.over:(tree.DEF fallen)
+you cross on the fallen tree
+  cross  subject:2SG  route.on:(tree.DEF fallen)  hearer:equal.distant
 
 # > Halfway over, you look down and see faces in the water.
 you look and see faces in the water
-  and  subject:2SG  [look]  [see  object:(face.PL relative:[be  subject:_  location.in:water.DEF])]
+  and  subject:2SG  [look]  [see  object:(face.PL relative:[be  subject:_  location.in:water.DEF])]  hearer:equal.distant
 
 # > They are looking up at you.
 they are looking at you
-  look.PROG  subject:3PL  object:2SG
+  look.PROG  subject:3PL.N  object:2SG  hearer:equal.distant
 
 # > They are all smiling.
 they are smiling
-  smile.PROG  subject:3PL
+  smile.PROG  subject:3PL.N  hearer:equal.distant
 
 # > The ferryman is dead.
 the ferryman is dead
-  be  subject:ferryman.DEF  adjective:dead
+  be  subject:ferryman.DEF  adjective:dead  hearer:equal.distant
 
 # > He has been dead for a long time.
 he has been dead for a long time
-  be.IPFV.PRF  subject:3SG.M  adjective:dead  duration:(time.NDF long)
+  be.IPFV.PRF  subject:3SG.M  adjective:dead  duration:(time.NDF long)  hearer:equal.distant
 
 # > His hand is still closed around his pole.
-his hand still holds his pole
-  hold  subject:(hand possessor:3SG.M)  object:(pole possessor:3SG.M)  often:still
+his hand is still closed around his pole
+  close.PASS  subject:(hand possessor:3SG.M)  often:still  location.around:(pole possessor:3SG.M)  hearer:equal.distant
 
 # > You make camp in a hollow between two roots.
-you camp in a hollow that is between two roots
-  camp  subject:2SG  location.in:(hollow.NDF relative:[be  subject:_  location.between:(root 2)])
+you camp in a hollow between two roots
+  camp  subject:2SG  location.in:(hollow.NDF relative:[be  subject:_  location.between:(root 2)])  hearer:equal.distant
 
 # > You light a small fire and eat the last of the bread.
 you light a small fire and eat the last bread
-  and  subject:2SG  [light  object:(fire.NDF small)]  [eat  object:(bread.DEF last)]
+  and  subject:2SG  [light  object:(fire.NDF small)]  [eat  object:(bread.DEF last)]  hearer:equal.distant
 
 # > Later, you wake suddenly.
 later you wake suddenly
-  wake  subject:2SG  when:later  manner:sudden
+  wake  subject:2SG  when:later  manner:sudden  hearer:equal.distant
 
 # > The fire is out, and someone is singing.
 the fire is extinguished, and someone is singing
-  be  subject:fire.DEF  adjective:extinguished
+  be  subject:fire.DEF  adjective:extinguished  hearer:equal.distant
   and  sing.PROG  subject:someone
 
 # > Press the wax into your ears now.
 press the wax into your ears now
-  press.IMP  object:wax.DEF  goal.in:(ear.PL possessor:2SG)  when:now
+  press.IMP  object:wax.DEF  goal.in:(ear.PL possessor:2SG)  when:now  hearer:equal.distant
 
 # > If you do not have wax, you will lose control of your character.
-you will lose your character's control, if you do not have wax
-  lose.FUT  subject:2SG  object:(control possessor:(character possessor:2SG))
+if you do not have wax, you will lose control of your character
+  lose.FUT  subject:2SG  object:(control possessor:(character possessor:2SG))  hearer:equal.distant
   if  have.NEG  subject:2SG  object:wax
 
 # > The song stops, or you stop hearing it.
 the song stops, or you stop hearing it
-  stop  subject:song.DEF
+  stop  subject:song.DEF  hearer:equal.distant
   or  stop  subject:2SG  object:[to  hear  object:3SG.N]
 
 # > Lights move between the trees, soft and blue.
-lights that are soft and blue move between the trees
-  move  subject:(light.PL relative:[be  subject:_  adjective:(and soft blue)])  location.between:tree.PL.DEF
+soft blue lights move between the trees
+  move  subject:(light.PL soft blue)  location.between:tree.PL.DEF  hearer:equal.distant
 
 # > They pass so close that you could touch them.
 they pass very close
-  pass  subject:3PL.N  manner:close.INTS
-you could touch them
-  touch.ABIL.PST  subject:2SG  object:3PL.N
+  pass  subject:3PL.N  manner:close.INTS  hearer:equal.distant
 
 # > Each light is carried by a small figure.
 each light is carried by a small figure
-  carry.PASS  subject:(light every)  agent:(figure.NDF small)
+  carry.PASS  subject:(light every)  agent:(figure.NDF small)  hearer:equal.distant
 
 # > There are nine of them, and the last one is much smaller than the rest.
-they are nine lights, and the last light is much smaller than the other lights
-  be  subject:3PL.N  noun:(light 9)
-  and  be  subject:(light.DEF last)  adjective:small.CMPR.INTS  standard:(light.PL.DEF other)
+there are nine figures, and the last figure is much smaller than the rest
+  exist  subject:(figure.PL 9)  hearer:equal.distant
+  and  be  subject:(figure.DEF last)  adjective:small.CMPR.INTS  standard:rest.DEF
 
 # > You follow them.
 you follow them
-  follow  subject:2SG  object:3PL.N
+  follow  subject:2SG  object:3PL.N  hearer:equal.distant
 
 # > You know that you should not, but you do.
 you know that you should not follow them, but you follow them
-  know  subject:2SG  object:[that  follow.NEG.ADVS  subject:2SG  object:3PL.N]
-  but  follow  subject:2SG  object:3PL.N
+  know  subject:2SG  object:[that  follow.NEG.ADVS  subject:2SG  object:3PL]  hearer:equal.distant
+  but  follow  subject:2SG  object:3PL
 
 # > The stone circle stands in a clearing where nothing grows.
 the stone circle stands in a clearing where nothing grows
-  stand  subject:(circle.DEF stone)  location.in:(clearing.NDF relative:[grow  subject:nothing  location:_])
+  stand  subject:(circle.DEF stone)  location.in:(clearing.NDF relative:[grow  subject:nothing  location:_])  hearer:equal.distant
 
 # > Nine stones lean inward like old men sharing a secret.
-nine stones lean like old men who share a secret
-  lean  subject:(stone 9)  like:(man.PL old relative:[share  subject:_  object:secret.NDF])
+nine stones lean like old men sharing a secret
+  lean  subject:(stone.PL 9)  like:(man.PL old relative:[share.PROG  subject:_  object:secret.NDF])  hearer:equal.distant
 
 # > The children stand in front of the stones, one to each.
 the children stand in front of the stones
-  stand  subject:child.PL.DEF  location.front:stone.PL.DEF
+  stand  subject:child.PL.DEF  location.front:stone.PL.DEF  hearer:equal.distant
 
 # > In the middle of the circle, a woman is waiting.
-a woman is waiting at the middle of the circle
-  wait.PROG  subject:woman.NDF  location:(middle.DEF possessor:circle.DEF)
+a woman is waiting in the circle
+  wait.PROG  subject:woman.NDF  location.in:circle.DEF  hearer:equal.distant
 
 # > It is the old woman from the gate.
-it is the old woman who comes from the gate
-  be  subject:3SG.N  noun:(woman.DEF old relative:[come  subject:_  source:gate.DEF])
+it is the old woman at the gate
+  be  subject:3SG.N  noun:(woman.DEF old relative:[be  subject:_  location:gate.DEF])  hearer:equal.distant
 
 # > "I told you that you were late," she says.
 "I told you that you were late," she says
-  say  subject:3SG.F  quote:[tell.PST.PFV  subject:1SG  recipient:2SG  object:[that  be.PST  subject:2SG  adjective:late]]
+  say  subject:3SG.F  quote:[tell.PST.PFV  subject:1SG  recipient:2SG  object:[that  be.PST  subject:2SG  adjective:late]  hearer:below.distant]  hearer:equal.distant
 
 # > You cannot hear her, but you can read her lips.
 you cannot hear her, but you can read her lips
-  hear.ABIL.NEG  subject:2SG  object:3SG.F
+  hear.ABIL.NEG  subject:2SG  object:3SG.F  hearer:equal.distant
   but  read.ABIL  subject:2SG  object:(lip.PL possessor:3SG.F)
 
 # > You pull the wax from your ears.
 you pull the wax from your ears
-  pull  subject:2SG  object:wax.DEF  source:(ear.PL possessor:2SG)
+  pull  subject:2SG  object:wax.DEF  source:(ear.PL possessor:2SG)  hearer:equal.distant
 
 # > "What have you done to them?"
 what have you done to them?
-  do.PRF  subject:2SG  object:what  recipient:3PL
+  do.PRF  subject:2SG  object:what  recipient:3PL  hearer:above.distant
 
 # > "I have kept them safe.
 I have protected them
-  protect.PRF  subject:1SG  object:3PL
+  protect.PRF  subject:1SG  object:3PL  hearer:below.distant
 
 # > This valley is dying, stranger.
-stranger, this valley is dying
-  die.PROG  subject:valley.PROX  addressee:stranger
+this valley is dying, stranger
+  die.PROG  subject:valley.PROX  addressee:stranger  hearer:below.distant
 
 # > The forest wants a price, and it has always wanted one.
-the forest wants a price, and it has always wanted a price
-  want  subject:forest.DEF  object:price.NDF
-  and  want.PRF  subject:3SG.N  object:price.NDF  time:always
+the forest wants a price, and it has always wanted one
+  want  subject:forest.DEF  object:price.NDF  hearer:below.distant
+  and  want.IPFV.PRF  subject:3SG.N  object:price.NDF  time:always
 
 # > Long ago, the village paid it willingly.
 the village paid it willingly
-  pay.PST.PFV  subject:village.DEF  recipient:3SG.N  manner:willing
+  pay.PST.PFV  subject:village.DEF  object:3SG.N  manner:willing  hearer:below.distant
 
 # > Then they forgot, and the forest began to take what it was owed."
-then they forgot, and the forest began to take the thing that was owed to it
-  forget.PST.PFV  subject:3PL  when:then
-  and  begin.PST.PFV  subject:forest.DEF  object:[to  take  object:(thing.DEF relative:[owe.PST.PASS  subject:_  recipient:3SG.N])]
+then they forgot, and the forest began to take what it was owed
+  forget.PST.PFV  subject:3PL  when:then  hearer:below.distant
+  and  begin.PST.PFV  subject:forest.DEF  object:[to  take  object:(thing relative:[owe.PST.PASS  subject:_  recipient:3SG.N])]
 
 # > "They are children."
 they are children
-  be  subject:3PL  noun:child.PL
+  be  subject:3PL  noun:child.PL  hearer:above.distant
 
 # > "So was I."
 I was a child
-  be.PST  subject:1SG  noun:child.NDF
+  be.PST  subject:1SG  noun:child  hearer:below.distant
 
 # > She lifts the net she was mending.
 she lifts the net she was mending
-  lift  subject:3SG.F  object:(net.DEF relative:[mend.PST.PROG  subject:3SG.F  object:_])
+  lift  subject:3SG.F  object:(net.DEF relative:[mend.PST.PROG  subject:3SG.F  object:_])  hearer:equal.distant
 
 # > It shines like water.
 it shines like water
-  shine  subject:3SG.N  like:water
+  shine  subject:3SG.N  like:water  hearer:equal.distant
 
 # > "Nine must stand here until the next nine come.
-nine people must stand here until the next nine people come
-  stand.OBLIG  subject:(person 9)  location:here
-  until  come  subject:(person 9 next)
+nine children must stand here until the next nine children come
+  stand.OBLIG  subject:(child 9)  location:here  hearer:below.distant
+  until  come  subject:(child 9 next)
 
 # > That is the bargain.
 that is the bargain
-  be  subject:DIST  noun:bargain.DEF
+  be  subject:DIST  noun:bargain.DEF  hearer:below.distant
 
 # > I have stood here for two hundred years.
 I have stood here for two hundred years
-  stand.PRF  subject:1SG  location:here  duration:(year.PL 200)
+  stand.IPFV.PRF  subject:1SG  location:here  duration:(year.PL 200)  hearer:below.distant
 
 # > I am very tired."
 I am very tired
-  be  subject:1SG  adjective:tired.INTS
+  be  subject:1SG  adjective:tired.INTS  hearer:below.distant
 
 # > She holds the net out to you.
-she offers the net to you
-  offer  subject:3SG.F  object:net.DEF  recipient:2SG
+she offers you the net
+  offer  subject:3SG.F  object:net.DEF  recipient:2SG  hearer:equal.distant
 
 # > "Someone has to carry it.
 someone has to carry it
-  carry.OBLIG  subject:someone  object:3SG.N
+  carry.OBLIG  subject:someone  object:3SG.N  hearer:below.distant
 
 # > You came here with nothing.
 you came here with nothing
-  come.PST.PFV  subject:2SG  goal:here  companion:nothing
+  come.PST.PFV  subject:2SG  goal:here  companion:nothing  hearer:below.distant
 
 # > Nobody is waiting for you.
 nobody is waiting for you
-  wait.PROG  subject:nobody  object:2SG
+  wait.PROG  subject:nobody  object:2SG  hearer:below.distant
 
 # > Would it be so terrible?"
-# can't express yet (a 'would' that imagines something): Would it be so terrible?
+# can't express yet (would that imagines something): Would it be so terrible?"
 
 # > Choose your answer.
 choose your answer
-  choose.IMP  object:(answer possessor:2SG)
+  choose.IMP  object:(answer possessor:2SG)  hearer:equal.distant
 
 # > Your decision will change the ending of the story.
-your decision will change the ending of the story
-  change.FUT  subject:(decision possessor:2SG)  object:(ending.DEF possessor:story.DEF)
+your decision will change the story's ending
+  change.FUT  subject:(decision possessor:2SG)  object:(ending possessor:story.DEF)  hearer:equal.distant
 
 # > If you take the net, the children will go home, and you will remain in the circle forever.
 if you take the net, the children will go home, and you will remain in the circle forever
-  go.FUT  subject:child.PL.DEF  goal:home
+  go.FUT  subject:child.PL.DEF  goal:home  hearer:equal.distant
   and  remain.FUT  subject:2SG  location.in:circle.DEF  time:always
   if  take  subject:2SG  object:net.DEF
 
 # > If you refuse, you must fight the old woman.
-if you refuse, you must fight the old woman
-  fight.OBLIG  subject:2SG  object:(woman.DEF old)
+you must fight the old woman
+  fight.OBLIG  subject:2SG  object:(woman.DEF old)  hearer:equal.distant
   if  refuse  subject:2SG
 
 # > If you have the crow feather, you can offer a third choice.
-if you have the crow feather, you can offer a third choice
-  offer.ABIL  subject:2SG  object:(choice.NDF 3rd)
+you can offer a third choice
+  offer.ABIL  subject:2SG  object:(choice.NDF 3rd)  hearer:equal.distant
   if  have  subject:2SG  object:(feather.DEF crow)
 
 # > You hold up the crow feather.
-you lift the crow feather
-  lift  subject:2SG  object:(feather.DEF crow)
+you raise the crow feather
+  raise  subject:2SG  object:(feather.DEF crow)  hearer:equal.distant
 
 # > The old woman's face changes for the first time.
 the old woman's face changes first
-  change  subject:(face possessor:(woman.DEF old))  when:first
+  change  subject:(face possessor:(woman.DEF old))  when:first  hearer:equal.distant
 
 # > For a moment she looks young.
 she is young for a moment
-  be  subject:3SG.F  adjective:young  duration:moment.NDF
+  be  subject:3SG.F  adjective:young  duration:moment.NDF  hearer:equal.distant
 
 # > "Where did you get that?"
 where did you get that?
-  get.PST.PFV  subject:2SG  object:DIST  source:where
+  get.PST.PFV  subject:2SG  object:DIST  source:where  hearer:below.distant
 
 # > "You gave it to me."
 you gave it to me
-  give.PST.PFV  subject:2SG  object:3SG.N  recipient:1SG
+  give.PST.PFV  subject:2SG  object:3SG.N  recipient:1SG  hearer:above.distant
 
 # > "No," she says quietly.
 "no," she says quietly
-  say  subject:3SG.F  quote:[answer:no]  manner:quiet
+  say  subject:3SG.F  quote:[answer:no  hearer:below.distant]  manner:quiet  hearer:equal.distant
 
 # > "I did not."
 I did not give it to you
-  give.PST.PFV.NEG  subject:1SG  object:3SG.N  recipient:2SG
+  give.PST.PFV.NEG  subject:1SG  object:3SG.N  recipient:2SG  hearer:below.distant
 
 # > Above you, the sky fills with crows.
-above you, the sky fills with crows
-  fill  subject:sky.DEF  instrument:crow.PL  location.over:2SG
+the sky fills with crows above you
+  fill  subject:sky.DEF  instrument:crow.PL  location.over:2SG  hearer:equal.distant
