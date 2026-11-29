@@ -170,23 +170,28 @@ public static class GlossPrompt
 
             Every line says who it's said to with hearer:, last on its first line, and so does each
             quote:[...], last inside its brackets, since a quote has a speaker and a hearer of its
-            own. hearer:general is for no one in particular, as a heading, a sign or a notice is said
-            to whoever reads it. Otherwise it's the hearer's power against the speaker's, above,
-            equal or below, then how close they are, close or distant, as in hearer:below.distant for
-            a stranger younger or humbler than the speaker, or hearer:above.close for a parent or a
-            master the speaker knows well. Many languages say 'you' differently by these, as French
-            tu and vous do, and English never shows them. Give each line the standing the text's
-            cast, after these instructions, says for its speaker and hearer, and where it says
-            nothing, judge it from the story as a careful reader would: who's speaking to whom, their
-            ages, ranks and offices, whether they've met, and how they talk to each other. A narrator speaking to the reader or the player is
-            someone in particular, and so is a game telling its player what to do. Judge it even
-            when it's hard to: general is only for what has no particular hearer, never for a hearer
-            whose standing is unclear. Give the same two the same standing throughout, unless the
-            story changes how they stand. The examples here leave hearer: out to keep them short,
-            but every line you write has one:
+            own. The line around a quote is the narrator's, however it's worded, as in '"go," says
+            Marta' as much as '"go," she says', so its hearer: is the narrator's, and only the
+            quote's is the speaker's. hearer:general is for no one in particular, as a heading, a
+            sign or a notice is said to whoever reads it, and a heading is always general.
+            Otherwise it's the hearer's power against the speaker's, above, equal or below, then how
+            close they are, close or distant, as in hearer:below.distant for a stranger younger or
+            humbler than the speaker, or hearer:above.close for a parent or a master the speaker
+            knows well. Many languages say 'you' differently by these, as French tu and vous do,
+            and English never shows them. Give each line the standing the text's cast, after these
+            instructions, says for its speaker and hearer, and where it says nothing, judge it from
+            the story as a careful reader would: who's speaking to whom, their ages, ranks and
+            offices, whether they've met, and how they talk to each other. A narrator speaking to
+            the reader or the player is someone in particular, and so is a game telling its player
+            what to do. Judge it even when it's hard to: general is only for what has no particular
+            hearer, never for a hearer whose standing is unclear. Give the same two the same
+            standing throughout, unless the story changes how they stand. The examples here leave
+            hearer: out to keep them short, but every line you write has one:
 
               "you are late," she says
                 say  subject:3SG.F  quote:[be  subject:2SG  adjective:late  hearer:below.distant]  hearer:equal.distant
+              "then you can go in the morning," says Marta
+                say  subject:marta  quote:[go.ABIL  subject:2SG  time:morning.DEF  hearer:below.distant]  hearer:equal.distant
               item: rusty key
                 label:item  noun:(key rusty)  hearer:general
 
@@ -536,10 +541,13 @@ public static class GlossPrompt
         notice is, is general.
 
         Include the narrator, or whoever's text it is, speaking to the reader or the player, who is
-        someone in particular, and a game's instructions to its player. Include each pair that
-        speaks, each way, and a pair whose standing changes as the text goes on once for each
-        standing, saying when. Judge every pair, even where it's hard to: general is only for text
-        said to no one in particular, never for a hearer whose standing is unclear.
+        someone in particular, and a game's instructions telling its player what to do. Leave out
+        headings and labels, as 'Item: Rusty Key' and 'New quest: the missing children' are, and
+        signs and notices: they're said to no one in particular, always general, and need no
+        line. Include each pair that speaks, each way, and a pair whose standing changes as the
+        text goes on once for each standing, saying when. Judge every pair, even where it's hard
+        to: general is only for text said to no one in particular, never for a hearer whose
+        standing is unclear.
 
         Reply with one line for each speaker and hearer, and nothing else:
 
