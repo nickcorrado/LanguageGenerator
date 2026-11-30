@@ -55,7 +55,7 @@ Roughly in the order to build them, since the later ones lean on the earlier one
 - **Agreement.** Absolutive agreement, object agreement and differential object marking.
 - **More verb categories.** Evidentiality and more moods.
 - **Inalienable possession.** Separate marking for body parts and kin, as in many languages.
-- **Politeness.** Formal 'you' and registers, for games whose characters have rank.
+- **Registers and honorifics.** The polite 'you' is built; honorifics on the verb for the hearer, as Korean speech levels and Japanese *-masu* are, honorifics for whoever's spoken of, and avoiding pronouns for titles are still to build, as [politeness.md](politeness.md#still-to-build) has them.
 
 ## Words
 

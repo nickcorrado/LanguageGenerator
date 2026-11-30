@@ -17,7 +17,7 @@ public class FragmentTests
     [Fact]
     public void Parse_NounAlone_StandsAlone()
     {
-        var fragment = Parse("noun:(key.NDF old iron)");
+        var fragment = Parse("noun:(key.NDF old iron)  hearer:below.close");
 
         var standing = Assert.IsType<Standalone>(FragmentOf(fragment).Value);
         Assert.Equal(["old", "iron"], NounOf(standing.Argument).Adjectives.Select(a => a.Meaning));
@@ -27,7 +27,7 @@ public class FragmentTests
     [Fact]
     public void Parse_ObliqueAlone_KeepsItsRoleAndConfiguration()
     {
-        var fragment = Parse("goal.in:river.DEF  addressee:marta");
+        var fragment = Parse("goal.in:river.DEF  addressee:marta  hearer:below.close");
 
         Assert.Equal(new Oblique(Role.Goal, Definite("river"), Configuration.In), FragmentOf(fragment).Value);
         Assert.Equal(BareNoun("marta", Number.Singular), fragment.Addressee);
@@ -36,7 +36,7 @@ public class FragmentTests
     [Fact]
     public void Parse_LabelAndNoun_IsAHeading()
     {
-        var heading = Assert.IsType<Heading>(FragmentOf(Parse("label:item  noun:(key rusty)")).Value);
+        var heading = Assert.IsType<Heading>(FragmentOf(Parse("label:item  noun:(key rusty)  hearer:below.close")).Value);
 
         Assert.Equal(BareNoun("item", Number.Singular), heading.Label.Value);
         Assert.Equal("key", NounOf(heading.Title).Meaning);
@@ -45,7 +45,7 @@ public class FragmentTests
     [Fact]
     public void Parse_AddresseeAlone_CallsThem()
     {
-        var call = Assert.IsType<Call>(Line("addressee:stranger").Value);
+        var call = Assert.IsType<Call>(Line("addressee:stranger  hearer:below.close").Value);
 
         Assert.Equal(BareNoun("stranger", Number.Singular), call.Addressee);
     }
@@ -53,7 +53,7 @@ public class FragmentTests
     [Fact]
     public void Parse_Interjection_IsItsMeaning()
     {
-        var fragment = Parse("interjection:hello  addressee:marta");
+        var fragment = Parse("interjection:hello  addressee:marta  hearer:below.close");
 
         Assert.Equal(new Interjection("hello"), FragmentOf(fragment).Value);
         Assert.Equal(BareNoun("marta", Number.Singular), fragment.Addressee);
@@ -64,7 +64,7 @@ public class FragmentTests
     [InlineData("no", "Negative")]
     public void Parse_Answer_IsItsPolarity(string word, string polarity)
     {
-        var answer = Assert.IsType<Answer>(FragmentOf(Parse($"answer:{word}")).Value);
+        var answer = Assert.IsType<Answer>(FragmentOf(Parse($"answer:{word}  hearer:below.close")).Value);
 
         Assert.Equal(polarity, answer.Polarity.Name);
         Assert.Equal(word, answer.Meaning);
@@ -73,7 +73,7 @@ public class FragmentTests
     [Fact]
     public void Parse_QuotedAnswer_IsWhatWasSaid()
     {
-        var said = Stated(Assert.Single(ClauseFile.Parse("x\n  say  subject:3SG.F  quote:[answer:no]  manner:quiet")).Utterance);
+        var said = Stated(Assert.Single(ClauseFile.Parse("x\n  say  subject:3SG.F  quote:[answer:no  hearer:below.close]  manner:quiet  hearer:below.close")).Utterance);
 
         var quotation = Assert.IsType<Quotation>(PredicateOf<Doing>(said).Object.GetValueOrDefault().Value);
         Assert.Equal(new Answer(Polarity.Negative), FragmentOf(Assert.IsType<Message>(quotation.Utterance.Value)).Value);
@@ -82,7 +82,7 @@ public class FragmentTests
     [Fact]
     public void Parse_QuotedFragment_IsWhatWasSaid()
     {
-        var said = Stated(Assert.Single(ClauseFile.Parse("x\n  say  subject:3SG.M  quote:[beneficiary:(ear.PL possessor:2SG)]")).Utterance);
+        var said = Stated(Assert.Single(ClauseFile.Parse("x\n  say  subject:3SG.M  quote:[beneficiary:(ear.PL possessor:2SG)  hearer:below.close]  hearer:below.close")).Utterance);
 
         var quotation = Assert.IsType<Quotation>(PredicateOf<Doing>(said).Object.GetValueOrDefault().Value);
         var fragment = FragmentOf(Assert.IsType<Message>(quotation.Utterance.Value));
@@ -92,31 +92,31 @@ public class FragmentTests
     [Fact]
     public void Parse_FragmentNouns_AreTheTextsNouns()
     {
-        var entries = ClauseFile.Parse("x\n  label:item  noun:(key rusty)\ny\n  beneficiary:ear.PL  addressee:stranger");
+        var entries = ClauseFile.Parse("x\n  label:item  noun:(key rusty)  hearer:below.close\ny\n  beneficiary:ear.PL  addressee:stranger  hearer:below.close");
 
         Assert.Equal(["item", "key", "ear", "stranger"], ClauseFile.Nouns(entries).Select(n => n.Noun));
     }
 
     [Theory]
-    [InlineData("x\n  subject:dog", "not subject:")]
-    [InlineData("x\n  noun:dog  goal:house", "not both")]
-    [InlineData("x\n  label:item", "needs its title")]
-    [InlineData("x\n  label:item  noun:key  addressee:marta", "said to no one")]
-    [InlineData("x\n  noun:dog  noun:cat", "more than one noun")]
-    [InlineData("x\n  goal:house  source:river", "one oblique")]
-    [InlineData("x\n  beneficiary.in:house", "Only a role saying where")]
-    [InlineData("x\n  noun:what", "can't ask")]
-    [InlineData("x\n  noun:(dog relative:[see  subject:_  object:cat])  goal:_", "_ marks")]
-    [InlineData("x\n  say  subject:3SG  quote:[label:item  noun:key]", "can't be quoted")]
-    [InlineData("x\n  noun:dog.DEF\n  and  sleep  subject:cat", "which a fragment with no verb isn't")]
-    [InlineData("x\n  interjection:oh  noun:dog", "said on its own")]
-    [InlineData("x\n  interjection:hello.PL", "with no glosses")]
-    [InlineData("x\n  interjection:(hello big)", "with no glosses")]
-    [InlineData("x\n  interjection:oh  interjection:hello", "one interjection: or answer:")]
-    [InlineData("x\n  interjection:oh  answer:no", "one interjection: or answer:")]
-    [InlineData("x\n  interjection:no", "so it's answer:no")]
-    [InlineData("x\n  answer:maybe", "answer:yes or answer:no")]
-    [InlineData("x\n  answer:no  goal:house", "said on its own")]
+    [InlineData("x\n  subject:dog  hearer:below.close", "not subject:")]
+    [InlineData("x\n  noun:dog  goal:house  hearer:below.close", "not both")]
+    [InlineData("x\n  label:item  hearer:below.close", "needs its title")]
+    [InlineData("x\n  label:item  noun:key  addressee:marta  hearer:below.close", "said to no one")]
+    [InlineData("x\n  noun:dog  noun:cat  hearer:below.close", "more than one noun")]
+    [InlineData("x\n  goal:house  source:river  hearer:below.close", "one oblique")]
+    [InlineData("x\n  beneficiary.in:house  hearer:below.close", "Only a role saying where")]
+    [InlineData("x\n  noun:what  hearer:below.close", "can't ask")]
+    [InlineData("x\n  noun:(dog relative:[see  subject:_  object:cat])  goal:_  hearer:below.close", "_ marks")]
+    [InlineData("x\n  say  subject:3SG  quote:[label:item  noun:key  hearer:below.close]  hearer:below.close", "can't be quoted")]
+    [InlineData("x\n  noun:dog.DEF  hearer:below.close\n  and  sleep  subject:cat", "which a fragment with no verb isn't")]
+    [InlineData("x\n  interjection:oh  noun:dog  hearer:below.close", "said on its own")]
+    [InlineData("x\n  interjection:hello.PL  hearer:below.close", "with no glosses")]
+    [InlineData("x\n  interjection:(hello big)  hearer:below.close", "with no glosses")]
+    [InlineData("x\n  interjection:oh  interjection:hello  hearer:below.close", "one interjection: or answer:")]
+    [InlineData("x\n  interjection:oh  answer:no  hearer:below.close", "one interjection: or answer:")]
+    [InlineData("x\n  interjection:no  hearer:below.close", "so it's answer:no")]
+    [InlineData("x\n  answer:maybe  hearer:below.close", "answer:yes or answer:no")]
+    [InlineData("x\n  answer:no  goal:house  hearer:below.close", "said on its own")]
     public void Parse_BadFragments_SayWhy(string text, string message) => Assert.Contains(message, Error(text).Message);
 
     [Fact]
@@ -125,9 +125,9 @@ public class FragmentTests
         Assert.All(GeneratedLanguages.Sample, l =>
         {
             var dog = Definite("dog");
-            var sentence = Syntax.Realize(l, new Message((Fragment)new Standalone(dog), null), "the dog");
+            var sentence = Syntax.Realize(l, new Message((Fragment)new Standalone(dog), Hearers.Familiar), "the dog");
 
-            Assert.Equal(Syntax.Cited(l, dog).Select(w => w.Gloss), sentence.Words.Select(w => w.Gloss));
+            Assert.Equal(Syntax.Cited(l, Hearers.Familiar, dog).Select(w => w.Gloss), sentence.Words.Select(w => w.Gloss));
             Assert.Empty(sentence.Label);
         });
     }
@@ -138,8 +138,8 @@ public class FragmentTests
         Assert.All(GeneratedLanguages.Sample, l =>
         {
             var oblique = new Oblique(Role.Beneficiary, Definite("dog"), Configuration.At);
-            var clause = Syntax.Realize(l, Declared(new Event(new Doing("sleep", null), BareNoun("person", Number.Singular), [oblique], []), Tense.Present, null, false), "x");
-            var fragment = Syntax.Realize(l, new Message((Fragment)oblique, null), "x");
+            var clause = Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Doing("sleep", null), BareNoun("person", Number.Singular), [oblique], []), Tense.Present, null, false), "x");
+            var fragment = Syntax.Realize(l, new Message((Fragment)oblique, Hearers.Familiar), "x");
 
             //the fragment is the oblique's words, together in the clause as they are on their own
             var (said, alone) = (clause.Words.Select(w => w.Gloss).ToList(), fragment.Words.Select(w => w.Gloss).ToList());
@@ -153,7 +153,7 @@ public class FragmentTests
     {
         Assert.All(GeneratedLanguages.Sample, l =>
         {
-            var sentence = Syntax.Realize(l, new Call(BareNoun("person", Number.Singular)), "x");
+            var sentence = Syntax.Realize(l, new Call(BareNoun("person", Number.Singular), Hearers.Close), "x");
 
             Assert.Equal(l.RoleMarkers[Role.Addressee].Case is { Name: "Vocative" }, sentence.Words.Any(w => w.Gloss.Contains("VOC")));
             Assert.Equal("person", Assert.Single(sentence.Words, w => w.Word.Root is not null).Word.Root!.Meaning);
@@ -165,7 +165,7 @@ public class FragmentTests
     {
         Assert.All(GeneratedLanguages.Sample, l =>
         {
-            var sentence = Syntax.Realize(l, new Message((Fragment)new Standalone(Definite("dog")), BareNoun("person", Number.Singular)), "x");
+            var sentence = Syntax.Realize(l, new Message((Fragment)new Standalone(Definite("dog")), Hearers.Calling(BareNoun("person", Number.Singular))), "x");
 
             Assert.True(IndexOf(sentence, "person") < IndexOf(sentence, "dog"));
         });
@@ -177,10 +177,10 @@ public class FragmentTests
         Assert.All(GeneratedLanguages.Sample, l =>
         {
             var (item, dog) = (BareNoun("house", Number.Singular), Definite("dog"));
-            var sentence = Syntax.Realize(l, new Message((Fragment)new Heading(item, dog), null), "house: the dog");
+            var sentence = Syntax.Realize(l, new Message((Fragment)new Heading(item, dog), Hearers.Familiar), "house: the dog");
 
-            Assert.Equal(Syntax.Cited(l, item).Select(w => w.Gloss), sentence.Label.SelectMany(g => g.Words).Select(w => w.Gloss));
-            Assert.Equal(Syntax.Cited(l, dog).Select(w => w.Gloss), sentence.Said.SelectMany(g => g.Words).Select(w => w.Gloss));
+            Assert.Equal(Syntax.Cited(l, Hearers.Familiar, item).Select(w => w.Gloss), sentence.Label.SelectMany(g => g.Words).Select(w => w.Gloss));
+            Assert.Equal(Syntax.Cited(l, Hearers.Familiar, dog).Select(w => w.Gloss), sentence.Said.SelectMany(g => g.Words).Select(w => w.Gloss));
             Assert.Contains(": ", sentence.Text);
             Assert.Contains(" | ", sentence.Transcribed());
             Assert.Contains(":", sentence.Interlinear(false).Split(Environment.NewLine)[1]);
@@ -193,7 +193,7 @@ public class FragmentTests
         //languages of the test's own, since the sample's have no interjections
         Assert.All(Enumerable.Range(0, 30).Select(seed => Generator.Generate(seed, LanguageSpec.Free)), l =>
         {
-            var sentence = Syntax.Realize(l, new Message((Fragment)new Interjection("hello"), BareNoun("person", Number.Singular)), "x");
+            var sentence = Syntax.Realize(l, new Message((Fragment)new Interjection("hello"), Hearers.Calling(BareNoun("person", Number.Singular))), "x");
 
             var hello = l.Lexicon.Interjection("hello");
             Assert.True(IndexOf(sentence, hello.Root) < IndexOf(sentence, "person"));
@@ -207,7 +207,7 @@ public class FragmentTests
         //languages of the test's own, since the sample's have no answers
         Assert.All(Enumerable.Range(0, 30).Select(seed => Generator.Generate(seed, LanguageSpec.Free)), l =>
         {
-            var sentence = Syntax.Realize(l, new Message((Fragment)new Answer(Polarity.Negative), BareNoun("person", Number.Singular)), "no, person");
+            var sentence = Syntax.Realize(l, new Message((Fragment)new Answer(Polarity.Negative), Hearers.Calling(BareNoun("person", Number.Singular))), "no, person");
 
             Assert.True(IndexOf(sentence, "no") < IndexOf(sentence, "person"));
         });
@@ -219,8 +219,8 @@ public class FragmentTests
         //languages of the test's own, since the sample's have no word for 'say'
         Assert.All(Enumerable.Range(0, 10).Select(seed => Generator.Generate(seed, LanguageSpec.Free)), l =>
         {
-            var said = new Quotation(new Message((Fragment)new Oblique(Role.Goal, Definite("house"), Configuration.At), null));
-            var sentence = Syntax.Realize(l, Declared(new Event(new Doing("say", said), BareNoun("person", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false), "x");
+            var said = new Quotation(new Message((Fragment)new Oblique(Role.Goal, Definite("house"), Configuration.At), Hearers.Familiar));
+            var sentence = Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Doing("say", said), BareNoun("person", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false), "x");
 
             Assert.True(IndexOf(sentence, "house") >= 0);
         });

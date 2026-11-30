@@ -6,6 +6,7 @@ fish ANIM
 home THING
 house THING
 hunter HUM
+king M
 queen F
 river THING
 tree THING

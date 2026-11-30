@@ -42,7 +42,7 @@ So nothing should depend on hand-curating the vocabulary: the lexicon has to be 
 
 - **[Word order](docs/grammar.md#word-order) and [morphology](docs/grammar.md#morphology):** constituent order, head directionality and where obliques go; how fusional or isolating the language is, whether it prefixes or suffixes, and its paradigms.
 - **[Alignment and cases](docs/grammar.md#alignment-and-cases):** nominative–accusative, ergative–absolutive or neither, and roles marked by cases or adpositions that divide a semantic map of roles among them.
-- **[Noun phrases](docs/grammar.md#noun-phrases):** gender, pronouns, numerals and ordinals, possessors, articles, demonstratives, quantifiers and indefinites, and adjectives.
+- **[Noun phrases](docs/grammar.md#noun-phrases):** gender, pronouns with a polite 'you', numerals and ordinals, possessors, articles, demonstratives, quantifiers and indefinites, and adjectives.
 - **[Verbs](docs/grammar.md#verbs):** negation, commands, hortatives and jussives, and prohibitives, passives, the perfect, progressive and habitual, and modals, situational and epistemic, stacked in their scope order.
 - **[Clauses](docs/grammar.md#clauses):** copular clauses, questions, coordination, subordinate, relative and complement clauses, comparison and adverbs.
 
@@ -94,9 +94,11 @@ writes `examples/story.clauses.txt`, ready for `translate`. Any model will do: C
 
 Every gloss is checked by `ClauseFile`'s parser, and one that doesn't parse goes back to the model with the parser's error, a couple of times at most. A sentence the format can't say, like a question, comes back as a `# can't express yet (question): ...` comment, so the output doubles as a list of what grammar real text needs next. The prompt is built from the parser's own tables of roles and glosses, so it keeps up as the format grows.
 
+Every line says who it's said to and how they stand to the speaker, which English never shows and many languages do, as French *tu* and *vous* are. So before the sentences it asks once for the text's cast, who speaks to whom and how each hearer stands, and keeps it at the top of the clause file as `# cast:` lines, which every request is given with the whole text, so the same two get the same standing throughout. Deleting the cast has it judged again.
+
 It also writes the noun file, `examples/story.nouns.txt`, by asking once for every noun the clauses use, each with a sentence that uses it. Asking once means a word can't come out differently from one sentence to the next, and the lines already in the file are always kept, even with `--again`, so a word's class changes only if you change it. Several texts can share a file with `--nouns`.
 
-Tokens go only where they're needed. Sentences go in batches of 20, sharing one copy of the instructions (about 700 tokens); a rerun keeps every sentence already glossed in the output file, so editing the text sends only what changed, and hand edits to the glosses survive (`--again` glosses everything afresh, as after the format learns something new); and a run that fails partway saves what it finished. Once a text is glossed, translating it is deterministic, free and offline.
+Tokens go only where they're needed. Sentences go in batches of 20, sharing one copy of the instructions, the text and its cast, which a provider that caches reads from its cache after the first; a rerun keeps every sentence already glossed in the output file, so editing the text sends only what changed, and hand edits to the glosses survive (`--again` glosses everything afresh, as after the format learns something new); and a run that fails partway saves what it finished. Once a text is glossed, translating it is deterministic, free and offline.
 
 ```bash
 dotnet test

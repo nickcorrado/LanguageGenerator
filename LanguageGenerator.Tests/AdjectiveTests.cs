@@ -10,7 +10,7 @@ public class AdjectiveTests
 
     //only the basic meanings, since coining new ones would add to the shared sample's lexicons
     private static Rendering Sleep(Language l, NounPhrase subject) =>
-        Syntax.Realize(l, Declared(new Event(new Doing("sleep", null), subject, [], []), Tense.Present, null, false), "the big old dogs are sleeping");
+        Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Doing("sleep", null), subject, [], []), Tense.Present, null, false), "the big old dogs are sleeping");
 
     private static Word WordOf(Rendering sentence, string meaning) => sentence.Words[IndexOf(sentence, meaning)].Word;
 

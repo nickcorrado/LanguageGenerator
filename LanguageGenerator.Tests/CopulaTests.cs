@@ -8,10 +8,10 @@ public class CopulaTests
 {
     //only the basic meanings, since coining new ones would add to the shared sample's lexicons
     private static Rendering DogIsPerson(Language l, Tense tense, bool negative = false) =>
-        Syntax.Realize(l, Declared(new Event(new Being(BareNoun("person", Number.Singular)), BareNoun("dog", Number.Singular), [], []), tense, null, negative), "the dog is a person");
+        Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Being(BareNoun("person", Number.Singular)), BareNoun("dog", Number.Singular), [], []), tense, null, negative), "the dog is a person");
 
     private static Rendering DogIsBig(Language l, Tense tense, bool negative = false) =>
-        Syntax.Realize(l, Declared(new Event(new Being(new Adjective("big", null)), BareNoun("dog", Number.Singular), [], []), tense, null, negative), "the dog is big");
+        Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Being(new Adjective("big", null)), BareNoun("dog", Number.Singular), [], []), tense, null, negative), "the dog is big");
 
     private static bool HasCopula(Rendering sentence) => IndexOf(sentence, "COP") >= 0;
 
@@ -121,7 +121,7 @@ public class CopulaTests
         {
             foreach (var (noun, number) in new[] { ("dog", Number.Plural), ("sun", Number.Singular), ("person", Number.Plural) })
             {
-                var sentence = Syntax.Realize(l, Declared(new Event(new Being(new Adjective("big", null)), BareNoun(noun, number), [], []), Tense.Past, null, false), "x");
+                var sentence = Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Being(new Adjective("big", null)), BareNoun(noun, number), [], []), Tense.Past, null, false), "x");
                 var subject = sentence.Words[IndexOf(sentence, noun)].Word;
                 var big = sentence.Words[IndexOf(sentence, "big")].Word;
                 var gender = l.GenderOf(l.Lexicon.Noun(noun));
@@ -140,8 +140,8 @@ public class CopulaTests
             //number from the pronoun, and gender only if it gives one the language has
             var feminine = l.Genders.Values.FirstOrDefault(g => g == Gender.Feminine);
             var they = new Pronoun(Person.Third, Number.Plural, Gender: Gender.Feminine);
-            var sentence = Syntax.Realize(l, Declared(new Event(new Being(new Adjective("old", null)), they, [], []), Tense.Past, null, false), "they were old");
-            var plural = Syntax.Realize(l, Declared(new Event(new Being(new Adjective("old", null)), BareNoun("stone", Number.Plural), [], []), Tense.Past, null, false), "x");
+            var sentence = Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Being(new Adjective("old", null)), they, [], []), Tense.Past, null, false), "they were old");
+            var plural = Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Being(new Adjective("old", null)), BareNoun("stone", Number.Plural), [], []), Tense.Past, null, false), "x");
             var old = sentence.Words[IndexOf(sentence, "old")].Word;
 
             Assert.Equal(Affixes(plural.Words[IndexOf(plural, "old")].Word), Affixes(old));
@@ -150,7 +150,7 @@ public class CopulaTests
     }
 
     private static Rendering DogIsInTheHouse(Language l, Tense tense, bool negative = false) =>
-        Syntax.Realize(l, Declared(new Event(new Being(new Oblique(Role.Location, BareNoun("house", Number.Singular), Configuration.At)), BareNoun("dog", Number.Singular), [], []), tense, null, negative), "the dog is in the house");
+        Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Being(new Oblique(Role.Location, BareNoun("house", Number.Singular), Configuration.At)), BareNoun("dog", Number.Singular), [], []), tense, null, negative), "the dog is in the house");
 
     [Fact]
     public void GenerateLocationalPredication_ManyDraws_AddOnlyAOneSyllableCopula()
@@ -224,7 +224,7 @@ public class CopulaTests
     {
         var clause = Declared(new Event(new Being(new Oblique(Role.Goal, BareNoun("house", Number.Singular), Configuration.At)), BareNoun("dog", Number.Singular), [], []), Tense.Past, null, false);
 
-        Assert.Throws<ArgumentException>(() => Syntax.Realize(GeneratedLanguages.Sample[0], clause, "x"));
+        Assert.Throws<ArgumentException>(() => Syntax.Realize(GeneratedLanguages.Sample[0], Hearers.Familiar, clause, "x"));
     }
 
     [Fact]
@@ -233,7 +233,7 @@ public class CopulaTests
         foreach (var language in GeneratedLanguages.Sample.Where(l => l.Paradigms.Verbs.Categories.Has<Person>()))
         {
             var we = new Pronoun(Person.First, Number.Plural);
-            var sentence = Syntax.Realize(language, Declared(new Event(new Being(BareNoun("person", Number.Plural)), we, [], []), Tense.Past, null, false), "we were people");
+            var sentence = Syntax.Realize(language, Hearers.Familiar, Declared(new Event(new Being(BareNoun("person", Number.Plural)), we, [], []), Tense.Past, null, false), "we were people");
 
             //agreement may be on the copula or a particle of its own, but never on the pronoun's word
             var pronoun = language.Pronouns.For(we).Root;

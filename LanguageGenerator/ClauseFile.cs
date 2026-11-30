@@ -331,8 +331,40 @@ public static class ClauseFile
         {
             return ParseFragment(written, number);
         }
-        var statement = Ungapped(ParseClause(written, number, null, out var addressee), number);
-        return new Message(statement, addressee);
+        var statement = Ungapped(ParseClause(written, number, null, out var said), number);
+        return new Message(statement, ToHearer(said, number) ?? throw new ClauseFormatException(NeedsHearer, number));
+    }
+
+    private const string HearerSays = "hearer: is how whoever it's said to stands to the speaker: their power, above, equal or below, and their distance, close or distant, as in hearer:below.distant, or hearer:general for no one in particular, as a sign or a heading is said to";
+    private static readonly string NeedsHearer = $"Every line says who it's said to with hearer:. {HearerSays}.";
+    private static readonly Dictionary<string, Power> Powers = Enum.GetValues<Power>().ToDictionary(p => p.ToString().ToLowerInvariant());
+    private static readonly Dictionary<string, SocialDistance> Distances = Enum.GetValues<SocialDistance>().ToDictionary(d => d.ToString().ToLowerInvariant());
+
+    //who a line is said to, as hearer: writes it, before any addressee: is known
+    private static Hearer ParseHearer(SyntaxValue value, int number) => value.Text.Split('.') switch
+    {
+        ["general"] => new General(),
+        [var power, var distance] when Powers.TryGetValue(power, out var p) && Distances.TryGetValue(distance, out var d) => new Particular(new Standing(p, d), null),
+        _ => throw new ClauseFormatException($"'{value.Text}' isn't a hearer. {HearerSays}.", number),
+    };
+
+    //who a clause says it's said to, as hearer: and addressee: write it, which only a line's own clause can
+    private record Spoken(Hearer? Hearer, NounPhrase? Addressee);
+
+    //who a line is said to, from its hearer: and its addressee:, if it calls someone, who is then who it's said to
+    private static Hearer? ToHearer(Spoken said, int number)
+    {
+        var addressee = said.Addressee;
+        if (said.Hearer is not { } hearer)
+        {
+            return addressee is null ? null : throw new ClauseFormatException(NeedsHearer, number);
+        }
+        return hearer.Value switch
+        {
+            General when addressee is not null => throw new ClauseFormatException("A line that calls someone with addressee: is said to them, so its hearer: is how they stand to the speaker, not general.", number),
+            General => hearer,
+            Particular particular => particular with { Addressee = addressee },
+        };
     }
 
     /*
@@ -343,8 +375,9 @@ public static class ClauseFile
      */
     private static Utterance ParseFragment(SyntaxClause written, int number)
     {
-        const string Says = "A line with no verb is a fragment, which says a noun:, an oblique such as goal: or beneficiary:, a heading's label: and noun:, an interjection:, an answer:, or who's called, as addressee:";
+        const string Says = "A line with no verb is a fragment, which says a noun:, an oblique such as goal: or beneficiary:, a heading's label: and noun:, an interjection:, an answer:, or who's called, as addressee:, each with its hearer:";
         NounPhrase? addressee = null;
+        Hearer? heard = null;
         //an interjection or an answer, which are said alike
         Fragment? exclamation = null;
         Argument? label = null;
@@ -362,7 +395,7 @@ public static class ClauseFile
             {
                 throw new ClauseFormatException($"Only a role saying where can say in, on or under, as location., goal., source. and route. do, not {role}.", number);
             }
-            if (role is "addressee" && addressee is not null || role is "interjection" or "answer" && exclamation.HasValue || role is "label" && label.HasValue || role is "noun" && noun.HasValue || isOblique && oblique is not null)
+            if (role is "addressee" && addressee is not null || role is "hearer" && heard.HasValue || role is "interjection" or "answer" && exclamation.HasValue || role is "label" && label.HasValue || role is "noun" && noun.HasValue || isOblique && oblique is not null)
             {
                 throw new ClauseFormatException(isOblique ? "A fragment says one oblique."
                     : role is "interjection" or "answer" ? "A fragment says one interjection: or answer:." : $"The fragment has more than one {role}.", number);
@@ -371,6 +404,9 @@ public static class ClauseFile
             {
                 case "addressee":
                     addressee = ToAddressee(ParseArgument(item.Value, number), number);
+                    break;
+                case "hearer":
+                    heard = ParseHearer(item.Value, number);
                     break;
                 case "interjection":
                     exclamation = ParseInterjection(item.Value, number);
@@ -395,29 +431,33 @@ public static class ClauseFile
         {
             throw new ClauseFormatException("A fragment says a noun: or an oblique, not both.", number);
         }
+        var hearer = ToHearer(new Spoken(heard, addressee), number);
+        Message Said(Fragment fragment) => new(fragment, hearer ?? throw new ClauseFormatException(NeedsHearer, number));
         if (exclamation is { } exclaimed)
         {
             return noun.HasValue || label.HasValue || oblique is not null
                 ? throw new ClauseFormatException("An interjection: or answer: is said on its own, or to someone with addressee:, not with a noun: or an oblique yet.", number)
-                : new Message(exclaimed, addressee);
+                : Said(exclaimed);
         }
         if (label is { } heading)
         {
             return noun is { } title
-                ? addressee is null ? new Message((Fragment)new Heading(heading, title), null)
-                    : throw new ClauseFormatException("A heading is said to no one, so it takes no addressee:.", number)
+                ? addressee is null ? Said(new Heading(heading, title))
+                    : throw new ClauseFormatException("A heading is said to no one by name, so it takes no addressee:.", number)
                 : throw new ClauseFormatException("A heading's label: needs its title as noun:, as in label:item  noun:(key rusty).", number);
         }
         if (noun is { } standing)
         {
-            return new Message((Fragment)new Standalone(standing), addressee);
+            return Said(new Standalone(standing));
         }
         if (oblique is { } placed)
         {
-            return new Message((Fragment)placed, addressee);
+            return Said(placed);
         }
-        //every item says something, so a line with none of the others calls someone
-        return new Call(addressee ?? throw new InvalidOperationException("A fragment's line has at least one item."));
+        //a line with none of the others calls someone, which only hearer: alone doesn't
+        return hearer?.Value is Particular { Addressee: { } called, Standing: var how }
+            ? new Call(called, how)
+            : throw new ClauseFormatException($"{Says}: hearer: alone says nothing.", number);
     }
 
     //an interjection is its meaning, a word with no glosses, as in interjection:hello, but for yes
@@ -481,12 +521,13 @@ public static class ClauseFile
     /*
       the roles a clause can have. An oblique role is written as its name in lowercase, but for the
       similative, which is like:. A noun or adjective is what be says its subject is, a standard what
-      an adjective compares it with, and an addressee who the clause is said to. An adverb fills no
-      role, but is written as one named for what it says, and a clause can have any number of them
+      an adjective compares it with, an addressee who the clause calls, and a hearer how whoever
+      it's said to stands to the speaker. An adverb fills no role, but is written as one named for
+      what it says, and a clause can have any number of them
      */
     private static readonly Dictionary<string, Role> ObliqueRoles = Oblique.Roles.ToDictionary(r => r == Role.Similative ? "like" : r.ToString().ToLowerInvariant());
     private static readonly Dictionary<string, AdverbKind> AdverbRoles = Enum.GetValues<AdverbKind>().ToDictionary(k => k.ToString().ToLowerInvariant());
-    private static readonly string[] Roles = ["subject", "object", "quote", "noun", "adjective", "standard", .. ObliqueRoles.Keys, "agent", "addressee", .. AdverbRoles.Keys, "manner"];
+    private static readonly string[] Roles = ["subject", "object", "quote", "noun", "adjective", "standard", .. ObliqueRoles.Keys, "agent", "addressee", "hearer", .. AdverbRoles.Keys, "manner"];
 
     //what the format can say, for describing it elsewhere, as the glosser's prompt does
     public static IReadOnlyList<string> RoleNames => Roles;
@@ -495,12 +536,12 @@ public static class ClauseFile
     //a clause that can't be said to anyone, as one inside another can't, with what to say where it is
     private static Sentence ParseClause(SyntaxClause written, int number, Argument? impliedSubject, string unaddressable)
     {
-        var statement = ParseClause(written, number, impliedSubject, out var addressee);
-        return addressee is null ? statement : throw new ClauseFormatException(unaddressable, number);
+        var statement = ParseClause(written, number, impliedSubject, out var said);
+        return said is { Hearer: null, Addressee: null } ? statement : throw new ClauseFormatException(unaddressable, number);
     }
 
-    //a clause, and who it's said to, if anyone. A subject that isn't said is the given one, if there is one
-    private static Sentence ParseClause(SyntaxClause written, int number, Argument? impliedSubject, out NounPhrase? addressee)
+    //a clause, and who it's said to, if it says. A subject that isn't said is the given one, if there is one
+    private static Sentence ParseClause(SyntaxClause written, int number, Argument? impliedSubject, out Spoken said)
     {
         if (written.Items is not [{ Role: null, Value.Value: SyntaxWord head }, ..])
         {
@@ -511,7 +552,7 @@ public static class ClauseFile
         var (verb, glosses) = ParseWord(head.Text, number);
         if (Conjunctions.TryGetValue(verb, out var conjunction))
         {
-            return ParseJoined(conjunction, verb, glosses, written, number, impliedSubject, out addressee);
+            return ParseJoined(conjunction, verb, glosses, written, number, impliedSubject, out said);
         }
         var features = ParseVerbFeatures(verb, glosses, number);
         //why and how fill no role, so they're written on their own
@@ -523,7 +564,8 @@ public static class ClauseFile
             _ => throw new ClauseFormatException("A question can only ask one thing yet: one why or how.", number),
         };
         var roles = ParseRoles(verb, written.Items.Skip(1).Where(i => !IsAdverb(i)), features.Imperative, impliedSubject, number);
-        addressee = roles.Arguments.TryGetValue("addressee", out var called) ? ToAddressee(called, number) : null;
+        var addressee = roles.Arguments.TryGetValue("addressee", out var called) ? ToAddressee(called, number) : null;
+        said = new Spoken(roles.Hearer, addressee);
         var standard = roles.Standard;
         if (roles.Arguments.ContainsKey("agent") && !features.Passive)
         {
@@ -628,7 +670,7 @@ public static class ClauseFile
       over them all can't be said yet, since saying it on each changes what it says, and but joins
       only clauses
      */
-    private static Sentence ParseJoined(Conjunction conjunction, string word, IReadOnlyList<Grammeme> glosses, SyntaxClause written, int number, Argument? impliedSubject, out NounPhrase? addressee)
+    private static Sentence ParseJoined(Conjunction conjunction, string word, IReadOnlyList<Grammeme> glosses, SyntaxClause written, int number, Argument? impliedSubject, out Spoken said)
     {
         const string Example = "and.PST  subject:3SG.F  [turn]  [walk  goal:away]";
         //a verb after it is a clause joined to the one above, which the line can't follow when it's first
@@ -652,7 +694,8 @@ public static class ClauseFile
         }
         List<SyntaxClause> events = [];
         Argument? subject = impliedSubject;
-        addressee = null;
+        NounPhrase? addressee = null;
+        Hearer? heard = null;
         foreach (var item in written.Items.Skip(1))
         {
             switch (item)
@@ -666,10 +709,14 @@ public static class ClauseFile
                 case { Role: "addressee" }:
                     addressee = ToAddressee(ParseArgument(item.Value, number), number);
                     break;
+                case { Role: "hearer" }:
+                    heard = ParseHearer(item.Value, number);
+                    break;
                 default:
-                    throw new ClauseFormatException($"Joined events share only their subject: and who's addressed, on the conjunction; '{item.Text}' goes in the brackets of the event it's part of.", number);
+                    throw new ClauseFormatException($"Joined events share only their subject: and who they're said to, addressee: and hearer:, on the conjunction; '{item.Text}' goes in the brackets of the event it's part of.", number);
             }
         }
+        said = new Spoken(heard, addressee);
         if (events.Count < 2)
         {
             throw new ClauseFormatException($"A conjunction heading a clause joins two events or more, each in brackets, as in {Example}.", number);
@@ -816,8 +863,9 @@ public static class ClauseFile
         public bool Negated => Operators.Contains(Polarity.Negative) || Denied;
     }
 
-    //the obliques keep the role they were written with, which is how be finds its location:
-    private record ClauseRoles(Dictionary<string, Argument> Arguments, List<(string Role, Oblique Oblique)> Obliques, Attribute? Attribute, List<Adverbial> Adverbs, Standard? Standard)
+    //the obliques keep the role they were written with, which is how be finds its location:. The
+    //hearer is as hearer: writes it, before any addressee: makes them someone called
+    private record ClauseRoles(Dictionary<string, Argument> Arguments, List<(string Role, Oblique Oblique)> Obliques, Attribute? Attribute, List<Adverbial> Adverbs, Standard? Standard, Hearer? Hearer)
     {
         public Argument? Object => Arguments.TryGetValue("object", out var argument) ? argument : (Argument?)null;
         public ValueList<Oblique> AllObliques => [.. Obliques.Select(o => o.Oblique)];
@@ -906,6 +954,7 @@ public static class ClauseFile
         var adverbs = new List<Adverbial>();
         Attribute? attribute = null;
         Standard? standard = null;
+        Hearer? hearer = null;
         var quoted = false;
         foreach (var item in items.OrderBy(i => i.Role is "subject" or "addressee" ? 0 : 1))
         {
@@ -930,6 +979,11 @@ public static class ClauseFile
             if (arguments.ContainsKey(role) || obliques.Any(o => o.Role == role) || role is "noun" or "adjective" && attribute.HasValue)
             {
                 throw new ClauseFormatException(role is "noun" or "adjective" ? "The clause has more than one noun or adjective." : $"The clause has more than one {role}.", number);
+            }
+            if (role == "hearer")
+            {
+                hearer = hearer.HasValue ? throw new ClauseFormatException("The clause has more than one hearer.", number) : ParseHearer(value, number);
+                continue;
             }
             //a standard is an argument or a clause, which the clause's comparative takes
             if (role == "standard")
@@ -996,7 +1050,7 @@ public static class ClauseFile
                     break;
             }
         }
-        return new ClauseRoles(arguments, obliques, attribute, adverbs, standard);
+        return new ClauseRoles(arguments, obliques, attribute, adverbs, standard, hearer);
     }
 
     //where relative to a place a spatial role says, written after the role with a period, as in

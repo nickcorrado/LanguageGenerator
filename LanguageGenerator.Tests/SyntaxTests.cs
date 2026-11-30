@@ -5,13 +5,13 @@ namespace LanguageGenerator.Tests;
 public class SyntaxTests
 {
     private static Rendering DogSawCat(Language l) =>
-        Syntax.Realize(l, Declared(new Event(new Doing("see", BareNoun("cat", Number.Singular)), BareNoun("dog", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false), "the dog saw the cat");
+        Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Doing("see", BareNoun("cat", Number.Singular)), BareNoun("dog", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false), "the dog saw the cat");
 
     private static Rendering BirdsSleep(Language l) =>
-        Syntax.Realize(l, Declared(new Event(new Doing("sleep", null), BareNoun("bird", Number.Plural), [], []), Tense.Present, null, false), "the birds are sleeping");
+        Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Doing("sleep", null), BareNoun("bird", Number.Plural), [], []), Tense.Present, null, false), "the birds are sleeping");
 
     private static Rendering PersonSeesDogs(Language l) =>
-        Syntax.Realize(l, Declared(new Event(new Doing("see", BareNoun("dog", Number.Plural)), BareNoun("person", Number.Singular), [], []), Tense.Present, null, false), "the person sees the dogs");
+        Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Doing("see", BareNoun("dog", Number.Plural)), BareNoun("person", Number.Singular), [], []), Tense.Present, null, false), "the person sees the dogs");
 
     //every gloss label in the sentence, including covert ones in brackets
     private static HashSet<string> Glosses(Rendering sentence) => [.. sentence.Words.SelectMany(w => w.Gloss.Split('-', '.', '[', ']'))];
@@ -104,7 +104,7 @@ public class SyntaxTests
     {
         var language = GeneratedLanguages.With(s => s.Fix(Settings.Tenses, Tenses.PresentPast));
 
-        var sentence = Syntax.Realize(language, Declared(new Event(new Doing("eat", null), BareNoun("dog", Number.Singular), [], []), Tense.Future, Viewpoint.Perfective, false), "the dog will eat");
+        var sentence = Syntax.Realize(language, Hearers.Familiar, Declared(new Event(new Doing("eat", null), BareNoun("dog", Number.Singular), [], []), Tense.Future, Viewpoint.Perfective, false), "the dog will eat");
 
         Assert.Contains("PRS", Glosses(sentence));
     }
@@ -116,7 +116,7 @@ public class SyntaxTests
     {
         var language = GeneratedLanguages.With(s => s.Fix(Settings.NounNumber, numbers));
 
-        var sentence = Syntax.Realize(language, Declared(new Event(new Doing("sleep", null), BareNoun("bird", Number.Dual), [], []), Tense.Present, null, false), "the two birds are sleeping");
+        var sentence = Syntax.Realize(language, Hearers.Familiar, Declared(new Event(new Doing("sleep", null), BareNoun("bird", Number.Dual), [], []), Tense.Present, null, false), "the two birds are sleeping");
 
         Assert.Contains(expected, Glosses(sentence));
         Assert.DoesNotContain("SG", Glosses(sentence));

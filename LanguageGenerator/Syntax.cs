@@ -72,48 +72,66 @@ public record Oblique(Role Role, Argument Argument, Configuration Configuration)
     public static IReadOnlyList<Role> Spatial { get; } = [Role.Location, Role.Goal, Role.Source, Role.Route];
 }
 
+/*
+  a line as it's being said: in a language, to a hearer. The language is the same for every line,
+  and the hearer is each line's own, and a quote's own inside it, which is why it's here and not
+  on the language
+ */
+/// <summary>A language, and who what's being said in it is said to.</summary>
+public record Speech(Language Language, Hearer Hearer);
+
 public static class Syntax
 {
-    public static Rendering Realize(Language language, Sentence statement, string translation) => Rendering(language, Words(language, statement).Words, translation);
+    public static Rendering Realize(Language language, Hearer hearer, Sentence statement, string translation) => Realize(new Speech(language, hearer), statement, translation);
+    private static Rendering Realize(Speech speech, Sentence statement, string translation) => Rendering(speech, Words(speech, statement).Words, translation);
 
     /*
       a heading is its label, then its title, each as a noun is cited, said apart as phrases of their
-      own, as a pause comes between them, which is written as a colon, and is said to no one.
+      own, as a pause comes between them, which is written as a colon, and is said to no one by name.
       Anything else is said as one phrase
      */
     public static Rendering Realize(Language language, Utterance utterance, string translation)
     {
         if (utterance.Value is not Message { Content.Value: Fragment { Value: Heading heading } } message)
         {
-            return Rendering(language, Words(language, utterance).Words, translation);
+            return Rendering(new Speech(language, HearerOf(utterance)), Words(language, utterance).Words, translation);
         }
         if (message.Addressee is not null)
         {
-            throw new ArgumentException("A heading is said to no one.", nameof(utterance));
+            throw new ArgumentException("A heading is said to no one by name.", nameof(utterance));
         }
+        var speech = new Speech(language, message.Hearer);
         var phonology = language.Phonology;
-        return new(phonology.RealizePhrase(Cited(language, heading.Label)), phonology.RealizePhrase(Cited(language, heading.Title)), translation, language.Orthography);
+        return new(phonology.RealizePhrase(Cited(speech, heading.Label)), phonology.RealizePhrase(Cited(speech, heading.Title)), translation, language.Orthography);
     }
 
+    //who an utterance is said to: a message's hearer, or whoever a call calls
+    private static Hearer HearerOf(Utterance utterance) => utterance switch
+    {
+        Message message => message.Hearer,
+        Call call => new Particular(call.Standing, call.Addressee),
+    };
+
     /*
-      an utterance's words, as a sentence of its own or quoted: who it's said to first, in the
-      addressee's case, the vocative where the language has one, and otherwise the case a noun is
-      cited in, then what it says. Where a vocative goes is a matter of discourse more than grammar,
-      which WALS doesn't count, and first is the commonest place. An interjection or an answer goes
-      before who it's said to instead, as in 'hello, Marta' and 'no, Marta', which is a guess, since
-      nobody counts it either
+      an utterance's words, as a sentence of its own or quoted, each said to its own hearer: who it
+      calls first, in the addressee's case, the vocative where the language has one, and otherwise
+      the case a noun is cited in, then what it says. Where a vocative goes is a matter of discourse
+      more than grammar, which WALS doesn't count, and first is the commonest place. An interjection
+      or an answer goes before who it calls instead, as in 'hello, Marta' and 'no, Marta', which is a
+      guess, since nobody counts it either
      */
     private static ClauseWords Words(Language language, Utterance utterance)
     {
+        var speech = new Speech(language, HearerOf(utterance));
         switch (utterance)
         {
             case Call call:
-                return new(Marked(language, call.Addressee, Role.Addressee), null);
+                return new(Marked(speech, call.Addressee, Role.Addressee), null);
             case Message { Addressee: null } message:
-                return Words(language, message.Content);
+                return Words(speech, message.Content);
             case Message { Addressee: { } addressee } message:
-                var called = Marked(language, addressee, Role.Addressee);
-                var said = Words(language, message.Content);
+                var called = Marked(speech, addressee, Role.Addressee);
+                var said = Words(speech, message.Content);
                 //TODO its finite verb is the message's, but a suffix marking it still goes on its last word
                 return new(message.Content.Value is Fragment { Value: Interjection or Answer } ? [.. said.Words, .. called] : [.. called, .. said.Words], null);
             default:
@@ -121,10 +139,10 @@ public static class Syntax
         }
     }
 
-    private static ClauseWords Words(Language language, Content content) => content switch
+    private static ClauseWords Words(Speech speech, Content content) => content switch
     {
-        Sentence statement => Words(language, statement),
-        Fragment fragment => new(Words(language, fragment), null),
+        Sentence statement => Words(speech, statement),
+        Fragment fragment => new(Words(speech, fragment), null),
     };
 
     /*
@@ -133,12 +151,12 @@ public static class Syntax
       the whole goes on its last word. A heading is said only as a sentence of its own, since its
       label is said apart
      */
-    private static IReadOnlyList<Word> Words(Language language, Fragment fragment) => fragment switch
+    private static IReadOnlyList<Word> Words(Speech speech, Fragment fragment) => fragment switch
     {
-        Standalone standalone => Cited(language, standalone.Argument),
-        Oblique oblique => Oblique(language, oblique),
-        Interjection interjection => [new Word([language.Lexicon.Interjection(interjection.Meaning).Root])],
-        Answer answer => [new Word([language.Lexicon.Interjection(answer.Meaning).Root])],
+        Standalone standalone => Cited(speech, standalone.Argument),
+        Oblique oblique => Oblique(speech, oblique),
+        Interjection interjection => [new Word([speech.Language.Lexicon.Interjection(interjection.Meaning).Root])],
+        Answer answer => [new Word([speech.Language.Lexicon.Interjection(answer.Meaning).Root])],
         Heading => throw new ArgumentException("A heading is said only as a sentence of its own.", nameof(fragment)),
     };
 
@@ -150,23 +168,23 @@ public static class Syntax
 
     //a statement's words, before they're sounded out, and its finite verb, so that a statement
     //inside another can be marked as one
-    private static ClauseWords Words(Language language, Sentence statement) => statement switch
+    private static ClauseWords Words(Speech speech, Sentence statement) => statement switch
     {
-        Clause c => Words(language, c),
-        Coordinated<Sentence> c => Words(language, c),
-        Subordinated s => Words(language, s),
+        Clause c => Words(speech, c),
+        Coordinated<Sentence> c => Words(speech, c),
+        Subordinated s => Words(speech, s),
     };
 
-    public static Rendering Realize(Language language, Clause clause, string translation) => Rendering(language, Words(language, clause).Words, translation);
+    public static Rendering Realize(Language language, Hearer hearer, Clause clause, string translation) => Rendering(new Speech(language, hearer), Words(new Speech(language, hearer), clause).Words, translation);
 
     //a clause's words: a proposition stated or asked, or a state of affairs someone's told to bring about
-    private static ClauseWords Words(Language language, Clause clause) => clause switch
+    private static ClauseWords Words(Speech speech, Clause clause) => clause switch
     {
-        Declarative stated => Words(language, stated.Propositional, []),
-        Interrogative asked => Words(language, asked),
+        Declarative stated => Words(speech, stated.Propositional, []),
+        Interrogative asked => Words(speech, asked),
         Directive told => JoinedUnder(told.StateOfAffairs) is var (aspects, joined)
-            ? Joined(language, joined, aspects, null)
-            : Words(language, Collected(told.StateOfAffairs, null), new Balanced([], false)),
+            ? Joined(speech, joined, aspects, null)
+            : Words(speech, Collected(told.StateOfAffairs, null), new Balanced([], false)),
     };
 
     /// <summary>Who or what a statement is about: its first clause's subject, which is 'you' for most commands.</summary>
@@ -336,7 +354,7 @@ public static class Syntax
       last verb, and many mark whether the next subject is the same, as switch reference does;
       others serialize the verbs, as Yoruba and Mandarin do
      */
-    private static ClauseWords Joined(Language language, Coordinated<StateOfAffairs> joined, IReadOnlyList<StateOfAffairs> over, Tense? tense)
+    private static ClauseWords Joined(Speech speech, Coordinated<StateOfAffairs> joined, IReadOnlyList<StateOfAffairs> over, Tense? tense)
     {
         List<Word> words = [];
         Argument? previous = null;
@@ -345,13 +363,13 @@ public static class Syntax
             var layered = Enumerable.Reverse(over).Aggregate(conjunct, Over);
             var spine = Collected(layered, tense);
             var drop = previous is { } said && said.Equals(spine.Event.Subject);
-            if (before is { } conjunction && language.Conjunctions.BetweenClauses(conjunction) is { } between)
+            if (before is { } conjunction && speech.Language.Conjunctions.BetweenClauses(conjunction) is { } between)
             {
                 words.Add(new Word([between.Root]));
             }
             words.AddRange(tense is null
-                ? Words(language, spine, new Balanced([], drop)).Words
-                : Words(language, spine, [], drop).Words);
+                ? Words(speech, spine, new Balanced([], drop)).Words
+                : Words(speech, spine, [], drop).Words);
             previous = spine.Event.Subject;
         }
         //TODO each has a finite verb of its own, but a suffix marking them together still goes on the last word
@@ -366,7 +384,7 @@ public static class Syntax
         Directive told => told with { StateOfAffairs = told.StateOfAffairs.Rebuilt(rebuild) },
     };
 
-    public static Rendering Realize(Language language, Subordinated subordinated, string translation) => Rendering(language, Words(language, subordinated).Words, translation);
+    public static Rendering Realize(Language language, Hearer hearer, Subordinated subordinated, string translation) => Rendering(new Speech(language, hearer), Words(new Speech(language, hearer), subordinated).Words, translation);
 
     /*
       the subordinate clause, marked by its word or suffix, before or after the main one as the language
@@ -377,20 +395,20 @@ public static class Syntax
       clause the language marks like a role takes that role's case on its verb, or its adposition, in
       place of the subordinator, as a noun in that role would
      */
-    private static ClauseWords Words(Language language, Subordinated subordinated)
+    private static ClauseWords Words(Speech speech, Subordinated subordinated)
     {
-        var marking = language.Subordination.Markers[subordinated.Clause.Subordinator];
+        var marking = speech.Language.Subordination.Markers[subordinated.Clause.Subordinator];
         var main = SubjectOf(subordinated.Main);
         var dependent = Stated(subordinated.Clause);
         var shares = SubjectOf(dependent).Value is Shared;
         var shared = shares || SubjectOf(dependent).Equals(main);
         var derank = marking.Balance == Balance.Deranked || marking.Balance == Balance.Either && shared;
-        var deranked = derank ? AsDeranked(language, shares ? WithSubject(dependent, main) : dependent, shared, marking.MarkedAs) : null;
-        var clause = deranked ?? Words(language, shares ? WithSubject(dependent, Pronominal(language, main)) : dependent);
+        var deranked = derank ? AsDeranked(speech, shares ? WithSubject(dependent, main) : dependent, shared, marking.MarkedAs) : null;
+        var clause = deranked ?? Words(speech, shares ? WithSubject(dependent, Pronominal(speech, main)) : dependent);
         var marked = deranked is not null && marking.MarkedAs is not null
             ? deranked.Words
             : Subordinate(clause, marking.Marker, marking.Position);
-        var said = Words(language, subordinated.Main).Words;
+        var said = Words(speech, subordinated.Main).Words;
         //TODO its finite verb is its main clause's, but a suffix marking it still goes on its last word
         return new(marking.BeforeMain ? [.. marked, .. said] : [.. said, .. marked], null);
     }
@@ -440,9 +458,9 @@ public static class Syntax
       strong'. Both are at the present, since a noun phrase has no time of its own, which the clause
       it's in would say more truly. Null for any other phrase
      */
-    private static (NounPhrase Phrase, Sentence? Denial)? ComparedByClause(Language language, NounPhrase phrase)
+    private static (NounPhrase Phrase, Sentence? Denial)? ComparedByClause(Speech speech, NounPhrase phrase)
     {
-        bool ByClause(Adjective adjective) => Standards(adjective).Any(s => language.Comparison.Value is ExceedComparison || InTwoClauses(language, s));
+        bool ByClause(Adjective adjective) => Standards(adjective).Any(s => speech.Language.Comparison.Value is ExceedComparison || InTwoClauses(speech, s));
         if (phrase.Head.Value is not Noun noun || noun.Adjectives.ToList().FindIndex(ByClause) is var at && at < 0)
         {
             return null;
@@ -453,21 +471,21 @@ public static class Syntax
         }
         var compared = noun.Adjectives[at];
         var standard = Standards(compared).Single();
-        var conjoined = InTwoClauses(language, standard);
+        var conjoined = InTwoClauses(speech, standard);
         var relative = new Proposition(new Event(new Being(conjoined ? Plain(compared) : compared), new Gap(null), [], []), Tense.Present);
         Sentence? denial = conjoined ? Denial(Plain(compared), standard) : (Sentence?)null;
         return (new NounPhrase(noun with { Adjectives = [.. noun.Adjectives.Where((_, i) => i != at)] }, relative), denial);
     }
 
     //a noun phrase with its relative clause, if it has one, before or after it all
-    private static IReadOnlyList<Word> Relativized(Language language, NounPhrase phrase, IReadOnlyList<Word> words)
+    private static IReadOnlyList<Word> Relativized(Speech speech, NounPhrase phrase, IReadOnlyList<Word> words)
     {
         if (phrase.Relative is not { } clause)
         {
             return words;
         }
-        var relative = RelativeClause(language, (Clause)new Declarative(clause), phrase.Head);
-        return language.Relativization.BeforeNoun ? [.. relative, .. words] : [.. words, .. relative];
+        var relative = RelativeClause(speech, (Clause)new Declarative(clause), phrase.Head);
+        return speech.Language.Relativization.BeforeNoun ? [.. relative, .. words] : [.. words, .. relative];
     }
 
     /*
@@ -477,27 +495,27 @@ public static class Syntax
       on the clause's verb, which it leaves bare of tense and agreement, as a participle is, and one
       that's a word goes at the clause's edge beside its noun
      */
-    private static IReadOnlyList<Word> RelativeClause(Language language, Sentence clause, Nominal head)
+    private static IReadOnlyList<Word> RelativeClause(Speech speech, Sentence clause, Nominal head)
     {
-        var relativization = language.Relativization;
-        var (role, oblique) = GapSlot(language, clause);
+        var relativization = speech.Language.Relativization;
+        var (role, oblique) = GapSlot(speech, clause);
         Argument filler = relativization.StrategyFor(role) switch
         {
             RelativeStrategy.Gap => new Gap(head),
-            RelativeStrategy.Resumptive => Pronominal(language, head),
-            RelativeStrategy.Pronoun => new RelativeWord(RelativePronounFor(language, head, role), head),
+            RelativeStrategy.Resumptive => Pronominal(speech, head),
+            RelativeStrategy.Pronoun => new RelativeWord(RelativePronounFor(speech, head, role), head),
             var strategy => throw new ArgumentOutOfRangeException(nameof(clause), strategy, null),
         };
         var filled = Filled(clause, filler);
         var relativizer = relativization.Relativizer?.Value;
         var words = relativizer is Bound affix
-            ? Subordinate(AsDeranked(language, filled, dropSubject: false, markedAs: null) ?? Words(language, filled), affix.Affix, ((Exponent)affix).Position)
-            : Words(language, filled).Words;
+            ? Subordinate(AsDeranked(speech, filled, dropSubject: false, markedAs: null) ?? Words(speech, filled), affix.Affix, ((Exponent)affix).Position)
+            : Words(speech, filled).Words;
         if (filler.Value is RelativeWord word)
         {
-            var phrase = oblique is { } o ? Oblique(language, o with { Argument = filler })
-                : role == Role.Agent ? Marked(language, filler, role)
-                : Inflect(language, filler, role);
+            var phrase = oblique is { } o ? Oblique(speech, o with { Argument = filler })
+                : role == Role.Agent ? Marked(speech, filler, role)
+                : Inflect(speech, filler, role);
             words = TakePhrase(words, word.Word.Root, phrase) is var (taken, rest) ? [.. taken, .. rest] : words;
         }
         return relativizer is not Particle particle ? words
@@ -507,8 +525,8 @@ public static class Syntax
 
     //the role a relative clause's gap is in, as the language says the clause, and the oblique it's
     //in, if it's one. A passive in a language without one is said as the active
-    private static (Role Role, Oblique? Oblique) GapSlot(Language language, Sentence clause) =>
-        Roles(language, clause).FirstOrDefault(f => f.Argument.Value is Gap) is { } gap
+    private static (Role Role, Oblique? Oblique) GapSlot(Speech speech, Sentence clause) =>
+        Roles(speech, clause).FirstOrDefault(f => f.Argument.Value is Gap) is { } gap
             ? (gap.Role, gap.Oblique)
             : throw new ArgumentException("A relative clause needs a gap in one of its roles.", nameof(clause));
 
@@ -521,15 +539,15 @@ public static class Syntax
 
     //a relative pronoun: the question word for 'where' in a role saying where, and otherwise for
     //'who' or 'what', as its noun names a person or not, or the language's word of its own
-    private static Lexeme RelativePronounFor(Language language, Nominal head, Role role)
+    private static Lexeme RelativePronounFor(Speech speech, Nominal head, Role role)
     {
-        if (language.Relativization.Pronoun.Value is OwnRelativePronoun own)
+        if (speech.Language.Relativization.Pronoun.Value is OwnRelativePronoun own)
         {
             return own.Word;
         }
-        var words = language.Questions.Words;
+        var words = speech.Language.Questions.Words;
         return role is Role.Location or Role.Goal or Role.Source ? words[InterrogativeWord.Where]
-            : head.Value is IndefinitePronoun { Kind: Ontology.Person } || language.Lexicon.ClassOf(head.Meaning) is SemanticClass.Male or SemanticClass.Female or SemanticClass.Human
+            : head.Value is IndefinitePronoun { Kind: Ontology.Person } || speech.Language.Lexicon.ClassOf(head.Meaning) is SemanticClass.Male or SemanticClass.Female or SemanticClass.Human
                 ? words[InterrogativeWord.Who]
             : words[InterrogativeWord.What];
     }
@@ -552,28 +570,28 @@ public static class Syntax
 
     //an object as its clause says it: in the object's place, or last in the clause, where it's a
     //quotation or a complement that keeps its verb and the language puts those last
-    private static (IReadOnlyList<Word>? InPlace, IReadOnlyList<Word> Last) Object(Language language, Argument? @object, Argument subject)
+    private static (IReadOnlyList<Word>? InPlace, IReadOnlyList<Word> Last) Object(Speech speech, Argument? @object, Argument subject)
     {
         if (!@object.HasValue)
         {
             return (null, []);
         }
         var argument = @object.GetValueOrDefault();
-        var last = language.Complementation.Last;
+        var last = speech.Language.Complementation.Last;
         switch (argument.Value)
         {
             case Complement complement:
             {
-                var (words, balanced) = ComplementWords(language, complement, subject);
+                var (words, balanced) = ComplementWords(speech, complement, subject);
                 return balanced && last ? (null, words) : (words, []);
             }
             case Quotation quotation:
             {
-                var words = Quoted(language, quotation);
+                var words = Quoted(speech, quotation);
                 return last ? (null, words) : (words, []);
             }
             default:
-                return (Inflect(language, argument, Role.DirectObject), []);
+                return (Inflect(speech, argument, Role.DirectObject), []);
         }
     }
 
@@ -587,29 +605,29 @@ public static class Syntax
       that I go' says it in the verb
      */
     //subject is the main clause's, or null where it has none the complement could share, as an impersonal verb's 'it' isn't
-    private static (IReadOnlyList<Word> Words, bool Balanced) ComplementWords(Language language, Complement complement, Argument? subject)
+    private static (IReadOnlyList<Word> Words, bool Balanced) ComplementWords(Speech speech, Complement complement, Argument? subject)
     {
-        var marking = language.Complementation.MarkingOf(complement.Kind);
+        var marking = speech.Language.Complementation.MarkingOf(complement.Kind);
         var dependent = Stated(complement);
         var shares = SubjectOf(dependent).Value is Shared;
         Argument Main() => subject ?? throw new ArgumentException("A complement that shares its subject needs the main clause's.", nameof(subject));
         var shared = shares || subject is { } main && SubjectOf(dependent).Equals(main);
         var derank = marking.Balance == Balance.Deranked || marking.Balance == Balance.Either && shared;
-        var deranked = derank ? AsDeranked(language, shares ? WithSubject(dependent, Main()) : dependent, shared, marking.MarkedAs) : null;
+        var deranked = derank ? AsDeranked(speech, shares ? WithSubject(dependent, Main()) : dependent, shared, marking.MarkedAs) : null;
         if (deranked is not null && marking.MarkedAs is not null)
         {
             return (deranked.Words, false);
         }
-        var clause = deranked ?? Words(language, shares ? WithSubject(dependent, Pronominal(language, Main())) : dependent);
+        var clause = deranked ?? Words(speech, shares ? WithSubject(dependent, Pronominal(speech, Main())) : dependent);
         var marked = marking.Marker is { } complementizer ? Subordinate(clause, complementizer.Marker, complementizer.Position) : clause.Words;
         return (marked, deranked is null);
     }
 
     //what was said, as it was said, with the language's quotative, if it has one
-    private static IReadOnlyList<Word> Quoted(Language language, Quotation quotation)
+    private static IReadOnlyList<Word> Quoted(Speech speech, Quotation quotation)
     {
-        var said = Words(language, quotation.Utterance);
-        return language.Complementation.QuotativeMarker is var (marker, position) ? Subordinate(said, marker, position) : said.Words;
+        var said = Words(speech.Language, quotation.Utterance);
+        return speech.Language.Complementation.QuotativeMarker is var (marker, position) ? Subordinate(said, marker, position) : said.Words;
     }
 
     /*
@@ -622,23 +640,23 @@ public static class Syntax
       tense, subject and modifiers too. A clause keeps its verb where the language has a verb for
       it instead, or what's begun or stopped is said with be, which keeps its own
      */
-    private static Spine Fold(Language language, Spine spine)
+    private static Spine Fold(Speech speech, Spine spine)
     {
-        if (Embedded(spine) is not var (verb, embedded) || FoldedInto(language, verb, embedded) is not { } folded)
+        if (Embedded(spine) is not var (verb, embedded) || FoldedInto(speech, verb, embedded) is not { } folded)
         {
             return spine;
         }
-        return Fold(language, embedded with { Operators = [.. embedded.Operators, folded, .. spine.Operators] });
+        return Fold(speech, embedded with { Operators = [.. embedded.Operators, folded, .. spine.Operators] });
     }
 
     //the operator a verb folds into what it takes where the language marks it on the verb, or null where it keeps its verb
-    private static Operator? FoldedInto(Language language, string verb, Spine embedded)
+    private static Operator? FoldedInto(Speech speech, string verb, Spine embedded)
     {
         if (verb == "want")
         {
-            return language.Complementation.DesiderativeMarking is null ? null : (Operator?)Volition.Desiderative;
+            return speech.Language.Complementation.DesiderativeMarking is null ? null : (Operator?)Volition.Desiderative;
         }
-        return Aspects.PhaseOf(verb) is { } phase && language.Aspects.MarkingOf(phase) is not null && embedded.Event.Predicate.Value is Doing or Done
+        return Aspects.PhaseOf(verb) is { } phase && speech.Language.Aspects.MarkingOf(phase) is not null && embedded.Event.Predicate.Value is Doing or Done
             ? (Operator?)phase
             : null;
     }
@@ -671,11 +689,11 @@ public static class Syntax
 
     //whether a clause's copula can be dropped: not with a modal or an aspect's marker, which go with
     //it, and only in the tense its verb is said in, as a perfect the language lacks is a past
-    private static bool DropsCopula(Language language, Spine spine, Tense tense, bool locational)
+    private static bool DropsCopula(Speech speech, Spine spine, Tense tense, bool locational)
     {
-        var (said, _) = language.Aspects.Inflection(tense, spine.Aspects);
-        return !spine.HasModal && spine.Aspects.All(a => language.Aspects.MarkingOf(a) is null)
-            && language.Predication.Drops(said, spine.IsNegated, locational);
+        var (said, _) = speech.Language.Aspects.Inflection(tense, spine.Aspects);
+        return !spine.HasModal && spine.Aspects.All(a => speech.Language.Aspects.MarkingOf(a) is null)
+            && speech.Language.Predication.Drops(said, spine.IsNegated, locational);
     }
 
     /*
@@ -687,7 +705,7 @@ public static class Syntax
       that wants something is what's wanted with its desiderative
      */
 
-    private static ClauseWords? AsDeranked(Language language, Sentence statement, bool dropSubject, Role? markedAs)
+    private static ClauseWords? AsDeranked(Speech speech, Sentence statement, bool dropSubject, Role? markedAs)
     {
         if (statement.Value is not Clause { Value: Declarative { Propositional.Value: Proposition proposition } } || JoinsEvents(proposition.StateOfAffairs))
         {
@@ -698,29 +716,29 @@ public static class Syntax
         {
             return null;
         }
-        var folded = Fold(language, spine);
-        var voiced = Voiced(language, folded);
+        var folded = Fold(speech, spine);
+        var voiced = Voiced(speech, folded);
         //a clause that compares its manner with two clauses says both, and keeps its verb
         if (voiced is not { Event.Predicate.Value: Doing or Done }
-            || voiced.Event.Adverbs.Any(a => InTwoClauses(language, a)))
+            || voiced.Event.Adverbs.Any(a => InTwoClauses(speech, a)))
         {
             return null;
         }
         //a passive said as the active has the agent as its subject, which isn't the main clause's
         var dropped = dropSubject && voiced == folded;
-        var marker = markedAs is { } role ? language.RoleMarkers[role] : null;
-        return Words(language, voiced, new Deranked(dropped, marker));
+        var marker = markedAs is { } role ? speech.Language.RoleMarkers[role] : null;
+        return Words(speech, voiced, new Deranked(dropped, marker));
     }
 
     //a passive in a language without one is said as the active
-    private static Spine Voiced(Language language, Spine spine) =>
-        spine is { Event.Predicate.Value: Done done, Tense: not null } && language.Passive is null ? Active(spine, done) : spine;
+    private static Spine Voiced(Speech speech, Spine spine) =>
+        spine is { Event.Predicate.Value: Done done, Tense: not null } && speech.Language.Passive is null ? Active(spine, done) : spine;
 
     //a verb inflected as a singular noun in a case, as a nominalized verb is, with its zero markers
     //unglossed, as an agreeing adjective's are
-    private static IReadOnlyList<Word> AsNoun(Language language, Lexeme verb, Case @case)
+    private static IReadOnlyList<Word> AsNoun(Speech speech, Lexeme verb, Case @case)
     {
-        var nouns = language.Paradigms.Nouns;
+        var nouns = speech.Language.Paradigms.Nouns;
         var words = nouns.Inflect(verb with { PartOfSpeech = PartOfSpeech.Noun }, Features(nouns, [Number.Singular, @case])).ToList();
         var main = words.FindIndex(w => w.Root is not null);
         words[main] = words[main] with { Covert = null };
@@ -728,13 +746,13 @@ public static class Syntax
     }
 
     //the pronoun that refers back to something already said
-    private static Pronoun Pronominal(Language language, Argument argument) => argument.Value is Pronoun pronoun
+    private static Pronoun Pronominal(Speech speech, Argument argument) => argument.Value is Pronoun pronoun
         ? pronoun
-        : AgreementOf(language, argument) is var (person, number) ? new Pronoun(person, number, Gender: GenderOf(language, argument)) : throw new InvalidOperationException();
+        : AgreementOf(speech, argument) is var (person, number) ? new Pronoun(person, number, Gender: GenderOf(speech, argument)) : throw new InvalidOperationException();
 
     //the pronoun that refers back to a noun or an indefinite pronoun, as a resumptive one does to its relative clause's
-    private static Pronoun Pronominal(Language language, Nominal nominal) => AgreementOf(language, nominal) is var (person, number)
-        ? new Pronoun(person, number, Gender: GenderOf(language, nominal))
+    private static Pronoun Pronominal(Speech speech, Nominal nominal) => AgreementOf(speech, nominal) is var (person, number)
+        ? new Pronoun(person, number, Gender: GenderOf(speech, nominal))
         : throw new InvalidOperationException();
 
     //a command is never under another clause, so it never shares one's subject
@@ -747,13 +765,13 @@ public static class Syntax
 
     //each statement as it would be said alone, with the language's word for the conjunction between,
     //or nothing where it sets clauses side by side
-    public static Rendering Realize(Language language, Coordinated<Sentence> coordinated, string translation) => Rendering(language, Words(language, coordinated).Words, translation);
+    public static Rendering Realize(Language language, Hearer hearer, Coordinated<Sentence> coordinated, string translation) => Rendering(new Speech(language, hearer), Words(new Speech(language, hearer), coordinated).Words, translation);
 
-    private static ClauseWords Words(Language language, Coordinated<Sentence> coordinated)
+    private static ClauseWords Words(Speech speech, Coordinated<Sentence> coordinated)
     {
-        IReadOnlyList<Word> between = language.Conjunctions.BetweenClauses(coordinated.Conjunction) is { } word ? [new Word([word.Root])] : [];
+        IReadOnlyList<Word> between = speech.Language.Conjunctions.BetweenClauses(coordinated.Conjunction) is { } word ? [new Word([word.Root])] : [];
         //TODO each clause has a finite verb of its own, but a suffix marking the two together still goes on the last word
-        return new([.. Words(language, coordinated.First).Words, .. between, .. Words(language, coordinated.Second).Words], null);
+        return new([.. Words(speech, coordinated.First).Words, .. between, .. Words(speech, coordinated.Second).Words], null);
     }
 
     //parts said one after another, with a word between each two, if there is one
@@ -767,10 +785,10 @@ public static class Syntax
 
     //a predicate's adjectives and how they're joined: one alone, or several said of the subject
     //together, joined as clauses are, since a predicate is what a clause says
-    private static (IReadOnlyList<Adjective> Adjectives, Lexeme? Between)? PredicateAdjectives(Language language, Attribute attribute) => attribute.Value switch
+    private static (IReadOnlyList<Adjective> Adjectives, Lexeme? Between)? PredicateAdjectives(Speech speech, Attribute attribute) => attribute.Value switch
     {
         Adjective adjective => ([adjective], null),
-        AdjectiveCoordination together => ([.. together.Adjectives.Select(Unstandarded)], language.Conjunctions.BetweenClauses(together.Conjunction)),
+        AdjectiveCoordination together => ([.. together.Adjectives.Select(Unstandarded)], speech.Language.Conjunctions.BetweenClauses(together.Conjunction)),
         _ => null,
     };
 
@@ -782,11 +800,11 @@ public static class Syntax
       outside any negation, as in 'let's not go'. Only the prohibitive negator says 'don't', if
       there is one, as Latin nē goes with the jussive too
      */
-    private static VerbComplex Commanded(Language language, Lexeme verb, Argument subject, bool negative)
+    private static VerbComplex Commanded(Speech speech, Lexeme verb, Argument subject, bool negative)
     {
-        var commands = language.Commands;
-        var (person, number) = AgreementOf(language, subject);
-        IReadOnlyList<VerbLayer> negation = [.. NegationLayers(commands.Prohibitive ?? language.Negation, negative)];
+        var commands = speech.Language.Commands;
+        var (person, number) = AgreementOf(speech, subject);
+        IReadOnlyList<VerbLayer> negation = [.. NegationLayers(commands.Prohibitive ?? speech.Language.Negation, negative)];
         var told = person == Person.Second;
         var marker = negative && !commands.ProhibitiveUsesImperative ? null
             : told ? commands.MarkerFor(number)
@@ -806,8 +824,8 @@ public static class Syntax
     }
 
     //a clause that states something, with what's folded into its verb, and with words said where its obliques go, before them
-    private static ClauseWords Words(Language language, Spine spine, IReadOnlyList<Word> adverbs, bool dropSubject) => spine.Tense is not null
-        ? Words(language, Voiced(language, Fold(language, spine)), new Balanced(adverbs, dropSubject))
+    private static ClauseWords Words(Speech speech, Spine spine, IReadOnlyList<Word> adverbs, bool dropSubject) => spine.Tense is not null
+        ? Words(speech, Voiced(speech, Fold(speech, spine)), new Balanced(adverbs, dropSubject))
         : throw new ArgumentException("A command folds nothing into its verb.", nameof(spine));
 
     /*
@@ -826,35 +844,37 @@ public static class Syntax
       a clause said at its rank, with its predicate's own words. Only a statement is deranked, and a
       passive one is said only in a language with a passive
      */
-    private static ClauseWords Words(Language language, Spine spine, Rank rank)
+    private static ClauseWords Words(Speech speech, Spine spine, Rank rank)
     {
         if (spine.Tense is null && rank.Value is not Balanced)
         {
             throw new ArgumentException("A command is said balanced.", nameof(rank));
         }
-        if (ConjoinedManner(language, spine, rank) is { } conjoined)
+        if (ConjoinedManner(speech, spine, rank) is { } conjoined)
         {
             return conjoined;
         }
         return spine.Event.Predicate switch
         {
-            Doing doing => Verbal(language, spine, language.Lexicon.Verb(doing.Verb), doing.Object, null, null, rank),
+            Doing doing => Verbal(speech, spine, speech.Language.Lexicon.Verb(doing.Verb), doing.Object, null, null, rank),
             Done when spine.Tense is null => throw new ArgumentException("A command can't be passive yet.", nameof(spine)),
-            Done done => Verbal(language, spine, language.Lexicon.Verb(done.Verb), null, done.Agent,
-                language.Passive ?? throw new ArgumentException("A language without a passive says it as the active.", nameof(spine)), rank),
-            Being { Attribute.Value: Adjective { Grade.Value: Comparative compared } } being => ComparativeWords(language, spine, being, compared, rank),
-            Being being => Copular(language, spine, being, rank, []),
+            Done done => Verbal(speech, spine, speech.Language.Lexicon.Verb(done.Verb), null, done.Agent,
+                speech.Language.Passive ?? throw new ArgumentException("A language without a passive says it as the active.", nameof(spine)), rank),
+            Being { Attribute.Value: Adjective { Grade.Value: Comparative compared } } being => ComparativeWords(speech, spine, being, compared, rank),
+            Being being => Copular(speech, spine, being, rank, []),
         };
     }
 
     /*
       a clause's subject's words, unsaid in a command to 'you', even in a language that says its
       pronouns, as in English, and in a deranked clause that shares its subject. Anyone else a
-      command has do something is said as any subject is, as 'let the dog sleep' says the dog
+      command has do something is said as any subject is, as 'let the dog sleep' says the dog, and
+      so is a polite 'you' that agrees as a third person, whose command is a jussive, as German
+      setzen Sie sich says Sie and Spanish siéntese leaves usted unsaid as it does any pronoun
      */
-    private static IReadOnlyList<Word> SubjectWords(Language language, Spine spine, Rank rank, Role role) =>
-        spine.Tense is null && spine.Event.Subject.Value is Pronoun { Person: var person } && person == Person.Second
-            || rank.Value is Deranked { DropSubject: true } or Balanced { DropSubject: true } ? [] : Subject(language, spine.Event.Subject, role);
+    private static IReadOnlyList<Word> SubjectWords(Speech speech, Spine spine, Rank rank, Role role) =>
+        spine.Tense is null && spine.Event.Subject.Value is Pronoun && AgreementOf(speech, spine.Event.Subject).Person == Person.Second
+            || rank.Value is Deranked { DropSubject: true } or Balanced { DropSubject: true } ? [] : Subject(speech, spine.Event.Subject, role);
 
     //the words said where a statement's obliques go, before them, as a question's 'why' or 'how' is
     private static IReadOnlyList<Word> AdverbsOf(Rank rank) => rank.Value is Balanced balanced ? balanced.Adverbs : [];
@@ -864,12 +884,12 @@ public static class Syntax
       has no auxiliary to take its place, so it's the clause's verb, without its aspects, which it
       loses with its tense. A command's is said to its subject's person and number
      */
-    private static VerbComplex Complex(Language language, Lexeme verb, Spine spine, Rank rank, Passive? passive) => rank switch
+    private static VerbComplex Complex(Speech speech, Lexeme verb, Spine spine, Rank rank, Passive? passive) => rank switch
     {
         Balanced => spine.Tense is { } tense
-            ? Complex(language, verb, tense, spine.Operators, spine.Event.Subject, passive)
-            : Commanded(language, verb, spine.Event.Subject, spine.IsNegated),
-        Deranked deranked => new VerbComplex(verb, Layers(language, [.. spine.Operators.Where(o => AspectualOf(o) is null)], passive).Layers,
+            ? Complex(speech, verb, tense, spine.Operators, spine.Event.Subject, passive)
+            : Commanded(speech, verb, spine.Event.Subject, spine.IsNegated),
+        Deranked deranked => new VerbComplex(verb, Layers(speech, [.. spine.Operators.Where(o => AspectualOf(o) is null)], passive).Layers,
             deranked.Marker is { Case: { } @case, Adposition: null } ? new Nominalized(@case) : new Bare()),
     };
 
@@ -881,17 +901,17 @@ public static class Syntax
       without a passive says the active instead, as real ones do, with the agent as its subject, or
       'they' where nobody says who
      */
-    private static ClauseWords Verbal(Language language, Spine spine, Lexeme verb, Argument? @object, Argument? agent, Passive? passive, Rank rank)
+    private static ClauseWords Verbal(Speech speech, Spine spine, Lexeme verb, Argument? @object, Argument? agent, Passive? passive, Rank rank)
     {
         var @event = spine.Event;
         var subject = @event.Subject;
-        var concorded = Concord(language, spine, subject, @object, [.. Given(agent), .. ObliqueArguments(@event.Obliques)]);
-        var complex = Complex(language, verb, concorded, rank, passive);
-        var (inPlace, last) = Object(language, @object, subject);
-        IReadOnlyList<Word> agentWords = agent.HasValue ? Marked(language, agent.GetValueOrDefault(), Role.Agent) : [];
-        IReadOnlyList<Word> words = [.. Flat(Order(language.WordOrder, SubjectWords(language, spine, rank, @object is null ? Role.IntransitiveSubject : Role.TransitiveSubject),
-            Linearized(language, complex), inPlace,
-            WhereObliquesGo(language, [(Closeness.Reason, AdverbsOf(rank)), (Closeness.Complement, agentWords), .. Adverbials(language, @event.Adverbs, @event.Obliques)]))), .. last];
+        var concorded = Concord(speech, spine, subject, @object, [.. Given(agent), .. ObliqueArguments(@event.Obliques)]);
+        var complex = Complex(speech, verb, concorded, rank, passive);
+        var (inPlace, last) = Object(speech, @object, subject);
+        IReadOnlyList<Word> agentWords = agent.HasValue ? Marked(speech, agent.GetValueOrDefault(), Role.Agent) : [];
+        IReadOnlyList<Word> words = [.. Flat(Order(speech.Language.WordOrder, SubjectWords(speech, spine, rank, @object is null ? Role.IntransitiveSubject : Role.TransitiveSubject),
+            Linearized(speech, complex), inPlace,
+            WhereObliquesGo(speech, [(Closeness.Reason, AdverbsOf(rank)), (Closeness.Complement, agentWords), .. Adverbials(speech, @event.Adverbs, @event.Obliques)]))), .. last];
         return new(rank.Value is Deranked { Marker: { } marker } ? WithAdposition(words, marker.Adposition) : words, complex.Outermost.Root);
     }
 
@@ -907,42 +927,42 @@ public static class Syntax
 
     //a clause's adverbs and obliques, each with how near the verb it goes
     //the oblique is said before it's ranked, so that a role that's no oblique's says so
-    private static IReadOnlyList<(Closeness Rank, IReadOnlyList<Word> Words)> Adverbials(Language language, ValueList<Adverbial> adverbs, ValueList<Oblique> obliques) =>
-        [.. adverbs.Select(a => (ModifierOrder.Of(a), Adverbial(language, a))), .. obliques.Select(o =>
+    private static IReadOnlyList<(Closeness Rank, IReadOnlyList<Word> Words)> Adverbials(Speech speech, ValueList<Adverbial> adverbs, ValueList<Oblique> obliques) =>
+        [.. adverbs.Select(a => (ModifierOrder.Of(a), Adverbial(speech, a))), .. obliques.Select(o =>
         {
-            var words = Oblique(language, o);
+            var words = Oblique(speech, o);
             return (ModifierOrder.Of(o.Role), words);
         })];
 
     //what goes where obliques go, nearest the verb first after it, and mirrored before it, so that the
     //nearest is beside the verb, or the object where the object comes between
-    private static IReadOnlyList<Word> WhereObliquesGo(Language language, IEnumerable<(Closeness Rank, IReadOnlyList<Word> Words)> modifiers) =>
-        ModifierOrder.Arranged(modifiers, beforeHead: language.WordOrder.ObliquePosition != ObliquePosition.AfterVerbAndObject);
+    private static IReadOnlyList<Word> WhereObliquesGo(Speech speech, IEnumerable<(Closeness Rank, IReadOnlyList<Word> Words)> modifiers) =>
+        ModifierOrder.Arranged(modifiers, beforeHead: speech.Language.WordOrder.ObliquePosition != ObliquePosition.AfterVerbAndObject);
 
     /*
       an adverb is its own root, uninflected. One saying how is made from its adjective as the
       language makes them, with 'very' beside the adjective if it has it, outside the adverb's marker,
       as in 'very slowly'
      */
-    private static IReadOnlyList<Word> Adverbial(Language language, Adverbial adverbial)
+    private static IReadOnlyList<Word> Adverbial(Speech speech, Adverbial adverbial)
     {
         switch (adverbial)
         {
             case Adverb adverb:
-                return [new Word([language.Lexicon.Adverb(adverb.Meaning).Root])];
+                return [new Word([speech.Language.Lexicon.Adverb(adverb.Meaning).Root])];
             //a standard's manner is left out where it's the comparison's, as in 'than they started before'
             case Manner { Adjective.Grade.Value: DegreeGap }:
                 return [];
             case Manner manner:
             {
-                var root = language.Lexicon.Adjective(manner.Adjective.Meaning).Root;
+                var root = speech.Language.Lexicon.Adjective(manner.Adjective.Meaning).Root;
                 IReadOnlyList<Word> adjective = [new Word([root])];
-                var words = language.Manner is { } marker ? marker.Place(adjective, 0, Reach.Root) : adjective;
-                return WithStandards(language, Graded(language, words, root, manner.Adjective), Standards(manner.Adjective));
+                var words = speech.Language.Manner is { } marker ? marker.Place(adjective, 0, Reach.Root) : adjective;
+                return WithStandards(speech, Graded(speech, words, root, manner.Adjective), Standards(manner.Adjective));
             }
             //a question asks with it, and moves it where questions move their words
             case QuestionAdverbial asked:
-                return [new Word([language.Questions.Adverbs[asked.Word].Root])];
+                return [new Word([speech.Language.Questions.Adverbs[asked.Word].Root])];
             default:
                 throw new InvalidOperationException();
         }
@@ -954,7 +974,7 @@ public static class Syntax
       nothing of its role behind, adposition and all, since stranding one, as English 'the house I
       live in' does, is rare outside Germanic
      */
-    private static IReadOnlyList<Word> Oblique(Language language, Oblique oblique)
+    private static IReadOnlyList<Word> Oblique(Speech speech, Oblique oblique)
     {
         if (oblique.Argument.Value is Gap)
         {
@@ -968,9 +988,9 @@ public static class Syntax
         {
             throw new ArgumentException($"Only a role saying where takes a configuration, not {oblique.Role}.", nameof(oblique));
         }
-        return language.Configurations.Markers.TryGetValue(oblique.Configuration, out var marker)
-            ? Placed(language, oblique.Argument, oblique.Role, marker)
-            : Marked(language, oblique.Argument, oblique.Role);
+        return speech.Language.Configurations.Markers.TryGetValue(oblique.Configuration, out var marker)
+            ? Placed(speech, oblique.Argument, oblique.Role, marker)
+            : Marked(speech, oblique.Argument, oblique.Role);
     }
 
     /*
@@ -984,28 +1004,28 @@ public static class Syntax
       A localization goes in the noun beside the role's case, and the role's adposition, if it has one,
       outside it
      */
-    private static IReadOnlyList<Word> Placed(Language language, Argument place, Role role, ConfigurationMarker marker)
+    private static IReadOnlyList<Word> Placed(Speech speech, Argument place, Role role, ConfigurationMarker marker)
     {
-        var path = language.RoleMarkers[role];
+        var path = speech.Language.RoleMarkers[role];
         switch (marker.Value)
         {
             case RelationalNoun noun:
-                return Marked(language, new NounPhrase(new Noun(noun.Meaning, Number.Singular, [], null, null, null, null, place), null), role);
+                return Marked(speech, new NounPhrase(new Noun(noun.Meaning, Number.Singular, [], null, null, null, null, place), null), role);
             case SpatialAdposition adposition:
             {
-                var @case = (path.Adposition is null ? path.Case : adposition.Governs) ?? Citation(language);
-                var phrase = WithAdposition(Inflect(language, place, @case, Localization.None), adposition.Adposition);
+                var @case = (path.Adposition is null ? path.Case : adposition.Governs) ?? Citation(speech);
+                var phrase = WithAdposition(Inflect(speech, place, @case, Localization.None), adposition.Adposition);
                 return role == Role.Location ? phrase : WithAdposition(phrase, path.Adposition);
             }
             case SpatialCase spatial:
-                return WithAdposition(Inflect(language, place, CaseFor(language, path), spatial.Localization), path.Adposition);
+                return WithAdposition(Inflect(speech, place, CaseFor(speech, path), spatial.Localization), path.Adposition);
             default:
                 throw new InvalidOperationException();
         }
     }
 
     //a phrase marked for a role: its case, and its adposition, if the role has one, before or after it
-    private static IReadOnlyList<Word> Marked(Language language, Argument argument, Role role)
+    private static IReadOnlyList<Word> Marked(Speech speech, Argument argument, Role role)
     {
         if (argument.Value is Gap)
         {
@@ -1013,9 +1033,9 @@ public static class Syntax
         }
         if (role == Role.Similative)
         {
-            return Likened(language, argument);
+            return Likened(speech, argument);
         }
-        return WithAdposition(Inflect(language, argument, role), language.RoleMarkers[role].Adposition);
+        return WithAdposition(Inflect(speech, argument, role), speech.Language.RoleMarkers[role].Adposition);
     }
 
     private static IReadOnlyList<Word> WithAdposition(IReadOnlyList<Word> phrase, Adposition? adposition) => adposition switch
@@ -1027,10 +1047,10 @@ public static class Syntax
 
     //what something is likened to, in the plain case a subject takes, with the language's word for
     //'like' on its side of the phrase, or its affix on the phrase's edge, outside everything else
-    private static IReadOnlyList<Word> Likened(Language language, Argument argument)
+    private static IReadOnlyList<Word> Likened(Speech speech, Argument argument)
     {
-        var phrase = Inflect(language, argument, Role.IntransitiveSubject);
-        return language.Similative switch
+        var phrase = Inflect(speech, argument, Role.IntransitiveSubject);
+        return speech.Language.Similative switch
         {
             SimilativeWord word => word.BeforeStandard ? [new Word([word.Like.Root]), .. phrase] : [.. phrase, new Word([word.Like.Root])],
             SimilativeAffix affix => ((Exponent)affix.Marker).Place(phrase, affix.Marker.Side == Side.Before ? 0 : phrase.Count - 1, Reach.Edge),
@@ -1052,31 +1072,31 @@ public static class Syntax
       in bud' ostorozhen 'be careful'. Its verbal adjective takes the imperative itself, and its
       predicate noun or adjective is what it would be said of its subject
      */
-    private static ClauseWords Copular(Language language, Spine spine, Being being, Rank rank, IReadOnlyList<Word> standard)
+    private static ClauseWords Copular(Speech speech, Spine spine, Being being, Rank rank, IReadOnlyList<Word> standard)
     {
         if (rank.Value is not Balanced balanced || spine.HasPhase)
         {
             throw new ArgumentException("Only a clause with a verb is deranked or said with a phase.", nameof(rank));
         }
-        var predication = language.Predication;
+        var predication = speech.Language.Predication;
         var @event = spine.Event;
         var subject = @event.Subject;
         IEnumerable<Argument> placed = being.Attribute.Value is Oblique at ? [at.Argument] : [];
-        var concorded = Concord(language, spine, subject, null, [.. placed, .. ObliqueArguments(@event.Obliques)]);
-        var subjectWords = SubjectWords(language, spine, rank, Role.IntransitiveSubject);
-        var beforeAdjective = StandardBeforeAdjective(language);
+        var concorded = Concord(speech, spine, subject, null, [.. placed, .. ObliqueArguments(@event.Obliques)]);
+        var subjectWords = SubjectWords(speech, spine, rank, Role.IntransitiveSubject);
+        var beforeAdjective = StandardBeforeAdjective(speech);
         IReadOnlyList<(Closeness Rank, IReadOnlyList<Word> Words)> modifiers =
-            [(Closeness.Reason, balanced.Adverbs), .. Adverbials(language, @event.Adverbs, @event.Obliques), (Closeness.Complement, beforeAdjective ? [] : standard)];
+            [(Closeness.Reason, balanced.Adverbs), .. Adverbials(speech, @event.Adverbs, @event.Obliques), (Closeness.Complement, beforeAdjective ? [] : standard)];
         IReadOnlyList<Word> Standing(IReadOnlyList<Word> adjective) => beforeAdjective ? [.. standard, .. adjective] : adjective;
-        VerbComplex Be(Lexeme copula) => Complex(language, copula, concorded, rank, null);
-        bool Drops(bool locational) => spine.Tense is { } tense && DropsCopula(language, concorded, tense, locational);
-        if (PredicateAdjectives(language, being.Attribute) is var (adjectives, between) && predication.Adjectives == PredicativeAdjectives.Verbal)
+        VerbComplex Be(Lexeme copula) => Complex(speech, copula, concorded, rank, null);
+        bool Drops(bool locational) => spine.Tense is { } tense && DropsCopula(speech, concorded, tense, locational);
+        if (PredicateAdjectives(speech, being.Attribute) is var (adjectives, between) && predication.Adjectives == PredicativeAdjectives.Verbal)
         {
             //a property word inflects as a verb in a language whose adjectives are verbs, and the last one's is the finite verb
-            var lexemes = adjectives.Select(a => language.Lexicon.Adjective(a.Meaning)).ToList();
+            var lexemes = adjectives.Select(a => speech.Language.Lexicon.Adjective(a.Meaning)).ToList();
             var verbs = lexemes.Select(lexeme => Be(lexeme with { PartOfSpeech = PartOfSpeech.Verb })).ToList();
-            var predicate = Join(adjectives.Select((a, i) => Graded(language, Linearized(language, verbs[i]), lexemes[i].Root, a)), between);
-            return new(Flat(Order(language.WordOrder, subjectWords, Standing(predicate), null, WhereObliquesGo(language, modifiers))), verbs[^1].Outermost.Root);
+            var predicate = Join(adjectives.Select((a, i) => Graded(speech, Linearized(speech, verbs[i]), lexemes[i].Root, a)), between);
+            return new(Flat(Order(speech.Language.WordOrder, subjectWords, Standing(predicate), null, WhereObliquesGo(speech, modifiers))), verbs[^1].Outermost.Root);
         }
 
         //a location is an oblique, and goes where obliques go, with the language's locational copula
@@ -1091,8 +1111,8 @@ public static class Syntax
                 throw new ArgumentException("Only an adjective can be compared.", nameof(being));
             }
             var be = Drops(locational: true) ? null : Be(predication.CopulaFor(locational: true));
-            return new(Flat(Order(language.WordOrder, subjectWords, be is null ? [] : Linearized(language, be), null,
-                WhereObliquesGo(language, [(Closeness.Place, Oblique(language, location)), .. modifiers]))), be?.Outermost.Root);
+            return new(Flat(Order(speech.Language.WordOrder, subjectWords, be is null ? [] : Linearized(speech, be), null,
+                WhereObliquesGo(speech, [(Closeness.Place, Oblique(speech, location)), .. modifiers]))), be?.Outermost.Root);
         }
 
         /*
@@ -1101,10 +1121,10 @@ public static class Syntax
           as in Latin canis magnus est 'the dog is big'; otherwise it's just its root
          */
         var complement = being.Attribute.Value is Adjective adjective
-            ? Standing(PredicateComplement(language, adjective, subject))
-            : PredicateComplement(language, being.Attribute, subject);
+            ? Standing(PredicateComplement(speech, adjective, subject))
+            : PredicateComplement(speech, being.Attribute, subject);
         var copula = Drops(locational: false) ? null : Be(predication.Copula);
-        return new(Flat(Order(language.WordOrder, subjectWords, copula is null ? [] : Linearized(language, copula), complement, WhereObliquesGo(language, modifiers))), copula?.Outermost.Root);
+        return new(Flat(Order(speech.Language.WordOrder, subjectWords, copula is null ? [] : Linearized(speech, copula), complement, WhereObliquesGo(speech, modifiers))), copula?.Outermost.Root);
     }
 
     /*
@@ -1115,7 +1135,7 @@ public static class Syntax
       obliques go first. An exceeded standard goes the same way, though whether an OV language puts
       its 'exceed' phrase first is a guess
      */
-    private static bool StandardBeforeAdjective(Language language) => language.WordOrder.VerbPhraseDirectionality == HeadDirectionality.Final;
+    private static bool StandardBeforeAdjective(Speech speech) => speech.Language.WordOrder.VerbPhraseDirectionality == HeadDirectionality.Final;
 
     /*
       a locational standard takes its role's case or adposition, and a particle's standard the plain
@@ -1125,7 +1145,7 @@ public static class Syntax
       are not tall'. The adjective is comparative where the language marks it so alongside a
       standard, and always with no standard, which is 'more' than something already known
      */
-    private static ClauseWords ComparativeWords(Language language, Spine spine, Being being, Comparative compared, Rank rank)
+    private static ClauseWords ComparativeWords(Speech speech, Spine spine, Being being, Comparative compared, Rank rank)
     {
         if (spine.Tense is null || spine.HasModal || rank.Value is not Balanced)
         {
@@ -1133,20 +1153,20 @@ public static class Syntax
         }
         if (!compared.Standard.HasValue)
         {
-            return Copular(language, spine, being, rank, []);
+            return Copular(speech, spine, being, rank, []);
         }
         var standard = compared.Standard.GetValueOrDefault();
-        if (!InTwoClauses(language, standard))
+        if (!InTwoClauses(speech, standard))
         {
-            return Copular(language, spine, being, rank, StandardWords(language, standard));
+            return Copular(speech, spine, being, rank, StandardWords(speech, standard));
         }
         var plain = Plain((Adjective)being.Attribute.Value!);
-        var first = Copular(language, spine, being with { Attribute = plain }, rank, []);
+        var first = Copular(speech, spine, being with { Attribute = plain }, rank, []);
         return Conjoined(first, standard switch
         {
-            Argument phrase => Copular(language, Contrary(spine with { Event = spine.Event with { Subject = phrase, Obliques = [], Adverbs = [] } }),
+            Argument phrase => Copular(speech, Contrary(spine with { Event = spine.Event with { Subject = phrase, Obliques = [], Adverbs = [] } }),
                 being with { Attribute = plain }, new Balanced([], false), []),
-            Propositional => Words(language, Denial(plain, standard)),
+            Propositional => Words(speech, Denial(plain, standard)),
         });
     }
 
@@ -1164,10 +1184,10 @@ public static class Syntax
       said balanced and states something, with no modal or phase, as be's comparison is. Null for any
       other clause
      */
-    private static ClauseWords? ConjoinedManner(Language language, Spine spine, Rank rank)
+    private static ClauseWords? ConjoinedManner(Speech speech, Spine spine, Rank rank)
     {
         var adverbs = spine.Event.Adverbs;
-        var at = adverbs.ToList().FindIndex(a => InTwoClauses(language, a));
+        var at = adverbs.ToList().FindIndex(a => InTwoClauses(speech, a));
         if (at < 0)
         {
             return null;
@@ -1179,24 +1199,24 @@ public static class Syntax
         var manner = ((Manner)adverbs[at].Value!).Adjective;
         var standard = Standards(manner).Single();
         Adverbial plain = new Manner(Plain(manner));
-        var first = Words(language, spine with { Event = spine.Event with { Adverbs = [.. adverbs.Select((a, i) => i == at ? plain : a)] } }, rank);
+        var first = Words(speech, spine with { Event = spine.Event with { Adverbs = [.. adverbs.Select((a, i) => i == at ? plain : a)] } }, rank);
         var second = standard switch
         {
-            Argument phrase => Words(language, Denied(spine with { Event = spine.Event with { Subject = phrase, Obliques = [], Adverbs = [plain] } }), new Balanced([], false)),
-            Propositional => Words(language, Denial(Plain(manner), standard)),
+            Argument phrase => Words(speech, Denied(spine with { Event = spine.Event with { Subject = phrase, Obliques = [], Adverbs = [plain] } }), new Balanced([], false)),
+            Propositional => Words(speech, Denial(Plain(manner), standard)),
         };
         return Conjoined(first, second);
     }
 
     //whether an adverb is a manner compared in two clauses, as InTwoClauses says
-    private static bool InTwoClauses(Language language, Adverbial adverbial) =>
-        adverbial.Value is Manner { Adjective.Grade.Value: Comparative { Standard: { } standard } } && InTwoClauses(language, standard);
+    private static bool InTwoClauses(Speech speech, Adverbial adverbial) =>
+        adverbial.Value is Manner { Adjective.Grade.Value: Comparative { Standard: { } standard } } && InTwoClauses(speech, standard);
 
     //'exceed' and its object, on the side of it the language puts objects
-    private static IReadOnlyList<Word> Exceeding(Language language, ExceedComparison exceed, IReadOnlyList<Word> @object)
+    private static IReadOnlyList<Word> Exceeding(Speech speech, ExceedComparison exceed, IReadOnlyList<Word> @object)
     {
         IReadOnlyList<Word> verb = [new Word([exceed.Exceed.Root])];
-        return language.WordOrder.VerbPhraseDirectionality == HeadDirectionality.Initial ? [.. verb, .. @object] : [.. @object, .. verb];
+        return speech.Language.WordOrder.VerbPhraseDirectionality == HeadDirectionality.Initial ? [.. verb, .. @object] : [.. @object, .. verb];
     }
 
     /*
@@ -1207,14 +1227,14 @@ public static class Syntax
       çok is both. 'Very' goes on first, so that the comparative's marker is the nearer, as in 'much
       bigger'
      */
-    private static IReadOnlyList<Word> Graded(Language language, IReadOnlyList<Word> words, Root root, Adjective adjective) => adjective.Grade switch
+    private static IReadOnlyList<Word> Graded(Speech speech, IReadOnlyList<Word> words, Root root, Adjective adjective) => adjective.Grade switch
     {
         null => words,
-        { Value: Intensified } => WithMarker(words, root, language.Intensifier),
+        { Value: Intensified } => WithMarker(words, root, speech.Language.Intensifier),
         //a standard's own adjective, said where it's the verb, as other degrees of it are
         { Value: DegreeGap } => words,
-        { Value: Comparative compared } => WithMarker(WithMarker(words, root, compared.Differential is { Value: Much } ? language.Intensifier : (Exponent?)null), root,
-            compared.Standard.HasValue && !language.Degree.WithStandard ? null : (Exponent?)language.Degree.Marker),
+        { Value: Comparative compared } => WithMarker(WithMarker(words, root, compared.Differential is { Value: Much } ? speech.Language.Intensifier : (Exponent?)null), root,
+            compared.Standard.HasValue && !speech.Language.Degree.WithStandard ? null : (Exponent?)speech.Language.Degree.Marker),
     };
 
     //an adjective's words with a marker of degree, if it has one: an affix next to its root, inside
@@ -1231,34 +1251,34 @@ public static class Syntax
       comparison said in two clauses has its standard in a clause of its own, which InTwoClauses
       says
      */
-    private static IReadOnlyList<Word> StandardWords(Language language, Standard standard) => standard switch
+    private static IReadOnlyList<Word> StandardWords(Speech speech, Standard standard) => standard switch
     {
-        Argument phrase => language.Comparison switch
+        Argument phrase => speech.Language.Comparison switch
         {
-            LocationalComparison locational => Marked(language, phrase, locational.Role),
-            ParticleComparison particle => Than(particle, Inflect(language, phrase, Role.IntransitiveSubject)),
-            ExceedComparison exceed => Exceeding(language, exceed, Inflect(language, phrase, Role.DirectObject)),
+            LocationalComparison locational => Marked(speech, phrase, locational.Role),
+            ParticleComparison particle => Than(particle, Inflect(speech, phrase, Role.IntransitiveSubject)),
+            ExceedComparison exceed => Exceeding(speech, exceed, Inflect(speech, phrase, Role.DirectObject)),
             ConjoinedComparison => throw new ArgumentException("A conjoined comparison's standard is said in a clause of its own.", nameof(standard)),
         },
-        Propositional clause => language.Comparison switch
+        Propositional clause => speech.Language.Comparison switch
         {
-            ParticleComparison particle => Than(particle, Words(language, (Clause)new Declarative(clause)).Words),
-            LocationalComparison => DerankedWords(language, clause),
-            ExceedComparison exceed => Exceeding(language, exceed, DerankedWords(language, clause)),
+            ParticleComparison particle => Than(particle, Words(speech, (Clause)new Declarative(clause)).Words),
+            LocationalComparison => DerankedWords(speech, clause),
+            ExceedComparison exceed => Exceeding(speech, exceed, DerankedWords(speech, clause)),
             ConjoinedComparison => throw new ArgumentException("A conjoined comparison's standard is said in a clause of its own.", nameof(standard)),
         },
     };
 
     //a clause as a standard is deranked where the language deranks it, which InTwoClauses checks first
-    private static IReadOnlyList<Word> DerankedWords(Language language, Propositional clause) =>
-        (DerankedStandard(language, clause) ?? throw new ArgumentException("A standard that can't be deranked is said in a clause of its own.", nameof(clause))).Words;
+    private static IReadOnlyList<Word> DerankedWords(Speech speech, Propositional clause) =>
+        (DerankedStandard(speech, clause) ?? throw new ArgumentException("A standard that can't be deranked is said in a clause of its own.", nameof(clause))).Words;
 
     //a clause as a standard, deranked in the standard's role or as the object of 'exceed', or null
     //where it can't be, as a copular clause or one with a modal can't be yet
-    private static ClauseWords? DerankedStandard(Language language, Propositional clause) => language.Comparison switch
+    private static ClauseWords? DerankedStandard(Speech speech, Propositional clause) => speech.Language.Comparison switch
     {
-        LocationalComparison locational => AsDeranked(language, (Clause)new Declarative(clause), dropSubject: false, markedAs: locational.Role),
-        ExceedComparison => AsDeranked(language, (Clause)new Declarative(clause), dropSubject: false, markedAs: Role.DirectObject),
+        LocationalComparison locational => AsDeranked(speech, (Clause)new Declarative(clause), dropSubject: false, markedAs: locational.Role),
+        ExceedComparison => AsDeranked(speech, (Clause)new Declarative(clause), dropSubject: false, markedAs: Role.DirectObject),
         ParticleComparison or ConjoinedComparison => null,
     };
 
@@ -1267,11 +1287,11 @@ public static class Syntax
       that way, or with a clause as the standard that the language would derank and can't, which
       every language can say in two clauses instead, as in 'it is warm, it should not be warm'
      */
-    private static bool InTwoClauses(Language language, Standard standard) => language.Comparison switch
+    private static bool InTwoClauses(Speech speech, Standard standard) => speech.Language.Comparison switch
     {
         ConjoinedComparison => true,
         ParticleComparison => false,
-        LocationalComparison or ExceedComparison => standard.Value is Propositional clause && DerankedStandard(language, clause) is null,
+        LocationalComparison or ExceedComparison => standard.Value is Propositional clause && DerankedStandard(speech, clause) is null,
     };
 
     //the clause of a comparison said in two clauses that denies the property of its standard: a noun
@@ -1298,30 +1318,30 @@ public static class Syntax
         particle.BeforeStandard ? [new Word([particle.Than.Root]), .. standard] : [.. standard, new Word([particle.Than.Root])];
 
     //words with a standard's words on the side of them the language puts standards
-    private static IReadOnlyList<Word> WithStandards(Language language, IReadOnlyList<Word> words, IEnumerable<Standard> standards)
+    private static IReadOnlyList<Word> WithStandards(Speech speech, IReadOnlyList<Word> words, IEnumerable<Standard> standards)
     {
-        var said = standards.SelectMany(s => StandardWords(language, s)).ToList();
-        return said.Count == 0 ? words : StandardBeforeAdjective(language) ? [.. said, .. words] : [.. words, .. said];
+        var said = standards.SelectMany(s => StandardWords(speech, s)).ToList();
+        return said.Count == 0 ? words : StandardBeforeAdjective(speech) ? [.. said, .. words] : [.. words, .. said];
     }
 
     //a predicate noun or adjective, said of this subject
-    private static IReadOnlyList<Word> PredicateComplement(Language language, Attribute attribute, Argument subject) => attribute.Value switch
+    private static IReadOnlyList<Word> PredicateComplement(Speech speech, Attribute attribute, Argument subject) => attribute.Value switch
     {
         //a standard's adjective is left out where it's the comparison's, as in 'than it should be', unless it's the verb
         Adjective { Grade.Value: DegreeGap } => [],
-        NounPhrase noun => Inflect(language, noun, Role.IntransitiveSubject),
-        AdjectiveCoordination together => Join(together.Adjectives.Select(a => PredicateComplement(language, Unstandarded(a), subject)), language.Conjunctions.BetweenClauses(together.Conjunction)),
-        Adjective adjective when language.AdjectiveAgreement == AdjectiveAgreement.Agreement =>
-            Graded(language, [AgreeingAdjective(language, language.Lexicon.Adjective(adjective.Meaning),
-                Features(language.Paradigms.Nouns, [AgreementOf(language, subject).Number, CaseFor(language, language.RoleMarkers[Role.IntransitiveSubject])]),
-                GenderOf(language, subject))], language.Lexicon.Adjective(adjective.Meaning).Root, adjective),
-        Adjective adjective => Graded(language, [new Word([language.Lexicon.Adjective(adjective.Meaning).Root])], language.Lexicon.Adjective(adjective.Meaning).Root, adjective),
+        NounPhrase noun => Inflect(speech, noun, Role.IntransitiveSubject),
+        AdjectiveCoordination together => Join(together.Adjectives.Select(a => PredicateComplement(speech, Unstandarded(a), subject)), speech.Language.Conjunctions.BetweenClauses(together.Conjunction)),
+        Adjective adjective when speech.Language.AdjectiveAgreement == AdjectiveAgreement.Agreement && PredicateAgreementOf(speech, subject) is var (number, gender) =>
+            Graded(speech, [AgreeingAdjective(speech, speech.Language.Lexicon.Adjective(adjective.Meaning),
+                Features(speech.Language.Paradigms.Nouns, [number, CaseFor(speech, speech.Language.RoleMarkers[Role.IntransitiveSubject])]),
+                gender)], speech.Language.Lexicon.Adjective(adjective.Meaning).Root, adjective),
+        Adjective adjective => Graded(speech, [new Word([speech.Language.Lexicon.Adjective(adjective.Meaning).Root])], speech.Language.Lexicon.Adjective(adjective.Meaning).Root, adjective),
         _ => throw new ArgumentException("A predicate is a noun or an adjective.", nameof(attribute)),
     };
 
     //a language that drops subject pronouns leaves the verb's agreement, if any, to say who
-    private static IReadOnlyList<Word> Subject(Language language, Argument subject, Role role) =>
-        subject.Value is Pronoun && language.Pronouns.DropsSubjects ? [] : Inflect(language, subject, role);
+    private static IReadOnlyList<Word> Subject(Speech speech, Argument subject, Role role) =>
+        subject.Value is Pronoun && speech.Language.Pronouns.DropsSubjects ? [] : Inflect(speech, subject, role);
 
     /*
       a proposition's words, with words said where its obliques go, before them: its verb with its
@@ -1329,24 +1349,24 @@ public static class Syntax
       its own. An epistemic modal that isn't a verb is marked on the verb outside everything else
       there, since it judges the whole proposition, as 'he may have to leave' judges an obligation
      */
-    private static ClauseWords Words(Language language, Propositional propositional, IReadOnlyList<Word> adverbs)
+    private static ClauseWords Words(Speech speech, Propositional propositional, IReadOnlyList<Word> adverbs)
     {
         var (proposition, epistemic, denied) = Judgment(propositional);
         if (JoinedUnder(proposition.StateOfAffairs) is var (aspects, joined))
         {
             return epistemic is null && adverbs.Count == 0
-                ? Joined(language, joined, aspects, proposition.Tense)
+                ? Joined(speech, joined, aspects, proposition.Tense)
                 : throw new ArgumentException("A judgment or a question over joined states of affairs can't be said yet.", nameof(propositional));
         }
         var spine = Collected(proposition.StateOfAffairs, proposition.Tense);
         if (epistemic is null)
         {
-            return Words(language, spine, adverbs, false);
+            return Words(speech, spine, adverbs, false);
         }
-        var marking = language.Modals.Markers[epistemic];
+        var marking = speech.Language.Modals.Markers[epistemic];
         return marking.Value is ModalVerb verb
-            ? Impersonal(language, verb, proposition, denied, adverbs)
-            : Words(language, spine with { Operators = [.. spine.Operators, epistemic, .. denied ? [Polarity.Negative] : Array.Empty<Operator>()] }, adverbs, false);
+            ? Impersonal(speech, verb, proposition, denied, adverbs)
+            : Words(speech, spine with { Operators = [.. spine.Operators, epistemic, .. denied ? [Polarity.Negative] : Array.Empty<Operator>()] }, adverbs, false);
     }
 
     //a proposition, its judgment, if it has one, and whether that's denied, which is as much as is said yet
@@ -1368,14 +1388,14 @@ public static class Syntax
       and goes last or where the object goes, as one does; a language that deranks propositions
       loses the clause's tense, as it does in any complement
      */
-    private static ClauseWords Impersonal(Language language, ModalVerb modal, Proposition judged, bool denied, IReadOnlyList<Word> adverbs)
+    private static ClauseWords Impersonal(Speech speech, ModalVerb modal, Proposition judged, bool denied, IReadOnlyList<Word> adverbs)
     {
         var it = new Pronoun(Person.Third, Number.Singular);
-        var subject = Subject(language, it, Role.IntransitiveSubject);
-        var verb = new VerbComplex(modal.Verb, [.. NegationLayers(language.Negation, denied)], new Finite(Tense.Present, Viewpoint.Imperfective, it));
-        var (complement, balanced) = ComplementWords(language, new Said(judged), null);
-        var last = balanced && language.Complementation.Last;
-        return new([.. Flat(Order(language.WordOrder, subject, Linearized(language, verb), last ? null : complement, WhereObliquesGo(language, [(Closeness.Reason, adverbs)]))), .. last ? complement : []],
+        var subject = Subject(speech, it, Role.IntransitiveSubject);
+        var verb = new VerbComplex(modal.Verb, [.. NegationLayers(speech.Language.Negation, denied)], new Finite(Tense.Present, Viewpoint.Imperfective, it));
+        var (complement, balanced) = ComplementWords(speech, new Said(judged), null);
+        var last = balanced && speech.Language.Complementation.Last;
+        return new([.. Flat(Order(speech.Language.WordOrder, subject, Linearized(speech, verb), last ? null : complement, WhereObliquesGo(speech, [(Closeness.Reason, adverbs)]))), .. last ? complement : []],
             verb.Outermost.Root);
     }
 
@@ -1390,22 +1410,22 @@ public static class Syntax
       TODO many languages use their yes-no marker in content questions too, as Japanese does its ka,
       which WALS doesn't count
      */
-    private static ClauseWords Words(Language language, Interrogative question)
+    private static ClauseWords Words(Speech speech, Interrogative question)
     {
-        var questions = language.Questions;
+        var questions = speech.Language.Questions;
         var adverbial = question.Propositional.Proposition.StateOfAffairs.Event.Adverbs.Select(a => a.Value).OfType<QuestionAdverbial>().FirstOrDefault();
         var stated = Rebuilt(question.Propositional, e => e with { Adverbs = [.. e.Adverbs.Where(a => a.Value is not QuestionAdverbial)] });
-        var said = Words(language, stated, []);
+        var said = Words(speech, stated, []);
         var finite = said.Finite;
-        var asked = Asked(language, stated.Proposition);
+        var asked = Asked(speech, stated.Proposition);
         if (asked is null && adverbial is null)
         {
-            return new(Polar(language, said.Words, finite), finite);
+            return new(Polar(speech, said.Words, finite), finite);
         }
         IReadOnlyList<Word> adverb = adverbial is { } which ? [new Word([questions.Adverbs[which.Word].Root])] : [];
         if (!questions.FrontsQuestionWords)
         {
-            return Words(language, stated, adverb);
+            return Words(speech, stated, adverb);
         }
         var words = said.Words.ToList();
         List<Word> fronted = [.. adverb];
@@ -1422,7 +1442,7 @@ public static class Syntax
       finite verb outside everything else on it, or on the last word where there's no verb, as a
       copular clause that drops its copula has none, the way Turkish puts mi on the predicate
      */
-    private static IReadOnlyList<Word> Polar(Language language, IReadOnlyList<Word> clause, Root? finite) => language.Questions.Polar switch
+    private static IReadOnlyList<Word> Polar(Speech speech, IReadOnlyList<Word> clause, Root? finite) => speech.Language.Questions.Polar switch
     {
         QuestionParticle { Position: QuestionParticlePosition.Initial } p => [Word.Marker(p.Marker, Lean.Forward), .. clause],
         QuestionParticle { Position: QuestionParticlePosition.Final } p => [.. clause, Word.Marker(p.Marker, Lean.Back)],
@@ -1459,14 +1479,14 @@ public static class Syntax
 
     //the question word a statement asks with, if it has one, and its whole phrase as the statement
     //says it, with the role's case and adposition
-    private static (Root Root, IReadOnlyList<Word> Phrase)? Asked(Language language, Proposition proposition)
+    private static (Root Root, IReadOnlyList<Word> Phrase)? Asked(Speech speech, Proposition proposition)
     {
-        foreach (var (argument, role, oblique) in Voiced(language, Collected(proposition.StateOfAffairs, proposition.Tense)).Event.Fillers)
+        foreach (var (argument, role, oblique) in Voiced(speech, Collected(proposition.StateOfAffairs, proposition.Tense)).Event.Fillers)
         {
             if (argument.Value is QuestionWord question)
             {
                 var marked = oblique is not null || role == Role.Agent;
-                return (language.Questions.Words[question.Word].Root, marked ? Marked(language, argument, role) : Inflect(language, argument, role));
+                return (speech.Language.Questions.Words[question.Word].Root, marked ? Marked(speech, argument, role) : Inflect(speech, argument, role));
             }
         }
         return null;
@@ -1474,9 +1494,9 @@ public static class Syntax
 
     //what fills each of a clause's roles, as the language says it: a passive in a language without
     //one is said as the active
-    private static IEnumerable<Filler> Roles(Language language, Sentence statement) => statement.Value switch
+    private static IEnumerable<Filler> Roles(Speech speech, Sentence statement) => statement.Value switch
     {
-        Clause { Value: Declarative stated } => Voiced(language, Collected(stated.Propositional.Proposition.StateOfAffairs, stated.Propositional.Proposition.Tense)).Event.Fillers,
+        Clause { Value: Declarative stated } => Voiced(speech, Collected(stated.Propositional.Proposition.StateOfAffairs, stated.Propositional.Proposition.Tense)).Event.Fillers,
         _ => [],
     };
 
@@ -1493,15 +1513,15 @@ public static class Syntax
       Aspects.Inflection has them. An aspect's auxiliary says a state, having done or being at it,
       so it's an imperfective to what's outside it
      */
-    private static VerbComplex Complex(Language language, Lexeme verb, Tense tense, ValueList<Operator> operators, Argument subject, Passive? passive)
+    private static VerbComplex Complex(Speech speech, Lexeme verb, Tense tense, ValueList<Operator> operators, Argument subject, Passive? passive)
     {
-        var (layers, outermost) = Layers(language, operators, passive);
-        var (said, inflected) = language.Aspects.Inflection(tense, outermost);
+        var (layers, outermost) = Layers(speech, operators, passive);
+        var (said, inflected) = speech.Language.Aspects.Inflection(tense, outermost);
         return new VerbComplex(verb, layers, new Finite(said, inflected, subject));
     }
 
     //a verb's layers, in scope order, and the aspects said on its outermost verb, which each auxiliary starts again
-    private static (IReadOnlyList<VerbLayer> Layers, IReadOnlyList<Aspectual> Outermost) Layers(Language language, ValueList<Operator> operators, Passive? passive)
+    private static (IReadOnlyList<VerbLayer> Layers, IReadOnlyList<Aspectual> Outermost) Layers(Speech speech, ValueList<Operator> operators, Passive? passive)
     {
         List<VerbLayer> layers = [.. PassiveLayers(passive)];
         List<Aspectual> outermost = [];
@@ -1515,7 +1535,7 @@ public static class Syntax
         }
         void Aspect(Aspectual aspect)
         {
-            switch (language.Aspects.MarkingOf(aspect)?.Value)
+            switch (speech.Language.Aspects.MarkingOf(aspect)?.Value)
             {
                 case null:
                     outermost.Add(aspect);
@@ -1529,7 +1549,7 @@ public static class Syntax
                     outermost.Add(aspect);
                     break;
                 case AspectAuxiliary a:
-                    Add(new Auxiliary(language.AuxiliaryVerb(a, aspect), a.BeforeVerb ? Side.Before : Side.After));
+                    Add(new Auxiliary(speech.Language.AuxiliaryVerb(a, aspect), a.BeforeVerb ? Side.Before : Side.After));
                     outermost.Add(Viewpoint.Imperfective);
                     break;
             }
@@ -1539,21 +1559,21 @@ public static class Syntax
             switch (@operator)
             {
                 case Polarity:
-                    layers.AddRange(NegationLayers(language.Negation, true));
+                    layers.AddRange(NegationLayers(speech.Language.Negation, true));
                     break;
                 case SituationalModality modality:
-                    Add(ModalLayer(language.Modals.Markers[modality]));
+                    Add(ModalLayer(speech.Language.Modals.Markers[modality]));
                     break;
                 case EpistemicModality modality:
-                    Add(language.Modals.Markers[modality].Value is ModalVerb
+                    Add(speech.Language.Modals.Markers[modality].Value is ModalVerb
                         ? throw new ArgumentException("An epistemic modal verb is said impersonally, over its clause.", nameof(operators))
-                        : ModalLayer(language.Modals.Markers[modality]));
+                        : ModalLayer(speech.Language.Modals.Markers[modality]));
                     break;
                 case Volition:
-                    Add(ModalLayer(language.Complementation.DesiderativeMarking ?? throw new ArgumentException("'Want' folds into a verb only where the language marks it there.", nameof(operators))));
+                    Add(ModalLayer(speech.Language.Complementation.DesiderativeMarking ?? throw new ArgumentException("'Want' folds into a verb only where the language marks it there.", nameof(operators))));
                     break;
                 case Phase phase:
-                    Add(PhaseLayer(language.Aspects.MarkingOf(phase) ?? throw new ArgumentException("'Begin' and 'stop' fold into a verb only where the language marks them there.", nameof(operators))));
+                    Add(PhaseLayer(speech.Language.Aspects.MarkingOf(phase) ?? throw new ArgumentException("'Begin' and 'stop' fold into a verb only where the language marks them there.", nameof(operators))));
                     break;
                 case Viewpoint viewpoint:
                     Aspect(viewpoint);
@@ -1638,18 +1658,18 @@ public static class Syntax
       outermost in, so each goes nearer the root than the one before, and those that reach the edge
       from the innermost out, so each goes outside the one before
      */
-    private static IReadOnlyList<Word> Linearized(Language language, VerbComplex complex)
+    private static IReadOnlyList<Word> Linearized(Speech speech, VerbComplex complex)
     {
         var layers = complex.Layers;
         var at = layers.ToList().FindLastIndex(l => l.Value is Auxiliary);
         if (at >= 0 && layers[at].Value is Auxiliary auxiliary)
         {
-            var inside = Linearized(language, complex with { Layers = [.. layers.Take(at)], Finiteness = new Bare() });
-            var outside = Linearized(language, new VerbComplex(auxiliary.Verb, [.. layers.Skip(at + 1)], complex.Finiteness));
+            var inside = Linearized(speech, complex with { Layers = [.. layers.Take(at)], Finiteness = new Bare() });
+            var outside = Linearized(speech, new VerbComplex(auxiliary.Verb, [.. layers.Skip(at + 1)], complex.Finiteness));
             return auxiliary.Side == Side.Before ? [.. outside, .. inside] : [.. inside, .. outside];
         }
         var markers = layers.Select(l => (VerbMarker)l.Value!).ToList();
-        var words = Inflected(language, complex.Verb, complex.Finiteness);
+        var words = Inflected(speech, complex.Verb, complex.Finiteness);
         foreach (var marker in markers.Where(m => m.Reach == Reach.Root).Reverse())
         {
             words = marker.Exponent.Place(words, Exponent.Host(words), Reach.Root);
@@ -1662,22 +1682,22 @@ public static class Syntax
     }
 
     //a verb's own words, inflected as its finiteness says, before any of its markers
-    private static IReadOnlyList<Word> Inflected(Language language, Lexeme verb, Finiteness finiteness) => finiteness switch
+    private static IReadOnlyList<Word> Inflected(Speech speech, Lexeme verb, Finiteness finiteness) => finiteness switch
     {
-        Finite f => Verb(language, verb, f.Tense, f.Viewpoint, f.Subject),
-        Imperative i => language.Commands.Imperative(verb, i.Marker),
-        Nominalized n => AsNoun(language, verb, n.Case),
+        Finite f => Verb(speech, verb, f.Tense, f.Viewpoint, f.Subject),
+        Imperative i => speech.Language.Commands.Imperative(verb, i.Marker),
+        Nominalized n => AsNoun(speech, verb, n.Case),
         Bare => [new Word([verb.Root])],
     };
 
     //the verb agrees with its subject. TODO many ergative languages agree with the absolutive instead
-    private static IReadOnlyList<Word> Verb(Language language, Lexeme verb, Tense tense, Viewpoint aspect, Argument subject)
+    private static IReadOnlyList<Word> Verb(Speech speech, Lexeme verb, Tense tense, Viewpoint aspect, Argument subject)
     {
-        var (person, number) = AgreementOf(language, subject);
-        var paradigm = language.Paradigms.Verbs;
+        var (person, number) = AgreementOf(speech, subject);
+        var paradigm = speech.Language.Paradigms.Verbs;
         var words = paradigm.Inflect(verb, Features(paradigm, [tense, aspect, person, number])).ToList();
-        var genders = language.Genders;
-        var gender = genders.VerbsAgree ? GenderOf(language, subject) : null;
+        var genders = speech.Language.Genders;
+        var gender = genders.VerbsAgree ? GenderOf(speech, subject) : null;
         if (gender is not null)
         {
             var main = words.FindIndex(w => w.Root is not null);
@@ -1688,8 +1708,8 @@ public static class Syntax
 
     //the number a noun takes: its own, unless a numeral leaves it singular, as in Turkish üç kurt
     //'three wolf'
-    private static Number NumberOf(Language language, Noun noun) =>
-        noun.Count is not null && language.Numerals.NounStaysSingular ? Number.Singular : noun.Number;
+    private static Number NumberOf(Speech speech, Noun noun) =>
+        noun.Count is not null && speech.Language.Numerals.NounStaysSingular ? Number.Singular : noun.Number;
 
     /*
       what a verb or adjective agrees with: a noun is third person, in the number of its word, so
@@ -1698,28 +1718,30 @@ public static class Syntax
       person if any of them is, else the second if any is, so 'you and I' is 'we'; 'or' agrees with
       its last, as English 'either the dogs or the cat is'
      */
-    private static (Person Person, Number Number) AgreementOf(Language language, Argument argument) => argument switch
+    private static (Person Person, Number Number) AgreementOf(Speech speech, Argument argument) => argument switch
     {
-        NounPhrase n => AgreementOf(language, n.Head),
+        NounPhrase n => AgreementOf(speech, n.Head),
+        //a polite 'you' agrees as what it's borrowed from, as vous does as a second person plural
+        Pronoun p when PoliteFor(speech, p) is { } polite => polite.AgreesAs(p.Number),
         Pronoun p => (p.Person, p.Number),
         DemonstrativePronoun d => (Person.Third, d.Number),
         QuestionWord or DemonstrativePlace => (Person.Third, Number.Singular),
         //a gap or relative pronoun agrees as its noun does, as in 'the dogs that sleep'
-        Gap { Head: { } head } => AgreementOf(language, head),
+        Gap { Head: { } head } => AgreementOf(speech, head),
         Gap => (Person.Third, Number.Singular),
-        RelativeWord word => AgreementOf(language, word.Head),
+        RelativeWord word => AgreementOf(speech, word.Head),
         //a clause is agreed with as a third person singular, as English 'that he came is strange' is
         Complement or Quotation => (Person.Third, Number.Singular),
         Shared _ => throw new ArgumentException("A shared subject is the main clause's, which is said in its place.", nameof(argument)),
-        Coordination { Conjunction: Conjunction.Or } c => AgreementOf(language, c.Items[^1]),
-        Coordination c => (c.Items.Select(i => AgreementOf(language, i).Person).MinBy(p => p == Person.First ? 0 : p == Person.Second ? 1 : 2)!,
+        Coordination { Conjunction: Conjunction.Or } c => AgreementOf(speech, c.Items[^1]),
+        Coordination c => (c.Items.Select(i => AgreementOf(speech, i).Person).MinBy(p => p == Person.First ? 0 : p == Person.Second ? 1 : 2)!,
             c.Items.Count == 2 ? Number.Dual : Number.Plural),
     };
 
     //an indefinite pronoun is singular, as 'everybody is here' is
-    private static (Person Person, Number Number) AgreementOf(Language language, Nominal nominal) => nominal switch
+    private static (Person Person, Number Number) AgreementOf(Speech speech, Nominal nominal) => nominal switch
     {
-        Noun noun => (Person.Third, NumberOf(language, noun)),
+        Noun noun => (Person.Third, NumberOf(speech, noun)),
         IndefinitePronoun => (Person.Third, Number.Singular),
     };
 
@@ -1729,18 +1751,34 @@ public static class Syntax
       Things joined by 'or' take their last's gender; things joined by 'and' share it if they all have
       one, and otherwise take the masculine, or the animate, as real gender systems mostly resolve them
      */
-    private static Gender? GenderOf(Language language, Argument argument) => argument.Value switch
+    private static Gender? GenderOf(Speech speech, Argument argument) => argument.Value switch
     {
-        NounPhrase n => GenderOf(language, n.Head),
-        Pronoun { Gender: { } g } when language.Genders.Values.Contains(g) => g,
-        Gap { Head: { } head } => GenderOf(language, head),
-        RelativeWord word => GenderOf(language, word.Head),
-        Coordination { Conjunction: Conjunction.Or } c => GenderOf(language, c.Items[^1]),
-        Coordination c => Resolved([.. c.Items.Select(i => GenderOf(language, i))]),
+        NounPhrase n => GenderOf(speech, n.Head),
+        //a polite 'you' whose form has a gender agrees in it, as Italian Lei is feminine
+        Pronoun p when PoliteFor(speech, p) is { Gender: { } g } && speech.Language.Genders.Values.Contains(g) => g,
+        Pronoun { Gender: { } g } when speech.Language.Genders.Values.Contains(g) => g,
+        Gap { Head: { } head } => GenderOf(speech, head),
+        RelativeWord word => GenderOf(speech, word.Head),
+        Coordination { Conjunction: Conjunction.Or } c => GenderOf(speech, c.Items[^1]),
+        Coordination c => Resolved([.. c.Items.Select(i => GenderOf(speech, i))]),
         _ => null,
     };
 
-    private static Gender? GenderOf(Language language, Nominal nominal) => language.GenderOf(language.Lexicon.Noun(nominal.Meaning));
+    private static Gender? GenderOf(Speech speech, Nominal nominal) => speech.Language.GenderOf(speech.Language.Lexicon.Noun(nominal.Meaning));
+
+    //the polite 'you' a second person pronoun is, said to this hearer, or null for the familiar one
+    private static PoliteYou? PoliteFor(Speech speech, Pronoun pronoun) =>
+        pronoun.Person == Person.Second ? speech.Language.Politeness.For(speech.Hearer) : null;
+
+    /*
+      the number and gender a predicate adjective takes from its subject: what agreement says, but
+      with a polite 'you' in a language whose predicates agree with it by who's meant, theirs, as
+      French vous êtes gentil, said to one man, is singular and masculine
+     */
+    private static (Number Number, Gender? Gender) PredicateAgreementOf(Speech speech, Argument subject) =>
+        subject.Value is Pronoun pronoun && PoliteFor(speech, pronoun) is not null && speech.Language.Politeness.PredicatesByMeaning
+            ? (pronoun.Number, pronoun.Gender is { } g && speech.Language.Genders.Values.Contains(g) ? g : null)
+            : (AgreementOf(speech, subject).Number, GenderOf(speech, subject));
 
     private static Gender? Resolved(IReadOnlyList<Gender?> genders) =>
         genders.Distinct().Count() == 1 ? genders[0]
@@ -1753,50 +1791,51 @@ public static class Syntax
       affixes, since a particle belongs to the phrase and is said once, and a marker for its gender.
       Its zero markers go unglossed, since the noun's gloss already shows them
      */
-    private static Word AgreeingAdjective(Language language, Lexeme adjective, IReadOnlyList<Grammeme> features, Gender? gender)
+    private static Word AgreeingAdjective(Speech speech, Lexeme adjective, IReadOnlyList<Grammeme> features, Gender? gender)
     {
-        var inflected = language.Paradigms.Nouns.Inflect(adjective with { PartOfSpeech = PartOfSpeech.Noun }, features);
+        var inflected = speech.Language.Paradigms.Nouns.Inflect(adjective with { PartOfSpeech = PartOfSpeech.Noun }, features);
         var word = inflected.First(w => w.Root is not null) with { Covert = null };
-        return gender is null ? word : language.Genders.Agree(word, gender, nextToRoot: true);
+        return gender is null ? word : speech.Language.Genders.Agree(word, gender, nextToRoot: true);
     }
 
     //each constituent keeps its own particles with it
     private static IReadOnlyList<Word> Flat(IEnumerable<IReadOnlyList<Word>> constituents) => [.. constituents.SelectMany(c => c)];
 
-    private static Rendering Rendering(Language language, IReadOnlyList<Word> words, string translation) =>
-        new([], language.Phonology.RealizePhrase(words), translation, language.Orthography);
+    private static Rendering Rendering(Speech speech, IReadOnlyList<Word> words, string translation) =>
+        new([], speech.Language.Phonology.RealizePhrase(words), translation, speech.Language.Orthography);
 
-    private static IReadOnlyList<Word> Inflect(Language language, Argument argument, Role role) =>
-        Inflect(language, argument, CaseFor(language, language.RoleMarkers[role]), Localization.None);
+    private static IReadOnlyList<Word> Inflect(Speech speech, Argument argument, Role role) =>
+        Inflect(speech, argument, CaseFor(speech, speech.Language.RoleMarkers[role]), Localization.None);
 
     //a phrase on its own, in the case a noun is cited in, as in a dictionary or a name
-    public static IReadOnlyList<Word> Cited(Language language, Argument phrase) => Inflect(language, phrase, Citation(language), Localization.None);
+    public static IReadOnlyList<Word> Cited(Language language, Hearer hearer, Argument phrase) => Cited(new Speech(language, hearer), phrase);
+    private static IReadOnlyList<Word> Cited(Speech speech, Argument phrase) => Inflect(speech, phrase, Citation(speech), Localization.None);
 
     //a localization is None for anything that isn't a place with a configuration in the noun
-    private static IReadOnlyList<Word> Inflect(Language language, Argument argument, Case @case, Localization localization)
+    private static IReadOnlyList<Word> Inflect(Speech speech, Argument argument, Case @case, Localization localization)
     {
-        var nouns = language.Paradigms.Nouns;
-        var pronouns = language.Pronouns.Paradigm;
+        var nouns = speech.Language.Paradigms.Nouns;
+        var pronouns = speech.Language.Pronouns.Paradigm;
         return argument switch
         {
-            NounPhrase compares when ComparedByClause(language, compares) is var (relative, denial) =>
-                [.. Inflect(language, relative, @case, localization), .. denial is { } denied ? Words(language, denied).Words : []],
-            NounPhrase phrase => Relativized(language, phrase, phrase.Head switch
+            NounPhrase compares when ComparedByClause(speech, compares) is var (relative, denial) =>
+                [.. Inflect(speech, relative, @case, localization), .. denial is { } denied ? Words(speech, denied).Words : []],
+            NounPhrase phrase => Relativized(speech, phrase, phrase.Head switch
             {
-                IndefinitePronoun pronoun => Indefinite(language, pronoun, @case, localization),
-                Noun noun => Possessed(language, noun, Determined(language, noun, Modified(language, noun, Features(nouns, [NumberOf(language, noun), @case, localization])))),
+                IndefinitePronoun pronoun => Indefinite(speech, pronoun, @case, localization),
+                Noun noun => Possessed(speech, noun, Determined(speech, noun, Modified(speech, noun, Features(nouns, [NumberOf(speech, noun), @case, localization])))),
             }),
-            Pronoun pronoun => pronouns.Inflect(language.Pronouns.For(pronoun), Features(pronouns, [@case, localization])),
+            Pronoun pronoun => pronouns.Inflect(PoliteFor(speech, pronoun) is { } polite ? polite.For(pronoun.Number) : speech.Language.Pronouns.For(pronoun), Features(pronouns, [@case, localization])),
             //a demonstrative standing alone, or 'here' or 'there', inflects as a noun does
-            DemonstrativePronoun demonstrative => nouns.Inflect(language.Demonstratives.Pronoun(demonstrative.Distance), Features(nouns, [demonstrative.Number, @case, localization])),
-            DemonstrativePlace place => nouns.Inflect(language.Demonstratives.Place(place.Distance), Features(nouns, [Number.Singular, @case, localization])),
-            Coordination coordination => Joined(language, coordination, @case, localization),
-            QuestionWord question => nouns.Inflect(language.Questions.Words[question.Word], Features(nouns, [Number.Singular, @case, localization])),
+            DemonstrativePronoun demonstrative => nouns.Inflect(speech.Language.Demonstratives.Pronoun(demonstrative.Distance), Features(nouns, [demonstrative.Number, @case, localization])),
+            DemonstrativePlace place => nouns.Inflect(speech.Language.Demonstratives.Place(place.Distance), Features(nouns, [Number.Singular, @case, localization])),
+            Coordination coordination => Joined(speech, coordination, @case, localization),
+            QuestionWord question => nouns.Inflect(speech.Language.Questions.Words[question.Word], Features(nouns, [Number.Singular, @case, localization])),
             Complement or Quotation => throw new ArgumentException("A clause or a quotation can only be an object, which Object says.", nameof(argument)),
             Shared _ => throw new ArgumentException("A shared subject is the main clause's, which is said in its place.", nameof(argument)),
             //a gap says nothing; a relative pronoun inflects as a noun does, in its noun's number
             Gap => [],
-            RelativeWord word => nouns.Inflect(word.Word, Features(nouns, [AgreementOf(language, word.Head).Number, @case, localization])),
+            RelativeWord word => nouns.Inflect(word.Word, Features(nouns, [AgreementOf(speech, word.Head).Number, @case, localization])),
         };
     }
 
@@ -1806,21 +1845,21 @@ public static class Syntax
       inside its case, as in Japanese dare-ka-ni 'who-INDF-DAT'; or the noun for its kind with its
       series' quantifier, as 'some person'. Each inflects as a singular noun
      */
-    private static IReadOnlyList<Word> Indefinite(Language language, IndefinitePronoun pronoun, Case @case, Localization localization)
+    private static IReadOnlyList<Word> Indefinite(Speech speech, IndefinitePronoun pronoun, Case @case, Localization localization)
     {
-        var indefinites = language.Indefinites;
-        var nouns = language.Paradigms.Nouns;
+        var indefinites = speech.Language.Indefinites;
+        var nouns = speech.Language.Paradigms.Nouns;
         var features = Features(nouns, [Number.Singular, @case, localization]);
         IReadOnlyList<Word> Marked(Exponent marker)
         {
-            var word = language.Questions.Words[Indefinites.QuestionWordFor(pronoun.Kind)];
+            var word = speech.Language.Questions.Words[Indefinites.QuestionWordFor(pronoun.Kind)];
             return Articles.Mark(nouns.Inflect(word, features), word.Root, marker.Marker, marker.Position);
         }
         return indefinites.SourceOf(pronoun.Kind) switch
         {
             SpecialIndefinites special => nouns.Inflect(special.Words[(pronoun.Series, pronoun.Kind)], features),
             InterrogativeIndefinites interrogative => Marked(interrogative.Markers[pronoun.Series]),
-            GenericNounIndefinites => Modified(language, pronoun.AsNoun, features),
+            GenericNounIndefinites => Modified(speech, pronoun.AsNoun, features),
         };
     }
 
@@ -1829,16 +1868,16 @@ public static class Syntax
       with how many things there are. A demonstrative makes the phrase definite, so it takes the
       definite article only where the language keeps one beside a demonstrative, outside the article
      */
-    private static IReadOnlyList<Word> Determined(Language language, Noun noun, IReadOnlyList<Word> words)
+    private static IReadOnlyList<Word> Determined(Speech speech, Noun noun, IReadOnlyList<Word> words)
     {
-        var lexeme = language.Lexicon.Noun(noun.Meaning);
-        var gender = language.GenderOf(lexeme);
-        IReadOnlyList<Word> Article(Definiteness? definiteness) => language.Articles.Apply(words, lexeme.Root, definiteness, noun.Number, gender);
+        var lexeme = speech.Language.Lexicon.Noun(noun.Meaning);
+        var gender = speech.Language.GenderOf(lexeme);
+        IReadOnlyList<Word> Article(Definiteness? definiteness) => speech.Language.Articles.Apply(words, lexeme.Root, definiteness, noun.Number, gender);
         return noun.Determiner switch
         {
             null => Article(null),
             Definiteness definiteness => Article(definiteness),
-            Distance distance => language.Demonstratives.Apply(Article(language.Articles.WithDemonstrative ? Definiteness.Definite : null), lexeme.Root, distance, noun.Number, gender),
+            Distance distance => speech.Language.Demonstratives.Apply(Article(speech.Language.Articles.WithDemonstrative ? Definiteness.Definite : null), lexeme.Root, distance, noun.Number, gender),
         };
     }
 
@@ -1847,14 +1886,14 @@ public static class Syntax
       language whose 'and' is 'with', every part after the first marked as a companion. An adposition
       for the whole is said once, outside it all
      */
-    private static IReadOnlyList<Word> Joined(Language language, Coordination coordination, Case @case, Localization localization)
+    private static IReadOnlyList<Word> Joined(Speech speech, Coordination coordination, Case @case, Localization localization)
     {
-        var conjunctions = language.Conjunctions;
-        var parts = coordination.Items.Select(item => Inflect(language, item, @case, localization)).ToList();
+        var conjunctions = speech.Language.Conjunctions;
+        var parts = coordination.Items.Select(item => Inflect(speech, item, @case, localization)).ToList();
         return (coordination.Conjunction, conjunctions.NounAnd.Value) switch
         {
             (Conjunction.Or, _) => Join(parts, conjunctions.Or),
-            (Conjunction.And, AndWith) => [.. parts[0], .. coordination.Items.Skip(1).SelectMany(item => Marked(language, item, Role.Companion))],
+            (Conjunction.And, AndWith) => [.. parts[0], .. coordination.Items.Skip(1).SelectMany(item => Marked(speech, item, Role.Companion))],
             (Conjunction.And, AndWord and) => Join(parts, and.Word),
             (Conjunction.And, _) => Join(parts, null),
             _ => throw new ArgumentException("Only 'and' and 'or' join noun phrases.", nameof(coordination)),
@@ -1868,27 +1907,27 @@ public static class Syntax
       agreeing with the possessor, and where it marks only that, the affix is all a pronoun possessor
       needs, as in Hungarian ház-am 'my house'
      */
-    private static IReadOnlyList<Word> Possessed(Language language, Noun noun, IReadOnlyList<Word> words)
+    private static IReadOnlyList<Word> Possessed(Speech speech, Noun noun, IReadOnlyList<Word> words)
     {
         if (!noun.Possessor.HasValue)
         {
             return words;
         }
         var possessor = noun.Possessor.GetValueOrDefault();
-        var possession = language.Possession;
+        var possession = speech.Language.Possession;
         List<Word> possessed = [.. words];
         if (possession.Agreement is { } agreement)
         {
-            var root = language.Lexicon.Noun(noun.Meaning).Root;
+            var root = speech.Language.Lexicon.Noun(noun.Meaning).Root;
             var at = possessed.FindIndex(w => w.Root == root);
-            var (person, number) = AgreementOf(language, possessor);
+            var (person, number) = AgreementOf(speech, possessor);
             possessed[at] = agreement.Agree(possessed[at], person, number);
         }
         if (!possession.MarksPossessor && possession.MarksPossessed && possessor.Value is Pronoun)
         {
             return possessed;
         }
-        var owner = possession.MarksPossessor ? Marked(language, possessor, Role.Possessor) : Inflect(language, possessor, Citation(language), Localization.None);
+        var owner = possession.MarksPossessor ? Marked(speech, possessor, Role.Possessor) : Inflect(speech, possessor, Citation(speech), Localization.None);
         return possession.PossessorFirst ? [.. owner, .. possessed] : [.. possessed, .. owner];
     }
 
@@ -1903,43 +1942,43 @@ public static class Syntax
       quantifiers, as in 'all three wolves', and doesn't agree either. The noun's particles stay
       outside it all
      */
-    private static IReadOnlyList<Word> Modified(Language language, Noun noun, IReadOnlyList<Grammeme> features)
+    private static IReadOnlyList<Word> Modified(Speech speech, Noun noun, IReadOnlyList<Grammeme> features)
     {
-        var nounLexeme = language.Lexicon.Noun(noun.Meaning);
-        var inflected = language.Paradigms.Nouns.Inflect(nounLexeme, features);
+        var nounLexeme = speech.Language.Lexicon.Noun(noun.Meaning);
+        var inflected = speech.Language.Paradigms.Nouns.Inflect(nounLexeme, features);
         if (noun.Adjectives.Count == 0 && noun.Count is null && noun.Ordinal is null && noun.Quantifier is null)
         {
             return inflected;
         }
         var main = inflected.ToList().FindIndex(w => w.Root is not null);
         var head = inflected[main];
-        var agreement = language.AdjectiveAgreement;
+        var agreement = speech.Language.AdjectiveAgreement;
 
-        var headFirst = language.WordOrder.NounPhraseDirectionality == HeadDirectionality.Initial;
+        var headFirst = speech.Language.WordOrder.NounPhraseDirectionality == HeadDirectionality.Initial;
         //written in English order, which is outermost first before the noun, and so mirrored after
         //it where the language mirrors them
-        var written = headFirst && language.WordOrder.MirrorsAdjectives ? noun.Adjectives.Reverse() : noun.Adjectives;
+        var written = headFirst && speech.Language.WordOrder.MirrorsAdjectives ? noun.Adjectives.Reverse() : noun.Adjectives;
         var adjectives = written.SelectMany(a =>
         {
-            var lexeme = language.Lexicon.Adjective(a.Meaning);
-            return Graded(language, [agreement == AdjectiveAgreement.Agreement
-                ? AgreeingAdjective(language, lexeme, features, language.GenderOf(nounLexeme))
+            var lexeme = speech.Language.Lexicon.Adjective(a.Meaning);
+            return Graded(speech, [agreement == AdjectiveAgreement.Agreement
+                ? AgreeingAdjective(speech, lexeme, features, speech.Language.GenderOf(nounLexeme))
                 : new Word([lexeme.Root])], lexeme.Root, a);
         }).ToList();
 
-        IReadOnlyList<Word> ordinal = noun.Ordinal is { } nth ? language.Numerals.SayOrdinal(nth) : [];
+        IReadOnlyList<Word> ordinal = noun.Ordinal is { } nth ? speech.Language.Numerals.SayOrdinal(nth) : [];
         List<Word> words = headFirst ? [head, .. adjectives, .. ordinal] : [.. ordinal, .. adjectives, head];
         var at = headFirst ? 0 : words.Count - 1;
         if (noun.Count is { } count)
         {
-            var numerals = language.Numerals;
+            var numerals = speech.Language.Numerals;
             List<Word> numeral = [.. numerals.Say(count).Select(n => new Word([n.Root]))];
             words = numerals.BeforeNoun ? [.. numeral, .. words] : [.. words, .. numeral];
             at += numerals.BeforeNoun ? numeral.Count : 0;
         }
         if (noun.Quantifier is { } quantifier)
         {
-            var indefinites = language.Indefinites;
+            var indefinites = speech.Language.Indefinites;
             var word = new Word([indefinites.Quantifiers[quantifier].Root]);
             words = indefinites.QuantifiersBeforeNoun ? [word, .. words] : [.. words, word];
             at += indefinites.QuantifiersBeforeNoun ? 1 : 0;
@@ -1954,14 +1993,14 @@ public static class Syntax
             words[0] = words[0] with { Morphemes = [.. prefixes, .. words[0].Morphemes] };
             words[^1] = words[^1] with { Morphemes = [.. words[^1].Morphemes, .. suffixes] };
         }
-        return [.. inflected.Take(main), .. WithStandards(language, words, noun.Adjectives.SelectMany(Standards)), .. inflected.Skip(main + 1)];
+        return [.. inflected.Take(main), .. WithStandards(speech, words, noun.Adjectives.SelectMany(Standards)), .. inflected.Skip(main + 1)];
     }
 
     //the case a noun takes for a role, which is the plain citation case where the role has none
-    private static Case CaseFor(Language language, RoleMarker marker) => marker.Case ?? Citation(language);
+    private static Case CaseFor(Speech speech, RoleMarker marker) => marker.Case ?? Citation(speech);
 
     //the plain case a noun is cited in
-    private static Case Citation(Language language) => language.MorphosyntacticAlignment switch
+    private static Case Citation(Speech speech) => speech.Language.MorphosyntacticAlignment switch
     {
         MorphosyntacticAlignment.NominativeAccusative => Case.Nominative,
         MorphosyntacticAlignment.ErgativeAbsolutive => Case.Absolutive,
@@ -2042,17 +2081,17 @@ public static class Syntax
       own. The negation goes over everything else, so with a modal it's the modal that's negated,
       as in Russian nikto ne možet 'nobody not can'
      */
-    private static Spine Concord(Language language, Spine spine, Argument? subject, Argument? @object, IReadOnlyList<Argument> obliques)
+    private static Spine Concord(Speech speech, Spine spine, Argument? subject, Argument? @object, IReadOnlyList<Argument> obliques)
     {
         if (spine.IsNegated)
         {
             return spine;
         }
-        var letters = Letters(language.WordOrder, @object is not null, obliques.Count > 0);
+        var letters = Letters(speech.Language.WordOrder, @object is not null, obliques.Count > 0);
         bool After(char letter) => letters.IndexOf(letter) > letters.IndexOf('V');
         IEnumerable<(Argument Argument, char Letter)> roles =
             [.. Given(subject).Select(a => (a, 'S')), .. Given(@object).Select(a => (a, 'O')), .. obliques.Select(a => (a, 'X'))];
-        var negated = language.Indefinites.Negation switch
+        var negated = speech.Language.Indefinites.Negation switch
         {
             NegativeIndefiniteNegation.Always => roles.Any(r => Indefinites.IsNegative(r.Argument)),
             NegativeIndefiniteNegation.AfterVerb => roles.Any(r => Indefinites.IsNegative(r.Argument) && After(r.Letter)),

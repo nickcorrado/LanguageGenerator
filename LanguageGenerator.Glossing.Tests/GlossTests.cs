@@ -3,16 +3,25 @@ namespace LanguageGenerator.Glossing.Tests;
 
 public partial class GlossTests
 {
-    //answers each numbered sentence in a request with whatever gloss answer gives it, and records
-    //the requests. Throws on the request numbered failOn, counting from 1
+    //answers each numbered sentence in a request with whatever gloss answer gives it, and a request
+    //for the cast with Cast, and records the requests. Throws on the request numbered failOn, counting
+    //from 1, leaving out the cast
     private sealed partial class FakeModel(Func<string, int, string> answer, int? failOn = null) : IChatModel
     {
         public List<string> Requests { get; } = [];
+        public List<string> Systems { get; } = [];
+        public List<string> CastRequests { get; } = [];
         public string Name => "fake";
 
         public Task<ChatReply> Complete(string system, string user, CancellationToken cancellationToken = default)
         {
+            if (system == GlossPrompt.CastSystem)
+            {
+                CastRequests.Add(user);
+                return Task.FromResult(new ChatReply(Cast, new TokenUsage(50, 0, 10)));
+            }
             Requests.Add(user);
+            Systems.Add(system);
             if (Requests.Count == failOn)
             {
                 throw new ChatModelException("The server went away.");
@@ -29,12 +38,16 @@ public partial class GlossTests
     private static string Good(string sentence)
     {
         var words = sentence.TrimEnd('.').ToLowerInvariant().Split(' ');
-        return $"{sentence}\n  sleep.PST  subject:{words[1]}";
+        return $"{sentence}\n  sleep.PST  subject:{words[1]}  hearer:equal.distant";
     }
 
     private static readonly string Text = "The dog slept. The cat slept. The bird slept. The fish slept. The wolf slept.";
 
-    //gives these replies to requests in turn, and records the requests
+    //the cast the fakes judge every text to have
+    private const string Cast = "the narrator to the reader: equal.distant, a story told to a stranger";
+
+    //gives these replies to requests in turn, and records the requests, answering a request for the
+    //cast with Cast
     private sealed class ScriptedModel(params string[] replies) : IChatModel
     {
         public List<string> Requests { get; } = [];
@@ -42,13 +55,17 @@ public partial class GlossTests
 
         public Task<ChatReply> Complete(string system, string user, CancellationToken cancellationToken = default)
         {
+            if (system == GlossPrompt.CastSystem)
+            {
+                return Task.FromResult(new ChatReply(Cast, new TokenUsage(50, 0, 10)));
+            }
             Requests.Add(user);
             return Task.FromResult(new ChatReply(replies[Requests.Count - 1], new TokenUsage(100, 0, 20)));
         }
     }
 
     private static IReadOnlyList<ClauseFile.Entry> Clauses(params string[] nouns) =>
-        ClauseFile.Parse(string.Join("\n", nouns.Select(n => $"the {n} slept\n  sleep.PST  subject:{n}")));
+        ClauseFile.Parse(string.Join("\n", nouns.Select(n => $"the {n} slept\n  sleep.PST  subject:{n}  hearer:equal.distant")));
 
     private static readonly Dictionary<string, SemanticClass> NoNouns = [];
 
@@ -164,7 +181,20 @@ public partial class GlossTests
         var examples = Regex.Matches(GlossPrompt.System, @"^( {2,})(\S.*)\n\1 {2}(\S.*)$", RegexOptions.Multiline);
 
         Assert.Contains(examples, m => m.Groups[3].Value.Contains(".OBLIG"));
-        Assert.All(examples, m => Assert.Single(ClauseFile.Parse($"{m.Groups[2].Value}\n  {m.Groups[3].Value}")));
+        Assert.Contains(examples, m => m.Groups[3].Value.Contains("hearer:"));
+        Assert.All(examples, m => Assert.Single(ClauseFile.Parse($"{m.Groups[2].Value}\n  {Heard(m.Groups[3].Value.TrimEnd('\r'))}")));
+    }
+
+    /*
+      an example's line with the hearer the prompt leaves out to keep it short: last on the line,
+      and last in each quote that has none, since a quote has a hearer of its own
+     */
+    private static string Heard(string line)
+    {
+        const string Hearer = "  hearer:equal.distant";
+        var quoted = Regex.Replace(line, @"quote:\[((?:[^\[\]]|\[(?:[^\[\]]|\[[^\[\]]*\])*\])*)\]",
+            m => m.Groups[1].Value.Contains("hearer:") ? m.Value : $"quote:[{m.Groups[1].Value}{Hearer}]");
+        return Regex.Replace(quoted, @"\[[^\]]*\]|\([^)]*\)", "").Contains("hearer:") ? quoted : quoted + Hearer;
     }
 
     [Fact]
@@ -177,7 +207,8 @@ public partial class GlossTests
         Assert.Equal(3, model.Requests.Count);
         Assert.Equal(5, ClauseFile.Parse(result.Text).Count);
         Assert.Equal(5, result.Text.Split('\n').Count(l => l.StartsWith(Glosser.SentenceMarker)));
-        Assert.Equal(new TokenUsage(300, 30, 60), result.Usage);
+        //three batches and the cast
+        Assert.Equal(new TokenUsage(350, 30, 70), result.Usage);
         Assert.Null(result.Error);
     }
 
@@ -236,7 +267,7 @@ public partial class GlossTests
     [Fact]
     public async Task Gloss_AgainWithTheEarlierOutput_SendsOnlyWhatsNewOrFailed()
     {
-        var edited = "the dog slept soundly\n  sleep.PST.PFV  subject:dog";
+        var edited = "the dog slept soundly\n  sleep.PST.PFV  subject:dog  hearer:equal.distant";
         var previous = $"# header\n\n{Glosser.SentenceMarker}The dog slept.\n{edited}\n\n{Glosser.SentenceMarker}The cat slept.\n{Glosser.CouldNotGloss} (whatever)\n";
         var model = new FakeModel((s, _) => Good(s));
 
@@ -251,14 +282,56 @@ public partial class GlossTests
     }
 
     [Fact]
-    public async Task Gloss_LaterBatches_SeeTheSentencesBeforeThem()
+    public async Task Gloss_EveryBatch_SeesTheWholeTextAndItsCast()
     {
         var model = new FakeModel((s, _) => Good(s));
 
-        await new Glosser(model, batchSize: 1, contextSentences: 2).Gloss(Text);
+        await new Glosser(model, batchSize: 2).Gloss(Text);
 
-        Assert.DoesNotContain("Earlier in the text", model.Requests[0]);
-        Assert.Contains("Earlier in the text, for context only:\n  The dog slept.\n  The cat slept.\n", model.Requests[2]);
+        Assert.Equal(3, model.Systems.Count);
+        Assert.All(model.Systems, s =>
+        {
+            Assert.StartsWith(GlossPrompt.System, s);
+            Assert.Contains(Text, s);
+            Assert.Contains(Cast, s);
+        });
+    }
+
+    [Fact]
+    public async Task Gloss_TheCast_IsJudgedOnceAndKeptAtTheTop()
+    {
+        var model = new FakeModel((s, _) => Good(s));
+
+        var result = await new Glosser(model, batchSize: 1).Gloss(Text);
+
+        Assert.Single(model.CastRequests);
+        Assert.Equal([Cast], Glosser.Cast(result.Text));
+        Assert.True(result.Text.IndexOf(Glosser.CastMarker) < result.Text.IndexOf(Glosser.SentenceMarker));
+        Assert.Equal(5, ClauseFile.Parse(result.Text).Count);
+    }
+
+    [Fact]
+    public async Task Gloss_AgainWithACast_KeepsItAndWithoutOne_JudgesItAgain()
+    {
+        var first = await new Glosser(new FakeModel((s, _) => Good(s))).Gloss(Text);
+        var edited = first.Text.Replace(Cast, "the narrator to the reader: below.close, told to a child");
+        var keeping = new FakeModel((s, _) => Good(s));
+        var judging = new FakeModel((s, _) => Good(s));
+
+        var kept = await new Glosser(keeping).Gloss(Text, edited);
+        await new Glosser(judging).Gloss(Text, string.Join("\n", edited.Split('\n').Where(l => !l.StartsWith("# "))));
+
+        Assert.Empty(keeping.CastRequests);
+        Assert.Equal(["the narrator to the reader: below.close, told to a child"], Glosser.Cast(kept.Text));
+        Assert.Single(judging.CastRequests);
+    }
+
+    [Theory]
+    [InlineData("", "no cast")]
+    [InlineData("the old woman to the stranger: polite", "says no standing")]
+    public void ReadCast_UnusableReplies_SayWhy(string reply, string message)
+    {
+        Assert.Contains(message, Glosser.ReadCast(reply, out _));
     }
 
     [Fact]
@@ -303,7 +376,7 @@ public partial class GlossTests
     [Fact]
     public async Task Gloss_AnswersOutOfStep_AreSentBackAndNotKept()
     {
-        var shifted = "[1] The dog slept.\nthe dog slept\n  sleep.PST  subject:dog\n[2] The dog slept.\nit slept\n  sleep.PST  subject:3SG.N\n[3] The cat slept.\n" + Good("The cat slept.");
+        var shifted = "[1] The dog slept.\nthe dog slept\n  sleep.PST  subject:dog  hearer:equal.distant\n[2] The dog slept.\nit slept\n  sleep.PST  subject:3SG.N  hearer:equal.distant\n[3] The cat slept.\n" + Good("The cat slept.");
         var fixedReply = "[1] The cat slept.\n" + Good("The cat slept.") + "\n[2] The bird slept.\n" + Good("The bird slept.");
         var model = new ScriptedModel(shifted, fixedReply);
 

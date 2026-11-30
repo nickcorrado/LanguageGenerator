@@ -92,10 +92,10 @@ internal static class Clauses
         Directive told => told with { StateOfAffairs = told.StateOfAffairs.Rebuilt(rebuild) },
     };
 
-    //what a line or a quotation states, where it's a statement said to no one
+    //what a line or a quotation states, where it's a statement calling no one
     public static Sentence Stated(Utterance utterance) => utterance.Value is Message { Addressee: null } message
         ? SentenceOf(message)
-        : throw new Xunit.Sdk.XunitException($"Expected a statement said to no one, but got {utterance.Value}.");
+        : throw new Xunit.Sdk.XunitException($"Expected a statement calling no one, but got {utterance.Value}.");
 
     //a line said to someone, with who it's said to
     public static Message Addressed(Utterance utterance) => utterance.Value is Message { Addressee: not null } message
@@ -291,6 +291,17 @@ internal static class TestNouns
     public static IReadOnlyDictionary<string, SemanticClass> All { get; } = NounFile.Parse("woman F\nking M\nperson HUM\nhunter HUM\ndog ANIM\ncat ANIM");
 
     public static SemanticClass Of(string meaning) => All.GetValueOrDefault(meaning, SemanticClass.Thing);
+}
+
+//who a test's sentences are said to
+internal static class Hearers
+{
+    //someone close and below the speaker, as a child is, who gets the familiar 'you' in every language
+    public static Standing Close { get; } = new(Power.Below, SocialDistance.Close);
+    public static Hearer Familiar { get; } = new Particular(Close, null);
+
+    //the same, called by name, or by what they are
+    public static Hearer Calling(NounPhrase addressee) => new Particular(Close, addressee);
 }
 
 /*

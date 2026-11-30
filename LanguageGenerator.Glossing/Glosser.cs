@@ -15,12 +15,18 @@ namespace LanguageGenerator.Glossing;
 
   Each sentence's clauses follow a "# > " comment quoting it, which is how a later run finds them.
   If a request fails partway, what was glossed before it is still returned, and the rest is left
-  out, so the next run picks up where this one stopped
+  out, so the next run picks up where this one stopped.
+
+  Every request has the whole text, and the cast, who speaks to whom and how they stand, judged
+  once from it and kept at the top of the file as "# cast: " lines, so the same pair gets the same
+  hearer in every batch and on every run, until the cast is deleted to have it judged again
  */
-public sealed partial class Glosser(IChatModel model, int batchSize = 20, int retries = 2, int contextSentences = 3)
+public sealed partial class Glosser(IChatModel model, int batchSize = 20, int retries = 2)
 {
     public const string SentenceMarker = "# > ";
     public const string CouldNotGloss = "# couldn't gloss";
+    public const string CastMarker = "# cast: ";
+    private const string CastHeading = "# The cast, judged once from the whole text, which every sentence's hearer: follows. Delete these lines to have it judged again.";
 
     //Missing counts the sentences left out because a request failed with Error
     public record Result(string Text, TokenUsage Usage, int Sentences, int Reused, int Unexpressible, int Failed, int Missing, Exception? Error);
@@ -29,23 +35,30 @@ public sealed partial class Glosser(IChatModel model, int batchSize = 20, int re
     {
         var sentences = Sentences(english);
         var reused = previousOutput is null ? [] : Blocks(previousOutput);
+        IReadOnlyList<string> cast = previousOutput is null ? [] : Cast(previousOutput);
         var glossed = new Dictionary<string, string>();
         var usage = TokenUsage.None;
 
-        //each distinct sentence still to gloss, in order, with the sentences before it for context
+        //each distinct sentence still to gloss, in order
         var pending = sentences.Select((s, i) => (Rendering: s, Index: i))
             .Where(p => !reused.ContainsKey(p.Rendering))
             .DistinctBy(p => p.Rendering)
             .ToList();
-        IReadOnlyList<string> ContextFor(int index) => [.. sentences.Take(index).TakeLast(contextSentences)];
 
         Exception? interrupted = null;
         try
         {
+            if (cast.Count == 0)
+            {
+                progress?.Invoke("Judging who speaks to whom...");
+                (cast, var judging) = await JudgeCast(english, cancellationToken);
+                usage += judging;
+            }
+            var system = GlossPrompt.For(english, cast);
             foreach (var batch in pending.Chunk(batchSize))
             {
                 progress?.Invoke($"Glossing sentences {batch[0].Index + 1}-{batch[^1].Index + 1} of {sentences.Count}...");
-                usage += await GlossBatch([.. batch.Select(b => b.Rendering)], ContextFor(batch[0].Index), glossed, progress, cancellationToken);
+                usage += await GlossBatch(system, [.. batch.Select(b => b.Rendering)], glossed, progress, cancellationToken);
             }
         }
         catch (Exception e) when (e is not OperationCanceledException)
@@ -55,7 +68,8 @@ public sealed partial class Glosser(IChatModel model, int batchSize = 20, int re
 
         var blocks = sentences.Where(s => reused.ContainsKey(s) || glossed.ContainsKey(s))
             .Select(s => (Rendering: s, Block: reused.TryGetValue(s, out var r) ? r : glossed[s])).ToList();
-        var text = string.Join("\n\n", blocks.Select(b => $"{SentenceMarker}{b.Rendering}\n{b.Block}")) + "\n";
+        var castLines = cast.Count == 0 ? "" : string.Join("\n", [CastHeading, .. cast.Select(c => CastMarker + c)]) + "\n\n";
+        var text = castLines + string.Join("\n\n", blocks.Select(b => $"{SentenceMarker}{b.Rendering}\n{b.Block}")) + "\n";
         return new Result(text, usage, sentences.Count,
             Reused: sentences.Count(reused.ContainsKey),
             Unexpressible: blocks.Count(b => b.Block.StartsWith(GlossPrompt.CantExpress)),
@@ -135,19 +149,61 @@ public sealed partial class Glosser(IChatModel model, int batchSize = 20, int re
         return nouns.Keys.FirstOrDefault(n => !asked.Any(a => a.Noun == n)) is { } stray ? $"'{stray}' wasn't one of the nouns." : null;
     }
 
+    //a text's cast, one line for each speaker and hearer, and what judging it cost
+    private async Task<(IReadOnlyList<string> Cast, TokenUsage Usage)> JudgeCast(string english, CancellationToken cancellationToken)
+    {
+        var usage = TokenUsage.None;
+        var request = GlossPrompt.Cast(english);
+        for (int round = 0; ; round++)
+        {
+            var reply = await model.Complete(GlossPrompt.CastSystem, request, cancellationToken);
+            usage += reply.Usage;
+            var error = ReadCast(reply.Text, out var cast);
+            if (error is null)
+            {
+                return (cast, usage);
+            }
+            if (round >= retries)
+            {
+                throw new ChatModelException($"The cast couldn't be judged: {error}");
+            }
+            request = GlossPrompt.CastRetry(english, reply.Text, error);
+        }
+    }
+
+    //what's wrong with a reply judging the cast, if anything: each line has to say a standing
+    public static string? ReadCast(string reply, out List<string> cast)
+    {
+        cast = [.. reply.ReplaceLineEndings("\n").Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith("```"))];
+        if (cast.Count == 0)
+        {
+            return "There was no cast.";
+        }
+        return cast.FirstOrDefault(l => !Standing().IsMatch(l)) is { } line
+            ? $"'{line}' says no standing: each line is 'speaker to hearer: standing, why', with a standing like below.distant or general."
+            : null;
+    }
+
+    //the cast an earlier output kept, if it kept one
+    public static List<string> Cast(string output) =>
+        [.. output.ReplaceLineEndings("\n").Split('\n').TakeWhile(l => !l.StartsWith(SentenceMarker)).Where(l => l.StartsWith(CastMarker)).Select(l => l[CastMarker.Length..])];
+
+    [GeneratedRegex(@"\b((above|equal|below)\.(close|distant)|general)\b")]
+    private static partial Regex Standing();
+
     //one batch's glosses, into glossed, with the ones that don't parse retried on their own and
     //left as comments if they still don't. Returns what it cost
-    private async Task<TokenUsage> GlossBatch(IReadOnlyList<string> batch, IReadOnlyList<string> context, Dictionary<string, string> glossed,
+    private async Task<TokenUsage> GlossBatch(string system, IReadOnlyList<string> batch, Dictionary<string, string> glossed,
         Action<string>? progress, CancellationToken cancellationToken)
     {
-        var reply = await model.Complete(GlossPrompt.System, GlossPrompt.Batch(context, batch), cancellationToken);
+        var reply = await model.Complete(system, GlossPrompt.Batch(batch), cancellationToken);
         var usage = reply.Usage;
         var failures = Keep(batch, Numbered(reply.Text), glossed);
 
         for (int round = 0; round < retries && failures.Count > 0; round++)
         {
             progress?.Invoke($"Retrying {failures.Count} that didn't parse...");
-            var retry = await model.Complete(GlossPrompt.System, GlossPrompt.Retry(context, failures), cancellationToken);
+            var retry = await model.Complete(system, GlossPrompt.Retry(failures), cancellationToken);
             usage += retry.Usage;
             failures = Keep([.. failures.Select(f => f.Rendering)], Numbered(retry.Text), glossed);
         }

@@ -9,7 +9,7 @@ public class ObliqueTests
     //only the basic meanings, since coining new ones would add to the shared sample's lexicons
 
     private static Rendering Walk(Language language, params Oblique[] obliques) =>
-        Syntax.Realize(language, Declared(new Event(new Doing("walk", null), BareNoun("dog", Number.Singular), [.. obliques], []), Tense.Past, Viewpoint.Perfective, false), "x");
+        Syntax.Realize(language, Hearers.Familiar, Declared(new Event(new Doing("walk", null), BareNoun("dog", Number.Singular), [.. obliques], []), Tense.Past, Viewpoint.Perfective, false), "x");
 
     private static Oblique Stone(Role role) => new(role, BareNoun("stone", Number.Singular), Configuration.At);
 
@@ -112,7 +112,7 @@ public class ObliqueTests
         foreach (var language in GeneratedLanguages.Sample)
         {
             var order = language.WordOrder;
-            var transitive = Syntax.Realize(language, Declared(new Event(new Doing("see", BareNoun("cat", Number.Singular)), BareNoun("dog", Number.Singular), [Stone(Role.Location)], []), Tense.Past, Viewpoint.Perfective, false), "x");
+            var transitive = Syntax.Realize(language, Hearers.Familiar, Declared(new Event(new Doing("see", BareNoun("cat", Number.Singular)), BareNoun("dog", Number.Singular), [Stone(Role.Location)], []), Tense.Past, Viewpoint.Perfective, false), "x");
             var (s, v, o, x) = (IndexOf(transitive, "dog"), IndexOf(transitive, "see"), IndexOf(transitive, "cat"), IndexOf(transitive, "stone"));
 
             //the core constituents keep their order

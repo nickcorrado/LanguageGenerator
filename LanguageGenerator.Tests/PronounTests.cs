@@ -165,7 +165,7 @@ public class PronounTests
     {
         foreach (var language in GeneratedLanguages.Sample)
         {
-            var sentence = Syntax.Realize(language, Declared(new Event(new Doing("see", You), I, [], []), Tense.Present, null, false), "I see you");
+            var sentence = Syntax.Realize(language, Hearers.Familiar, Declared(new Event(new Doing("see", You), I, [], []), Tense.Present, null, false), "I see you");
             var roots = sentence.Words.SelectMany(w => w.Word.Morphemes).Select(m => m.Value).OfType<Root>().ToList();
 
             //the object pronoun is always there, and the subject only where it isn't dropped

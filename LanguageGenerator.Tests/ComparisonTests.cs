@@ -10,7 +10,7 @@ public class ComparisonTests
 
     //'the dog is bigger than the cats', in only the basic meanings, since coining new ones would add
     //to the shared sample's lexicons
-    private static Rendering Bigger(Language l) => Syntax.Realize(l, Comparing(DogIsBig, Cats), "x");
+    private static Rendering Bigger(Language l) => Syntax.Realize(l, Hearers.Familiar, Comparing(DogIsBig, Cats), "x");
 
     private static Sentence Parsed(string gloss) => Stated(Assert.Single(ClauseFile.Parse($"x\n  {gloss}")).Utterance);
 
@@ -24,30 +24,30 @@ public class ComparisonTests
     {
         var men = new NounPhrase(new Noun("man", Number.Plural, [], null, null, null, Definiteness.Definite, null), null);
 
-        Assert.Equal(new Adjective("tall", new Comparative((Argument)men, null)), PredicateOf<Being>(Parsed("be  subject:marta  adjective:tall.CMPR  standard:man.PL.DEF")).Attribute.Value);
+        Assert.Equal(new Adjective("tall", new Comparative((Argument)men, null)), PredicateOf<Being>(Parsed("be  subject:marta  adjective:tall.CMPR  standard:man.PL.DEF  hearer:below.close")).Attribute.Value);
     }
 
     [Fact]
     public void Parse_StandardWithAnAddressee_IsAnAddressedComparative()
     {
-        var addressed = Addressed(Line("be  subject:2SG  adjective:tall.CMPR  standard:1SG  addressee:marta"));
+        var addressed = Addressed(Line("be  subject:2SG  adjective:tall.CMPR  standard:1SG  addressee:marta  hearer:below.close"));
 
         Assert.Equal(new Adjective("tall", new Comparative((Argument)new Pronoun(Person.First, Number.Singular), null)), PredicateOf<Being>(SentenceOf(addressed)).Attribute.Value);
     }
 
     [Theory]
-    [InlineData("see  subject:dog  standard:cat", "compares a comparative adjective: or manner:")]
-    [InlineData("walk  subject:dog  manner:slow  standard:cat", "compares a comparative adjective: or manner:")]
-    [InlineData("walk  subject:dog  manner:slow.CMPR  manner:quiet.CMPR  standard:cat", "goes with one comparative")]
-    [InlineData("be  subject:dog  adjective:(and big.CMPR old.CMPR)  standard:cat", "can't share a standard: yet")]
-    [InlineData("walk  subject:(dog big  standard:cat)", "compares its comparative adjective")]
-    [InlineData("walk  subject:(dog big.CMPR old.CMPR  standard:cat)", "goes with one comparative")]
-    [InlineData("walk  subject:(dog big.CMPR  standard:cat  standard:fish)", "more than one standard")]
-    [InlineData("walk  subject:(dog big.CMPR  standard:what)", "can't ask about its standard yet")]
-    [InlineData("be  subject:dog  noun:fool  standard:cat", "compares an adjective:")]
-    [InlineData("be  subject:dog  location:house  standard:cat", "compares an adjective:")]
-    [InlineData("be.NEG  subject:dog  adjective:big.CMPR  standard:cat", "can't be negated yet")]
-    [InlineData("be.IMP  adjective:big.CMPR  standard:cat", "A command can't compare yet")]
+    [InlineData("see  subject:dog  standard:cat  hearer:below.close", "compares a comparative adjective: or manner:")]
+    [InlineData("walk  subject:dog  manner:slow  standard:cat  hearer:below.close", "compares a comparative adjective: or manner:")]
+    [InlineData("walk  subject:dog  manner:slow.CMPR  manner:quiet.CMPR  standard:cat  hearer:below.close", "goes with one comparative")]
+    [InlineData("be  subject:dog  adjective:(and big.CMPR old.CMPR)  standard:cat  hearer:below.close", "can't share a standard: yet")]
+    [InlineData("walk  subject:(dog big  standard:cat)  hearer:below.close", "compares its comparative adjective")]
+    [InlineData("walk  subject:(dog big.CMPR old.CMPR  standard:cat)  hearer:below.close", "goes with one comparative")]
+    [InlineData("walk  subject:(dog big.CMPR  standard:cat  standard:fish)  hearer:below.close", "more than one standard")]
+    [InlineData("walk  subject:(dog big.CMPR  standard:what)  hearer:below.close", "can't ask about its standard yet")]
+    [InlineData("be  subject:dog  noun:fool  standard:cat  hearer:below.close", "compares an adjective:")]
+    [InlineData("be  subject:dog  location:house  standard:cat  hearer:below.close", "compares an adjective:")]
+    [InlineData("be.NEG  subject:dog  adjective:big.CMPR  standard:cat  hearer:below.close", "can't be negated yet")]
+    [InlineData("be.IMP  adjective:big.CMPR  standard:cat  hearer:below.close", "A command can't compare yet")]
     public void Parse_BadStandards_SayWhy(string gloss, string message) =>
         Assert.Contains(message, Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse($"x\n  {gloss}")).Message);
 
@@ -100,8 +100,8 @@ public class ComparisonTests
     {
         Assert.All(GeneratedLanguages.Sample.Where(l => l.Comparison.Value is ConjoinedComparison), l =>
         {
-            var first = Syntax.Realize(l, DogIsBig, "x");
-            var second = Syntax.Realize(l, DogIsBig.WithEvent(e => e with { Subject = Cats }).Not(), "x");
+            var first = Syntax.Realize(l, Hearers.Familiar, DogIsBig, "x");
+            var second = Syntax.Realize(l, Hearers.Familiar, DogIsBig.WithEvent(e => e with { Subject = Cats }).Not(), "x");
 
             Assert.Equal(first.Words.Concat(second.Words).Select(w => w.Gloss), Bigger(l).Words.Select(w => w.Gloss));
         });
@@ -121,7 +121,7 @@ public class ComparisonTests
             Assert.True(verb >= 0);
             Assert.True(l.WordOrder.VerbPhraseDirectionality == HeadDirectionality.Initial ? verb < cat : verb > cat);
             //the standard is said as an object is
-            var seen = Syntax.Realize(l, Declared(new Event(new Doing("see", Cats), BareNoun("dog", Number.Singular), [], []), Tense.Present, null, false), "x");
+            var seen = Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Doing("see", Cats), BareNoun("dog", Number.Singular), [], []), Tense.Present, null, false), "x");
             Assert.Equal(seen.Words[IndexOf(seen, "cat")].Gloss, sentence.Words[cat].Gloss);
         });
         Assert.NotEmpty(languages);
@@ -159,7 +159,7 @@ public class ComparisonTests
         });
 
     //'the dog is bigger', with nothing it's compared with
-    private static Rendering BiggerAlone(Language l) => Syntax.Realize(l, Comparing(DogIsBig, null), "x");
+    private static Rendering BiggerAlone(Language l) => Syntax.Realize(l, Hearers.Familiar, Comparing(DogIsBig, null), "x");
 
     //where the comparative's marker is in a sentence: next to the adjective's root in its word, or a
     //word right beside it. Null if it isn't there
@@ -207,7 +207,7 @@ public class ComparisonTests
 
 
     //'the dog walks like a cat'
-    private static Rendering WalksLikeACat(Language l) => Syntax.Realize(l, DogWalks.WithEvent(e => e with { Obliques = [new(Role.Similative, BareNoun("cat", Number.Singular), Configuration.At)] }), "x");
+    private static Rendering WalksLikeACat(Language l) => Syntax.Realize(l, Hearers.Familiar, DogWalks.WithEvent(e => e with { Obliques = [new(Role.Similative, BareNoun("cat", Number.Singular), Configuration.At)] }), "x");
 
     [Fact]
     public void Generate_SimilativeWords_GoOnTheirAdpositionsSide() =>
@@ -251,7 +251,7 @@ public class ComparisonTests
         Assert.All(GeneratedLanguages.Sample, l =>
         {
             var simile = WalksLikeACat(l);
-            var located = Syntax.Realize(l, DogWalks.WithEvent(e => e with { Obliques = [new(Role.Location, BareNoun("cat", Number.Singular), Configuration.At)] }), "x");
+            var located = Syntax.Realize(l, Hearers.Familiar, DogWalks.WithEvent(e => e with { Obliques = [new(Role.Location, BareNoun("cat", Number.Singular), Configuration.At)] }), "x");
 
             Assert.Equal(IndexOf(located, "walk") < IndexOf(located, "cat"), IndexOf(simile, "walk") < IndexOf(simile, "cat"));
         });
@@ -259,26 +259,26 @@ public class ComparisonTests
     [Fact]
     public void Parse_Comparative_WithoutAStandard_HasNone()
     {
-        Assert.Equal(new Adjective("tall", new Comparative(null, null)), PredicateOf<Being>(Parsed("be  subject:marta  adjective:tall.CMPR")).Attribute.Value);
+        Assert.Equal(new Adjective("tall", new Comparative(null, null)), PredicateOf<Being>(Parsed("be  subject:marta  adjective:tall.CMPR  hearer:below.close")).Attribute.Value);
     }
 
     [Fact]
     public void Parse_Like_IsASimile()
     {
-        var clause = Assert.IsType<Clause>(Parsed("shine  subject:3SG.N  like:water").Value);
+        var clause = Assert.IsType<Clause>(Parsed("shine  subject:3SG.N  like:water  hearer:below.close").Value);
 
         Assert.Equal(new Oblique(Role.Similative, BareNoun("water", Number.Singular), Configuration.At), Assert.Single(clause.Event.Obliques));
     }
 
     [Theory]
-    [InlineData("be  subject:dog  adjective:big  standard:cat", "adjective:big.CMPR")]
-    [InlineData("be.IMP  adjective:big.CMPR", "A command can't compare yet")]
-    [InlineData("be.ABIL  subject:dog  adjective:big.CMPR", "A comparison can't take ABIL")]
-    [InlineData("be  subject:dog  adjective:big.CMPR.CMPR", "more than one CMPR")]
-    [InlineData("be  subject:dog  adjective:big.PL", "adjectives have no features but CMPR")]
-    [InlineData("be  subject:dog  adjective:big  like:cat", "be can't say what its subject is like yet")]
-    [InlineData("walk  subject:dog  like:what", "can't ask what something is like")]
-    [InlineData("walk  subject:dog  like:cat  like:fish", "more than one like")]
+    [InlineData("be  subject:dog  adjective:big  standard:cat  hearer:below.close", "adjective:big.CMPR")]
+    [InlineData("be.IMP  adjective:big.CMPR  hearer:below.close", "A command can't compare yet")]
+    [InlineData("be.ABIL  subject:dog  adjective:big.CMPR  hearer:below.close", "A comparison can't take ABIL")]
+    [InlineData("be  subject:dog  adjective:big.CMPR.CMPR  hearer:below.close", "more than one CMPR")]
+    [InlineData("be  subject:dog  adjective:big.PL  hearer:below.close", "adjectives have no features but CMPR")]
+    [InlineData("be  subject:dog  adjective:big  like:cat  hearer:below.close", "be can't say what its subject is like yet")]
+    [InlineData("walk  subject:dog  like:what  hearer:below.close", "can't ask what something is like")]
+    [InlineData("walk  subject:dog  like:cat  like:fish  hearer:below.close", "more than one like")]
     public void Parse_BadComparativesAndSimiles_SayWhy(string gloss, string message) =>
         Assert.Contains(message, Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse($"x\n  {gloss}")).Message);
 
@@ -287,25 +287,25 @@ public class ComparisonTests
     [Fact]
     public void Parse_Comparatives_GoOnAnyAdjective()
     {
-        Assert.Equal(new Event(new Doing("walk", null), DogThat(new Adjective("big", new Comparative(null, null))), [], []), EventOf(Parsed("walk  subject:(dog big.CMPR)")));
-        Assert.Equal(new Event(new Doing("walk", null), DogThat(new Adjective("big", new Comparative((Argument)Cat, null))), [], []), EventOf(Parsed("walk  subject:(dog big.CMPR  standard:cat)")));
+        Assert.Equal(new Event(new Doing("walk", null), DogThat(new Adjective("big", new Comparative(null, null))), [], []), EventOf(Parsed("walk  subject:(dog big.CMPR)  hearer:below.close")));
+        Assert.Equal(new Event(new Doing("walk", null), DogThat(new Adjective("big", new Comparative((Argument)Cat, null))), [], []), EventOf(Parsed("walk  subject:(dog big.CMPR  standard:cat)  hearer:below.close")));
         Assert.Equal(new Event(new Doing("walk", null), Dog, [], [new Manner(new Adjective("slow", new Comparative((Argument)Cat, new Much())))]),
-            EventOf(Parsed("walk  subject:dog  manner:slow.CMPR.INTS  standard:cat")));
+            EventOf(Parsed("walk  subject:dog  manner:slow.CMPR.INTS  standard:cat  hearer:below.close")));
         Assert.Equal(new Event(new Being(new AdjectiveCoordination(Conjunction.And, [new("big", new Comparative(null, null)), new("old", null)])), Dog, [], []),
-            EventOf(Parsed("be  subject:dog  adjective:(and big.CMPR old)")));
+            EventOf(Parsed("be  subject:dog  adjective:(and big.CMPR old)  hearer:below.close")));
     }
 
     [Fact]
     public void Nouns_IncludeStandardsInNounPhrasesAndManners() =>
-        Assert.Equal(["cat", "dog", "fish"], ClauseFile.Nouns(ClauseFile.Parse("x\n  walk  subject:(dog big.CMPR  standard:cat)  manner:slow.CMPR  standard:fish")).Select(n => n.Noun).Order());
+        Assert.Equal(["cat", "dog", "fish"], ClauseFile.Nouns(ClauseFile.Parse("x\n  walk  subject:(dog big.CMPR  standard:cat)  manner:slow.CMPR  standard:fish  hearer:below.close")).Select(n => n.Noun).Order());
 
     //'the bigger dog walks' and 'the dog walks bigger', with the comparative where be doesn't say it,
     //and the same with 'than the cats'
     private static Rendering BiggerDog(Language l, Argument? standard) =>
-        Syntax.Realize(l, DogWalks.WithEvent(e => e with { Subject = DogThat(new Adjective("big", new Comparative(standard is { } than ? (Argument)than : (Standard?)null, null))) }), "x");
+        Syntax.Realize(l, Hearers.Familiar, DogWalks.WithEvent(e => e with { Subject = DogThat(new Adjective("big", new Comparative(standard is { } than ? (Argument)than : (Standard?)null, null))) }), "x");
 
     private static Rendering WalksBigger(Language l, Argument? standard) =>
-        Syntax.Realize(l, DogWalks.WithEvent(e => e with { Adverbs = [new Manner(new Adjective("big", new Comparative(standard is { } than ? (Argument)than : (Standard?)null, null)))] }), "x");
+        Syntax.Realize(l, Hearers.Familiar, DogWalks.WithEvent(e => e with { Adverbs = [new Manner(new Adjective("big", new Comparative(standard is { } than ? (Argument)than : (Standard?)null, null)))] }), "x");
 
     [Fact]
     public void Realize_ComparativeOutsideBe_MarksTheAdjective() =>
@@ -320,7 +320,7 @@ public class ComparisonTests
         Assert.All(GeneratedLanguages.Sample, l =>
         {
             var joined = new AdjectiveCoordination(Conjunction.And, [new("big", new Comparative(null, null)), new("old", new Comparative(null, null))]);
-            var sentence = Syntax.Realize(l, DogIsBig.WithEvent(e => e with { Predicate = new Being(joined) }), "x");
+            var sentence = Syntax.Realize(l, Hearers.Familiar, DogIsBig.WithEvent(e => e with { Predicate = new Being(joined) }), "x");
 
             Assert.Equal(2, sentence.Words.Sum(w => w.Gloss.Split('-', '.', '[', ']').Count(g => g == "CMPR")));
         });
@@ -357,7 +357,7 @@ public class ComparisonTests
     {
         var languages = GeneratedLanguages.Sample.Where(l => l.Comparison.Value is ExceedComparison).ToList();
         Assert.All(languages, l => Assert.Equal(
-            Syntax.Realize(l, DogThatIs(new Adjective("big", new Comparative((Argument)Cats, null))), "x").Words.Select(w => w.Gloss),
+            Syntax.Realize(l, Hearers.Familiar, DogThatIs(new Adjective("big", new Comparative((Argument)Cats, null))), "x").Words.Select(w => w.Gloss),
             BiggerDog(l, Cats).Words.Select(w => w.Gloss)));
         Assert.NotEmpty(languages);
     }
@@ -368,8 +368,8 @@ public class ComparisonTests
         var languages = GeneratedLanguages.Sample.Where(l => l.Comparison.Value is ConjoinedComparison).ToList();
         Assert.All(languages, l =>
         {
-            var relative = Syntax.Realize(l, DogThatIs(new Adjective("big", null)), "x").Words.Select(w => w.Gloss).ToList();
-            var denial = Syntax.Realize(l, DogIsBig.WithEvent(e => e with { Subject = Cats }).Not(), "x").Words.Select(w => w.Gloss).ToList();
+            var relative = Syntax.Realize(l, Hearers.Familiar, DogThatIs(new Adjective("big", null)), "x").Words.Select(w => w.Gloss).ToList();
+            var denial = Syntax.Realize(l, Hearers.Familiar, DogIsBig.WithEvent(e => e with { Subject = Cats }).Not(), "x").Words.Select(w => w.Gloss).ToList();
             var said = BiggerDog(l, Cats).Words.Select(w => w.Gloss).ToList();
 
             //the denial follows the noun phrase, wherever the sentence puts it
@@ -385,7 +385,7 @@ public class ComparisonTests
         {
             var sleeping = new Proposition(new Event(new Doing("sleep", null), new Gap(null), [], []), Tense.Present);
             var both = DogWalks.WithEvent(e => e with { Subject = DogThat(new Adjective("big", new Comparative((Argument)Cats, null))) with { Relative = sleeping } });
-            Assert.Throws<ArgumentException>(() => Syntax.Realize(l, both, "x"));
+            Assert.Throws<ArgumentException>(() => Syntax.Realize(l, Hearers.Familiar, both, "x"));
         });
 
     [Fact]
@@ -410,8 +410,8 @@ public class ComparisonTests
         Assert.All(languages, l =>
         {
             ValueList<Adverbial> plain = [new Manner(new Adjective("big", null))];
-            var first = Syntax.Realize(l, DogWalks.WithEvent(e => e with { Adverbs = plain }), "x");
-            var second = Syntax.Realize(l, DogWalks.WithEvent(e => e with { Subject = Cats, Adverbs = plain }).Not(), "x");
+            var first = Syntax.Realize(l, Hearers.Familiar, DogWalks.WithEvent(e => e with { Adverbs = plain }), "x");
+            var second = Syntax.Realize(l, Hearers.Familiar, DogWalks.WithEvent(e => e with { Subject = Cats, Adverbs = plain }).Not(), "x");
 
             Assert.Equal(first.Words.Concat(second.Words).Select(w => w.Gloss), WalksBigger(l, Cats).Words.Select(w => w.Gloss));
         });
@@ -419,9 +419,9 @@ public class ComparisonTests
     }
 
     [Theory]
-    [InlineData("walk.NEG  subject:dog  manner:slow.CMPR  standard:cat", "can't be negated yet")]
-    [InlineData("walk.ABIL  subject:dog  manner:slow.CMPR  standard:cat", "A comparison can't take ABIL")]
-    [InlineData("walk.IMP  manner:slow.CMPR  standard:cat", "A command can't compare yet")]
+    [InlineData("walk.NEG  subject:dog  manner:slow.CMPR  standard:cat  hearer:below.close", "can't be negated yet")]
+    [InlineData("walk.ABIL  subject:dog  manner:slow.CMPR  standard:cat  hearer:below.close", "A comparison can't take ABIL")]
+    [InlineData("walk.IMP  manner:slow.CMPR  standard:cat  hearer:below.close", "A command can't compare yet")]
     public void Parse_MannerComparedWithAStandard_IsAStatementYet(string gloss, string message) =>
         Assert.Contains(message, Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse($"x\n  {gloss}")).Message);
 
@@ -430,10 +430,10 @@ public class ComparisonTests
     private static Propositional CatWalked { get; } = new Proposition(new Event(new Doing("walk", null), Cat, [], [new Manner(new Adjective("big", new DegreeGap()))]), Tense.Past);
 
     private static Rendering BiggerThan(Language l, Propositional standard) =>
-        Syntax.Realize(l, DogIsBig.WithEvent(e => e with { Predicate = new Being(new Adjective("big", new Comparative(standard, null))) }), "x");
+        Syntax.Realize(l, Hearers.Familiar, DogIsBig.WithEvent(e => e with { Predicate = new Being(new Adjective("big", new Comparative(standard, null))) }), "x");
 
     private static Rendering WalksBiggerThan(Language l, Propositional standard) =>
-        Syntax.Realize(l, DogWalks.WithEvent(e => e with { Adverbs = [new Manner(new Adjective("big", new Comparative(standard, null)))] }), "x");
+        Syntax.Realize(l, Hearers.Familiar, DogWalks.WithEvent(e => e with { Adverbs = [new Manner(new Adjective("big", new Comparative(standard, null)))] }), "x");
 
     [Fact]
     public void Parse_ClauseStandard_HasItsComparisonsWordAsItsGap()
@@ -441,30 +441,30 @@ public class ComparisonTests
         Propositional catIs = new Proposition(new Event(new Being(new Adjective("big", new DegreeGap())), Cat, [], []), Tense.Present);
         Propositional catWalked = new Proposition(new Event(new Doing("walk", null), Cat, [], [new Manner(new Adjective("slow", new DegreeGap()))]), Tense.Past);
 
-        Assert.Equal(new Adjective("big", new Comparative(catIs, null)), PredicateOf<Being>(Parsed("be  subject:dog  adjective:big.CMPR  standard:[be  subject:cat  adjective:_]")).Attribute.Value);
+        Assert.Equal(new Adjective("big", new Comparative(catIs, null)), PredicateOf<Being>(Parsed("be  subject:dog  adjective:big.CMPR  standard:[be  subject:cat  adjective:_]  hearer:below.close")).Attribute.Value);
         Assert.Equal(new Event(new Doing("walk", null), Dog, [], [new Manner(new Adjective("slow", new Comparative(catWalked, null)))]),
-            EventOf(Parsed("walk  subject:dog  manner:slow.CMPR  standard:[walk.PST  subject:cat  manner:_]")));
+            EventOf(Parsed("walk  subject:dog  manner:slow.CMPR  standard:[walk.PST  subject:cat  manner:_]  hearer:below.close")));
         Assert.Equal(new Event(new Doing("walk", null), DogThat(new Adjective("big", new Comparative(catIs, null))), [], []),
-            EventOf(Parsed("walk  subject:(dog big.CMPR  standard:[be  subject:cat  adjective:_])")));
+            EventOf(Parsed("walk  subject:(dog big.CMPR  standard:[be  subject:cat  adjective:_])  hearer:below.close")));
     }
 
     [Fact]
     public void Nouns_IncludeAClauseStandards() =>
-        Assert.Equal(["cat", "dog", "night"], ClauseFile.Nouns(ClauseFile.Parse("x\n  be  subject:dog  adjective:big.CMPR  standard:[be  subject:cat  adjective:_  time:night]")).Select(n => n.Noun).Order());
+        Assert.Equal(["cat", "dog", "night"], ClauseFile.Nouns(ClauseFile.Parse("x\n  be  subject:dog  adjective:big.CMPR  standard:[be  subject:cat  adjective:_  time:night]  hearer:below.close")).Select(n => n.Noun).Order());
 
     [Theory]
-    [InlineData("be  subject:dog  adjective:_", "goes only in a clause in standard:[...]")]
-    [InlineData("walk  subject:dog  manner:_", "goes only in a clause in standard:[...]")]
-    [InlineData("walk  subject:(dog relative:[be  subject:_  adjective:_])", "goes only in a clause in standard:[...]")]
-    [InlineData("say  subject:dog  object:[that  be  subject:cat  adjective:_]", "goes only in a clause in standard:[...]")]
-    [InlineData("walk  subject:(dog _)", "only as a standard's own adjective: or manner:")]
-    [InlineData("be  subject:dog  adjective:big.CMPR  standard:[be  subject:cat  adjective:big]", "has one _")]
-    [InlineData("be  subject:dog  adjective:big.CMPR  standard:[be  subject:cat  adjective:_.INTS]", "only as a standard's own adjective: or manner:")]
-    [InlineData("be  subject:dog  adjective:big.CMPR  standard:[be  subject:_  adjective:_]", "not one of its roles")]
-    [InlineData("be  subject:dog  adjective:big.CMPR  standard:[be.IMP  adjective:_]", "can't be a command")]
-    [InlineData("be  subject:dog  adjective:big.CMPR  standard:[be.Q  subject:cat  adjective:_]", "can't be a question")]
-    [InlineData("be  subject:dog  adjective:big.CMPR  standard:[]", "needs a clause inside its brackets")]
-    [InlineData("be  subject:dog  adjective:big.CMPR  standard:cat  standard:fish", "more than one standard")]
+    [InlineData("be  subject:dog  adjective:_  hearer:below.close", "goes only in a clause in standard:[...]")]
+    [InlineData("walk  subject:dog  manner:_  hearer:below.close", "goes only in a clause in standard:[...]")]
+    [InlineData("walk  subject:(dog relative:[be  subject:_  adjective:_])  hearer:below.close", "goes only in a clause in standard:[...]")]
+    [InlineData("say  subject:dog  object:[that  be  subject:cat  adjective:_]  hearer:below.close", "goes only in a clause in standard:[...]")]
+    [InlineData("walk  subject:(dog _)  hearer:below.close", "only as a standard's own adjective: or manner:")]
+    [InlineData("be  subject:dog  adjective:big.CMPR  standard:[be  subject:cat  adjective:big]  hearer:below.close", "has one _")]
+    [InlineData("be  subject:dog  adjective:big.CMPR  standard:[be  subject:cat  adjective:_.INTS]  hearer:below.close", "only as a standard's own adjective: or manner:")]
+    [InlineData("be  subject:dog  adjective:big.CMPR  standard:[be  subject:_  adjective:_]  hearer:below.close", "not one of its roles")]
+    [InlineData("be  subject:dog  adjective:big.CMPR  standard:[be.IMP  adjective:_]  hearer:below.close", "can't be a command")]
+    [InlineData("be  subject:dog  adjective:big.CMPR  standard:[be.Q  subject:cat  adjective:_]  hearer:below.close", "can't be a question")]
+    [InlineData("be  subject:dog  adjective:big.CMPR  standard:[]  hearer:below.close", "needs a clause inside its brackets")]
+    [InlineData("be  subject:dog  adjective:big.CMPR  standard:cat  standard:fish  hearer:below.close", "more than one standard")]
     public void Parse_BadClauseStandards_SayWhy(string gloss, string message) =>
         Assert.Contains(message, Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse($"x\n  {gloss}")).Message);
 
@@ -476,7 +476,7 @@ public class ComparisonTests
         {
             var particle = (ParticleComparison)l.Comparison.Value!;
             var said = BiggerThan(l, CatShouldBe).Words.Select(w => w.Gloss).ToList();
-            var standard = Syntax.Realize(l, (Clause)new Declarative(CatShouldBe), "x").Words.Select(w => w.Gloss).ToList();
+            var standard = Syntax.Realize(l, Hearers.Familiar, (Clause)new Declarative(CatShouldBe), "x").Words.Select(w => w.Gloss).ToList();
             var at = Enumerable.Range(0, said.Count - standard.Count + 1).Single(i => said.Skip(i).Take(standard.Count).SequenceEqual(standard));
             var than = IndexOf(BiggerThan(l, CatShouldBe), particle.Than.Root);
 
@@ -491,9 +491,9 @@ public class ComparisonTests
     public void Realize_ClauseStandardThatCantBeDeranked_IsTwoClausesOutsideAParticleLanguage() =>
         Assert.All(GeneratedLanguages.Sample.Where(l => l.Comparison.Value is not ParticleComparison), l =>
         {
-            var first = Syntax.Realize(l, DogIsBig, "x");
+            var first = Syntax.Realize(l, Hearers.Familiar, DogIsBig, "x");
             var denial = new Proposition(new Negated(new Modalized(SituationalModality.Advisability, new Event(new Being(new Adjective("big", null)), Cat, [], []))), Tense.Present);
-            var second = Syntax.Realize(l, (Clause)new Declarative(denial), "x");
+            var second = Syntax.Realize(l, Hearers.Familiar, (Clause)new Declarative(denial), "x");
 
             Assert.Equal(first.Words.Concat(second.Words).Select(w => w.Gloss), BiggerThan(l, CatShouldBe).Words.Select(w => w.Gloss));
         });
@@ -519,9 +519,9 @@ public class ComparisonTests
         var languages = GeneratedLanguages.Sample.Where(l => l.Comparison.Value is ConjoinedComparison).ToList();
         Assert.All(languages, l =>
         {
-            var first = Syntax.Realize(l, DogWalks.WithEvent(e => e with { Adverbs = [new Manner(new Adjective("big", null))] }), "x");
+            var first = Syntax.Realize(l, Hearers.Familiar, DogWalks.WithEvent(e => e with { Adverbs = [new Manner(new Adjective("big", null))] }), "x");
             var denial = new Proposition(new Negated(new Event(new Doing("walk", null), Cat, [], [new Manner(new Adjective("big", null))])), Tense.Past);
-            var second = Syntax.Realize(l, (Clause)new Declarative(denial), "x");
+            var second = Syntax.Realize(l, Hearers.Familiar, (Clause)new Declarative(denial), "x");
 
             Assert.Equal(first.Words.Concat(second.Words).Select(w => w.Gloss), WalksBiggerThan(l, CatWalked).Words.Select(w => w.Gloss));
         });

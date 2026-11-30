@@ -142,22 +142,29 @@ What a line says, and who it's said to: the discourse level, above the sentence.
 
 ```
 union Utterance(Message, Call)
-record Message(Content Content, NounPhrase? Addressee)
-record Call(NounPhrase Addressee)                       // 'stranger!', someone called with nothing else said
+record Message(Content Content, Hearer Hearer)
+record Call(NounPhrase Addressee, Standing Standing)    // 'stranger!', someone called with nothing else said
+union Hearer(Particular, General)
+record Particular(Standing Standing, NounPhrase? Addressee)   // someone in particular, called or not
+record General                                          // no one in particular, as a sign's readers are
+record Standing(Power Power, SocialDistance SocialDistance)
 union Content(Sentence, Fragment)
 union Fragment(Standalone, Oblique, Heading, Interjection, Answer)
 record Quotation(Utterance Utterance)
 ```
 
 - **The addressee is here once,** for a sentence or a fragment, in place of the `Addressed` statement and the fragment's own addressee there were. A fragment is the union of its parts.
-- **A call has an addressee and nothing else,** and a message has content and maybe an addressee, so the types can't say an utterance with neither.
-- **A heading still can't have one,** which stays a check, since it's a fact about headings rather than a type that allows too much.
-- **A quotation holds an utterance,** as it does now, so it can be any of these.
+- **Every utterance has a hearer,** as Brown and Levinson make how speaker and hearer stand part of every speech act: someone in particular, above, equal or below the speaker and close or distant, or no one in particular. Someone called is someone in particular, so the addressee is a `Particular`'s, and the types can't call someone said to no one in particular. [politeness.md](politeness.md) has what the standing is for.
+- **A call has an addressee and nothing else,** and a message has content, so the types can't say an utterance with neither.
+- **A heading still can't call anyone,** which stays a check, since it's a fact about headings rather than a type that allows too much.
+- **A quotation holds an utterance,** as it does now, so it can be any of these, with a hearer of its own.
+- **Syntax says an utterance in a `Speech`,** the language and the hearer of what's being said, since the hearer is each line's and each quote's, not the language's.
 
 ## The whole
 
 ```
-Utterance = Message(Content, Addressee?) | Call(Addressee)
+Utterance = Message(Content, Hearer) | Call(Addressee, Standing)
+  Hearer = Particular(Standing, Addressee?) | General
   Content = Sentence | Fragment
     Sentence = Clause | Coordinated<Sentence> | Subordinated(Sentence, AdverbialClause)
       Clause = Declarative(Propositional) | Interrogative(Propositional) | Directive(StateOfAffairs)

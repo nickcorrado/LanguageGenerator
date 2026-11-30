@@ -35,7 +35,7 @@ public class PassiveTests
     [Fact]
     public void Parse_Passive_HasItsPatientAsSubjectAndAnAgent()
     {
-        var clause = Parsed("carry.PASS.PST  subject:light.DEF  agent:(figure.NDF small)");
+        var clause = Parsed("carry.PASS.PST  subject:light.DEF  agent:(figure.NDF small)  hearer:below.close");
 
         Assert.Equal(new NounPhrase(new Noun("light", Number.Singular, [], null, null, null, Definiteness.Definite, null), null), EventOf(clause).Subject.Value);
         Assert.Equal("figure", NounOf(PredicateOf<Done>(clause).Agent!.Value).Meaning);
@@ -44,13 +44,13 @@ public class PassiveTests
 
     [Fact]
     public void Parse_PassiveWithoutAnAgent_HasNone() =>
-        Assert.Null(PredicateOf<Done>(Parsed("take.PASS.PST  subject:child.PL.DEF")).Agent);
+        Assert.Null(PredicateOf<Done>(Parsed("take.PASS.PST  subject:child.PL.DEF  hearer:below.close")).Agent);
 
     [Theory]
-    [InlineData("carry  subject:light  agent:figure", "Only a passive verb takes an agent:")]
-    [InlineData("carry.PASS  subject:light  object:box", "A passive has no object")]
-    [InlineData("carry.PASS.IMP  object:box", "A command can't be passive")]
-    [InlineData("be.PASS  subject:light  adjective:big", "be can't be passive")]
+    [InlineData("carry  subject:light  agent:figure  hearer:below.close", "Only a passive verb takes an agent:")]
+    [InlineData("carry.PASS  subject:light  object:box  hearer:below.close", "A passive has no object")]
+    [InlineData("carry.PASS.IMP  object:box  hearer:below.close", "A command can't be passive")]
+    [InlineData("be.PASS  subject:light  adjective:big  hearer:below.close", "be can't be passive")]
     public void Parse_BadPassives_SayWhy(string gloss, string message) =>
         Assert.Contains(message, Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse($"x\n  {gloss}")).Message);
 
@@ -59,8 +59,8 @@ public class PassiveTests
     {
         Assert.All(GeneratedLanguages.Sample.Where(l => l.Passive is not null), l =>
         {
-            var passive = Syntax.Realize(l, EatenBy(null), "x");
-            var intransitive = Syntax.Realize(l, Declared(new Event(new Doing("sleep", null), Fish, [], []), Tense.Past, Viewpoint.Perfective, false), "x");
+            var passive = Syntax.Realize(l, Hearers.Familiar, EatenBy(null), "x");
+            var intransitive = Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Doing("sleep", null), Fish, [], []), Tense.Past, Viewpoint.Perfective, false), "x");
 
             Assert.Contains(passive.Words.SelectMany(w => w.Word.Morphemes), m => m.Value is Affix { Grammemes: [Voice] } or Particle { Grammemes: [Voice] });
             Assert.Equal(intransitive.Words[IndexOf(intransitive, "fish")].Gloss, passive.Words[IndexOf(passive, "fish")].Gloss);
@@ -72,7 +72,7 @@ public class PassiveTests
     {
         Assert.All(GeneratedLanguages.Sample.Where(l => l.Passive is not null), l =>
         {
-            var sentence = Syntax.Realize(l, EatenBy(Cat), "x");
+            var sentence = Syntax.Realize(l, Hearers.Familiar, EatenBy(Cat), "x");
             var marked = l.RoleMarkers[Role.Agent] switch
             {
                 { Adposition: { } a } => IndexOf(sentence, a.Lexeme.Root) >= 0,
@@ -89,9 +89,9 @@ public class PassiveTests
     {
         Assert.All(GeneratedLanguages.Sample.Where(l => l.Passive is null), l =>
         {
-            Assert.Equal(Glosses(Syntax.Realize(l, Declared(new Event(new Doing("eat", Fish), Cat, [], []), Tense.Past, Viewpoint.Perfective, false), "x")), Glosses(Syntax.Realize(l, EatenBy(Cat), "x")));
-            Assert.Equal(Glosses(Syntax.Realize(l, Declared(new Event(new Doing("eat", Fish), new Pronoun(Person.Third, Number.Plural), [], []), Tense.Past, Viewpoint.Perfective, false), "x")),
-                Glosses(Syntax.Realize(l, EatenBy(null), "x")));
+            Assert.Equal(Glosses(Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Doing("eat", Fish), Cat, [], []), Tense.Past, Viewpoint.Perfective, false), "x")), Glosses(Syntax.Realize(l, Hearers.Familiar, EatenBy(Cat), "x")));
+            Assert.Equal(Glosses(Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Doing("eat", Fish), new Pronoun(Person.Third, Number.Plural), [], []), Tense.Past, Viewpoint.Perfective, false), "x")),
+                Glosses(Syntax.Realize(l, Hearers.Familiar, EatenBy(null), "x")));
         });
     }
 

@@ -17,7 +17,7 @@ public class ComplementationTests
     [Fact]
     public void Parse_ThatInBrackets_IsAPropositionWithItsOwnSubject()
     {
-        var complement = ObjectOf<Complement>(Parsed("x\n  tell.PST  subject:1SG  recipient:2SG  object:[that  be.PST  subject:2SG  adjective:late]"));
+        var complement = ObjectOf<Complement>(Parsed("x\n  tell.PST  subject:1SG  recipient:2SG  object:[that  be.PST  subject:2SG  adjective:late]  hearer:below.close"));
 
         Assert.Equal(ComplementKind.Proposition, complement.Kind);
         Assert.IsType<Being>(EventOf(complement).Predicate.Value);
@@ -28,7 +28,7 @@ public class ComplementationTests
     [Fact]
     public void Parse_ToWithoutASubject_IsAnEventSharingTheMainClauses()
     {
-        var complement = ObjectOf<Complement>(Parsed("x\n  want  subject:3PL  object:[to  go  goal:home]"));
+        var complement = ObjectOf<Complement>(Parsed("x\n  want  subject:3PL  object:[to  go  goal:home]  hearer:below.close"));
 
         Assert.Equal(ComplementKind.Event, complement.Kind);
         Assert.IsType<Shared>(EventOf(complement).Subject.Value);
@@ -37,7 +37,7 @@ public class ComplementationTests
     [Fact]
     public void Parse_ToInACommand_SharesYou()
     {
-        var command = Parsed("x\n  try.IMP  subject:2PL  object:[to  sleep]");
+        var command = Parsed("x\n  try.IMP  subject:2PL  object:[to  sleep]  hearer:below.close");
         ForceOf<Directive>(command);
         var complement = Assert.IsType<Complement>(PredicateOf<Doing>(command).Object.GetValueOrDefault().Value);
 
@@ -47,7 +47,7 @@ public class ComplementationTests
     [Fact]
     public void Parse_Quote_KeepsWhatWasSaidAsItWas()
     {
-        var quotation = ObjectOf<Quotation>(Parsed("x\n  say  subject:3SG.F  quote:[go.IMP  goal:inn.DEF  addressee:marta]"));
+        var quotation = ObjectOf<Quotation>(Parsed("x\n  say  subject:3SG.F  quote:[go.IMP  goal:inn.DEF  addressee:marta  hearer:below.close]  hearer:below.close"));
 
         var addressed = Addressed(quotation.Utterance);
         ForceOf<Directive>(SentenceOf(addressed));
@@ -56,7 +56,7 @@ public class ComplementationTests
     [Fact]
     public void Parse_ClauseInsideAClauseInsideAClause_Nests()
     {
-        var outer = ObjectOf<Complement>(Parsed("x\n  say  subject:3SG.F  object:[that  know  subject:1SG  object:[that  come.PST  subject:(man.DEF old)]]"));
+        var outer = ObjectOf<Complement>(Parsed("x\n  say  subject:3SG.F  object:[that  know  subject:1SG  object:[that  come.PST  subject:(man.DEF old)]]  hearer:below.close"));
         var inner = Assert.IsType<Complement>(Assert.IsType<Doing>(EventOf(outer).Predicate.Value).Object.GetValueOrDefault().Value);
 
         Assert.Equal("come", Assert.IsType<Doing>(EventOf(inner).Predicate.Value).Verb);
@@ -65,32 +65,32 @@ public class ComplementationTests
     [Fact]
     public void Parse_QuestionAboutAClause_AsksTheMainOne()
     {
-        var question = Parsed("x\n  tell.PST  subject:who  recipient:2SG  object:[that  come.PST  subject:1SG]");
+        var question = Parsed("x\n  tell.PST  subject:who  recipient:2SG  object:[that  come.PST  subject:1SG]  hearer:below.close");
 
         ForceOf<Interrogative>(question);
         Assert.IsType<Complement>(PredicateOf<Doing>(question).Object.GetValueOrDefault().Value);
     }
 
     [Theory]
-    [InlineData("x\n  say  subject:1SG  object:[sleep  subject:dog]", "starts with that")]
-    [InlineData("x\n  want  subject:1SG  object:[to  sleep.PST]", "can't take PST")]
-    [InlineData("x\n  want  subject:1SG  object:[to  sleep.DUB]", "can't take an epistemic modal")]
-    [InlineData("x\n  say  subject:1SG  object:[that  go.IMP]", "can't be a command")]
-    [InlineData("x\n  see.PST  subject:1SG  object:[that  sleep.Q  subject:dog]", "A question inside another clause")]
-    [InlineData("x\n  say  subject:1SG  object:[that  sleep  subject:dog  addressee:marta]", "Say who's addressed")]
-    [InlineData("x\n  say  subject:1SG  object:[that  sleep]", "needs a subject")]
-    [InlineData("x\n  sleep  subject:1SG  location:[that  sleep  subject:dog]", "Only object: and quote:")]
-    [InlineData("x\n  say  subject:1SG  quote:dog", "word for word")]
-    [InlineData("x\n  tell  subject:1SG  object:dog  quote:[sleep  subject:dog]", "more than one object")]
-    [InlineData("x\n  be  subject:1SG  object:[that  sleep  subject:dog]", "be has no object")]
-    [InlineData("x\n  say  subject:1SG  object:[that  sleep  subject:dog", "isn't closed")]
-    [InlineData("x\n  say  subject:1SG  object:(dog]", "should close")]
-    [InlineData("x\n  sleep  subject:(dog [that])", "Only object: and quote:")]
+    [InlineData("x\n  say  subject:1SG  object:[sleep  subject:dog]  hearer:below.close", "starts with that")]
+    [InlineData("x\n  want  subject:1SG  object:[to  sleep.PST]  hearer:below.close", "can't take PST")]
+    [InlineData("x\n  want  subject:1SG  object:[to  sleep.DUB]  hearer:below.close", "can't take an epistemic modal")]
+    [InlineData("x\n  say  subject:1SG  object:[that  go.IMP]  hearer:below.close", "can't be a command")]
+    [InlineData("x\n  see.PST  subject:1SG  object:[that  sleep.Q  subject:dog]  hearer:below.close", "A question inside another clause")]
+    [InlineData("x\n  say  subject:1SG  object:[that  sleep  subject:dog  addressee:marta]  hearer:below.close", "Say who's addressed")]
+    [InlineData("x\n  say  subject:1SG  object:[that  sleep]  hearer:below.close", "needs a subject")]
+    [InlineData("x\n  sleep  subject:1SG  location:[that  sleep  subject:dog]  hearer:below.close", "Only object: and quote:")]
+    [InlineData("x\n  say  subject:1SG  quote:dog  hearer:below.close", "word for word")]
+    [InlineData("x\n  tell  subject:1SG  object:dog  quote:[sleep  subject:dog  hearer:below.close]  hearer:below.close", "more than one object")]
+    [InlineData("x\n  be  subject:1SG  object:[that  sleep  subject:dog]  hearer:below.close", "be has no object")]
+    [InlineData("x\n  say  subject:1SG  object:[that  sleep  subject:dog  hearer:below.close", "isn't closed")]
+    [InlineData("x\n  say  subject:1SG  object:(dog]  hearer:below.close", "should close")]
+    [InlineData("x\n  sleep  subject:(dog [that])  hearer:below.close", "Only object: and quote:")]
     public void Parse_BadClausesInBrackets_SayWhy(string text, string message) => Assert.Contains(message, Error(text).Message);
 
     [Fact]
     public void Nouns_IncludeTheClausesInside() =>
-        Assert.Equal(["woman", "dog", "cat"], ClauseFile.Nouns(ClauseFile.Parse("x\n  say  subject:woman.DEF  object:[that  see.PST  subject:dog  object:cat]")).Select(n => n.Noun));
+        Assert.Equal(["woman", "dog", "cat"], ClauseFile.Nouns(ClauseFile.Parse("x\n  say  subject:woman.DEF  object:[that  see.PST  subject:dog  object:cat]  hearer:below.close")).Select(n => n.Noun));
 
     private static List<Complementation> Draws(Func<LanguageSpec, LanguageSpec> fix)
     {
@@ -130,7 +130,7 @@ public class ComplementationTests
     {
         var language = GeneratedLanguages.With(s => s.Fix(Settings.PropositionComplementizer, ComplementizerPosition.Initial)
             .Fix(Settings.PropositionBalance, Balance.Balanced).Fix(Settings.ComplementsLast, true));
-        var sentence = Syntax.Realize(language, Says(Complementing(ComplementKind.Proposition, DogSlept, false)), "x");
+        var sentence = Syntax.Realize(language, Hearers.Familiar, Says(Complementing(ComplementKind.Proposition, DogSlept, false)), "x");
         var complementizer = sentence.Words.ToList().FindIndex(w => w.Gloss == "COMP");
 
         Assert.True(IndexOf(sentence, "say") < complementizer);
@@ -144,7 +144,7 @@ public class ComplementationTests
     public void Realize_PropositionInAnOVLanguage_GoesLastOrWhereTheObjectGoes(bool last)
     {
         var language = GeneratedLanguages.With(s => s.ObjectFirst(true).Fix(Settings.PropositionBalance, Balance.Balanced).Fix(Settings.ComplementsLast, last));
-        var sentence = Syntax.Realize(language, Says(Complementing(ComplementKind.Proposition, DogSlept, false)), "x");
+        var sentence = Syntax.Realize(language, Hearers.Familiar, Says(Complementing(ComplementKind.Proposition, DogSlept, false)), "x");
 
         Assert.Equal(last, IndexOf(sentence, "sleep") > IndexOf(sentence, "say"));
     }
@@ -155,8 +155,8 @@ public class ComplementationTests
         var language = GeneratedLanguages.With(s => s.Fix(Settings.EventBalance, Balance.Balanced).Fix(Settings.Desiderative, DesiderativeKind.Verb)
             .Fix(Settings.EventComplementizer, ComplementizerPosition.None).Fix(Settings.ComplementsLast, true));
         var it = new Pronoun(Person.Third, Number.Singular);
-        var alone = Syntax.Realize(language, CatEatsFish.WithEvent(e => e with { Subject = it }), "x");
-        var wanted = Syntax.Realize(language, Wants(BareNoun("cat", Number.Singular), CatEatsFish, true), "x");
+        var alone = Syntax.Realize(language, Hearers.Familiar, CatEatsFish.WithEvent(e => e with { Subject = it }), "x");
+        var wanted = Syntax.Realize(language, Hearers.Familiar, Wants(BareNoun("cat", Number.Singular), CatEatsFish, true), "x");
 
         Assert.Equal(alone.Words[IndexOf(alone, "eat")].Gloss, wanted.Words[IndexOf(wanted, "eat")].Gloss);
     }
@@ -165,7 +165,7 @@ public class ComplementationTests
     public void Realize_DerankedEventSharingTheSubject_LeavesItUnsaid()
     {
         var language = GeneratedLanguages.With(s => s.Fix(Settings.EventBalance, Balance.Deranked).Fix(Settings.Desiderative, DesiderativeKind.Verb));
-        var sentence = Syntax.Realize(language, Wants(BareNoun("cat", Number.Singular), CatEatsFish, true), "x");
+        var sentence = Syntax.Realize(language, Hearers.Familiar, Wants(BareNoun("cat", Number.Singular), CatEatsFish, true), "x");
 
         Assert.Single(sentence.Words, w => w.Word.Root?.Meaning == "cat");
         Assert.True(IndexOf(sentence, "want") >= 0);
@@ -177,7 +177,7 @@ public class ComplementationTests
     public void Realize_WantAsAMarker_GoesOnTheVerbOfWhatsWanted(DesiderativeKind kind)
     {
         var language = GeneratedLanguages.With(s => s.Inflecting().Fix(Settings.Desiderative, kind));
-        var sentence = Syntax.Realize(language, Wants(BareNoun("cat", Number.Singular), CatEatsFish, true), "x");
+        var sentence = Syntax.Realize(language, Hearers.Familiar, Wants(BareNoun("cat", Number.Singular), CatEatsFish, true), "x");
 
         Assert.Equal(-1, IndexOf(sentence, "want"));
         Assert.Single(sentence.Words, w => w.Word.Root?.Meaning == "cat");
@@ -192,12 +192,12 @@ public class ComplementationTests
     }
 
     [Theory]
-    [InlineData("want.OBLIG  subject:cat  object:[to  eat  object:fish]", "OBLIG")]
-    [InlineData("want  subject:cat  object:[to  eat.ABIL  object:fish]", "ABIL")]
+    [InlineData("want.OBLIG  subject:cat  object:[to  eat  object:fish]  hearer:below.close", "OBLIG")]
+    [InlineData("want  subject:cat  object:[to  eat.ABIL  object:fish]  hearer:below.close", "ABIL")]
     public void Realize_WantWithAModal_StillGoesOnTheVerb(string gloss, string modal)
     {
         var language = GeneratedLanguages.With(s => s.Inflecting().Fix(Settings.Desiderative, DesiderativeKind.Affix));
-        var sentence = Syntax.Realize(language, Stated(Line(gloss)), "x");
+        var sentence = Syntax.Realize(language, Hearers.Familiar, Stated(Line(gloss)), "x");
 
         //on the modal's own verb where it's one, as it's outside it
         Assert.Equal(-1, IndexOf(sentence, "want"));
@@ -209,7 +209,7 @@ public class ComplementationTests
     public void Realize_WantingSomeoneElseToDoIt_NeedsTheVerb()
     {
         var language = GeneratedLanguages.With(s => s.Inflecting().Fix(Settings.Desiderative, DesiderativeKind.Affix));
-        var sentence = Syntax.Realize(language, Wants(BareNoun("dog", Number.Singular), CatEatsFish, false), "x");
+        var sentence = Syntax.Realize(language, Hearers.Familiar, Wants(BareNoun("dog", Number.Singular), CatEatsFish, false), "x");
 
         Assert.True(IndexOf(sentence, "want") >= 0);
         Assert.DoesNotContain(sentence.Words, w => w.Gloss.Contains("DESID"));
@@ -220,8 +220,8 @@ public class ComplementationTests
     {
         var language = GeneratedLanguages.With(s => s.Fix(Settings.Quotative, QuotativeKind.None).Fix(Settings.ComplementsLast, true));
         var command = Told(new Event(new Doing("walk", null), new Pronoun(Person.Second, Number.Singular), [new(Role.Goal, BareNoun("house", Number.Singular), Configuration.At)], []), false);
-        var alone = Syntax.Realize(language, command, "x").Words.Select(w => w.Gloss);
-        var quoted = Syntax.Realize(language, Says(new Quotation(new Message((Sentence)command, null))), "x").Words.Select(w => w.Gloss);
+        var alone = Syntax.Realize(language, Hearers.Familiar, command, "x").Words.Select(w => w.Gloss);
+        var quoted = Syntax.Realize(language, Hearers.Familiar, Says(new Quotation(new Message((Sentence)command, Hearers.Familiar))), "x").Words.Select(w => w.Gloss);
 
         Assert.Equal(alone, quoted.TakeLast(alone.Count()));
     }
@@ -232,7 +232,7 @@ public class ComplementationTests
     public void Realize_MarkedQuotation_TakesTheQuotative(QuotativeKind kind)
     {
         var language = GeneratedLanguages.With(s => s.Fix(Settings.Quotative, kind).Fix(Settings.PropositionComplementizer, ComplementizerPosition.Initial, ComplementizerPosition.Final));
-        var sentence = Syntax.Realize(language, Says(new Quotation(new Message((Sentence)DogSlept, null))), "x");
+        var sentence = Syntax.Realize(language, Hearers.Familiar, Says(new Quotation(new Message((Sentence)DogSlept, Hearers.Familiar))), "x");
         var quotative = Assert.Single(sentence.Words, w => w.Gloss == "QUOT");
 
         if (kind == QuotativeKind.Complementizer)

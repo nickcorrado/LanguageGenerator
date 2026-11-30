@@ -24,6 +24,8 @@ public class Language
     /// <summary>How the language says in, on, under and the rest, beside the role a place is in.</summary>
     public required Configurations Configurations { get; init; }
     public required PronounSystem Pronouns { get; init; }
+    /// <summary>Which 'you' each hearer gets, and how a predicate agrees with a polite one.</summary>
+    public required Politeness Politeness { get; init; }
     public required Negation Negation { get; init; }
     public required Predication Predication { get; init; }
     public required AdjectiveAgreement AdjectiveAgreement { get; init; }
@@ -92,8 +94,8 @@ public class Language
      */
     public string Name => Capitalized(Endonym.Spell(Orthography));
 
-    /// <summary>The word Name spells, for its gloss, said with the clitics its phrase leans on it.</summary>
-    public RenderedWord Endonym => Phonology.RealizePhrase(Syntax.Cited(this, new NounPhrase(new Noun("person", Number.Plural, [], null, null, null, null, null), null)))
+    /// <summary>The word Name spells, for its gloss, said with the clitics its phrase leans on it, and to no one in particular.</summary>
+    public RenderedWord Endonym => Phonology.RealizePhrase(Syntax.Cited(this, new General(), new NounPhrase(new Noun("person", Number.Plural, [], null, null, null, null, null), null)))
         .SelectMany(g => g.Words.Select(w => new RenderedWord(g, w))).First(w => w.Word.Root is not null);
 
     private static string Capitalized(string spelling) => spelling.Length == 0 ? spelling : char.ToUpperInvariant(spelling[0]) + spelling[1..];

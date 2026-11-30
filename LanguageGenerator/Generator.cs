@@ -98,6 +98,7 @@ public static partial class Generator
         var indefinites = stages.Draw(Settings.IndefiniteStage, rand => GenerateIndefinites(rand, morphology, numerals, phonology));
         var possession = stages.Draw(Settings.PossessionStage, rand => GeneratePossession(rand, morphology, wordOrder, phonology));
         var commands = stages.Draw(Settings.CommandStage, rand => GenerateCommands(rand, morphology, wordOrder, phonology));
+        var politeness = stages.Draw(Settings.PolitenessStage, rand => GeneratePoliteness(rand, pronouns, phonology));
         var comparison = stages.Draw(Settings.ComparisonStage, rand => GenerateComparison(rand, wordOrder, phonology));
         var degree = stages.Draw(Settings.DegreeStage, rand => GenerateDegree(rand, comparison, morphology, wordOrder, phonology));
         var intensifier = GenerateIntensifier(stages.For("intensifier"), degree, wordOrder, phonology);
@@ -117,7 +118,7 @@ public static partial class Generator
         var extraSyllables = SelectExtraSyllables(SelectRootLengthNoise(stages.For("root length noise")), lexiconSeed, phonology);
         var lexicon = GenerateLexicon(lexiconSeed, extraSyllables, phonology, new Dictionary<PartOfSpeech, IEnumerable<Lexeme>>
         {
-            [PartOfSpeech.Noun] = [.. pronouns.Forms.Values, .. questions.Words.Values, .. questions.Adverbs.Values, .. indefinites.Own],
+            [PartOfSpeech.Noun] = [.. pronouns.Forms.Values, .. politeness.Forms, .. questions.Words.Values, .. questions.Adverbs.Values, .. indefinites.Own],
             [PartOfSpeech.Adjective] = [.. numerals.Words.Values, .. indefinites.Quantifiers.Values, .. new[] { numerals.Many, numerals.Ordinals.First, numerals.Ordinals.Second }.OfType<Lexeme>()],
             [PartOfSpeech.Verb] = [predication.Copula, .. predication.LocationalCopula is { } locational ? [locational] : Array.Empty<Lexeme>(),
                 .. modals.Markers.Values.Select(m => m.Value).OfType<ModalVerb>().Select(m => m.Verb),
@@ -160,6 +161,7 @@ public static partial class Generator
             RoleMarkers = roleMarkers,
             Configurations = configurations,
             Pronouns = pronouns,
+            Politeness = politeness,
             Negation = negation,
             Predication = predication,
             AdjectiveAgreement = adjectiveAgreement,

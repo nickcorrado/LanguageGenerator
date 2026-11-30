@@ -95,7 +95,7 @@ public class ProgramTests
 
     //a clause, and the same language with and without its noun file, whose only difference can be
     //the gender on the adjective and verb
-    private static readonly string Clause = "marta slept\n  sleep.PST  subject:(marta big)\n";
+    private static readonly string Clause = "marta slept\n  sleep.PST  subject:(marta big)  hearer:equal.distant\n";
 
     [Fact]
     public void Translate_FindsTheNounFileBesideTheClauses()

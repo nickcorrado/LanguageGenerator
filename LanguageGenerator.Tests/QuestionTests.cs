@@ -11,7 +11,7 @@ public class QuestionTests
     //only the basic meanings, since coining new ones would add to the shared sample's lexicons
     private static Clause DogEats(Argument food) => DogEatsFish.WithEvent(e => e with { Predicate = new Doing("eat", food) });
 
-    private static Rendering Realized(Language language, Sentence statement) => Syntax.Realize(language, statement, "x");
+    private static Rendering Realized(Language language, Sentence statement) => Syntax.Realize(language, Hearers.Familiar, statement, "x");
 
     //where a yes-no question's marker is: the word with its particle or affix
     private static int MarkerAt(Rendering sentence) => sentence.Words.ToList().FindIndex(w => w.Word.Morphemes.Any(m => m.Value switch
@@ -212,18 +212,18 @@ public class QuestionTests
             {
                 Assert.NotEmpty(Realized(l, clause).Words);
             }
-            Assert.NotEmpty(Syntax.Realize(l, new Message((Sentence)Asked(DogEatsFish, null), Dog), "x").Words);
+            Assert.NotEmpty(Syntax.Realize(l, new Message((Sentence)Asked(DogEatsFish, null), Hearers.Calling(Dog)), "x").Words);
         });
     }
 
     [Theory]
-    [InlineData("see.PST.Q  subject:2SG  object:3PL", null, null)]
-    [InlineData("want  subject:3PL  object:what", InterrogativeWord.What, null)]
-    [InlineData("tell.PST  subject:who  object:2SG", InterrogativeWord.Who, null)]
-    [InlineData("get.PST  subject:2SG  object:3SG.N  source:where", InterrogativeWord.Where, null)]
-    [InlineData("arrive.PST  subject:3PL  time:when", InterrogativeWord.When, null)]
-    [InlineData("send.PST.NEG  subject:2SG  why  object:(soldier.PL.DEF)", null, QuestionAdverb.Why)]
-    [InlineData("fix.PST  subject:2SG  object:3SG.N  how", null, QuestionAdverb.How)]
+    [InlineData("see.PST.Q  subject:2SG  object:3PL  hearer:below.close", null, null)]
+    [InlineData("want  subject:3PL  object:what  hearer:below.close", InterrogativeWord.What, null)]
+    [InlineData("tell.PST  subject:who  object:2SG  hearer:below.close", InterrogativeWord.Who, null)]
+    [InlineData("get.PST  subject:2SG  object:3SG.N  source:where  hearer:below.close", InterrogativeWord.Where, null)]
+    [InlineData("arrive.PST  subject:3PL  time:when  hearer:below.close", InterrogativeWord.When, null)]
+    [InlineData("send.PST.NEG  subject:2SG  why  object:(soldier.PL.DEF)  hearer:below.close", null, QuestionAdverb.Why)]
+    [InlineData("fix.PST  subject:2SG  object:3SG.N  how  hearer:below.close", null, QuestionAdverb.How)]
     public void Parse_Question_AsksWhatItsWordsSay(string gloss, InterrogativeWord? word, QuestionAdverb? adverb)
     {
         var question = Parsed(gloss);
@@ -238,39 +238,39 @@ public class QuestionTests
     [Fact]
     public void Parse_QuestionWithAModalAndAnAddressee_NestsThemInThatOrder()
     {
-        var addressed = Addressed(Line("swim.ABIL.Q  subject:2SG  addressee:marta"));
+        var addressed = Addressed(Line("swim.ABIL.Q  subject:2SG  addressee:marta  hearer:below.close"));
 
         Assert.IsType<Modalized>(ForceOf<Interrogative>(SentenceOf(addressed)).Propositional.Proposition.StateOfAffairs.Value);
     }
 
     [Theory]
-    [InlineData("see.PST  subject:where", "where asks about a place")]
-    [InlineData("see.PST  subject:who  object:what", "only ask one thing")]
-    [InlineData("leave.PST  subject:who  why", "only ask one thing")]
-    [InlineData("see.PST.Q  subject:who", "needs no Q")]
-    [InlineData("go.IMP.Q", "more than one mood")]
-    [InlineData("eat.IMP  object:what", "A command can't be a question")]
-    [InlineData("leave.PST  subject:3SG  reason:why", "'reason' isn't a role")]
-    [InlineData("leave.PST  subject:why", "written on its own")]
-    [InlineData("leave.PST  subject:how", "written on its own")]
-    [InlineData("leave.PST  subject:3SG  when:how", "written on its own")]
-    [InlineData("leave.PST  subject:3SG  why  how", "only ask one thing")]
-    [InlineData("see.PST  subject:when", "when asks about a time")]
-    [InlineData("leave.PST  subject:3SG  when:when", "time:when")]
-    [InlineData("leave.PST  subject:3SG  time:what", "is time:when")]
-    [InlineData("leave.PST  subject:3SG  duration:what", "for how long")]
-    [InlineData("leave.PST  subject:who.PL", "a question word takes no glosses")]
-    [InlineData("see.PST  subject:2SG  object:(house possessor:who)", "whose")]
-    [InlineData("see.PST  subject:(and who 2SG)", "can't be joined")]
-    [InlineData("be  subject:2SG  noun:who", "can't ask what its subject is")]
-    [InlineData("be  subject:marta  adjective:tall.CMPR  standard:who", "standard")]
-    [InlineData("be  subject:2SG  adjective:what", "isn't an adjective")]
+    [InlineData("see.PST  subject:where  hearer:below.close", "where asks about a place")]
+    [InlineData("see.PST  subject:who  object:what  hearer:below.close", "only ask one thing")]
+    [InlineData("leave.PST  subject:who  why  hearer:below.close", "only ask one thing")]
+    [InlineData("see.PST.Q  subject:who  hearer:below.close", "needs no Q")]
+    [InlineData("go.IMP.Q  hearer:below.close", "more than one mood")]
+    [InlineData("eat.IMP  object:what  hearer:below.close", "A command can't be a question")]
+    [InlineData("leave.PST  subject:3SG  reason:why  hearer:below.close", "'reason' isn't a role")]
+    [InlineData("leave.PST  subject:why  hearer:below.close", "written on its own")]
+    [InlineData("leave.PST  subject:how  hearer:below.close", "written on its own")]
+    [InlineData("leave.PST  subject:3SG  when:how  hearer:below.close", "written on its own")]
+    [InlineData("leave.PST  subject:3SG  why  how  hearer:below.close", "only ask one thing")]
+    [InlineData("see.PST  subject:when  hearer:below.close", "when asks about a time")]
+    [InlineData("leave.PST  subject:3SG  when:when  hearer:below.close", "time:when")]
+    [InlineData("leave.PST  subject:3SG  time:what  hearer:below.close", "is time:when")]
+    [InlineData("leave.PST  subject:3SG  duration:what  hearer:below.close", "for how long")]
+    [InlineData("leave.PST  subject:who.PL  hearer:below.close", "a question word takes no glosses")]
+    [InlineData("see.PST  subject:2SG  object:(house possessor:who)  hearer:below.close", "whose")]
+    [InlineData("see.PST  subject:(and who 2SG)  hearer:below.close", "can't be joined")]
+    [InlineData("be  subject:2SG  noun:who  hearer:below.close", "can't ask what its subject is")]
+    [InlineData("be  subject:marta  adjective:tall.CMPR  standard:who  hearer:below.close", "standard")]
+    [InlineData("be  subject:2SG  adjective:what  hearer:below.close", "isn't an adjective")]
     public void Parse_BadQuestions_SayWhy(string gloss, string message) =>
         Assert.Contains(message, Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse($"x\n  {gloss}")).Message);
 
     [Theory]
-    [InlineData("x\n  sleep subject:dog\n  if see.PST.Q subject:2SG", "can't be a question")]
-    [InlineData("x\n  see.PST.Q subject:2SG\n  and sleep subject:dog", "can't be joined")]
+    [InlineData("x\n  sleep subject:dog  hearer:below.close\n  if see.PST.Q subject:2SG", "can't be a question")]
+    [InlineData("x\n  see.PST.Q subject:2SG  hearer:below.close\n  and sleep subject:dog", "can't be joined")]
     public void Parse_QuestionJoinedToAnotherClause_IsAnError(string text, string message) =>
         Assert.Contains(message, Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse(text)).Message);
 }

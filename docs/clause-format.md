@@ -212,12 +212,22 @@ Adjectives are written in English order, which already puts the nearest last, so
 | `duration:` | For how long |
 | `agent:` | Who does it, in a passive |
 | `standard:` | What a comparative is compared with: a noun phrase, or a clause in brackets with `_` as its `adjective:` or `manner:` |
-| `addressee:` | Who the clause is said to |
+| `addressee:` | Who the clause calls, by name or by what they are |
+| `hearer:` | How whoever it's said to stands to the speaker, or `general` for no one in particular |
 | `when:` | When, as a word of its own |
 | `often:` | How often, or whether still, as a word of its own |
 | `manner:` | How, as an adjective |
 
-Any clause can be said to someone, with `addressee:marta` or `addressee:(man old)`, a bare noun that comes first in the vocative case where the language has one. A command to a plural addressee, as in `addressee:child.PL`, is to all of them. Who's addressed is the whole sentence's, so it goes on the first line, not on a line joined to it, nor in a clause inside another unless that clause is quoted.
+Any clause can call who it's said to, with `addressee:marta` or `addressee:(man old)`, a bare noun that comes first in the vocative case where the language has one. A command to a plural addressee, as in `addressee:child.PL`, is to all of them.
+
+Every line says who it's said to with `hearer:`, and so does every quote, since a quote has a speaker and a hearer of its own. `hearer:general` is for no one in particular, as a heading, a sign or a notice is said to whoever reads it. Otherwise it's the hearer's power against the speaker's, `above`, `equal` or `below`, then how close they are, `close` or `distant`, as in `hearer:below.distant` for a stranger younger or humbler than the speaker, which are Brown and Levinson's power and social distance. A line that calls someone is said to them, so its hearer isn't `general`, and a call, as in `addressee:stranger  hearer:below.distant`, is to someone in particular. English never shows these, so the glosser judges them from the story; many languages say 'you' by them, as French *tu* and *vous* do. A narrator speaking to the reader or the player is someone in particular too:
+
+```
+"you are late," she says
+  say  subject:3SG.F  quote:[be  subject:2SG  adjective:late  hearer:below.distant]  hearer:equal.distant
+```
+
+Who's addressed and who's heard are the whole sentence's, so they go on the first line, not on a line joined to it, nor in a clause inside another unless that clause is quoted.
 
 ## Noun phrases
 

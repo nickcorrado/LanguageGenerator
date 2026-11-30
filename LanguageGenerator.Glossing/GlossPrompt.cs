@@ -3,8 +3,9 @@
 /// <summary>What a model is told about the clause format.</summary>
 /*
   the roles and glosses come from ClauseFile's own tables, so the prompt keeps up as the format
-  grows; the system prompt is the same for every request, so that providers that cache can reuse it,
-  and everything that varies is in the user message
+  grows; the system prompt is the same for every request glossing a text, the instructions and then
+  the text and its cast, so that providers that cache can reuse it, and everything that varies from
+  one request to the next is in the user message
  */
 public static class GlossPrompt
 {
@@ -166,6 +167,33 @@ public static class GlossPrompt
             called by name or by what they are, a bare noun with no DEF or NDF, as in addressee:marta
             for 'Marta, the wolves are coming' or addressee:(man old) for 'old man, ...'. A command to
             an addressee in the plural, as in addressee:child.PL, is to all of them.
+
+            Every line says who it's said to with hearer:, last on its first line, and so does each
+            quote:[...], last inside its brackets, since a quote has a speaker and a hearer of its
+            own. The line around a quote is the narrator's, however it's worded, as in '"go," says
+            Marta' as much as '"go," she says', so its hearer: is the narrator's, and only the
+            quote's is the speaker's. hearer:general is for no one in particular, as a heading, a
+            sign or a notice is said to whoever reads it, and a heading is always general.
+            Otherwise it's the hearer's power against the speaker's, above, equal or below, then how
+            close they are, close or distant, as in hearer:below.distant for a stranger younger or
+            humbler than the speaker, or hearer:above.close for a parent or a master the speaker
+            knows well. Many languages say 'you' differently by these, as French tu and vous do,
+            and English never shows them. Give each line the standing the text's cast, after these
+            instructions, says for its speaker and hearer, and where it says nothing, judge it from
+            the story as a careful reader would: who's speaking to whom, their ages, ranks and
+            offices, whether they've met, and how they talk to each other. A narrator speaking to
+            the reader or the player is someone in particular, and so is a game telling its player
+            what to do. Judge it even when it's hard to: general is only for what has no particular
+            hearer, never for a hearer whose standing is unclear. Give the same two the same
+            standing throughout, unless the story changes how they stand. The examples here leave
+            hearer: out to keep them short, but every line you write has one:
+
+              "you are late," she says
+                say  subject:3SG.F  quote:[be  subject:2SG  adjective:late  hearer:below.distant]  hearer:equal.distant
+              "then you can go in the morning," says Marta
+                say  subject:marta  quote:[go.ABIL  subject:2SG  time:morning.DEF  hearer:below.distant]  hearer:equal.distant
+              item: rusty key
+                label:item  noun:(key rusty)  hearer:general
 
             The verb be says what its subject is, with noun: or adjective: in place of an object, or
             where it is, with location:, and nothing else:
@@ -338,7 +366,15 @@ public static class GlossPrompt
                 "sit down," he says
                   say  subject:3SG.M  quote:[sit.IMP]
 
-              quote: is only for what a verb of saying in the same sentence says. A sentence in
+              Words someone has written, as on a wall, a sign or a note, are quoted the same way,
+              on the verb that writes them, as what they say to whoever reads them, so their hearer:
+              is general unless they're written to someone in particular, as a letter is. They
+              take the place of an object, so the words they're written as are left out:
+
+                on the door, in red paint, someone has written "do not enter"
+                  write.PRF  subject:someone  location.on:door.DEF  instrument:(paint red)  quote:[enter.IMP.NEG  hearer:general]
+
+              quote: is only for what a verb of saying or writing in the same sentence says. A sentence in
               quotation marks with no verb of saying, as in a conversation, is glossed as the
               sentence it is, with no quote: and no quotation marks: '"Where did you get that?"' is
 
@@ -368,9 +404,9 @@ public static class GlossPrompt
 
               A fragment says one noun:, one oblique, one interjection or one answer, can be said to someone with
               addressee:, and can be quoted, as in '"for your ears," he says', which is
-              say  subject:3SG.M  quote:[beneficiary:(ear.PL possessor:2SG)]. A heading is said to no
-              one and can't be quoted, and no line starting with and, or, but or a subordinator can
-              follow a fragment.
+              say  subject:3SG.M  quote:[beneficiary:(ear.PL possessor:2SG)]. A heading calls no
+              one with addressee: and can't be quoted, and no line starting with and, or, but or a
+              subordinator can follow a fragment.
             - A relative clause goes in its noun's parentheses as relative:[...], a clause of its own
               with _ in the role its noun fills in it, whether English says who, which, that, where
               or nothing. A clause that English shortens, as in 'a bow made of yew', is still a
@@ -476,31 +512,77 @@ public static class GlossPrompt
     public static string NounRetry(IReadOnlyList<(string Noun, string Translation)> nouns, string attempt, string error) =>
         $"{Nouns(nouns)}\n\nYour reply was:\n{attempt}\n\nThat can't be used: {error}\nReply again, with only the nouns above.";
 
-    //the sentences to gloss, numbered, after a few before them for context, like who 'she' is
-    public static string Batch(IReadOnlyList<string> context, IReadOnlyList<string> sentences)
+    /*
+      the system prompt for glossing one text: the instructions, which are the same for every text,
+      then the whole text and its cast, which are the same for every request glossing it, so a
+      provider that caches reuses all of it after the first. The whole text is there for what a few
+      sentences before a batch can't say, as who's speaking to whom and how they stand
+     */
+    public static string For(string english, IReadOnlyList<string> cast) => $"""
+        {System}
+
+        The whole text you're glossing, for context: who's speaking to whom, who 'she' is, and what
+        happened before. Gloss only the sentences each request asks for.
+
+        <text>
+        {english.Trim()}
+        </text>
+
+        Its cast, judged once from the whole text: give each line the hearer: it says for its
+        speaker and hearer, unless the line itself shows they stand otherwise.
+
+        {string.Join("\n", cast)}
+        """;
+
+    //what the model is told when it judges a text's cast, once per text
+    public static string CastSystem { get; } = """
+        You read an English text, as a story, a game's text or a letter, and judge its cast: who
+        speaks to whom in it, and how each hearer stands to the speaker. Many languages say 'you'
+        differently by this, as French tu and vous do, and English never shows it, so judge it as a
+        careful reader would, from what the text shows: ages, ranks and offices, whether the two
+        have met, how they talk to each other, and the conventions of the kind of text it is.
+
+        A standing is the hearer's power against the speaker's, above, equal or below, then how
+        close they are, close or distant, written with a period: below.distant for a stranger
+        younger or humbler than the speaker, above.close for a parent or a master the speaker knows
+        well, equal.close for a friend. Text said to no one in particular, as a heading, a sign or a
+        notice is, is general.
+
+        Include the narrator, or whoever's text it is, speaking to the reader or the player, who is
+        someone in particular, and a game's instructions telling its player what to do. Leave out
+        headings and labels, as 'Item: Rusty Key' and 'New quest: the missing children' are, and
+        signs and notices: they're said to no one in particular, always general, and need no
+        line. Include each pair that speaks, each way, and a pair whose standing changes as the
+        text goes on once for each standing, saying when. Judge every pair, even where it's hard
+        to: general is only for text said to no one in particular, never for a hearer whose
+        standing is unclear.
+
+        Reply with one line for each speaker and hearer, and nothing else:
+
+          speaker to hearer: standing, and why in a few words
+
+        as in
+
+          the narrator to the player: equal.distant, a second-person story told to a stranger
+          the old woman to the stranger: below.distant, she's old and he's a stranger
+        """;
+
+    public static string Cast(string english) => $"The text:\n\n{english.Trim()}";
+
+    public static string CastRetry(string english, string attempt, string error) =>
+        $"{Cast(english)}\n\nYour reply was:\n{attempt}\n\nThat can't be used: {error}\nReply again, with only the cast.";
+
+    //the sentences to gloss, numbered
+    public static string Batch(IReadOnlyList<string> sentences)
     {
-        var lines = new List<string>();
-        if (context.Count > 0)
-        {
-            lines.Add("Earlier in the text, for context only:");
-            lines.AddRange(context.Select(c => $"  {c}"));
-            lines.Add("");
-        }
-        lines.Add("Gloss these:");
-        lines.AddRange(sentences.Select((s, i) => $"[{i + 1}] {s}"));
+        List<string> lines = ["Gloss these:", .. sentences.Select((s, i) => $"[{i + 1}] {s}")];
         return string.Join("\n", lines);
     }
 
     //sentences whose glosses didn't parse, with what was wrong, to try again
-    public static string Retry(IReadOnlyList<string> context, IReadOnlyList<(string Rendering, string Attempt, string Error)> failures)
+    public static string Retry(IReadOnlyList<(string Rendering, string Attempt, string Error)> failures)
     {
         var lines = new List<string>();
-        if (context.Count > 0)
-        {
-            lines.Add("Earlier in the text, for context only:");
-            lines.AddRange(context.Select(c => $"  {c}"));
-            lines.Add("");
-        }
         lines.Add("These glosses didn't parse. Fix each one, or say it can't be expressed yet.");
         foreach (var (failure, i) in failures.Select((f, i) => (f, i)))
         {

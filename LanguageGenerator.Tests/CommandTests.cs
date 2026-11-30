@@ -8,7 +8,7 @@ public class CommandTests
     private static IEnumerable<Language> Sample => GeneratedLanguages.Sample;
 
     //a language's own lexicon, since coining a word into a shared one is off limits
-    private static Rendering Say(Language language, Clause command) => Syntax.Realize(language, command, "");
+    private static Rendering Say(Language language, Clause command) => Syntax.Realize(language, Hearers.Familiar, command, "");
 
     //the first of a few languages with these settings fixed that also has what no setting says, as a
     //bare stem for an imperative
@@ -138,7 +138,7 @@ public class CommandTests
     {
         var language = GeneratedLanguages.With(s => s.Fix(Settings.DropsSubjects, false));
 
-        var words = Syntax.Realize(language, Eat, "").Words;
+        var words = Syntax.Realize(language, Hearers.Familiar, Eat, "").Words;
 
         Assert.DoesNotContain(words, w => w.Word.Root is { } root && language.Pronouns.Forms.Values.Any(p => p.Root == root));
     }
@@ -199,8 +199,8 @@ public class CommandTests
         var hunter = BareNoun("hunter", Number.Singular);
         var inn = BareNoun("inn", Number.Singular);
 
-        var told = Syntax.Realize(language, Told(new Event(new Doing("give", hunter), new Pronoun(Person.Second, Number.Singular), [new(Role.Goal, inn, Configuration.At)], []), false), "");
-        var said = Syntax.Realize(language, Declared(new Event(new Doing("give", hunter), BareNoun("dog", Number.Singular), [new(Role.Goal, inn, Configuration.At)], []), Tense.Present, null, false), "");
+        var told = Syntax.Realize(language, Hearers.Familiar, Told(new Event(new Doing("give", hunter), new Pronoun(Person.Second, Number.Singular), [new(Role.Goal, inn, Configuration.At)], []), false), "");
+        var said = Syntax.Realize(language, Hearers.Familiar, Declared(new Event(new Doing("give", hunter), BareNoun("dog", Number.Singular), [new(Role.Goal, inn, Configuration.At)], []), Tense.Present, null, false), "");
 
         Assert.Equal(said.Words.Single(w => w.Word.Root?.Meaning == "hunter").Gloss, told.Words.Single(w => w.Word.Root?.Meaning == "hunter").Gloss);
         Assert.Equal(said.Words.Single(w => w.Word.Root?.Meaning == "inn").Gloss, told.Words.Single(w => w.Word.Root?.Meaning == "inn").Gloss);
@@ -217,7 +217,7 @@ public class CommandTests
                 {
                     foreach (var negative in new[] { false, true })
                     {
-                        Assert.NotEmpty(Syntax.Realize(language, Told(new Event(new Doing("eat", BareNoun("fish", Number.Plural)), new Pronoun(person, number), [new(Role.Location, BareNoun("house", Number.Singular), Configuration.At)], []), negative), "").Text);
+                        Assert.NotEmpty(Syntax.Realize(language, Hearers.Familiar, Told(new Event(new Doing("eat", BareNoun("fish", Number.Plural)), new Pronoun(person, number), [new(Role.Location, BareNoun("house", Number.Singular), Configuration.At)], []), negative), "").Text);
                     }
                 }
             }
@@ -229,11 +229,11 @@ public class CommandTests
     [Fact]
     public void Parse_CommandWithBe_SaysWhatOrWhereToBe()
     {
-        Assert.Equal(Told(new Event(new Being(new Adjective("careful", null)), new Pronoun(Person.Second, Number.Singular), [], []), false), Parsed("be.IMP  adjective:careful").Value);
+        Assert.Equal(Told(new Event(new Being(new Adjective("careful", null)), new Pronoun(Person.Second, Number.Singular), [], []), false), Parsed("be.IMP  adjective:careful  hearer:below.close").Value);
         Assert.Equal(Told(new Event(new Being(new NounPhrase(new Noun("fool", Number.Singular, [], null, null, null, Definiteness.Indefinite, null), null)), new Pronoun(Person.Second, Number.Plural), [], []), true),
-            Parsed("be.IMP.NEG  subject:2PL  noun:fool.NDF").Value);
+            Parsed("be.IMP.NEG  subject:2PL  noun:fool.NDF  hearer:below.close").Value);
         Assert.Equal(Told(new Event(new Being(new Oblique(Role.Location, new NounPhrase(new Noun("house", Number.Singular, [], null, null, null, Definiteness.Definite, null), null), Configuration.At)), new Pronoun(Person.Second, Number.Singular), [], []), false),
-            Parsed("be.IMP  location:house.DEF").Value);
+            Parsed("be.IMP  location:house.DEF  hearer:below.close").Value);
     }
 
     [Fact]
@@ -241,7 +241,7 @@ public class CommandTests
     {
         Assert.All(Sample, l =>
         {
-            var sentence = Syntax.Realize(l, Told(new Event(new Being(new Adjective("big", null)), new Pronoun(Person.Second, Number.Singular), [], []), false), "");
+            var sentence = Syntax.Realize(l, Hearers.Familiar, Told(new Event(new Being(new Adjective("big", null)), new Pronoun(Person.Second, Number.Singular), [], []), false), "");
             var roots = sentence.Words.Select(w => w.Word.Root).ToList();
 
             Assert.Contains(l.Lexicon.Adjective("big").Root, roots);
@@ -258,9 +258,9 @@ public class CommandTests
             foreach (var negative in new[] { false, true })
             {
                 //leaving out the adjective, the copula's words are what any verb's command makes of it
-                var be = Syntax.Realize(l, Told(new Event(new Being(new Adjective("big", null)), new Pronoun(Person.Second, Number.Plural), [], []), negative), "");
+                var be = Syntax.Realize(l, Hearers.Familiar, Told(new Event(new Being(new Adjective("big", null)), new Pronoun(Person.Second, Number.Plural), [], []), negative), "");
                 var copula = be.Words.Where(w => w.Word.Root != l.Lexicon.Adjective("big").Root).Select(w => w.Gloss);
-                var eat = Syntax.Realize(l, Told(new Event(new Doing("eat", null), new Pronoun(Person.Second, Number.Plural), [], []), negative), "").Words
+                var eat = Syntax.Realize(l, Hearers.Familiar, Told(new Event(new Doing("eat", null), new Pronoun(Person.Second, Number.Plural), [], []), negative), "").Words
                     .Select(w => w.Gloss.Replace("eat", l.Predication.Copula.Root.Meaning));
 
                 Assert.Equal(eat, copula);
@@ -273,7 +273,7 @@ public class CommandTests
     {
         Assert.All(Sample, l =>
         {
-            var sentence = Syntax.Realize(l, Told(new Event(new Being(new Oblique(Role.Location, BareNoun("house", Number.Singular), Configuration.At)), new Pronoun(Person.Second, Number.Singular), [], []), false), "");
+            var sentence = Syntax.Realize(l, Hearers.Familiar, Told(new Event(new Being(new Oblique(Role.Location, BareNoun("house", Number.Singular), Configuration.At)), new Pronoun(Person.Second, Number.Singular), [], []), false), "");
 
             Assert.Contains(l.Predication.CopulaFor(locational: true).Root, sentence.Words.Select(w => w.Word.Root));
         });

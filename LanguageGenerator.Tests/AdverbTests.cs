@@ -13,8 +13,8 @@ public class AdverbTests
 
     private static Rendering Realized(Language l, Sentence statement) => statement.Value switch
     {
-        Clause c => Syntax.Realize(l, c, "x"),
-        Subordinated s => Syntax.Realize(l, s, "x"),
+        Clause c => Syntax.Realize(l, Hearers.Familiar, c, "x"),
+        Subordinated s => Syntax.Realize(l, Hearers.Familiar, s, "x"),
         _ => throw new ArgumentException("Not a statement these tests realize.", nameof(statement)),
     };
 
@@ -248,7 +248,7 @@ public class AdverbTests
     [Fact]
     public void Parse_AdverbsMannersTimesAndDurations_KeepTheirOrder()
     {
-        var clause = Assert.IsType<Clause>(Parsed("walk  subject:dog  when:now  manner:slow.INTS  time:night  often:again  duration:(year 3)").Value);
+        var clause = Assert.IsType<Clause>(Parsed("walk  subject:dog  when:now  manner:slow.INTS  time:night  often:again  duration:(year 3)  hearer:below.close").Value);
 
         ValueList<Adverbial> adverbs = [Now, new Manner(new Adjective("slow", new Intensified())), Again];
         ValueList<Oblique> obliques = [new(Role.Time, BareNoun("night", Number.Singular), Configuration.At), new(Role.Duration, new NounPhrase(new Noun("year", Number.Paucal, [], 3, null, null, null, null), null), Configuration.At)];
@@ -259,9 +259,9 @@ public class AdverbTests
     [Fact]
     public void Parse_Be_TakesTimesAndAdverbs()
     {
-        var big = Assert.IsType<Clause>(Parsed("be  subject:dog  adjective:big.INTS  time:night  when:now").Value);
-        var there = Assert.IsType<Clause>(Parsed("be  subject:dog  location:house  duration:(year 3)").Value);
-        var command = Assert.IsType<Clause>(Parsed("be.IMP  adjective:careful  when:now").Value);
+        var big = Assert.IsType<Clause>(Parsed("be  subject:dog  adjective:big.INTS  time:night  when:now  hearer:below.close").Value);
+        var there = Assert.IsType<Clause>(Parsed("be  subject:dog  location:house  duration:(year 3)  hearer:below.close").Value);
+        var command = Assert.IsType<Clause>(Parsed("be.IMP  adjective:careful  when:now  hearer:below.close").Value);
 
         Assert.Equal(new Adjective("big", new Intensified()), PredicateOf<Being>(big).Attribute.Value);
         Assert.Equal(new Oblique(Role.Time, BareNoun("night", Number.Singular), Configuration.At), Assert.Single(big.Event.Obliques));
@@ -276,35 +276,35 @@ public class AdverbTests
     [Fact]
     public void Parse_Intensive_GoesOnAnyAdjective()
     {
-        var phrase = Assert.IsType<NounPhrase>(EventOf(Parsed("walk  subject:(dog big.INTS)")).Subject.Value);
-        var together = Assert.IsType<AdjectiveCoordination>(PredicateOf<Being>(Parsed("be  subject:dog  adjective:(and big.INTS old)")).Attribute.Value);
+        var phrase = Assert.IsType<NounPhrase>(EventOf(Parsed("walk  subject:(dog big.INTS)  hearer:below.close")).Subject.Value);
+        var together = Assert.IsType<AdjectiveCoordination>(PredicateOf<Being>(Parsed("be  subject:dog  adjective:(and big.INTS old)  hearer:below.close")).Attribute.Value);
 
         Assert.Equal(new Adjective("big", new Intensified()), Assert.Single(NounOf(phrase).Adjectives));
-        Assert.Equal(new Adjective("big", new Comparative(null, new Much())), PredicateOf<Being>(Parsed("be  subject:dog  adjective:big.CMPR.INTS")).Attribute.Value);
+        Assert.Equal(new Adjective("big", new Comparative(null, new Much())), PredicateOf<Being>(Parsed("be  subject:dog  adjective:big.CMPR.INTS  hearer:below.close")).Attribute.Value);
         Assert.Equal<Adjective>([new("big", new Intensified()), new("old", null)], together.Adjectives);
     }
 
     [Fact]
     public void Nouns_IncludeTimesSaidOfBe() =>
-        Assert.Contains("night", ClauseFile.Nouns(ClauseFile.Parse("x\n  be  subject:dog  adjective:big  time:night")).Select(n => n.Noun));
+        Assert.Contains("night", ClauseFile.Nouns(ClauseFile.Parse("x\n  be  subject:dog  adjective:big  time:night  hearer:below.close")).Select(n => n.Noun));
 
     [Theory]
-    [InlineData("walk  subject:dog  adverb:now", "Say what an adverb says: when:now")]
-    [InlineData("walk  subject:dog  when:inside", "words for where")]
-    [InlineData("walk  subject:dog  often:very", "very goes on an adjective as INTS")]
-    [InlineData("walk  subject:dog  often:not", "NEG on the verb")]
-    [InlineData("walk  subject:dog  when:now.PL", "an adverb takes no glosses")]
-    [InlineData("walk  subject:dog  when:why", "why fills no role")]
-    [InlineData("walk  subject:dog  when:who", "who isn't an adverb")]
-    [InlineData("walk  subject:dog  when:when", "so it's time:when")]
-    [InlineData("walk  subject:dog  often:(again always)", "An adverb is one word, as in often:again")]
-    [InlineData("walk  subject:dog  manner:(and slow quiet)", "manner: takes one adjective")]
-    [InlineData("walk  subject:dog  manner:slow.ADV", "an adverb made from an adjective is written manner:slow")]
-    [InlineData("be  subject:dog  adjective:big.INTS.INTS", "more than one INTS")]
-    [InlineData("be  subject:dog  adjective:big  companion:cat", "and time: or duration:")]
-    [InlineData("walk  subject:dog  time:what", "is time:when")]
-    [InlineData("walk  subject:dog  duration:what", "can't ask for how long")]
-    [InlineData("walk  subject:dog  time:night  time:sun", "more than one time")]
+    [InlineData("walk  subject:dog  adverb:now  hearer:below.close", "Say what an adverb says: when:now")]
+    [InlineData("walk  subject:dog  when:inside  hearer:below.close", "words for where")]
+    [InlineData("walk  subject:dog  often:very  hearer:below.close", "very goes on an adjective as INTS")]
+    [InlineData("walk  subject:dog  often:not  hearer:below.close", "NEG on the verb")]
+    [InlineData("walk  subject:dog  when:now.PL  hearer:below.close", "an adverb takes no glosses")]
+    [InlineData("walk  subject:dog  when:why  hearer:below.close", "why fills no role")]
+    [InlineData("walk  subject:dog  when:who  hearer:below.close", "who isn't an adverb")]
+    [InlineData("walk  subject:dog  when:when  hearer:below.close", "so it's time:when")]
+    [InlineData("walk  subject:dog  often:(again always)  hearer:below.close", "An adverb is one word, as in often:again")]
+    [InlineData("walk  subject:dog  manner:(and slow quiet)  hearer:below.close", "manner: takes one adjective")]
+    [InlineData("walk  subject:dog  manner:slow.ADV  hearer:below.close", "an adverb made from an adjective is written manner:slow")]
+    [InlineData("be  subject:dog  adjective:big.INTS.INTS  hearer:below.close", "more than one INTS")]
+    [InlineData("be  subject:dog  adjective:big  companion:cat  hearer:below.close", "and time: or duration:")]
+    [InlineData("walk  subject:dog  time:what  hearer:below.close", "is time:when")]
+    [InlineData("walk  subject:dog  duration:what  hearer:below.close", "can't ask for how long")]
+    [InlineData("walk  subject:dog  time:night  time:sun  hearer:below.close", "more than one time")]
     public void Parse_BadAdverbs_SayWhy(string gloss, string message) =>
         Assert.Contains(message, Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse($"x\n  {gloss}")).Message);
 }

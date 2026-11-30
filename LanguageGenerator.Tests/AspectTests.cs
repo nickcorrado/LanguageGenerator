@@ -9,7 +9,7 @@ public class AspectTests
     private static Sentence Parsed(string gloss) => Stated(Assert.Single(ClauseFile.Parse($"x\n  {gloss}")).Utterance);
 
 
-    private static Rendering Realized(Language language, Sentence statement) => Syntax.Realize(language, statement, "x");
+    private static Rendering Realized(Language language, Sentence statement) => Syntax.Realize(language, Hearers.Familiar, statement, "x");
 
     //a few languages marking the perfect and the progressive as these say, each generated for the test
     private static IEnumerable<Language> Languages(AspectKind perfect, AspectKind progressive, Func<LanguageSpec, LanguageSpec>? more = null) =>
@@ -175,19 +175,19 @@ public class AspectTests
     }
 
     [Theory]
-    [InlineData("repair  subject:nobody  object:3SG.N", null)]
-    [InlineData("repair.PRF  subject:nobody  object:3SG.N", "Perfect")]
-    [InlineData("mend.PST.PROG  subject:3SG.F  object:net.NDF", "Progressive")]
-    [InlineData("walk.PST.HAB  subject:3SG.F", "Habitual")]
+    [InlineData("repair  subject:nobody  object:3SG.N  hearer:below.close", null)]
+    [InlineData("repair.PRF  subject:nobody  object:3SG.N  hearer:below.close", "Perfect")]
+    [InlineData("mend.PST.PROG  subject:3SG.F  object:net.NDF  hearer:below.close", "Progressive")]
+    [InlineData("walk.PST.HAB  subject:3SG.F  hearer:below.close", "Habitual")]
     public void Parse_PerfectProgressiveAndHabitual_AreAspects(string gloss, string? aspect) =>
         Assert.Equal(aspect, AspectOf(Parsed(gloss))?.Name);
 
     [Theory]
-    [InlineData("go.IMP.PRF", "a command has no tense or aspect")]
-    [InlineData("sing.PFV.PROG  subject:3SG.F", "PROG can't go over PFV")]
-    [InlineData("sing.HAB.PROG  subject:3SG.F", "PROG goes before HAB")]
-    [InlineData("go.PRF.PFV  subject:2SG", "PFV goes before PRF")]
-    [InlineData("sing.NEG.PFV  subject:3SG.F", "PFV goes before NEG")]
+    [InlineData("go.IMP.PRF  hearer:below.close", "a command has no tense or aspect")]
+    [InlineData("sing.PFV.PROG  subject:3SG.F  hearer:below.close", "PROG can't go over PFV")]
+    [InlineData("sing.HAB.PROG  subject:3SG.F  hearer:below.close", "PROG goes before HAB")]
+    [InlineData("go.PRF.PFV  subject:2SG  hearer:below.close", "PFV goes before PRF")]
+    [InlineData("sing.NEG.PFV  subject:3SG.F  hearer:below.close", "PFV goes before NEG")]
     public void Parse_BadAspects_SayWhy(string gloss, string message) =>
         Assert.Contains(message, Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse($"x\n  {gloss}")).Message);
 
@@ -197,18 +197,18 @@ public class AspectTests
         var sing = new Event(new Doing("sing", null), new Pronoun(Person.Third, Number.Singular, Gender: Gender.Feminine), [], []);
         StateOfAffairs layers = new Repeated(Recurrence.Habitual, new Related(RelativeTense.Perfect, new Viewed(Viewpoint.Progressive, sing)));
 
-        Assert.Equal(layers, ClauseOf(Parsed("sing.PROG.PRF.HAB  subject:3SG.F")).StateOfAffairs);
+        Assert.Equal(layers, ClauseOf(Parsed("sing.PROG.PRF.HAB  subject:3SG.F  hearer:below.close")).StateOfAffairs);
     }
 
     [Fact]
     public void Realize_UnmarkedPerfectOverAnImperfective_GoesUnsaid() =>
         Assert.All(Languages(AspectKind.None, AspectKind.None), l =>
-            Assert.Equal(Glosses(Realized(l, Parsed("live.IPFV  subject:3SG.M"))), Glosses(Realized(l, Parsed("live.IPFV.PRF  subject:3SG.M")))));
+            Assert.Equal(Glosses(Realized(l, Parsed("live.IPFV  subject:3SG.M  hearer:below.close"))), Glosses(Realized(l, Parsed("live.IPFV.PRF  subject:3SG.M  hearer:below.close")))));
 
     [Fact]
     public void Realize_UnmarkedPerfectOverAProgressiveAuxiliary_LeavesItPresent() =>
         Assert.All(Languages(AspectKind.None, AspectKind.Be), l =>
-            Assert.Equal(Glosses(Realized(l, Parsed("sing.PROG  subject:3SG.M"))), Glosses(Realized(l, Parsed("sing.PROG.PRF  subject:3SG.M")))));
+            Assert.Equal(Glosses(Realized(l, Parsed("sing.PROG  subject:3SG.M  hearer:below.close"))), Glosses(Realized(l, Parsed("sing.PROG.PRF  subject:3SG.M  hearer:below.close")))));
 
     public static TheoryData<string, string> Impossible => new()
     {
