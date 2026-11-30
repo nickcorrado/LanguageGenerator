@@ -78,6 +78,19 @@ Roughly in the order to build them, since the later ones lean on the earlier one
 - **Writing systems.** Generated scripts, alphabets, syllabaries and logographies, which is half of what a game like Chants of Sennaar is.
 - **Place and personal names.** Built from the lexicon, as in Dwarf Fortress, so that a village's name means something in the language it's named in.
 
+## What it could make
+
+Translated text is one output. A language is plain data, and every gloss says what each morpheme means, so other kinds of output are mostly other ways of rendering what's already there. These are possibilities, not plans:
+
+- **Dictionaries.** Both ways, between English and the language. Each entry would have the headword's spelling, IPA and stress, its part of speech and gender, and example sentences taken from the texts translated so far, which the glosses make easy to find. Since roots are coined on demand, a dictionary covers whatever texts have used, perhaps topped up from a frequency list. It's only as interesting as the lexicon, though: until colexification, every entry is an English word, and principal parts (*X*, gen. *Y*) wait on inflection classes.
+- **A reference grammar.** A sketch grammar of the kind a field linguist writes. It would open with phonology: an IPA chart, the syllable shapes, and each sound change with a derivation from underlying form to surface. Then a chapter for each construction the language has, with its paradigms and examples generated to show it. It should come from the same structured description as the command line and a frontend (see One description of a language).
+- **Audio.** The IPA and stress are already there, so a synthesizer that takes phonemes, like espeak-ng, could voice any sentence, robotically but consistently. Better voices would want a more natural intonation over the sentence, which nothing models.
+- **Interlinear editions.** A translated text typeset with its glosses, by LaTeX's `expex` or as HTML, with the IPA as an optional line. That gives a bilingual reader or a field-notes look.
+- **Decipherment puzzles.** The glosses say which sentences pin down which morpheme, so a Linguistics Olympiad-style problem could be generated: some sentences with their translations, and one to work out, checked to be deducible from the rest. A game script could also get a report, in the order a player meets its lines, of when each morpheme first appears and when it has appeared often enough to learn.
+- **A parser.** Realization is deterministic, so the reverse could be built: a player writes in the language and the game reads back its morphemes and what they mean.
+- **Exports.** A language as JSON, with its lexicon, paradigms and spelling, for a game to use without embedding the generator; and its features coded as WALS or Grambank code them, which the calibration report (see Random specs with shrinking) would want anyway.
+- **With families.** Once language families exist: etymological dictionaries tracing each root back through its sound changes, cognate tables and Swadesh lists across daughter languages, and names whose history shows in their form.
+
 ## Configuring generation
 
 A spec fixes some of a language's settings and draws the rest, as [spec-format.md](spec-format.md) describes, and [configuration.md](configuration.md) records how it works. Every stage that makes a decision with WALS behind it has settings. What's left:
