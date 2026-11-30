@@ -8,17 +8,17 @@ namespace LanguageGenerator.Tests;
 //demonstrative standing alone, and 'here' and 'there' say them
 public class DemonstrativeTests
 {
-    private static Sentence Parsed(string text) => Stated(Assert.Single(ClauseFile.Parse(Hearers.Heard(text))).Utterance);
+    private static Sentence Parsed(string text) => Stated(Assert.Single(ClauseFile.Parse(text)).Utterance);
 
-    private static ClauseFormatException Error(string text) => Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse(Hearers.Heard(text)));
+    private static ClauseFormatException Error(string text) => Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse(text));
 
     private static Clause ClauseOf(string gloss) => Assert.IsType<Clause>(Parsed($"x\n  {gloss}").Value);
 
     [Fact]
     public void Parse_DemonstrativeOnANoun_IsItsDistanceWithNoDefiniteness()
     {
-        var village = NounOf(ClauseOf("sleep  subject:village.PROX").Event.Subject);
-        var trees = NounOf(PredicateOf<Doing>(ClauseOf("see  subject:1SG  object:(tree.PL.DIST old)")).Object.GetValueOrDefault());
+        var village = NounOf(ClauseOf("sleep  subject:village.PROX  hearer:below.close").Event.Subject);
+        var trees = NounOf(PredicateOf<Doing>(ClauseOf("see  subject:1SG  object:(tree.PL.DIST old)  hearer:below.close")).Object.GetValueOrDefault());
 
         Assert.Equal(Distance.Proximal, village.Determiner?.Value);
         Assert.Equal((Distance.Distal, Number.Plural, "old"), (trees.Determiner?.Value, trees.Number, trees.Adjectives[0].Meaning));
@@ -30,7 +30,7 @@ public class DemonstrativeTests
     [InlineData("MED", "Medial", "Singular")]
     public void Parse_DemonstrativeAlone_StandsForANoun(string written, string distance, string number) =>
         Assert.Equal(new DemonstrativePronoun(ClauseFile.ValuesOf<Distance>().Single(d => d.Name == distance), ClauseFile.ValuesOf<Number>().Single(n => n.Name == number)),
-            PredicateOf<Doing>(ClauseOf($"see  subject:1SG  object:{written}")).Object.GetValueOrDefault().Value);
+            PredicateOf<Doing>(ClauseOf($"see  subject:1SG  object:{written}  hearer:below.close")).Object.GetValueOrDefault().Value);
 
     [Theory]
     [InlineData("location:here", "Location", "Proximal")]
@@ -39,7 +39,7 @@ public class DemonstrativeTests
     [InlineData("location:there.MED", "Location", "Medial")]
     public void Parse_HereAndThere_AreAPlaceInTheirRole(string written, string role, string distance)
     {
-        var oblique = Assert.Single(ClauseOf($"walk  subject:3PL  {written}").Event.Obliques);
+        var oblique = Assert.Single(ClauseOf($"walk  subject:3PL  {written}  hearer:below.close").Event.Obliques);
 
         Assert.Equal(Enum.Parse<Role>(role), oblique.Role);
         Assert.Equal(new DemonstrativePlace(ClauseFile.ValuesOf<Distance>().Single(d => d.Name == distance)), oblique.Argument.Value);
@@ -48,26 +48,26 @@ public class DemonstrativeTests
     [Fact]
     public void Parse_HereWithBe_IsWhereItsSubjectIs() =>
         Assert.Equal(new DemonstrativePlace(Distance.Proximal),
-            Assert.IsType<Oblique>(PredicateOf<Being>(Parsed("x\n  be  subject:1SG  location:here")).Attribute.Value).Argument.Value);
+            Assert.IsType<Oblique>(PredicateOf<Being>(Parsed("x\n  be  subject:1SG  location:here  hearer:below.close")).Attribute.Value).Argument.Value);
 
     [Theory]
-    [InlineData("sleep  subject:village.PROX.DEF", "not both")]
-    [InlineData("sleep  subject:village.NDF.DIST", "not both")]
-    [InlineData("sleep  subject:village.PROX.DIST", "more than one demonstrative")]
-    [InlineData("sleep  subject:here", "says a place")]
-    [InlineData("walk  subject:1SG  route:here", "not route:here")]
-    [InlineData("walk  subject:1SG  location.under:here", "can't take a configuration")]
-    [InlineData("walk  subject:1SG  location:here.MED", "only there takes")]
-    [InlineData("walk  subject:1SG  when:here", "says a place")]
-    [InlineData("see  subject:1SG  object:(PROX big)", "goes on its noun")]
-    [InlineData("see  subject:1SG  object:PROX.DEF", "standing alone has only")]
-    [InlineData("sleep.IMP  addressee:man.PROX", "no demonstrative")]
-    [InlineData("walk  subject:1SG  when:inside", "can't be said yet")]
+    [InlineData("sleep  subject:village.PROX.DEF  hearer:below.close", "not both")]
+    [InlineData("sleep  subject:village.NDF.DIST  hearer:below.close", "not both")]
+    [InlineData("sleep  subject:village.PROX.DIST  hearer:below.close", "more than one demonstrative")]
+    [InlineData("sleep  subject:here  hearer:below.close", "says a place")]
+    [InlineData("walk  subject:1SG  route:here  hearer:below.close", "not route:here")]
+    [InlineData("walk  subject:1SG  location.under:here  hearer:below.close", "can't take a configuration")]
+    [InlineData("walk  subject:1SG  location:here.MED  hearer:below.close", "only there takes")]
+    [InlineData("walk  subject:1SG  when:here  hearer:below.close", "says a place")]
+    [InlineData("see  subject:1SG  object:(PROX big)  hearer:below.close", "goes on its noun")]
+    [InlineData("see  subject:1SG  object:PROX.DEF  hearer:below.close", "standing alone has only")]
+    [InlineData("sleep.IMP  addressee:man.PROX  hearer:below.close", "no demonstrative")]
+    [InlineData("walk  subject:1SG  when:inside  hearer:below.close", "can't be said yet")]
     public void Parse_BadDemonstratives_SayWhy(string gloss, string message) => Assert.Contains(message, Error($"x\n  {gloss}").Message);
 
     [Fact]
     public void Nouns_SkipDemonstrativesAndPlaces() =>
-        Assert.Equal(["key"], ClauseFile.Nouns(ClauseFile.Parse(Hearers.Heard("x\n  give.PST  subject:PROX  object:key.DIST  source:here"))).Select(n => n.Noun));
+        Assert.Equal(["key"], ClauseFile.Nouns(ClauseFile.Parse("x\n  give.PST  subject:PROX  object:key.DIST  source:here  hearer:below.close")).Select(n => n.Noun));
 
     private static List<Demonstratives> Draws(Func<LanguageSpec, LanguageSpec> fix)
     {

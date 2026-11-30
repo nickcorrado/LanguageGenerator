@@ -6,7 +6,7 @@ namespace LanguageGenerator.Tests;
 
 public class ModalTests
 {
-    private static Sentence Parsed(string gloss) => Stated(Assert.Single(ClauseFile.Parse(Hearers.Heard($"x\n  {gloss}"))).Utterance);
+    private static Sentence Parsed(string gloss) => Stated(Assert.Single(ClauseFile.Parse($"x\n  {gloss}")).Utterance);
 
     //only the basic meanings, since coining new ones would add to the shared sample's lexicons
 
@@ -168,10 +168,10 @@ public class ModalTests
     }
 
     [Theory]
-    [InlineData("swim.ABIL.NEG  subject:2SG", true, false)]
-    [InlineData("sing.NEG.OBLIG  subject:2SG", false, true)]
-    [InlineData("find.OBLIG  subject:2SG  object:key.DEF", false, false)]
-    [InlineData("follow.NEG.ADVS  subject:2SG  object:3PL", false, true)]
+    [InlineData("swim.ABIL.NEG  subject:2SG  hearer:below.close", true, false)]
+    [InlineData("sing.NEG.OBLIG  subject:2SG  hearer:below.close", false, true)]
+    [InlineData("find.OBLIG  subject:2SG  object:key.DEF  hearer:below.close", false, false)]
+    [InlineData("follow.NEG.ADVS  subject:2SG  object:3PL  hearer:below.close", false, true)]
     public void Parse_Modal_NegatesWhatTheNegationFollows(string gloss, bool modalNegative, bool verbNegative)
     {
         var layers = PropositionOf(Parsed(gloss)).StateOfAffairs;
@@ -184,7 +184,7 @@ public class ModalTests
     [Fact]
     public void Parse_ModalWithBe_IsAModalCopularClause()
     {
-        var statement = Parsed("be.OBLIG  subject:2SG  adjective:careful");
+        var statement = Parsed("be.OBLIG  subject:2SG  adjective:careful  hearer:below.close");
 
         Assert.Equal(SituationalModality.Obligation, Assert.IsType<Modalized>(PropositionOf(statement).StateOfAffairs.Value).Modality);
         PredicateOf<Being>(statement);
@@ -193,20 +193,20 @@ public class ModalTests
     [Fact]
     public void Parse_ModalPassiveWithAnAddressee_KeepsTheAddresseeOutside()
     {
-        var addressed = Addressed(Line("carry.PASS.PERM  subject:box.DEF  addressee:marta"));
+        var addressed = Addressed(Line("carry.PASS.PERM  subject:box.DEF  addressee:marta  hearer:below.close"));
 
         Assert.IsType<Modalized>(PropositionOf(SentenceOf(addressed)).StateOfAffairs.Value);
         PredicateOf<Done>(SentenceOf(addressed));
     }
 
     [Theory]
-    [InlineData("go.IMP.ABIL", "A command can't take ABIL")]
-    [InlineData("be.OBLIG  subject:marta  adjective:tall.CMPR  standard:man.PL", "A comparison can't take OBLIG")]
-    [InlineData("go.DUB.ABIL  subject:2SG", "ABIL goes before DUB")]
-    [InlineData("go.DUB.PRSM  subject:2SG", "more than one epistemic modal")]
-    [InlineData("go.NEG.DUB.NEG.NEG  subject:2SG", "denied once")]
+    [InlineData("go.IMP.ABIL  hearer:below.close", "A command can't take ABIL")]
+    [InlineData("be.OBLIG  subject:marta  adjective:tall.CMPR  standard:man.PL  hearer:below.close", "A comparison can't take OBLIG")]
+    [InlineData("go.DUB.ABIL  subject:2SG  hearer:below.close", "ABIL goes before DUB")]
+    [InlineData("go.DUB.PRSM  subject:2SG  hearer:below.close", "more than one epistemic modal")]
+    [InlineData("go.NEG.DUB.NEG.NEG  subject:2SG  hearer:below.close", "denied once")]
     public void Parse_BadModals_SayWhy(string gloss, string message) =>
-        Assert.Contains(message, Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse(Hearers.Heard($"x\n  {gloss}"))).Message);
+        Assert.Contains(message, Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse($"x\n  {gloss}")).Message);
 
     [Fact]
     public void Parse_StackedModals_NestInTheOrderWritten()
@@ -214,7 +214,7 @@ public class ModalTests
         var swim = new Event(new Doing("swim", null), new Pronoun(Person.Second, Number.Singular), [], []);
         StateOfAffairs layers = new Negated(new Modalized(SituationalModality.Obligation, new Negated(new Modalized(SituationalModality.Ability, swim))));
 
-        Assert.Equal(layers, ClauseOf(Parsed("swim.ABIL.NEG.OBLIG.NEG  subject:2SG")).StateOfAffairs);
+        Assert.Equal(layers, ClauseOf(Parsed("swim.ABIL.NEG.OBLIG.NEG  subject:2SG  hearer:below.close")).StateOfAffairs);
     }
 
     [Fact]
@@ -223,7 +223,7 @@ public class ModalTests
         var leave = new Event(new Doing("leave", null), new Pronoun(Person.Third, Number.Singular, Gender: Gender.Masculine), [], []);
         var judged = new Judged(EpistemicModality.Dubitative, new Proposition(new Modalized(SituationalModality.Obligation, leave), Tense.Present));
 
-        Assert.Equal<Clause>(new Declarative(judged), ClauseOf(Parsed("leave.OBLIG.DUB  subject:3SG.M")));
+        Assert.Equal<Clause>(new Declarative(judged), ClauseOf(Parsed("leave.OBLIG.DUB  subject:3SG.M  hearer:below.close")));
     }
 
     //whether a word says a modal: as a modal verb glossed by what it means here, or an affix or particle glossed by it
@@ -238,7 +238,7 @@ public class ModalTests
     public void Realize_EpistemicOverASituationalModal_SaysBoth() =>
         Assert.All(GeneratedLanguages.Sample, l =>
         {
-            var said = Realized(l, Parsed("eat.OBLIG.DUB  subject:3SG.M  object:fish"));
+            var said = Realized(l, Parsed("eat.OBLIG.DUB  subject:3SG.M  object:fish  hearer:below.close"));
             Assert.Contains(said.Words, w => Says(w.Word, SituationalModality.Obligation));
             Assert.Contains(said.Words, w => Says(w.Word, EpistemicModality.Dubitative));
         });
@@ -255,8 +255,8 @@ public class ModalTests
         Assert.NotEmpty(languages);
         Assert.All(languages, l =>
         {
-            var mustNot = VerbGlosses(Realized(l, Parsed("eat.NEG.OBLIG  subject:2SG")), l, "eat");
-            var needNot = VerbGlosses(Realized(l, Parsed("eat.OBLIG.NEG  subject:2SG")), l, "eat");
+            var mustNot = VerbGlosses(Realized(l, Parsed("eat.NEG.OBLIG  subject:2SG  hearer:below.close")), l, "eat");
+            var needNot = VerbGlosses(Realized(l, Parsed("eat.OBLIG.NEG  subject:2SG  hearer:below.close")), l, "eat");
             int Nearer(IReadOnlyList<string> glosses) => glosses.ToList().IndexOf("NEG") - glosses.ToList().IndexOf("OBLIG");
             //suffixes say a stack left to right, and prefixes right to left
             Assert.True(Nearer(mustNot) * Nearer(needNot) < 0);
@@ -306,8 +306,8 @@ public class ModalTests
         });
 
     [Theory]
-    [InlineData("leave.PRF.PRSM  subject:3SG.M", "Presumptive", "Perfect")]
-    [InlineData("wait.PROG.DUB  subject:3PL  object:1PL", "Dubitative", "Progressive")]
+    [InlineData("leave.PRF.PRSM  subject:3SG.M  hearer:below.close", "Presumptive", "Perfect")]
+    [InlineData("wait.PROG.DUB  subject:3PL  object:1PL  hearer:below.close", "Dubitative", "Progressive")]
     public void Parse_EpistemicModal_JudgesThePerfectOrProgressive(string gloss, string modality, string aspect)
     {
         var statement = Parsed(gloss);

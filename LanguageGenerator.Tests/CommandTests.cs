@@ -224,16 +224,16 @@ public class CommandTests
         }
     }
 
-    private static Sentence Parsed(string gloss) => Stated(Assert.Single(ClauseFile.Parse(Hearers.Heard($"x\n  {gloss}"))).Utterance);
+    private static Sentence Parsed(string gloss) => Stated(Assert.Single(ClauseFile.Parse($"x\n  {gloss}")).Utterance);
 
     [Fact]
     public void Parse_CommandWithBe_SaysWhatOrWhereToBe()
     {
-        Assert.Equal(Told(new Event(new Being(new Adjective("careful", null)), new Pronoun(Person.Second, Number.Singular), [], []), false), Parsed("be.IMP  adjective:careful").Value);
+        Assert.Equal(Told(new Event(new Being(new Adjective("careful", null)), new Pronoun(Person.Second, Number.Singular), [], []), false), Parsed("be.IMP  adjective:careful  hearer:below.close").Value);
         Assert.Equal(Told(new Event(new Being(new NounPhrase(new Noun("fool", Number.Singular, [], null, null, null, Definiteness.Indefinite, null), null)), new Pronoun(Person.Second, Number.Plural), [], []), true),
-            Parsed("be.IMP.NEG  subject:2PL  noun:fool.NDF").Value);
+            Parsed("be.IMP.NEG  subject:2PL  noun:fool.NDF  hearer:below.close").Value);
         Assert.Equal(Told(new Event(new Being(new Oblique(Role.Location, new NounPhrase(new Noun("house", Number.Singular, [], null, null, null, Definiteness.Definite, null), null), Configuration.At)), new Pronoun(Person.Second, Number.Singular), [], []), false),
-            Parsed("be.IMP  location:house.DEF").Value);
+            Parsed("be.IMP  location:house.DEF  hearer:below.close").Value);
     }
 
     [Fact]

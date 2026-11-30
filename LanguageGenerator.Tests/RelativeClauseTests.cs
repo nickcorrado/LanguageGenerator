@@ -8,16 +8,16 @@ namespace LanguageGenerator.Tests;
 //phrase says one
 public class RelativeClauseTests
 {
-    private static Sentence Parsed(string text) => Stated(Assert.Single(ClauseFile.Parse(Hearers.Heard(text))).Utterance);
+    private static Sentence Parsed(string text) => Stated(Assert.Single(ClauseFile.Parse(text)).Utterance);
 
-    private static ClauseFormatException Error(string text) => Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse(Hearers.Heard(text)));
+    private static ClauseFormatException Error(string text) => Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse(text));
 
     private static NounPhrase ObjectOf(Sentence statement) => Assert.IsType<NounPhrase>(PredicateOf<Doing>(statement).Object.GetValueOrDefault().Value);
 
     [Fact]
     public void Parse_RelativeInANounPhrase_IsItsClauseWithTheGapInItsRole()
     {
-        var net = ObjectOf(Parsed("x\n  lift  subject:3SG.F  object:(net.DEF relative:[mend.PST  subject:3SG.F  object:_])"));
+        var net = ObjectOf(Parsed("x\n  lift  subject:3SG.F  object:(net.DEF relative:[mend.PST  subject:3SG.F  object:_])  hearer:below.close"));
 
         var relative = Assert.IsType<Doing>(net.Relative.GetValueOrDefault().Proposition.StateOfAffairs.Event.Predicate.Value);
         Assert.Equal("mend", relative.Verb);
@@ -28,7 +28,7 @@ public class RelativeClauseTests
     [Fact]
     public void Parse_GapInAnOblique_KeepsItsRoleAndConfiguration()
     {
-        var clearing = Assert.IsType<NounPhrase>(Assert.IsType<Clause>(Parsed("x\n  stand  subject:circle.DEF  location.in:(clearing.NDF relative:[grow  subject:nothing  location.in:_])").Value).Event.Obliques[0].Argument.Value);
+        var clearing = Assert.IsType<NounPhrase>(Assert.IsType<Clause>(Parsed("x\n  stand  subject:circle.DEF  location.in:(clearing.NDF relative:[grow  subject:nothing  location.in:_])  hearer:below.close").Value).Event.Obliques[0].Argument.Value);
 
         var oblique = Assert.Single(clearing.Relative.GetValueOrDefault().Proposition.StateOfAffairs.Event.Obliques);
         Assert.Equal((Role.Location, Configuration.In), (oblique.Role, oblique.Configuration));
@@ -38,7 +38,7 @@ public class RelativeClauseTests
     [Fact]
     public void Parse_RelativeWithAnEventSharingItsGappedSubject_IsOneGap()
     {
-        var man = ObjectOf(Parsed("x\n  see.PST  subject:1SG  object:(man.DEF relative:[want  subject:_  object:[to  go  goal:home]])"));
+        var man = ObjectOf(Parsed("x\n  see.PST  subject:1SG  object:(man.DEF relative:[want  subject:_  object:[to  go  goal:home]])  hearer:below.close"));
 
         var wants = man.Relative.GetValueOrDefault().Proposition.StateOfAffairs.Event;
         Assert.IsType<Gap>(wants.Subject.Value);
@@ -46,27 +46,27 @@ public class RelativeClauseTests
     }
 
     [Theory]
-    [InlineData("see  subject:1SG  object:(man relative:[sleep  subject:dog])", "needs _")]
-    [InlineData("see  subject:1SG  object:(man relative:[see  subject:_  object:_])", "has one _")]
-    [InlineData("see  subject:1SG  object:(man relative:[see  subject:dog  object:(cat possessor:_)])", "has one _")]
-    [InlineData("see  subject:1SG  object:(man relative:[say  subject:dog  object:[that  sleep  subject:_]])", "has one _")]
-    [InlineData("see  subject:1SG  object:(man relative:[be  subject:dog  adjective:tall.CMPR  standard:_])", "what it compares")]
-    [InlineData("see  subject:1SG  object:(man relative:[go.IMP  goal:_])", "can't be a command")]
-    [InlineData("see  subject:1SG  object:(man relative:[sleep.Q  subject:_])", "can't be a question")]
-    [InlineData("see  subject:1SG  object:(man relative:[sleep  subject:_  addressee:marta])", "can't be said to someone")]
-    [InlineData("see  subject:1SG  object:(man relative:dog)", "relative: is a clause in brackets")]
-    [InlineData("see  subject:1SG  object:(man relative:[sleep  subject:_] relative:[eat  subject:_])", "more than one relative clause")]
-    [InlineData("see  subject:_  object:man", "goes only inside relative:")]
-    [InlineData("see  subject:1SG  object:(man [sleep  subject:_])", "Only object: and quote:")]
+    [InlineData("see  subject:1SG  object:(man relative:[sleep  subject:dog])  hearer:below.close", "needs _")]
+    [InlineData("see  subject:1SG  object:(man relative:[see  subject:_  object:_])  hearer:below.close", "has one _")]
+    [InlineData("see  subject:1SG  object:(man relative:[see  subject:dog  object:(cat possessor:_)])  hearer:below.close", "has one _")]
+    [InlineData("see  subject:1SG  object:(man relative:[say  subject:dog  object:[that  sleep  subject:_]])  hearer:below.close", "has one _")]
+    [InlineData("see  subject:1SG  object:(man relative:[be  subject:dog  adjective:tall.CMPR  standard:_])  hearer:below.close", "what it compares")]
+    [InlineData("see  subject:1SG  object:(man relative:[go.IMP  goal:_])  hearer:below.close", "can't be a command")]
+    [InlineData("see  subject:1SG  object:(man relative:[sleep.Q  subject:_])  hearer:below.close", "can't be a question")]
+    [InlineData("see  subject:1SG  object:(man relative:[sleep  subject:_  addressee:marta])  hearer:below.close", "can't be said to someone")]
+    [InlineData("see  subject:1SG  object:(man relative:dog)  hearer:below.close", "relative: is a clause in brackets")]
+    [InlineData("see  subject:1SG  object:(man relative:[sleep  subject:_] relative:[eat  subject:_])  hearer:below.close", "more than one relative clause")]
+    [InlineData("see  subject:_  object:man  hearer:below.close", "goes only inside relative:")]
+    [InlineData("see  subject:1SG  object:(man [sleep  subject:_])  hearer:below.close", "Only object: and quote:")]
     public void Parse_BadRelativeClauses_SayWhy(string gloss, string message) => Assert.Contains(message, Error($"x\n  {gloss}").Message);
 
     [Fact]
     public void Parse_GapInAJoinedClause_IsRefused() =>
-        Assert.Contains("goes only inside relative:", Error("x\n  sleep  subject:dog\n  and  eat  subject:_").Message);
+        Assert.Contains("goes only inside relative:", Error("x\n  sleep  subject:dog  hearer:below.close\n  and  eat  subject:_").Message);
 
     [Fact]
     public void Nouns_IncludeTheRelativeClauses() =>
-        Assert.Equal(["woman", "net", "fish"], ClauseFile.Nouns(ClauseFile.Parse(Hearers.Heard("x\n  lift  subject:woman.DEF  object:(net.DEF relative:[catch.PST  subject:_  object:fish.PL])"))).Select(n => n.Noun));
+        Assert.Equal(["woman", "net", "fish"], ClauseFile.Nouns(ClauseFile.Parse("x\n  lift  subject:woman.DEF  object:(net.DEF relative:[catch.PST  subject:_  object:fish.PL])  hearer:below.close")).Select(n => n.Noun));
 
     private static List<Relativization> Draws(Func<LanguageSpec, LanguageSpec> fix)
     {

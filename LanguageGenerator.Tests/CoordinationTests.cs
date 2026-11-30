@@ -6,16 +6,16 @@ namespace LanguageGenerator.Tests;
 
 public class CoordinationTests
 {
-    private static Sentence Parsed(string gloss) => Stated(Assert.Single(ClauseFile.Parse(Hearers.Heard($"x\n  {gloss}"))).Utterance);
+    private static Sentence Parsed(string gloss) => Stated(Assert.Single(ClauseFile.Parse($"x\n  {gloss}")).Utterance);
 
-    private static ClauseFormatException Error(string text) => Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse(Hearers.Heard(text)));
+    private static ClauseFormatException Error(string text) => Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse(text));
 
     private static Argument SubjectOf(Sentence statement) => EventOf(statement).Subject;
 
     [Fact]
     public void Parse_NounsJoined_AreACoordinationInOrder()
     {
-        var subject = Assert.IsType<Coordination>(SubjectOf(Parsed("sleep  subject:(and dog.DEF cat.DEF)")).Value);
+        var subject = Assert.IsType<Coordination>(SubjectOf(Parsed("sleep  subject:(and dog.DEF cat.DEF)  hearer:below.close")).Value);
 
         Assert.Equal(Conjunction.And, subject.Conjunction);
         Assert.Equal(["dog", "cat"], subject.Items.Select(i => NounOf(i).Meaning));
@@ -24,7 +24,7 @@ public class CoordinationTests
     [Fact]
     public void Parse_Conjuncts_CanBeAnythingARoleTakes()
     {
-        var @object = PredicateOf<Doing>(Parsed("carry  subject:3SG.F  object:(or (purse.NDF empty) 1SG (and dog cat))")).Object!.Value;
+        var @object = PredicateOf<Doing>(Parsed("carry  subject:3SG.F  object:(or (purse.NDF empty) 1SG (and dog cat))  hearer:below.close")).Object!.Value;
         var items = Assert.IsType<Coordination>(@object.Value).Items;
 
         Assert.Equal(["empty"], NounOf(items[0]).Adjectives.Select(a => a.Meaning));
@@ -35,7 +35,7 @@ public class CoordinationTests
     [Fact]
     public void Parse_AdjectivesJoined_AreSaidTogether()
     {
-        var clause = PredicateOf<Being>(Parsed("be  subject:inn.DEF  adjective:(and warm crowded)"));
+        var clause = PredicateOf<Being>(Parsed("be  subject:inn.DEF  adjective:(and warm crowded)  hearer:below.close"));
 
         Assert.Equal(new AdjectiveCoordination(Conjunction.And, [new("warm", null), new("crowded", null)]), clause.Attribute.Value);
     }
@@ -43,12 +43,12 @@ public class CoordinationTests
     [Fact]
     public void Parse_LinesStartingWithAConjunction_JoinTheirClausesToTheOnesAbove()
     {
-        var entry = Assert.Single(ClauseFile.Parse(Hearers.Heard("""
+        var entry = Assert.Single(ClauseFile.Parse("""
             they sit and argue, but she sleeps
-              sit  subject:hunter.PL
+              sit  subject:hunter.PL  hearer:below.close
               and  argue  subject:hunter.PL
               but  sleep  subject:3SG.F
-            """)));
+            """));
 
         var outer = Assert.IsType<Coordinated<Sentence>>(Stated(entry.Utterance).Value);
         Assert.Equal(Conjunction.But, outer.Conjunction);
@@ -60,24 +60,24 @@ public class CoordinationTests
     [Fact]
     public void Parse_EntriesAfterAJoinedOne_StartAfresh()
     {
-        var entries = ClauseFile.Parse(Hearers.Heard("one\n  sit  subject:dog\n  and  sleep  subject:dog\ntwo\n  sleep  subject:cat"));
+        var entries = ClauseFile.Parse("one\n  sit  subject:dog  hearer:below.close\n  and  sleep  subject:dog\ntwo\n  sleep  subject:cat  hearer:below.close");
 
         Assert.Equal(2, entries.Count);
         Assert.IsType<Clause>(Stated(entries[1].Utterance).Value);
     }
 
     [Theory]
-    [InlineData("x\n  sleep  subject:(dog and cat)", "Write and first")]
-    [InlineData("x\n  sleep  subject:(and dog)", "joins too few things")]
-    [InlineData("x\n  sleep  subject:(but dog cat)", "but joins only clauses")]
-    [InlineData("x\n  and  sleep  subject:dog", "can't come first")]
-    [InlineData("x\n  be  subject:inn  adjective:(warm crowded)", "Adjectives in parentheses are joined")]
-    [InlineData("x\n  be  subject:inn  adjective:(and warm crowded)  standard:house", "compares an adjective:")]
+    [InlineData("x\n  sleep  subject:(dog and cat)  hearer:below.close", "Write and first")]
+    [InlineData("x\n  sleep  subject:(and dog)  hearer:below.close", "joins too few things")]
+    [InlineData("x\n  sleep  subject:(but dog cat)  hearer:below.close", "but joins only clauses")]
+    [InlineData("x\n  and  sleep  subject:dog  hearer:below.close", "can't come first")]
+    [InlineData("x\n  be  subject:inn  adjective:(warm crowded)  hearer:below.close", "Adjectives in parentheses are joined")]
+    [InlineData("x\n  be  subject:inn  adjective:(and warm crowded)  standard:house  hearer:below.close", "compares an adjective:")]
     public void Parse_BadCoordination_SaysWhy(string text, string message) => Assert.Contains(message, Error(text).Message);
 
     [Fact]
     public void Nouns_IncludeEveryConjunct() =>
-        Assert.Equal(["dog", "cat", "bird"], ClauseFile.Nouns(ClauseFile.Parse(Hearers.Heard("x\n  see  subject:(and dog cat)\n  and  sleep  subject:bird"))).Select(n => n.Noun));
+        Assert.Equal(["dog", "cat", "bird"], ClauseFile.Nouns(ClauseFile.Parse("x\n  see  subject:(and dog cat)  hearer:below.close\n  and  sleep  subject:bird")).Select(n => n.Noun));
 
     [Fact]
     public void GenerateConjunctions_ManyDraws_AreConjunctionsAndJuxtaposeClausesWhereTheyJuxtaposeNouns()
@@ -212,7 +212,7 @@ public class CoordinationTests
         var away = new Oblique(Role.Goal, BareNoun("away", Number.Singular), Configuration.At);
 
         Assert.Equal<Clause>(new Declarative(new Proposition(new Coordinated<StateOfAffairs>(Conjunction.And, Doing("turn", she), Doing("walk", she) with { Obliques = [away] }), Tense.Past)),
-            ClauseOf(Parsed("and.PST  subject:3SG.F  [turn]  [walk  goal:away]")));
+            ClauseOf(Parsed("and.PST  subject:3SG.F  [turn]  [walk  goal:away]  hearer:below.close")));
     }
 
     [Fact]
@@ -220,7 +220,7 @@ public class CoordinationTests
     {
         var joined = new Coordinated<StateOfAffairs>(Conjunction.Or, Doing("eat", Dog), new Negated(Doing("sleep", Cat)));
 
-        Assert.Equal<Clause>(new Declarative(new Proposition(joined, Tense.Past)), ClauseOf(Parsed("or.PST  [eat  subject:dog]  [sleep.NEG  subject:cat]")));
+        Assert.Equal<Clause>(new Declarative(new Proposition(joined, Tense.Past)), ClauseOf(Parsed("or.PST  [eat  subject:dog]  [sleep.NEG  subject:cat]  hearer:below.close")));
     }
 
     [Fact]
@@ -228,7 +228,7 @@ public class CoordinationTests
     {
         var joined = new Coordinated<StateOfAffairs>(Conjunction.And, Doing("eat", Dog), Doing("drink", Dog));
 
-        Assert.Equal<Clause>(new Declarative(new Proposition(new Related(RelativeTense.Perfect, joined), Tense.Past)), ClauseOf(Parsed("and.PST.PRF  subject:dog  [eat]  [drink]")));
+        Assert.Equal<Clause>(new Declarative(new Proposition(new Related(RelativeTense.Perfect, joined), Tense.Past)), ClauseOf(Parsed("and.PST.PRF  subject:dog  [eat]  [drink]  hearer:below.close")));
     }
 
     [Fact]
@@ -237,7 +237,7 @@ public class CoordinationTests
         var joined = new Coordinated<StateOfAffairs>(Conjunction.And,
             new Viewed(Viewpoint.Perfective, Doing("eat", Dog)), new Viewed(Viewpoint.Perfective, Doing("drink", Dog)));
 
-        Assert.Equal<Clause>(new Declarative(new Proposition(joined, Tense.Past)), ClauseOf(Parsed("and.PST.PFV  subject:dog  [eat]  [drink]")));
+        Assert.Equal<Clause>(new Declarative(new Proposition(joined, Tense.Past)), ClauseOf(Parsed("and.PST.PFV  subject:dog  [eat]  [drink]  hearer:below.close")));
     }
 
     [Fact]
@@ -245,7 +245,7 @@ public class CoordinationTests
     {
         var you = new Pronoun(Person.Second, Number.Plural);
 
-        Assert.Equal<Clause>(new Directive(new Coordinated<StateOfAffairs>(Conjunction.And, Doing("sit", you), Doing("eat", you))), ClauseOf(Parsed("and.IMP  subject:2PL  [sit]  [eat]")));
+        Assert.Equal<Clause>(new Directive(new Coordinated<StateOfAffairs>(Conjunction.And, Doing("sit", you), Doing("eat", you))), ClauseOf(Parsed("and.IMP  subject:2PL  [sit]  [eat]  hearer:below.close")));
     }
 
     [Fact]
@@ -253,29 +253,29 @@ public class CoordinationTests
     {
         var joined = new Coordinated<StateOfAffairs>(Conjunction.And, new Coordinated<StateOfAffairs>(Conjunction.And, Doing("see", Dog), Doing("eat", Dog)), Doing("sleep", Dog));
 
-        Assert.Equal<Clause>(new Declarative(new Proposition(joined, Tense.Present)), ClauseOf(Parsed("and  subject:dog  [see]  [eat]  [sleep]")));
+        Assert.Equal<Clause>(new Declarative(new Proposition(joined, Tense.Present)), ClauseOf(Parsed("and  subject:dog  [see]  [eat]  [sleep]  hearer:below.close")));
     }
 
     [Fact]
     public void Parse_JoinedEventsThenAClause_JoinsTheClauseToThem()
     {
-        var coordinated = Assert.IsType<Coordinated<Sentence>>(Stated(Assert.Single(ClauseFile.Parse(Hearers.Heard("x\n  and.PST  subject:dog  [eat]  [drink]\n  but  sleep.PST  subject:cat"))).Utterance).Value);
+        var coordinated = Assert.IsType<Coordinated<Sentence>>(Stated(Assert.Single(ClauseFile.Parse("x\n  and.PST  subject:dog  [eat]  [drink]  hearer:below.close\n  but  sleep.PST  subject:cat")).Utterance).Value);
 
         Assert.Equal(2, ClauseOf(coordinated.First).StateOfAffairs.Events.Count());
     }
 
     [Theory]
-    [InlineData("x\n  and.PST.NEG  subject:dog  [eat]  [drink]", "can't be said yet")]
-    [InlineData("x\n  and.ABIL  subject:dog  [eat]  [drink]", "can't be said yet")]
-    [InlineData("x\n  and.Q  subject:dog  [eat]  [drink]", "can't be said yet")]
-    [InlineData("x\n  and  subject:dog  [eat.PST]  [drink]", "goes on the conjunction")]
-    [InlineData("x\n  and  subject:dog  [eat.IMP]  [drink]", "goes on the conjunction")]
-    [InlineData("x\n  but  subject:dog  [eat]  [drink]", "but joins only clauses")]
-    [InlineData("x\n  and  subject:dog  [eat]", "two events or more")]
-    [InlineData("x\n  and  subject:dog  location:house  [eat]  [drink]", "goes in the brackets")]
-    [InlineData("x\n  and  subject:dog  [eat  object:what]  [drink]", "can't ask yet")]
-    [InlineData("x\n  and  [eat]  [drink]", "needs a subject")]
-    [InlineData("x\n  see  subject:1SG  object:(cat relative:[and  [sleep  subject:_]  [eat  subject:_]])", "can't join events yet")]
+    [InlineData("x\n  and.PST.NEG  subject:dog  [eat]  [drink]  hearer:below.close", "can't be said yet")]
+    [InlineData("x\n  and.ABIL  subject:dog  [eat]  [drink]  hearer:below.close", "can't be said yet")]
+    [InlineData("x\n  and.Q  subject:dog  [eat]  [drink]  hearer:below.close", "can't be said yet")]
+    [InlineData("x\n  and  subject:dog  [eat.PST]  [drink]  hearer:below.close", "goes on the conjunction")]
+    [InlineData("x\n  and  subject:dog  [eat.IMP]  [drink]  hearer:below.close", "goes on the conjunction")]
+    [InlineData("x\n  but  subject:dog  [eat]  [drink]  hearer:below.close", "but joins only clauses")]
+    [InlineData("x\n  and  subject:dog  [eat]  hearer:below.close", "two events or more")]
+    [InlineData("x\n  and  subject:dog  location:house  [eat]  [drink]  hearer:below.close", "goes in the brackets")]
+    [InlineData("x\n  and  subject:dog  [eat  object:what]  [drink]  hearer:below.close", "can't ask yet")]
+    [InlineData("x\n  and  [eat]  [drink]  hearer:below.close", "needs a subject")]
+    [InlineData("x\n  see  subject:1SG  object:(cat relative:[and  [sleep  subject:_]  [eat  subject:_]])  hearer:below.close", "can't join events yet")]
     public void Parse_BadJoinedEvents_SayWhy(string text, string message) => Assert.Contains(message, Error(text).Message);
 
     [Fact]

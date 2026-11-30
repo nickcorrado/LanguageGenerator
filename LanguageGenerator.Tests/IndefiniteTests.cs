@@ -9,9 +9,9 @@ namespace LanguageGenerator.Tests;
 //has it
 public class IndefiniteTests
 {
-    private static Sentence Parsed(string text) => Stated(Assert.Single(ClauseFile.Parse(Hearers.Heard(text))).Utterance);
+    private static Sentence Parsed(string text) => Stated(Assert.Single(ClauseFile.Parse(text)).Utterance);
 
-    private static ClauseFormatException Error(string text) => Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse(Hearers.Heard(text)));
+    private static ClauseFormatException Error(string text) => Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse(text));
 
     private static Clause ClauseOf(string gloss) => Assert.IsType<Clause>(Parsed($"x\n  {gloss}").Value);
 
@@ -22,7 +22,7 @@ public class IndefiniteTests
     [InlineData("nothing", "No", "Thing")]
     [InlineData("everyone", "Every", "Person")]
     public void Parse_IndefinitePronoun_IsAnIndefinitePhraseOfItsKind(string written, string series, string kind) =>
-        Assert.Equal(Indefinite(Enum.Parse<Quantifier>(series), Enum.Parse<Ontology>(kind)), PredicateOf<Doing>(ClauseOf($"see  subject:1SG  object:{written}")).Object.GetValueOrDefault().Value);
+        Assert.Equal(Indefinite(Enum.Parse<Quantifier>(series), Enum.Parse<Ontology>(kind)), PredicateOf<Doing>(ClauseOf($"see  subject:1SG  object:{written}  hearer:below.close")).Object.GetValueOrDefault().Value);
 
     [Theory]
     [InlineData("location:somewhere", "Location", "Some")]
@@ -33,7 +33,7 @@ public class IndefiniteTests
     [InlineData("time:always", "Time", "Every")]
     public void Parse_IndefinitePlaceOrTime_IsInItsRole(string written, string role, string series)
     {
-        var oblique = Assert.Single(ClauseOf($"walk  subject:3PL  {written}").Event.Obliques);
+        var oblique = Assert.Single(ClauseOf($"walk  subject:3PL  {written}  hearer:below.close").Event.Obliques);
 
         Assert.Equal(Enum.Parse<Role>(role), oblique.Role);
         Assert.Equal(Indefinite(Enum.Parse<Quantifier>(series), oblique.Role == Role.Time ? Ontology.Time : Ontology.Place), oblique.Argument.Value);
@@ -42,7 +42,7 @@ public class IndefiniteTests
     [Fact]
     public void Parse_IndefiniteWithARelativeClause_KeepsIt()
     {
-        var nobody = Assert.IsType<NounPhrase>(ClauseOf("return  subject:(nobody relative:[go  subject:_  goal.in:forest.DEF])").Event.Subject.Value);
+        var nobody = Assert.IsType<NounPhrase>(ClauseOf("return  subject:(nobody relative:[go  subject:_  goal.in:forest.DEF])  hearer:below.close").Event.Subject.Value);
 
         Assert.Equal(new IndefinitePronoun(Quantifier.No, Ontology.Person), nobody.Head.Value);
         Assert.NotNull(nobody.Relative);
@@ -55,7 +55,7 @@ public class IndefiniteTests
     [InlineData("(traveler no)", "No", "Singular", null)]
     public void Parse_Quantifier_IsInItsNounPhrase(string written, string quantifier, string number, string? definiteness)
     {
-        var phrase = NounOf(ClauseOf($"come  subject:{written}").Event.Subject);
+        var phrase = NounOf(ClauseOf($"come  subject:{written}  hearer:below.close").Event.Subject);
 
         Assert.Equal((Enum.Parse<Quantifier>(quantifier), number, definiteness), (phrase.Quantifier, phrase.Number.Name, (phrase.Determiner?.Value as Definiteness)?.Name));
     }
@@ -63,43 +63,43 @@ public class IndefiniteTests
     [Fact]
     public void Parse_AllWithANumber_KeepsBoth()
     {
-        var dogs = NounOf(ClauseOf("sleep  subject:(dog.PL.DEF all 3)").Event.Subject);
+        var dogs = NounOf(ClauseOf("sleep  subject:(dog.PL.DEF all 3)  hearer:below.close").Event.Subject);
 
         Assert.Equal((Quantifier.All, 3), (dogs.Quantifier, dogs.Count));
     }
 
     [Theory]
-    [InlineData("sleep  subject:nobody.PL", "takes no glosses")]
-    [InlineData("sleep  subject:somewhere", "says a place")]
-    [InlineData("walk  subject:1SG  route:somewhere", "not route:somewhere")]
-    [InlineData("walk  subject:1SG  location.under:somewhere", "can't take a configuration")]
-    [InlineData("walk  subject:1SG  when:somewhere", "says a place")]
-    [InlineData("walk  subject:1SG  when:nobody", "isn't an adverb")]
-    [InlineData("sleep  subject:anyone", "Write nobody in a negated clause")]
-    [InlineData("sleep  subject:3SG  time:ever", "Write never in a negated clause")]
-    [InlineData("sleep  subject:always", "says a time")]
-    [InlineData("walk  subject:1SG  location:never", "never says a time, so it's time:never")]
-    [InlineData("walk  subject:1SG  often:never", "so it's time:never")]
-    [InlineData("walk  subject:1SG  when:always", "so it's time:always")]
-    [InlineData("sleep.NEG  subject:3SG  time:never", "takes no NEG")]
-    [InlineData("sleep  subject:somebody", "Write someone")]
-    [InlineData("sleep.NEG  subject:nobody", "takes no NEG")]
-    [InlineData("see.NEG  subject:1SG  object:(dog no)", "takes no NEG")]
-    [InlineData("swim.ABIL.NEG  subject:nobody", "takes no NEG")]
-    [InlineData("sleep  subject:(dog each)", "Write every")]
-    [InlineData("sleep  subject:(dog.NDF some)", "not both")]
-    [InlineData("sleep  subject:(dog.DEF every)", "picks out no particular one")]
-    [InlineData("sleep  subject:(dog.PROX no)", "picks out no particular one")]
-    [InlineData("sleep  subject:(dog.PL some 3)", "Only all goes with a number")]
-    [InlineData("sleep  subject:(dog.PL all most)", "more than one quantifier")]
-    [InlineData("sleep  subject:(dog all.PL)", "takes no glosses")]
-    [InlineData("sleep  subject:(nobody old)", "takes only a relative clause")]
-    [InlineData("sleep  subject:dog.INDF", "write NDF")]
+    [InlineData("sleep  subject:nobody.PL  hearer:below.close", "takes no glosses")]
+    [InlineData("sleep  subject:somewhere  hearer:below.close", "says a place")]
+    [InlineData("walk  subject:1SG  route:somewhere  hearer:below.close", "not route:somewhere")]
+    [InlineData("walk  subject:1SG  location.under:somewhere  hearer:below.close", "can't take a configuration")]
+    [InlineData("walk  subject:1SG  when:somewhere  hearer:below.close", "says a place")]
+    [InlineData("walk  subject:1SG  when:nobody  hearer:below.close", "isn't an adverb")]
+    [InlineData("sleep  subject:anyone  hearer:below.close", "Write nobody in a negated clause")]
+    [InlineData("sleep  subject:3SG  time:ever  hearer:below.close", "Write never in a negated clause")]
+    [InlineData("sleep  subject:always  hearer:below.close", "says a time")]
+    [InlineData("walk  subject:1SG  location:never  hearer:below.close", "never says a time, so it's time:never")]
+    [InlineData("walk  subject:1SG  often:never  hearer:below.close", "so it's time:never")]
+    [InlineData("walk  subject:1SG  when:always  hearer:below.close", "so it's time:always")]
+    [InlineData("sleep.NEG  subject:3SG  time:never  hearer:below.close", "takes no NEG")]
+    [InlineData("sleep  subject:somebody  hearer:below.close", "Write someone")]
+    [InlineData("sleep.NEG  subject:nobody  hearer:below.close", "takes no NEG")]
+    [InlineData("see.NEG  subject:1SG  object:(dog no)  hearer:below.close", "takes no NEG")]
+    [InlineData("swim.ABIL.NEG  subject:nobody  hearer:below.close", "takes no NEG")]
+    [InlineData("sleep  subject:(dog each)  hearer:below.close", "Write every")]
+    [InlineData("sleep  subject:(dog.NDF some)  hearer:below.close", "not both")]
+    [InlineData("sleep  subject:(dog.DEF every)  hearer:below.close", "picks out no particular one")]
+    [InlineData("sleep  subject:(dog.PROX no)  hearer:below.close", "picks out no particular one")]
+    [InlineData("sleep  subject:(dog.PL some 3)  hearer:below.close", "Only all goes with a number")]
+    [InlineData("sleep  subject:(dog.PL all most)  hearer:below.close", "more than one quantifier")]
+    [InlineData("sleep  subject:(dog all.PL)  hearer:below.close", "takes no glosses")]
+    [InlineData("sleep  subject:(nobody old)  hearer:below.close", "takes only a relative clause")]
+    [InlineData("sleep  subject:dog.INDF  hearer:below.close", "write NDF")]
     public void Parse_BadIndefinites_SayWhy(string gloss, string message) => Assert.Contains(message, Error($"x\n  {gloss}").Message);
 
     [Fact]
     public void Nouns_SkipIndefinitesButNotTheirRelativeClauses() =>
-        Assert.Equal(["forest"], ClauseFile.Nouns(ClauseFile.Parse(Hearers.Heard("x\n  return  subject:(nobody relative:[go  subject:_  goal.in:forest.DEF])  location:somewhere"))).Select(n => n.Noun));
+        Assert.Equal(["forest"], ClauseFile.Nouns(ClauseFile.Parse("x\n  return  subject:(nobody relative:[go  subject:_  goal.in:forest.DEF])  location:somewhere  hearer:below.close")).Select(n => n.Noun));
 
     private static List<Indefinites> Draws(Func<LanguageSpec, LanguageSpec> fix)
     {

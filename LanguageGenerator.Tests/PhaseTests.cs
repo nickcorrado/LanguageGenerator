@@ -163,8 +163,8 @@ public class PhaseTests
         });
 
     [Theory]
-    [InlineData("hum.INCEP  subject:3SG.N", "Write hum.INCEP as begin object:[to  hum]")]
-    [InlineData("talk.CESS  subject:everyone", "Write talk.CESS as stop object:[to  talk]")]
+    [InlineData("hum.INCEP  subject:3SG.N  hearer:below.close", "Write hum.INCEP as begin object:[to  hum]")]
+    [InlineData("talk.CESS  subject:everyone  hearer:below.close", "Write talk.CESS as stop object:[to  talk]")]
     public void Parse_PhaseGloss_SaysToWriteItsVerb(string gloss, string message) =>
-        Assert.Contains(message, Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse(Hearers.Heard($"x\n  {gloss}"))).Message);
+        Assert.Contains(message, Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse($"x\n  {gloss}")).Message);
 }

@@ -55,14 +55,14 @@ public class NounFileTests
     [Fact]
     public void Clauses_IgnoreCaseInWords_ButNotInGlosses()
     {
-        var entries = ClauseFile.Parse(Hearers.Heard("""
+        var entries = ClauseFile.Parse("""
             one
-              See.PST  subject:Marta  object:(Wolf.PL Big)
+              See.PST  subject:Marta  object:(Wolf.PL Big)  hearer:below.close
             two
-              see.PST  subject:marta  object:wolf.PL
+              see.PST  subject:marta  object:wolf.PL  hearer:below.close
             three
-              Be  subject:Marta  adjective:Big
-            """));
+              Be  subject:Marta  adjective:Big  hearer:below.close
+            """);
 
         Assert.Equal(["marta", "wolf"], ClauseFile.Nouns(entries).Select(n => n.Noun));
         var (first, second) = ((Clause)Stated(entries[0].Utterance).Value!, (Clause)Stated(entries[1].Utterance).Value!);
@@ -70,7 +70,7 @@ public class NounFileTests
         Assert.Equal(second.Event.Subject, first.Event.Subject);
         Assert.Equal("big", Assert.Single(NounOf(PredicateOf<Doing>(first).Object.GetValueOrDefault()).Adjectives).Meaning);
         PredicateOf<Being>(Stated(entries[2].Utterance));
-        Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse(Hearers.Heard("one\n  see.pst  subject:marta")));
+        Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse("one\n  see.pst  subject:marta  hearer:below.close"));
     }
 
     [Fact]
@@ -85,22 +85,22 @@ public class NounFileTests
     [Fact]
     public void Nouns_FindsThemEverywhereTheClausesPutThem()
     {
-        var entries = ClauseFile.Parse(Hearers.Heard("""
+        var entries = ClauseFile.Parse("""
             one
-              see  subject:(hunter possessor:king)  object:wolf  location:(house old)
+              see  subject:(hunter possessor:king)  object:wolf  location:(house old)  hearer:below.close
             two
-              be  subject:smith  noun:fool
+              be  subject:smith  noun:fool  hearer:below.close
             three
-              be  subject:cat  location:barn
+              be  subject:cat  location:barn  hearer:below.close
             four
-              be  subject:3SG.F  adjective:big
+              be  subject:3SG.F  adjective:big  hearer:below.close
             five
-              drink.IMP  object:wine  source:well
+              drink.IMP  object:wine  source:well  hearer:below.close
             six
-              see  subject:hunter
+              see  subject:hunter  hearer:below.close
             seven
-              sleep  subject:dog  addressee:marta
-            """));
+              sleep  subject:dog  addressee:marta  hearer:below.close
+            """);
 
         var nouns = ClauseFile.Nouns(entries);
 

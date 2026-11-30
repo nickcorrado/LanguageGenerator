@@ -12,9 +12,9 @@ public class SpatialTests
     private static Rendering Walk(Language language, Role role, Configuration configuration) =>
         Syntax.Realize(language, Hearers.Familiar, Declared(new Event(new Doing("walk", null), BareNoun("dog", Number.Singular), [new(role, Stone, configuration)], []), Tense.Past, Viewpoint.Perfective, false), "x");
 
-    private static Sentence Parsed(string gloss) => Stated(Assert.Single(ClauseFile.Parse(Hearers.Heard($"x\n  {gloss}"))).Utterance);
+    private static Sentence Parsed(string gloss) => Stated(Assert.Single(ClauseFile.Parse($"x\n  {gloss}")).Utterance);
 
-    private static ClauseFormatException Error(string gloss) => Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse(Hearers.Heard($"x\n  {gloss}")));
+    private static ClauseFormatException Error(string gloss) => Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse($"x\n  {gloss}"));
 
     private static string[] Glosses(Rendering sentence) => string.Join(" ", sentence.Words.Select(w => w.Gloss)).Split('-', '.', ' ', '[', ']');
 
@@ -26,7 +26,7 @@ public class SpatialTests
     [InlineData("route", Role.Route, Configuration.At)]
     public void Parse_SpatialRole_TakesItsConfiguration(string written, Role role, Configuration configuration)
     {
-        var clause = Assert.IsType<Clause>(Parsed($"walk.PST  subject:3SG.M  {written}:river.DEF").Value);
+        var clause = Assert.IsType<Clause>(Parsed($"walk.PST  subject:3SG.M  {written}:river.DEF  hearer:below.close").Value);
 
         Assert.Equal(new Oblique(role, new NounPhrase(new Noun("river", Number.Singular, [], null, null, null, Definiteness.Definite, null), null), configuration), Assert.Single(clause.Event.Obliques));
     }
@@ -34,18 +34,18 @@ public class SpatialTests
     [Fact]
     public void Parse_BeWithAConfiguration_SaysWhereItsSubjectIs()
     {
-        var clause = PredicateOf<Being>(Parsed("be  subject:key.DEF  location.under:table.DEF"));
+        var clause = PredicateOf<Being>(Parsed("be  subject:key.DEF  location.under:table.DEF  hearer:below.close"));
 
         Assert.Equal(new Oblique(Role.Location, new NounPhrase(new Noun("table", Number.Singular, [], null, null, null, Definiteness.Definite, null), null), Configuration.Under), clause.Attribute.Value);
     }
 
     [Theory]
-    [InlineData("walk  subject:3SG.M  recipient.in:river", "Only a role saying where")]
-    [InlineData("walk  subject.in:3SG.M", "Only a role saying where")]
-    [InlineData("walk  subject:3SG.M  location.at:river", "already means at")]
-    [InlineData("walk  subject:3SG.M  location.inside:river", "isn't a configuration")]
-    [InlineData("walk  subject:3SG.M  goal.in.under:river", "one configuration")]
-    [InlineData("walk  subject:3SG.M  goal.in:where", "can't take a configuration")]
+    [InlineData("walk  subject:3SG.M  recipient.in:river  hearer:below.close", "Only a role saying where")]
+    [InlineData("walk  subject.in:3SG.M  hearer:below.close", "Only a role saying where")]
+    [InlineData("walk  subject:3SG.M  location.at:river  hearer:below.close", "already means at")]
+    [InlineData("walk  subject:3SG.M  location.inside:river  hearer:below.close", "isn't a configuration")]
+    [InlineData("walk  subject:3SG.M  goal.in.under:river  hearer:below.close", "one configuration")]
+    [InlineData("walk  subject:3SG.M  goal.in:where  hearer:below.close", "can't take a configuration")]
     public void Parse_BadConfigurations_SayWhy(string gloss, string message) =>
         Assert.Contains(message, Error(gloss).Message);
 

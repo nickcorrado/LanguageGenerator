@@ -6,7 +6,7 @@ namespace LanguageGenerator.Tests;
 
 public class PassiveTests
 {
-    private static Sentence Parsed(string gloss) => Stated(Assert.Single(ClauseFile.Parse(Hearers.Heard($"x\n  {gloss}"))).Utterance);
+    private static Sentence Parsed(string gloss) => Stated(Assert.Single(ClauseFile.Parse($"x\n  {gloss}")).Utterance);
 
     //only the basic meanings, since coining new ones would add to the shared sample's lexicons
     private static Clause EatenBy(Argument? agent) => Declared(new Event(new Done("eat", agent), Fish, [], []), Tense.Past, Viewpoint.Perfective, false);
@@ -35,7 +35,7 @@ public class PassiveTests
     [Fact]
     public void Parse_Passive_HasItsPatientAsSubjectAndAnAgent()
     {
-        var clause = Parsed("carry.PASS.PST  subject:light.DEF  agent:(figure.NDF small)");
+        var clause = Parsed("carry.PASS.PST  subject:light.DEF  agent:(figure.NDF small)  hearer:below.close");
 
         Assert.Equal(new NounPhrase(new Noun("light", Number.Singular, [], null, null, null, Definiteness.Definite, null), null), EventOf(clause).Subject.Value);
         Assert.Equal("figure", NounOf(PredicateOf<Done>(clause).Agent!.Value).Meaning);
@@ -44,15 +44,15 @@ public class PassiveTests
 
     [Fact]
     public void Parse_PassiveWithoutAnAgent_HasNone() =>
-        Assert.Null(PredicateOf<Done>(Parsed("take.PASS.PST  subject:child.PL.DEF")).Agent);
+        Assert.Null(PredicateOf<Done>(Parsed("take.PASS.PST  subject:child.PL.DEF  hearer:below.close")).Agent);
 
     [Theory]
-    [InlineData("carry  subject:light  agent:figure", "Only a passive verb takes an agent:")]
-    [InlineData("carry.PASS  subject:light  object:box", "A passive has no object")]
-    [InlineData("carry.PASS.IMP  object:box", "A command can't be passive")]
-    [InlineData("be.PASS  subject:light  adjective:big", "be can't be passive")]
+    [InlineData("carry  subject:light  agent:figure  hearer:below.close", "Only a passive verb takes an agent:")]
+    [InlineData("carry.PASS  subject:light  object:box  hearer:below.close", "A passive has no object")]
+    [InlineData("carry.PASS.IMP  object:box  hearer:below.close", "A command can't be passive")]
+    [InlineData("be.PASS  subject:light  adjective:big  hearer:below.close", "be can't be passive")]
     public void Parse_BadPassives_SayWhy(string gloss, string message) =>
-        Assert.Contains(message, Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse(Hearers.Heard($"x\n  {gloss}"))).Message);
+        Assert.Contains(message, Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse($"x\n  {gloss}")).Message);
 
     [Fact]
     public void Realize_Passive_MarksTheVerbAndPutsThePatientInTheIntransitiveSubjectsCase()

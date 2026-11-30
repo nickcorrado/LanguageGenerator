@@ -6,12 +6,12 @@ namespace LanguageGenerator.Tests;
 
 public class VocativeTests
 {
-    private static ClauseFormatException Error(string gloss) => Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse(Hearers.Heard($"x\n  {gloss}")));
+    private static ClauseFormatException Error(string gloss) => Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse($"x\n  {gloss}"));
 
     [Fact]
     public void Parse_Addressee_WrapsTheClause()
     {
-        var addressed = Addressed(Line("sleep subject:dog.DEF addressee:marta"));
+        var addressed = Addressed(Line("sleep subject:dog.DEF addressee:marta  hearer:below.close"));
 
         Assert.Equal(BareNoun("marta", Number.Singular), addressed.Addressee);
         Assert.IsType<Clause>(SentenceOf(addressed).Value);
@@ -20,7 +20,7 @@ public class VocativeTests
     [Fact]
     public void Parse_AddresseeWithAdjectives_IsANounPhrase()
     {
-        var addressed = Addressed(Line("be subject:wolf.PL.DEF location:village.DEF addressee:(man old)"));
+        var addressed = Addressed(Line("be subject:wolf.PL.DEF location:village.DEF addressee:(man old)  hearer:below.close"));
 
         Assert.Equal("man", NounOf(addressed.Addressee!).Meaning);
         Assert.Equal(["old"], NounOf(addressed.Addressee!).Adjectives.Select(a => a.Meaning));
@@ -28,10 +28,10 @@ public class VocativeTests
     }
 
     [Theory]
-    [InlineData("walk.IMP addressee:marta", "Singular")]
-    [InlineData("walk.IMP addressee:child.PL", "Plural")]
-    [InlineData("walk.IMP addressee:child.DU", "Plural")]
-    [InlineData("walk.IMP subject:2SG addressee:child.PL", "Singular")]
+    [InlineData("walk.IMP addressee:marta  hearer:below.close", "Singular")]
+    [InlineData("walk.IMP addressee:child.PL  hearer:below.close", "Plural")]
+    [InlineData("walk.IMP addressee:child.DU  hearer:below.close", "Plural")]
+    [InlineData("walk.IMP subject:2SG addressee:child.PL  hearer:below.close", "Singular")]
     public void Parse_CommandToAnAddressee_TellsAsManyAsItSays(string gloss, string number)
     {
         var addressed = Addressed(Line(gloss));
@@ -40,10 +40,10 @@ public class VocativeTests
     }
 
     [Theory]
-    [InlineData("sleep subject:dog addressee:2SG", "An addressee is a noun")]
-    [InlineData("sleep subject:dog addressee:man.DEF", "takes no article")]
-    [InlineData("sleep subject:dog addressee:man addressee:woman", "more than one addressee")]
-    [InlineData("sleep subject:dog\n  and  wake  subject:cat  addressee:marta", "on the first line")]
+    [InlineData("sleep subject:dog addressee:2SG  hearer:below.close", "An addressee is a noun")]
+    [InlineData("sleep subject:dog addressee:man.DEF  hearer:below.close", "takes no article")]
+    [InlineData("sleep subject:dog addressee:man addressee:woman  hearer:below.close", "more than one addressee")]
+    [InlineData("sleep subject:dog  hearer:below.close\n  and  wake  subject:cat  addressee:marta", "on the first line")]
     public void Parse_BadAddressees_SayWhy(string gloss, string message) => Assert.Contains(message, Error(gloss).Message);
 
     [Fact]
