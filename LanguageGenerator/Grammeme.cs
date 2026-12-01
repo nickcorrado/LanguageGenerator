@@ -401,4 +401,6 @@ public record Respect(string Name, string Gloss) : Grammeme(Name, Gloss)
     public static Respect Honorific { get; } = new("Honorific", "HON");
     /// <summary>The highest of three registers, which honors no one but says the line is put formally, as Korean -seumnida does.</summary>
     public static Respect Formal { get; } = new("Formal", "FORM");
+    /// <summary>A speaker lowering themselves before their hearer, as Korean jeo is a humble 'I'.</summary>
+    public static Respect Humble { get; } = new("Humble", "HUMB");
 }

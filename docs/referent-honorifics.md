@@ -82,8 +82,9 @@ An honored person gets up to three marks, each the language's choice, and the sp
 - **A borrowed form is the same word** as what it's borrowed from, as with the polite 'you'. *Ve* said of one person is the word for 'they', and it agrees as one.
 - **Plural agreement goes as far as agreement goes.** The verb, a possessive and a relative word agree as plural, and a predicate adjective agrees by form or by meaning, by the same draw as the polite 'you', since Corbett's hierarchy is the same.
 - **A pronoun or noun of its own stands for a history this doesn't model,** as with the polite 'you'. *Su servidor* and *hamba* are nouns for 'servant', and *watakushi* first meant 'private'. Each is coined short and kept apart from the other pronouns.
-- **The noun's mark goes on the head of the honored person's noun phrase.** An addressee gets it by the hearer's standing, so calls show it: *Marta-san!* An affix goes where the language's affixes do. A title goes before the noun in most languages that have one, as a guess.
-- **The verb's affix goes inside tense and aspect,** as Korean *ga-si-eoss-da* has *-si-* before the past *-eoss-*. It also goes inside a register, as in Japanese *o-kaki-ni nari-masu*.
+- **The noun's mark goes on the head of the honored person's noun phrase,** a possessor's included. An addressee gets it by the hearer's standing, so calls show it: *Marta-san!* An affix goes next to the noun's root, inside its case, as in Korean *seonsaeng-nim-i* 'teacher-HON-NOM'. A title goes beside the noun, inside its determiners, before it seven times in ten, as a guess.
+- **A pronoun said for someone honored is dropped as any pronoun is** where the language drops its subjects, and so is a humble 'I'; the verb still shows them where it agrees.
+- **The verb's affix goes next to the root, outside only the passive,** so inside tense, aspect and negation, as Korean *ga-si-eoss-da* has *-si-* before the past *-eoss-*. It also goes inside a register, as in Japanese *o-kaki-ni nari-masu*. It's agreement, so it goes in every clause whose subject is honored: relative, subordinate and complement clauses too, and commands, where the subject is the hearer. A copula that carries it isn't dropped, as Korean *seonsaengnim-i-si-da* 'is a teacher' keeps *i-* for *-si-*.
 
 ## Which standings are honored
 
@@ -111,7 +112,7 @@ Nobody counts these, and WALS has no chapter on any of them. They look more wide
 - a noun mark one time in four;
 - a humble 'I' one time in three.
 
-Where a language has neither, each is a few in a hundred. An affix follows the language's affixes, as the register's does, and an isolating language uses a title where others use a noun affix.
+Where a language has neither, each is three in a hundred. An affix is a prefix as often as the language's affixes are. The verb's mark is the plural in an isolating language, and the noun's is a title there and three times in ten elsewhere, as a register's particle is.
 
 ## Glossing who's spoken of
 
@@ -132,6 +133,8 @@ Every Hollow line that speaks of a person changes, so Hollow is re-glossed whole
 | A third degree, as Hindi *āp* is above *ve* for someone spoken of | More degrees | A language that needs them |
 | Honored things, as Japanese *o-taku* 'your house' and Korean *jinji* 'meal' for someone honored | A possessor's standing on what it has | When a language honors what someone has |
 | Bystander honorifics, as Dyirbal's mother-in-law language is said within earshot of certain kin | A bystander on the utterance | Who's listening, which the clause doesn't have |
+| The verb's mark in a deranked clause that shares its subject, as Korean *-si-* goes on a converb | The shared subject | The main clause's subject, passed down to where it's left out |
+| A question word for someone honored, as Korean *nugu-ga o-syeoss-eoyo?* 'who came?' honors an unknown visitor | A standing on a question word | Writing one |
 
 ## Glosses
 

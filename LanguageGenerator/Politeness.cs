@@ -121,10 +121,130 @@ public enum RegisterMarking
     Particle,
 }
 
+/*
+  how a language honors whoever it speaks of, Comrie's speaker-to-referent axis: with a pronoun of
+  their own, as Hindi says ve 'they' of one respected person, with a mark on the verb their subject
+  agrees by, as Korean -si- is, and with a mark on their noun, as Korean -nim and Nahuatl -tzin are.
+  Respect is an agreement feature, as Corbett counts it, so the verb's mark goes in every clause
+  whose subject is honored, not only the line's own. Nobody counts these, and WALS has no chapter
+ */
+/// <summary>How a language honors someone it speaks of: by their pronoun, by their verb and by their noun, each if at all.</summary>
+public record Honoring(HonoredThirds Pronoun, SubjectHonorific Verb, NounHonorific Noun);
+
+/// <summary>Whether a language has a third person for someone honored.</summary>
+public union HonoredThirds(PlainThird, HonoredThird);
+
+/// <summary>The same 'he', 'she' and 'they' for everyone.</summary>
+public record PlainThird;
+
+/// <summary>What a language's honored third person is: the third person plural, borrowed, or a word of its own.</summary>
+public enum HonoredSource
+{
+    //a language with no honored third person
+    None,
+    //as Hindi ve and Persian išān 'they' are said of one respected person, agreeing as plural
+    ThirdPlural,
+    //as Japanese ano kata 'that person' and Thai thân are: a pronoun of its own, agreeing in the number it's said in
+    OwnForm,
+}
+
+/// <summary>A third person for someone honored: its forms for one and for several, each glossed by what it means, and where they come from.</summary>
+public record HonoredThird(HonoredSource Source, Lexeme Singular, Lexeme Plural)
+{
+    //the number it agrees as: the plural it's borrowed from, as Hindi ve takes a plural verb said of one, or its own
+    public (Person Person, Number Number) AgreesAs(Number number) => Source switch
+    {
+        HonoredSource.ThirdPlural => (Person.Third, Number.Plural),
+        HonoredSource.OwnForm => (Person.Third, number == Number.Singular ? Number.Singular : Number.Plural),
+        _ => throw new ArgumentOutOfRangeException(nameof(Source), Source, null),
+    };
+
+    public Lexeme For(Number number) => number == Number.Singular ? Singular : Plural;
+}
+
+/*
+  what the verb does with an honored subject: nothing, an affix of its own, as Korean ga-si-eoss-da
+  'went' has -si- inside the past -eoss-, or plural agreement, as Hindi pitā-jī ā rahe haiṁ 'father
+  is coming' has a plural verb for one father
+ */
+/// <summary>How a language's verb agrees with an honored subject, if it does.</summary>
+public union SubjectHonorific(NoSubjectHonorific, Bound, HonorificPlural);
+
+/// <summary>A verb said the same for any subject.</summary>
+public record NoSubjectHonorific;
+
+/// <summary>Plural agreement with an honored subject, as Hindi has, whose noun stays singular.</summary>
+public record HonorificPlural;
+
+/// <summary>How a language's verb marks an honored subject, as a spec names it.</summary>
+public enum SubjectHonorificMarking
+{
+    None,
+    Affix,
+    Plural,
+}
+
+/// <summary>
+/// What marks an honored person's noun: nothing, an affix, as Korean -nim and Nahuatl -tzin are, or
+/// a title, a word of its own, as Thai khun and Burmese U come before a name.
+/// </summary>
+public union NounHonorific(NoNounHonorific, Bound, HonorificTitle);
+
+/// <summary>Every noun said the same, whoever it names.</summary>
+public record NoNounHonorific;
+
+/// <summary>A word beside an honored person's noun, before it or after it.</summary>
+public record HonorificTitle(Particle Particle, Side Side);
+
+/// <summary>How a language marks an honored person's noun, as a spec names it.</summary>
+public enum NounHonorificMarking
+{
+    None,
+    Affix,
+    Title,
+}
+
+/*
+  the speaker's side of the hearer's standing: an 'I' that lowers the speaker before a hearer they
+  defer to, as Korean jeo and jeohui are beside na and uri, and Japanese watakushi beside watashi.
+  The hearer decides it, not whoever's spoken of, so it follows the rule as the polite 'you' does
+ */
+/// <summary>Whether a language has a humble 'I'.</summary>
+public union HumbleIs(PlainI, HumbleI);
+
+/// <summary>The same 'I' to everyone.</summary>
+public record PlainI;
+
+/// <summary>What a language's humble 'I' is: a word of its own, or one from a noun.</summary>
+public enum HumbleSource
+{
+    //a language with no humble 'I'
+    None,
+    //as Korean jeo and Japanese watakushi are, agreeing as the first person
+    OwnForm,
+    //as Spanish su servidor 'your servant' and Classical Malay hamba 'servant' are, agreeing as a third person
+    Noun,
+}
+
+/// <summary>A humble 'I': its forms for the speaker alone and with others, each glossed by what it means, and where they come from.</summary>
+public record HumbleI(HumbleSource Source, Lexeme Singular, Lexeme Plural)
+{
+    //the person it agrees as: the first, or the third where it's a noun, as 'your servant will go' is
+    public (Person Person, Number Number) AgreesAs(Number number) => Source switch
+    {
+        HumbleSource.OwnForm => (Person.First, number == Number.Singular ? Number.Singular : Number.Plural),
+        HumbleSource.Noun => (Person.Third, number == Number.Singular ? Number.Singular : Number.Plural),
+        _ => throw new ArgumentOutOfRangeException(nameof(Source), Source, null),
+    };
+
+    public Lexeme For(Number number) => number == Number.Singular ? Singular : Plural;
+}
+
 /// <summary>
 /// How a language says how a hearer stands to the speaker: the rule it weighs a standing by, which
 /// 'you' each hearer gets, whether a predicate adjective agrees with a polite one by its form or by
-/// who's meant, and which register its verb says to each hearer.
+/// who's meant, which register its verb says to each hearer, how it honors whoever it speaks of,
+/// and whether the speaker says a humble 'I' to a hearer they defer to.
 /// </summary>
 /*
   Comrie finds the finite verb agreeing with a polite 'you' as its form, and predicate adjectives
@@ -132,8 +252,47 @@ public enum RegisterMarking
   Russian short adjective in vy dobry plural, by form. Corbett's agreement hierarchy has a predicate
   agree by meaning more readily than an attributive adjective and less than a pronoun
  */
-public record Politeness(AddressRule Rule, PoliteYous Pronouns, bool PredicatesByMeaning, PoliteVerbs Verbs)
+public record Politeness(AddressRule Rule, PoliteYous Pronouns, bool PredicatesByMeaning, PoliteVerbs Verbs, Honoring Honoring, HumbleIs Humble)
 {
+    public HonoredSource HonoredSource => Honoring.Pronoun switch
+    {
+        PlainThird => HonoredSource.None,
+        HonoredThird third => third.Source,
+    };
+
+    public SubjectHonorificMarking SubjectMarking => Honoring.Verb switch
+    {
+        NoSubjectHonorific => SubjectHonorificMarking.None,
+        Bound => SubjectHonorificMarking.Affix,
+        HonorificPlural => SubjectHonorificMarking.Plural,
+    };
+
+    public NounHonorificMarking NounMarking => Honoring.Noun switch
+    {
+        NoNounHonorific => NounHonorificMarking.None,
+        Bound => NounHonorificMarking.Affix,
+        HonorificTitle => NounHonorificMarking.Title,
+    };
+
+    public HumbleSource HumbleSource => Humble switch
+    {
+        PlainI => HumbleSource.None,
+        HumbleI humble => humble.Source,
+    };
+
+    //whether someone who stands this way to the speaker is honored, as the rule says for two degrees
+    public bool Honors(Standing standing) => Level(standing, PoliteDegrees.Two) == 1;
+
+    /*
+      the humble 'I' a speaker says to this hearer, or null for the plain one: to a hearer the rule
+      honors, and never to no one in particular, as Korean books say na in their plain style
+     */
+    public HumbleI? HumbleFor(Hearer hearer) => (Humble.Value, hearer.Value) switch
+    {
+        (HumbleI humble, Particular particular) when Honors(particular.Standing) => humble,
+        _ => null,
+    };
+
     public PoliteDegrees VerbDegrees => Verbs switch
     {
         PlainVerbs => PoliteDegrees.None,
@@ -234,11 +393,24 @@ public record Politeness(AddressRule Rule, PoliteYous Pronouns, bool PredicatesB
         };
     }
 
-    /// <summary>Every polite 'you' the language has, for one hearer and for several.</summary>
-    public IEnumerable<Lexeme> Forms => Pronouns switch
-    {
-        OneYou => [],
-        TwoYous two => [two.Polite.Singular, two.Polite.Plural],
-        ThreeYous three => [three.Polite.Singular, three.Polite.Plural, three.Honorific.Singular, three.Honorific.Plural],
-    };
+    /// <summary>Every polite 'you', honored third person and humble 'I' the language has, for one and for several.</summary>
+    public IEnumerable<Lexeme> Forms =>
+    [
+        .. Pronouns switch
+        {
+            OneYou => [],
+            TwoYous two => [two.Polite.Singular, two.Polite.Plural],
+            ThreeYous three => (IEnumerable<Lexeme>)[three.Polite.Singular, three.Polite.Plural, three.Honorific.Singular, three.Honorific.Plural],
+        },
+        .. Honoring.Pronoun switch
+        {
+            PlainThird => [],
+            HonoredThird third => (IEnumerable<Lexeme>)[third.Singular, third.Plural],
+        },
+        .. Humble switch
+        {
+            PlainI => [],
+            HumbleI humble => (IEnumerable<Lexeme>)[humble.Singular, humble.Plural],
+        },
+    ];
 }

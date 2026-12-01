@@ -60,6 +60,5 @@ Nobody counts addressee honorifics: WALS has no chapter on them, and they cluste
 | More registers, as Korean's six are | More degrees | A finer standing, as intimacy beside distance |
 | A register in a clause under another, as very formal Japanese puts *-masu* there | The clauses that take one | When they do |
 | A second-position particle, as Tagalog *po* follows the first word | The particle's place | What a question particle's second position already does, for this |
-| Referent honorifics, as Korean *-si-* honors a subject | A standing for each person spoken of | Its own design |
 
 Open still: Korean books are plain, but Korean signs are often in the semi-formal *-o* style, as *deureogaji masio* 'do not enter' is, so whether no one in particular is always plain, or plain only in narration, wants a look at more languages; and whether the three-degree table should follow the rule too.

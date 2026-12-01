@@ -108,7 +108,46 @@ public static partial class Generator
             PoliteDegrees.Three => new ThreeRegisters(Register(Respect.Polite), Register(Respect.Formal)),
             var other => throw new ArgumentOutOfRangeException(nameof(other), other, null),
         };
-        return new Politeness(rule, yous, byMeaning, verbs);
+
+        /*
+          how it honors whoever it speaks of, and whether it has a humble 'I'. Nobody counts these,
+          and they cluster where the polite 'you' and registers do, so they're guesses, likelier in a
+          language that already says its hearer's standing. An honored pronoun borrowed from the
+          third person plural is that plural coined again with the gloss of what it means, as the
+          polite 'you' is; one of its own, and a humble 'I', are short and kept apart from the other
+          pronouns
+         */
+        var addressing = yous.Value is not OneYou || verbs.Value is not PlainVerbs;
+        bool Has(double odds) => rand.NextDouble() < (addressing ? odds : 0.03);
+        Lexeme Coined(IReadOnlyList<Phoneme> form, PronounForm meaning, Respect respect) =>
+            new(CoinRoot(rand, phonology, form, $"{meaning.Gloss}.{respect.Gloss}"), PartOfSpeech.Pronoun);
+        Bound Affix() => new(CoinAffix(rand, phonology, markers.Draw(() => MarkerForm(rand, true, phonology)), [Respect.Honorific]),
+            rand.NextDouble() < PrefixChance(morphology) ? Side.Before : Side.After);
+        HonoredThird Honored()
+        {
+            //borrowed from the plural two times in three, as Hindi ve and Persian išān are
+            var source = rand.NextDouble() < 2.0 / 3 ? HonoredSource.ThirdPlural : HonoredSource.OwnForm;
+            var they = pronouns.For(new PronounForm(Person.Third, Number.Plural)).Root.Form;
+            var (singular, plural) = source == HonoredSource.ThirdPlural ? (they, they) : (Own(), Own());
+            return new HonoredThird(source, Coined(singular, new(Person.Third, Number.Singular), Respect.Honorific),
+                Coined(plural, new(Person.Third, Number.Plural), Respect.Honorific));
+        }
+
+        HonoredThirds honored = Has(0.5) ? Honored() : new PlainThird();
+        //an affix as often as the plural, and the plural where words take no affixes
+        SubjectHonorific verb = !Has(0.25) ? new NoSubjectHonorific()
+            : morphology.Fusion == Fusion.Isolating || rand.NextDouble() < 0.5 ? new HonorificPlural()
+            : Affix();
+        //a title in an isolating language, and otherwise now and then, as a register's particle is, mostly first
+        NounHonorific noun = !Has(0.25) ? new NoNounHonorific()
+            : morphology.Fusion == Fusion.Isolating || rand.NextDouble() < 0.3
+                ? new HonorificTitle(new Particle(markers.Draw(() => MarkerForm(rand, false, phonology)), [Respect.Honorific]), rand.NextDouble() < 0.7 ? Side.Before : Side.After)
+                : Affix();
+        //a word of its own as often as one from a noun
+        HumbleIs humble = !Has(1.0 / 3) ? new PlainI()
+            : new HumbleI(rand.NextDouble() < 0.5 ? HumbleSource.OwnForm : HumbleSource.Noun,
+                Coined(Own(), new(Person.First, Number.Singular), Respect.Humble), Coined(Own(), new(Person.First, Number.Plural), Respect.Humble));
+        return new Politeness(rule, yous, byMeaning, verbs, new Honoring(honored, verb, noun), humble);
     }
 
     /*

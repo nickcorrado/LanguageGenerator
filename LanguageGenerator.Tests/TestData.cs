@@ -301,7 +301,8 @@ internal static class Hearers
     public static Hearer Familiar { get; } = new Particular(Close, null);
 
     //the same, called by name, or by what they are
-    public static Hearer Calling(NounPhrase addressee) => new Particular(Close, addressee);
+    //who's called is regarded as they stand as the hearer
+    public static Hearer Calling(NounPhrase addressee) => new Particular(Close, addressee with { Regard = Close });
 }
 
 /*

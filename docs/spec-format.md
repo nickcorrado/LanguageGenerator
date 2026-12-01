@@ -169,6 +169,10 @@ Words without a root, particles, are clitics. Each leans on the word with a root
 | `polite-predicates-by-meaning` | `true` if a predicate adjective agrees with a polite 'you' by who's meant, as French *vous êtes gentil* does, rather than by its form |
 | `polite-verbs` | `None`, `Two` or `Three`, how many registers the verb says to its hearer, as Japanese *-masu* is a polite one |
 | `polite-verb-marker` | `None`, `Affix` or `Particle`, an affix on the finite verb or a word at the sentence's edge. `None` just where `polite-verbs` is `None`, and not `Affix` where fusion is `Isolating` |
+| `honored-pronoun` | `None`, `ThirdPlural` or `OwnForm`, the third person for someone honored: the plural said of one, as Hindi *ve* is, or a word of its own. Only `None` can be written into a language drawn otherwise |
+| `subject-honorific` | `None`, `Affix` or `Plural`, how the verb agrees with an honored subject: an affix of its own, as Korean *-si-* is, or as a plural. `Plural` can be written into any language, and `Affix` only where it was drawn and fusion isn't `Isolating` |
+| `noun-honorific` | `None`, `Affix` or `Title`, what marks an honored person's noun: an affix, as Korean *-nim* is, or a word beside it, as Thai *khun* is. Not `Affix` where fusion is `Isolating`, and only `None` can be written into a language drawn otherwise |
+| `humble-pronoun` | `None`, `OwnForm` or `Noun`, the humble 'I' said to a hearer the rule honors: a word of its own, as Korean *jeo* is, or one from a noun, agreeing as a third person, as Spanish *su servidor* does. Only `None` can be written into a language drawn otherwise |
 | `predicative-adjectives` | `Verbal`, if an adjective said of something acts like a verb, or `Nonverbal`, if it needs a copula |
 | `zero-copula` | `true` if the copula is left out in the present, as in Russian |
 | `locational-copula` | `true` if the language has a verb of its own for where something is, like Spanish estar |

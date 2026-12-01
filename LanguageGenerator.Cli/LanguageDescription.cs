@@ -181,11 +181,22 @@ public static class LanguageDescription
         output.WriteLine("  " + string.Join(", ", pronouns.Forms.Values.Distinct().Select(p =>
             $"{p.Root.Meaning} {phonology.Realize(new Word([p.Root])).Spell(orthography)}")));
         var politeness = lang.Politeness;
+        string Pronoun(Lexeme form) => $"{form.Root.Meaning} {phonology.Realize(new Word([form.Root])).Spell(orthography)}";
         if (politeness.Pronouns.Value is not OneYou)
         {
             var rule = politeness.Pronouns.Value is TwoYous ? $"{politeness.Rule}, " : "";
             output.WriteLine($"Polite 'you' ({politeness.PronounDegrees} degrees, {rule}from {politeness.Source}, predicates agreeing by {(politeness.PredicatesByMeaning ? "meaning" : "form")}):");
-            output.WriteLine("  " + string.Join(", ", politeness.Forms.Select(p => $"{p.Root.Meaning} {phonology.Realize(new Word([p.Root])).Spell(orthography)}")));
+            IEnumerable<Lexeme> yous = politeness.Pronouns.Value switch
+            {
+                TwoYous two => [two.Polite.Singular, two.Polite.Plural],
+                ThreeYous three => [three.Polite.Singular, three.Polite.Plural, three.Honorific.Singular, three.Honorific.Plural],
+                OneYou => [],
+            };
+            output.WriteLine("  " + string.Join(", ", yous.Select(Pronoun)));
+        }
+        if (politeness.Humble.Value is HumbleI humble)
+        {
+            output.WriteLine($"Humble 'I' ({politeness.Rule}, from {humble.Source}): {Pronoun(humble.Singular)}, {Pronoun(humble.Plural)}");
         }
 
         //spelled as they're written, not realized: an affix can be a lone consonant, which isn't a word
@@ -220,6 +231,27 @@ public static class LanguageDescription
         if (registers is not null)
         {
             output.WriteLine($"Registers ({politeness.VerbDegrees}{(politeness.Verbs.Value is TwoRegisters ? $", {politeness.Rule}" : "")}): {registers}");
+        }
+        var honoring = politeness.Honoring;
+        string?[] honors =
+        [
+            honoring.Pronoun.Value is HonoredThird third ? $"from {third.Source} {Pronoun(third.Singular)}, {Pronoun(third.Plural)}" : null,
+            honoring.Verb.Value switch
+            {
+                Bound bound => $"verb {Spelled(((Exponent)bound).Position, bound.Affix)}",
+                HonorificPlural => "verb plural",
+                NoSubjectHonorific => null,
+            },
+            honoring.Noun.Value switch
+            {
+                Bound bound => $"noun {Spelled(((Exponent)bound).Position, bound.Affix)}",
+                HonorificTitle title => $"noun {Spelled(title.Side == Side.Before ? ExponentPosition.PrecedingParticle : ExponentPosition.FollowingParticle, title.Particle)} {(title.Side == Side.Before ? "before" : "after")}",
+                NoNounHonorific => null,
+            },
+        ];
+        if (honors.Any(h => h is not null))
+        {
+            output.WriteLine($"Honorifics for whoever's spoken of ({politeness.Rule}): {string.Join(", ", honors.OfType<string>())}");
         }
         var predication = lang.Predication;
         var copula = phonology.Realize(new Word([predication.Copula.Root])).Spell(orthography);
@@ -446,6 +478,7 @@ public static class LanguageDescription
     {
         //a few sentences, glossed
         NounPhrase Phrase(string noun, Number number) => new NounPhrase(new Noun(noun, number, [], null, null, null, Definiteness.Definite, null), null, new Unregarded());
+        NounPhrase OldWoman(Regard regard) => new NounPhrase(new Noun("woman", Number.Singular, [new("old", null)], null, null, null, Definiteness.Definite, null), null, regard);
         (Sentence Clause, string Translation)[] examples =
         [
             (Declared(new Event(new Doing("see", Phrase("cat", Number.Singular)), Phrase("dog", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false), "the dog saw the cat"),
@@ -505,6 +538,14 @@ public static class LanguageDescription
                 "the dog sleeps, said to a stranger"),
             (new Message((Sentence)Declared(new Event(new Doing("sleep", null), Phrase("dog", Number.Singular), [], []), Tense.Present, null, false), elder),
                 "the dog sleeps, said to a stranger above the speaker"),
+            (new Message((Sentence)Declared(new Event(new Doing("sleep", null), OldWoman(new Unregarded()), [], []), Tense.Present, null, false), Familiar),
+                "the old woman sleeps, said of her as of anyone"),
+            (new Message((Sentence)Declared(new Event(new Doing("sleep", null), OldWoman(new Standing(Power.Above, SocialDistance.Distant)), [], []), Tense.Present, null, false), Familiar),
+                "the old woman sleeps, said of her by someone below her"),
+            (new Message((Sentence)Declared(new Event(new Doing("sleep", null), (Pronoun)new FirstPerson(Number.Singular, null, null), [], []), Tense.Present, null, false), Familiar),
+                "I sleep, said to a child"),
+            (new Message((Sentence)Declared(new Event(new Doing("sleep", null), (Pronoun)new FirstPerson(Number.Singular, null, null), [], []), Tense.Present, null, false), elder),
+                "I sleep, said to a stranger above the speaker"),
         ];
         (Sentence Clause, string Translation)[] coordinated =
         [
@@ -643,7 +684,12 @@ public static class LanguageDescription
     //someone close and below the speaker, who gets the familiar 'you' in every language, and one
     //called by name or by what they are
     private static readonly Hearer Familiar = new Particular(new Standing(Power.Below, SocialDistance.Close), null);
-    private static Hearer Calling(NounPhrase addressee) => new Particular(new Standing(Power.Below, SocialDistance.Close), addressee);
+    //who's called is regarded as they stand as the hearer
+    private static Hearer Calling(NounPhrase addressee)
+    {
+        var standing = new Standing(Power.Below, SocialDistance.Close);
+        return new Particular(standing, addressee with { Regard = standing });
+    }
 
     //a clause stating an event at a time, with an aspect, if it has one, negated or not
     private static Clause Declared(Event @event, Tense tense, Aspectual? aspect, bool negative) => new Declarative(new Proposition(Layered(@event, aspect, negative), tense));

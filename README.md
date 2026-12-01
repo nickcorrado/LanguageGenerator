@@ -42,7 +42,7 @@ So nothing should depend on hand-curating the vocabulary: the lexicon has to be 
 
 - **[Word order](docs/grammar.md#word-order) and [morphology](docs/grammar.md#morphology):** constituent order, head directionality and where obliques go; how fusional or isolating the language is, whether it prefixes or suffixes, and its paradigms.
 - **[Alignment and cases](docs/grammar.md#alignment-and-cases):** nominative–accusative, ergative–absolutive or neither, and roles marked by cases or adpositions that divide a semantic map of roles among them.
-- **[Noun phrases](docs/grammar.md#noun-phrases):** gender, pronouns with a polite 'you', numerals and ordinals, possessors, articles, demonstratives, quantifiers and indefinites, and adjectives.
+- **[Noun phrases](docs/grammar.md#noun-phrases):** gender, pronouns with a polite 'you' and a humble 'I', honorifics for whoever's spoken of, numerals and ordinals, possessors, articles, demonstratives, quantifiers and indefinites, and adjectives.
 - **[Verbs](docs/grammar.md#verbs):** negation, commands, hortatives and jussives, and prohibitives, registers for the hearer, passives, the perfect, progressive and habitual, and modals, situational and epistemic, stacked in their scope order.
 - **[Clauses](docs/grammar.md#clauses):** copular clauses, questions, coordination, subordinate, relative and complement clauses, comparison and adverbs.
 
