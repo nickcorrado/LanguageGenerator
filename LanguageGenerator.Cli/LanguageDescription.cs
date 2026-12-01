@@ -215,7 +215,7 @@ public static class LanguageDescription
         {
             PlainVerbs => null,
             TwoRegisters two => $"plain, POL {Register(two.Polite)}",
-            ThreeRegisters three => $"plain, POL {Register(three.Polite)}, HON {Register(three.Honorific)}",
+            ThreeRegisters three => $"plain, POL {Register(three.Polite)}, FORM {Register(three.Formal)}",
         };
         if (registers is not null)
         {

@@ -100,8 +100,8 @@ public record PlainVerbs;
 /// <summary>A plain register and a polite one, as Japanese has taberu and tabemasu.</summary>
 public record TwoRegisters(RegisterMarker Polite);
 
-/// <summary>A plain register, a polite one and a deferential one, as Korean's levels come to when grouped by who gets them.</summary>
-public record ThreeRegisters(RegisterMarker Polite, RegisterMarker Honorific);
+/// <summary>A plain register, a polite one and a formal one, as Korean's levels come to when grouped by who gets them.</summary>
+public record ThreeRegisters(RegisterMarker Polite, RegisterMarker Formal);
 
 /// <summary>
 /// What marks a register: an affix on the finite verb, outside everything else on it, as Korean's
@@ -167,7 +167,7 @@ public record Politeness(AddressRule Rule, PoliteYous Pronouns, bool PredicatesB
             (_, 0) => (RegisterMarker?)null,
             (TwoRegisters two, 1) => two.Polite,
             (ThreeRegisters three, 1) => three.Polite,
-            (ThreeRegisters three, 2) => three.Honorific,
+            (ThreeRegisters three, 2) => three.Formal,
             var (verbs, level) => throw new InvalidOperationException($"{verbs} has no register {level}."),
         },
     };

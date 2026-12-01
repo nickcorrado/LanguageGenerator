@@ -39,10 +39,10 @@ public class RegisterTests
     {
         var language = With(PoliteDegrees.Three, RegisterMarking.Affix);
 
-        Assert.Contains("HON", Glosses(language, Elder, DogSleeps));
+        Assert.Contains("FORM", Glosses(language, Elder, DogSleeps));
         Assert.Contains("POL", Glosses(language, Friend, DogSleeps));
         Assert.DoesNotContain("POL", Glosses(language, Hearers.Familiar, DogSleeps));
-        Assert.DoesNotContain("HON", Glosses(language, Hearers.Familiar, DogSleeps));
+        Assert.DoesNotContain("FORM", Glosses(language, Hearers.Familiar, DogSleeps));
     }
 
     [Fact]

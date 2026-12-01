@@ -105,7 +105,7 @@ public static partial class Generator
         {
             PoliteDegrees.None => new PlainVerbs(),
             PoliteDegrees.Two => new TwoRegisters(Register(Respect.Polite)),
-            PoliteDegrees.Three => new ThreeRegisters(Register(Respect.Polite), Register(Respect.Honorific)),
+            PoliteDegrees.Three => new ThreeRegisters(Register(Respect.Polite), Register(Respect.Formal)),
             var other => throw new ArgumentOutOfRangeException(nameof(other), other, null),
         };
         return new Politeness(rule, yous, byMeaning, verbs);
