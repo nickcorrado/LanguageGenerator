@@ -98,7 +98,7 @@ public static partial class Generator
         var indefinites = stages.Draw(Settings.IndefiniteStage, rand => GenerateIndefinites(rand, morphology, numerals, phonology));
         var possession = stages.Draw(Settings.PossessionStage, rand => GeneratePossession(rand, morphology, wordOrder, phonology));
         var commands = stages.Draw(Settings.CommandStage, rand => GenerateCommands(rand, morphology, wordOrder, phonology));
-        var politeness = stages.Draw(Settings.PolitenessStage, rand => GeneratePoliteness(rand, pronouns, phonology));
+        var politeness = stages.Draw(Settings.PolitenessStage, rand => GeneratePoliteness(rand, pronouns, morphology, phonology));
         var comparison = stages.Draw(Settings.ComparisonStage, rand => GenerateComparison(rand, wordOrder, phonology));
         var degree = stages.Draw(Settings.DegreeStage, rand => GenerateDegree(rand, comparison, morphology, wordOrder, phonology));
         var intensifier = GenerateIntensifier(stages.For("intensifier"), degree, wordOrder, phonology);

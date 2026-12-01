@@ -1,6 +1,6 @@
 # Politeness
 
-How each line says how its hearer stands to its speaker, or that it's for no one in particular, and how a language says 'you' by it: French *vous* beside *tu*, German *Sie* beside *du*, Hindi's *tū*, *tum* and *āp*. Each language decides which 'you' a standing gets, what that 'you' is made from, and what agrees with it. Honorifics on the verb and the rest of what the roadmap calls registers are [still to build](#still-to-build).
+How each line says how its hearer stands to its speaker, or that it's for no one in particular, and how a language says 'you' by it: French *vous* beside *tu*, German *Sie* beside *du*, Hindi's *tū*, *tum* and *āp*. Each language decides which 'you' a standing gets, what that 'you' is made from, and what agrees with it. [addressee-honorifics.md](addressee-honorifics.md) has how the verb says the same standing, by the same rule, and the rest of what honorifics can do is [still to build](#still-to-build).
 
 English never shows any of this, so the clause file says what English can't: who's speaking to whom, and how they stand. That's a judgment of the story, not of the sentence, which [Glossing the hearer](#glossing-the-hearer) describes.
 
@@ -34,7 +34,7 @@ enum SocialDistance { Close, Distant }             // close as family and friend
 
 ## Which 'you' a standing gets
 
-A language with a distinction has a familiar 'you', its ordinary second person, and one or two polite ones. Each standing gets one of them by the language's rule:
+A language with a distinction has a familiar 'you', its ordinary second person, and one or two polite ones. Each standing gets one of them by the language's rule, where there are two, which is the language's and not the pronoun's, since a culture that gives *vous* to strangers weighs every honorific it has the same way, as Korean speech levels and Korean address terms both follow age and rank:
 
 | Hearer | Distance | By distance | By power | By both | Three degrees |
 | --- | --- | --- | --- | --- | --- |
@@ -52,7 +52,7 @@ A language with a distinction has a familiar 'you', its ordinary second person, 
 
 A 'you' said to no one in particular, as on a sign, gets what a distant equal does, as German notices say *Sie* and French ones *vous*.
 
-WALS 45A counts 136 of 207 languages with no politeness distinction in their pronouns, 49 with two degrees and 15 with more, whose proportions the degrees follow, leaving out the 7 that avoid pronouns. Helmbrecht notes that the sample leans toward Europe and South and East Asia, where these distinctions cluster. Nobody counts the rules, so the 49 are split evenly among them, as a guess.
+WALS 45A counts 136 of 207 languages with no politeness distinction in their pronouns, 49 with two degrees and 15 with more, whose proportions the degrees follow, leaving out the 7 that avoid pronouns. Helmbrecht notes that the sample leans toward Europe and South and East Asia, where these distinctions cluster. Nobody counts the rules, so each language draws one evenly, as a guess, whether or not it has two degrees of anything for it to divide.
 
 ## Where the polite 'you' comes from
 
@@ -104,7 +104,6 @@ No measure of Hollow changes, since English says nothing that's lost. It's check
 
 | Item | Where it goes | Still to build |
 | --- | --- | --- |
-| Honorifics for the hearer on the verb, as Korean speech levels and Japanese *-masu* are, the roadmap's registers | The hearer, which every utterance has already | The markers, their degrees by the same rules, and a plain style for no one in particular, as Korean *-n-da* is |
 | Honorifics for whoever's spoken of, as Korean *-si-* is for a king, and Hindi *ve* for a respected 'he' | A standing on a third person, against the speaker | Judging one for each noun phrase |
 | Avoiding pronouns, as Japanese and Thai address with titles and kin terms, WALS 45A's 7 | The hearer | A noun for the hearer where the line has no vocative |
 | A humble 'I', as Japanese *watakushi*, and Classical Chinese 'your servant' | The speaker's side of the standing | Their forms |

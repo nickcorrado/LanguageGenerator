@@ -77,13 +77,23 @@ public record Oblique(Role Role, Argument Argument, Configuration Configuration)
   and the hearer is each line's own, and a quote's own inside it, which is why it's here and not
   on the language
  */
-/// <summary>A language, and who what's being said in it is said to.</summary>
-public record Speech(Language Language, Hearer Hearer);
+/// <summary>
+/// A language, who what's being said in it is said to, and whether what's being said is the line's
+/// own clause, as opposed to one inside another.
+/// </summary>
+public record Speech(Language Language, Hearer Hearer, bool Main)
+{
+    /// <summary>The same, for a clause inside another, which isn't said to anyone and takes no register.</summary>
+    public Speech Within => this with { Main = false };
+
+    /// <summary>What marks the register a clause of the line's own takes, if any: none for the plain register or a clause inside another.</summary>
+    public RegisterMarker? Register => Main ? Language.Politeness.RegisterFor(Hearer) : null;
+}
 
 public static class Syntax
 {
-    public static Rendering Realize(Language language, Hearer hearer, Sentence statement, string translation) => Realize(new Speech(language, hearer), statement, translation);
-    private static Rendering Realize(Speech speech, Sentence statement, string translation) => Rendering(speech, Words(speech, statement).Words, translation);
+    public static Rendering Realize(Language language, Hearer hearer, Sentence statement, string translation) => Realize(new Speech(language, hearer, true), statement, translation);
+    private static Rendering Realize(Speech speech, Sentence statement, string translation) => Rendering(speech, Registered(speech, Words(speech, statement).Words), translation);
 
     /*
       a heading is its label, then its title, each as a noun is cited, said apart as phrases of their
@@ -94,13 +104,13 @@ public static class Syntax
     {
         if (utterance.Value is not Message { Content.Value: Fragment { Value: Heading heading } } message)
         {
-            return Rendering(new Speech(language, HearerOf(utterance)), Words(language, utterance).Words, translation);
+            return Rendering(new Speech(language, HearerOf(utterance), true), Words(language, utterance).Words, translation);
         }
         if (message.Addressee is not null)
         {
             throw new ArgumentException("A heading is said to no one by name.", nameof(utterance));
         }
-        var speech = new Speech(language, message.Hearer);
+        var speech = new Speech(language, message.Hearer, true);
         var phonology = language.Phonology;
         return new(phonology.RealizePhrase(Cited(speech, heading.Label)), phonology.RealizePhrase(Cited(speech, heading.Title)), translation, language.Orthography);
     }
@@ -118,26 +128,37 @@ public static class Syntax
       the case a noun is cited in, then what it says. Where a vocative goes is a matter of discourse
       more than grammar, which WALS doesn't count, and first is the commonest place. An interjection
       or an answer goes before who it calls instead, as in 'hello, Marta' and 'no, Marta', which is a
-      guess, since nobody counts it either
+      guess, since nobody counts it either. A register's particle goes once, at the edge of all of
+      it, after a question's particle, as Thai mai khrap has khrap last, and on a fragment too, as
+      Tagalog opo is a polite 'yes'
      */
     private static ClauseWords Words(Language language, Utterance utterance)
     {
-        var speech = new Speech(language, HearerOf(utterance));
+        var speech = new Speech(language, HearerOf(utterance), true);
         switch (utterance)
         {
             case Call call:
                 return new(Marked(speech, call.Addressee, Role.Addressee), null);
             case Message { Addressee: null } message:
-                return Words(speech, message.Content);
+                var plain = Words(speech, message.Content);
+                return plain with { Words = Registered(speech, plain.Words) };
             case Message { Addressee: { } addressee } message:
                 var called = Marked(speech, addressee, Role.Addressee);
                 var said = Words(speech, message.Content);
                 //TODO its finite verb is the message's, but a suffix marking it still goes on its last word
-                return new(message.Content.Value is Fragment { Value: Interjection or Answer } ? [.. said.Words, .. called] : [.. called, .. said.Words], null);
+                return new(Registered(speech, message.Content.Value is Fragment { Value: Interjection or Answer } ? [.. said.Words, .. called] : [.. called, .. said.Words]), null);
             default:
                 throw new ArgumentOutOfRangeException(nameof(utterance), utterance, null);
         }
     }
+
+    //an utterance's words with its register's particle at their edge, where the language marks its register with one
+    private static IReadOnlyList<Word> Registered(Speech speech, IReadOnlyList<Word> words) => speech.Register switch
+    {
+        { Value: RegisterParticle { Side: Side.Before } particle } => [Word.Marker(particle.Particle, Lean.Forward), .. words],
+        { Value: RegisterParticle { Side: Side.After } particle } => [.. words, Word.Marker(particle.Particle, Lean.Back)],
+        _ => words,
+    };
 
     private static ClauseWords Words(Speech speech, Content content) => content switch
     {
@@ -175,7 +196,7 @@ public static class Syntax
         Subordinated s => Words(speech, s),
     };
 
-    public static Rendering Realize(Language language, Hearer hearer, Clause clause, string translation) => Rendering(new Speech(language, hearer), Words(new Speech(language, hearer), clause).Words, translation);
+    public static Rendering Realize(Language language, Hearer hearer, Clause clause, string translation) => Realize(new Speech(language, hearer, true), (Sentence)clause, translation);
 
     //a clause's words: a proposition stated or asked, or a state of affairs someone's told to bring about
     private static ClauseWords Words(Speech speech, Clause clause) => clause switch
@@ -384,7 +405,7 @@ public static class Syntax
         Directive told => told with { StateOfAffairs = told.StateOfAffairs.Rebuilt(rebuild) },
     };
 
-    public static Rendering Realize(Language language, Hearer hearer, Subordinated subordinated, string translation) => Rendering(new Speech(language, hearer), Words(new Speech(language, hearer), subordinated).Words, translation);
+    public static Rendering Realize(Language language, Hearer hearer, Subordinated subordinated, string translation) => Realize(new Speech(language, hearer, true), (Sentence)subordinated, translation);
 
     /*
       the subordinate clause, marked by its word or suffix, before or after the main one as the language
@@ -404,7 +425,7 @@ public static class Syntax
         var shared = shares || SubjectOf(dependent).Equals(main);
         var derank = marking.Balance == Balance.Deranked || marking.Balance == Balance.Either && shared;
         var deranked = derank ? AsDeranked(speech, shares ? WithSubject(dependent, main) : dependent, shared, marking.MarkedAs) : null;
-        var clause = deranked ?? Words(speech, shares ? WithSubject(dependent, Pronominal(speech, main)) : dependent);
+        var clause = deranked ?? Words(speech.Within, shares ? WithSubject(dependent, Pronominal(speech, main)) : dependent);
         var marked = deranked is not null && marking.MarkedAs is not null
             ? deranked.Words
             : Subordinate(clause, marking.Marker, marking.Position);
@@ -497,6 +518,8 @@ public static class Syntax
      */
     private static IReadOnlyList<Word> RelativeClause(Speech speech, Sentence clause, Nominal head)
     {
+        //a relative clause is inside the line, so it takes no register
+        speech = speech.Within;
         var relativization = speech.Language.Relativization;
         var (role, oblique) = GapSlot(speech, clause);
         Argument filler = relativization.StrategyFor(role) switch
@@ -607,6 +630,8 @@ public static class Syntax
     //subject is the main clause's, or null where it has none the complement could share, as an impersonal verb's 'it' isn't
     private static (IReadOnlyList<Word> Words, bool Balanced) ComplementWords(Speech speech, Complement complement, Argument? subject)
     {
+        //a complement is inside the line, so it takes no register
+        speech = speech.Within;
         var marking = speech.Language.Complementation.MarkingOf(complement.Kind);
         var dependent = Stated(complement);
         var shares = SubjectOf(dependent).Value is Shared;
@@ -692,7 +717,8 @@ public static class Syntax
     private static bool DropsCopula(Speech speech, Spine spine, Tense tense, bool locational)
     {
         var (said, _) = speech.Language.Aspects.Inflection(tense, spine.Aspects);
-        return !spine.HasModal && spine.Aspects.All(a => speech.Language.Aspects.MarkingOf(a) is null)
+        //a copula with a register's affix stays, as Japanese polite desu stands where plain da can go
+        return !spine.HasModal && spine.Aspects.All(a => speech.Language.Aspects.MarkingOf(a) is null) && speech.Register is not { Value: Bound }
             && speech.Language.Predication.Drops(said, spine.IsNegated, locational);
     }
 
@@ -765,7 +791,7 @@ public static class Syntax
 
     //each statement as it would be said alone, with the language's word for the conjunction between,
     //or nothing where it sets clauses side by side
-    public static Rendering Realize(Language language, Hearer hearer, Coordinated<Sentence> coordinated, string translation) => Rendering(new Speech(language, hearer), Words(new Speech(language, hearer), coordinated).Words, translation);
+    public static Rendering Realize(Language language, Hearer hearer, Coordinated<Sentence> coordinated, string translation) => Realize(new Speech(language, hearer, true), (Sentence)coordinated, translation);
 
     private static ClauseWords Words(Speech speech, Coordinated<Sentence> coordinated)
     {
@@ -815,12 +841,12 @@ public static class Syntax
             };
         if (marker.HasValue)
         {
-            return new VerbComplex(verb, negation, new Imperative(marker.GetValueOrDefault()));
+            return new VerbComplex(verb, [.. negation, .. RegisterLayers(speech)], new Imperative(marker.GetValueOrDefault()));
         }
         Finiteness present = new Finite(Tense.Present, Viewpoint.Imperfective, subject);
         return !told && commands.Hortatives.Value is HortativeParticle particle
-            ? new VerbComplex(verb, [.. negation, new VerbMarker(new Free(person == Person.First ? particle.Hortative : particle.Jussive, particle.Side), Reach.Edge)], present)
-            : new VerbComplex(verb, negation, present);
+            ? new VerbComplex(verb, [.. negation, new VerbMarker(new Free(person == Person.First ? particle.Hortative : particle.Jussive, particle.Side), Reach.Edge), .. RegisterLayers(speech)], present)
+            : new VerbComplex(verb, [.. negation, .. RegisterLayers(speech)], present);
     }
 
     //a clause that states something, with what's folded into its verb, and with words said where its obliques go, before them
@@ -1262,7 +1288,7 @@ public static class Syntax
         },
         Propositional clause => speech.Language.Comparison switch
         {
-            ParticleComparison particle => Than(particle, Words(speech, (Clause)new Declarative(clause)).Words),
+            ParticleComparison particle => Than(particle, Words(speech.Within, (Clause)new Declarative(clause)).Words),
             LocationalComparison => DerankedWords(speech, clause),
             ExceedComparison exceed => Exceeding(speech, exceed, DerankedWords(speech, clause)),
             ConjoinedComparison => throw new ArgumentException("A conjoined comparison's standard is said in a clause of its own.", nameof(standard)),
@@ -1392,7 +1418,7 @@ public static class Syntax
     {
         var it = new Pronoun(Person.Third, Number.Singular);
         var subject = Subject(speech, it, Role.IntransitiveSubject);
-        var verb = new VerbComplex(modal.Verb, [.. NegationLayers(speech.Language.Negation, denied)], new Finite(Tense.Present, Viewpoint.Imperfective, it));
+        var verb = new VerbComplex(modal.Verb, [.. NegationLayers(speech.Language.Negation, denied), .. RegisterLayers(speech)], new Finite(Tense.Present, Viewpoint.Imperfective, it));
         var (complement, balanced) = ComplementWords(speech, new Said(judged), null);
         var last = balanced && speech.Language.Complementation.Last;
         return new([.. Flat(Order(speech.Language.WordOrder, subject, Linearized(speech, verb), last ? null : complement, WhereObliquesGo(speech, [(Closeness.Reason, adverbs)]))), .. last ? complement : []],
@@ -1517,8 +1543,16 @@ public static class Syntax
     {
         var (layers, outermost) = Layers(speech, operators, passive);
         var (said, inflected) = speech.Language.Aspects.Inflection(tense, outermost);
-        return new VerbComplex(verb, layers, new Finite(said, inflected, subject));
+        return new VerbComplex(verb, [.. layers, .. RegisterLayers(speech)], new Finite(said, inflected, subject));
     }
+
+    /*
+      the register's affix, outermost on the verb of a clause of the line's own, outside tense,
+      aspect and negation, as Korean's endings are, and inside a question's affix, which goes on
+      after, as Japanese -masu-ka has the question last
+     */
+    private static IEnumerable<VerbLayer> RegisterLayers(Speech speech) =>
+        speech.Register is { Value: Bound bound } ? [new VerbMarker(bound, Reach.Edge)] : [];
 
     //a verb's layers, in scope order, and the aspects said on its outermost verb, which each auxiliary starts again
     private static (IReadOnlyList<VerbLayer> Layers, IReadOnlyList<Aspectual> Outermost) Layers(Speech speech, ValueList<Operator> operators, Passive? passive)
@@ -1808,7 +1842,7 @@ public static class Syntax
         Inflect(speech, argument, CaseFor(speech, speech.Language.RoleMarkers[role]), Localization.None);
 
     //a phrase on its own, in the case a noun is cited in, as in a dictionary or a name
-    public static IReadOnlyList<Word> Cited(Language language, Hearer hearer, Argument phrase) => Cited(new Speech(language, hearer), phrase);
+    public static IReadOnlyList<Word> Cited(Language language, Hearer hearer, Argument phrase) => Cited(new Speech(language, hearer, true), phrase);
     private static IReadOnlyList<Word> Cited(Speech speech, Argument phrase) => Inflect(speech, phrase, Citation(speech), Localization.None);
 
     //a localization is None for anything that isn't a place with a configuration in the noun

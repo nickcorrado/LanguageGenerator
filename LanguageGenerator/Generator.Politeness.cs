@@ -1,21 +1,23 @@
-namespace LanguageGenerator;
+﻿namespace LanguageGenerator;
 
 //the polite 'you'
 public static partial class Generator
 {
-    /*
-      WALS 45A counts 136 of its 207 languages with no politeness distinction in their pronouns, 49
-      with two degrees and 15 with more, leaving out the 7 that avoid pronouns. Nobody counts which
-      hearers get the polite one where there are two, so the 49 are split evenly among the rules,
-      as a guess, which these weights give with the rest counted three times over
-     */
-    private static readonly (PolitenessSystem Value, int Languages)[] PolitenessCounts =
+    //nobody counts which hearers get the polite one where there are two, so the rules are even, as a guess
+    private static readonly (AddressRule Value, int Languages)[] AddressRuleCounts =
     [
-        (PolitenessSystem.None, 3 * 136),
-        (PolitenessSystem.ByDistance, 49),
-        (PolitenessSystem.ByPower, 49),
-        (PolitenessSystem.ByBoth, 49),
-        (PolitenessSystem.ThreeDegrees, 3 * 15),
+        (AddressRule.ByDistance, 1),
+        (AddressRule.ByPower, 1),
+        (AddressRule.ByBoth, 1),
+    ];
+
+    //WALS 45A counts 136 of its 207 languages with no politeness distinction in their pronouns, 49
+    //with two degrees and 15 with more, leaving out the 7 that avoid pronouns
+    private static readonly (PoliteDegrees Value, int Languages)[] PoliteYouCounts =
+    [
+        (PoliteDegrees.None, 136),
+        (PoliteDegrees.Two, 49),
+        (PoliteDegrees.Three, 15),
     ];
 
     /*
@@ -39,15 +41,18 @@ public static partial class Generator
     ];
 
     /*
-      a language's polite 'you', if it has one. A borrowed one is the same word as what it's
+      how a language says a hearer's standing: the rule it weighs one by, and its polite 'you', if
+      it has one. A borrowed one is the same word as what it's
       borrowed from, coined again with the gloss of what it means, as a gendered pronoun reuses the
       masculine's form. One of its own is short and kept apart from the other pronouns, as they are
       from each other, and its plural is a word of its own too, as Spanish ustedes is beside usted.
-      Whether a predicate agrees with it by its form or by who's meant is a guess, even
+      Whether a predicate agrees with it by its form or by who's meant is a guess, even, and so is
+      whether its registers are marked by an affix or a particle, a particle in an isolating language
      */
-    public static Politeness GeneratePoliteness(Random rand, PronounSystem pronouns, Phonology phonology)
+    public static Politeness GeneratePoliteness(Random rand, PronounSystem pronouns, MorphologicalProfile morphology, Phonology phonology)
     {
-        var system = Sampling.Categorical(rand, PolitenessCounts);
+        var rule = Sampling.Categorical(rand, AddressRuleCounts);
+        var degrees = Sampling.Categorical(rand, PoliteYouCounts);
         var distinct = new DistinctForms();
         foreach (var form in pronouns.Forms.Values)
         {
@@ -71,15 +76,50 @@ public static partial class Generator
         }
         IReadOnlyList<Phoneme> Own() => distinct.Draw(() => GenerateForm(rand, phonology, 0.15, maxSyllables: 2));
 
-        Degrees degrees = system switch
+        PoliteYous yous = degrees switch
         {
-            PolitenessSystem.None => new OneDegree(),
-            PolitenessSystem.ByDistance or PolitenessSystem.ByPower or PolitenessSystem.ByBoth =>
-                new TwoDegrees(system, Polite(Sampling.Categorical(rand, PoliteSourceCounts), Respect.Polite)),
-            PolitenessSystem.ThreeDegrees => new ThreeDegrees(Polite(PoliteSource.SecondPlural, Respect.Polite),
+            PoliteDegrees.None => new OneYou(),
+            PoliteDegrees.Two => new TwoYous(Polite(Sampling.Categorical(rand, PoliteSourceCounts), Respect.Polite)),
+            PoliteDegrees.Three => new ThreeYous(Polite(PoliteSource.SecondPlural, Respect.Polite),
                 Polite(Sampling.Categorical(rand, HonorificSourceCounts), Respect.Honorific)),
-            _ => throw new ArgumentOutOfRangeException(nameof(system), system, null),
+            _ => throw new ArgumentOutOfRangeException(nameof(degrees), degrees, null),
         };
-        return new Politeness(degrees, rand.NextDouble() < 0.5);
+        var byMeaning = rand.NextDouble() < 0.5;
+
+        var markers = new DistinctForms();
+        //a word of its own in an isolating language, and otherwise now and then, as Tagalog po is in a language
+        //with affixes, which is a guess
+        var marking = morphology.Fusion == Fusion.Isolating || rand.NextDouble() < 0.3 ? RegisterMarking.Particle : RegisterMarking.Affix;
+        //a prefix as often as the language's affixes are prefixes, and a particle mostly last
+        var side = marking == RegisterMarking.Affix
+            ? rand.NextDouble() < PrefixChance(morphology) ? Side.Before : Side.After
+            : rand.NextDouble() < 0.8 ? Side.After : Side.Before;
+        RegisterMarker Register(Respect respect)
+        {
+            var form = markers.Draw(() => MarkerForm(rand, marking == RegisterMarking.Affix, phonology));
+            return marking == RegisterMarking.Affix
+                ? new Bound(CoinAffix(rand, phonology, form, [respect]), side)
+                : new RegisterParticle(new Particle(form, [respect]), side);
+        }
+        PoliteVerbs verbs = Sampling.Categorical(rand, PoliteVerbCounts) switch
+        {
+            PoliteDegrees.None => new PlainVerbs(),
+            PoliteDegrees.Two => new TwoRegisters(Register(Respect.Polite)),
+            PoliteDegrees.Three => new ThreeRegisters(Register(Respect.Polite), Register(Respect.Honorific)),
+            var other => throw new ArgumentOutOfRangeException(nameof(other), other, null),
+        };
+        return new Politeness(rule, yous, byMeaning, verbs);
     }
+
+    /*
+      how many registers a language's verb tells apart. Nobody counts these: WALS has no chapter on
+      them, and they cluster in East and South-East Asia, with Basque, Tibetan and a few others, so
+      these odds are guesses, most languages having none
+     */
+    private static readonly (PoliteDegrees Value, int Languages)[] PoliteVerbCounts =
+    [
+        (PoliteDegrees.None, 90),
+        (PoliteDegrees.Two, 7),
+        (PoliteDegrees.Three, 3),
+    ];
 }

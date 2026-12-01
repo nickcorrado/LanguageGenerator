@@ -163,9 +163,12 @@ Words without a root, particles, are clitics. Each leans on the word with a root
 | `first-person-plural` | `Plain`, one 'we', `SameAsSingular`, with the word for 'I', or `InclusiveExclusive`, one 'we' with the hearer and one without |
 | `gendered-pronouns` | `None`, `ThirdSingular`, for he and she, `Third`, for the plural too, or `ThirdAndSecond`, for 'you' too |
 | `drops-subjects` | `true` if a subject pronoun is usually left out |
-| `politeness` | `None`, `ByDistance`, `ByPower`, `ByBoth` or `ThreeDegrees`, which hearers get a polite 'you': none, the distant, those above the speaker, both, or three degrees of it |
-| `polite-source` | `None`, `SecondPlural`, `ThirdPlural`, `ThirdSingular` or `OwnForm`, what the polite 'you' is, or the highest of three. `None` just where `politeness` is `None`, and not `SecondPlural` with `ThreeDegrees` |
+| `address-rule` | `ByDistance`, `ByPower` or `ByBoth`, which hearers get the polite one wherever the language has two degrees of politeness: the distant, those above the speaker, or either |
+| `polite-pronouns` | `None`, `Two` or `Three`, how many degrees of politeness the language's 'you' has |
+| `polite-source` | `None`, `SecondPlural`, `ThirdPlural`, `ThirdSingular` or `OwnForm`, what the polite 'you' is, or the highest of three. `None` just where `polite-pronouns` is `None`, and not `SecondPlural` with `Three` |
 | `polite-predicates-by-meaning` | `true` if a predicate adjective agrees with a polite 'you' by who's meant, as French *vous êtes gentil* does, rather than by its form |
+| `polite-verbs` | `None`, `Two` or `Three`, how many registers the verb says to its hearer, as Japanese *-masu* is a polite one |
+| `polite-verb-marker` | `None`, `Affix` or `Particle`, an affix on the finite verb or a word at the sentence's edge. `None` just where `polite-verbs` is `None`, and not `Affix` where fusion is `Isolating` |
 | `predicative-adjectives` | `Verbal`, if an adjective said of something acts like a verb, or `Nonverbal`, if it needs a copula |
 | `zero-copula` | `true` if the copula is left out in the present, as in Russian |
 | `locational-copula` | `true` if the language has a verb of its own for where something is, like Spanish estar |
