@@ -333,9 +333,12 @@ public static class Settings
     //politeness
 
     public static Stage<Politeness> PolitenessStage { get; } = new("politeness", l => l.Politeness, null);
-    /// <summary>Which hearers get a polite 'you': none, the distant, those above, both, or three degrees of it.</summary>
-    public static Setting<Politeness, PolitenessSystem> PolitenessSystem { get; } = PolitenessStage.Declare("politeness", Nouns,
-        p => p.System, SettingWrites.WithPolitenessSystem, Choice<PolitenessSystem>.Of(Enum.GetValues<PolitenessSystem>()));
+    /// <summary>Which hearers get the polite one where there are two degrees: the distant, those above, or either.</summary>
+    public static Setting<Politeness, AddressRule> AddressRule { get; } = PolitenessStage.Declare("address-rule", Nouns,
+        p => p.Rule, (p, rule) => p with { Rule = rule }, Choice<AddressRule>.Of(Enum.GetValues<AddressRule>()));
+    /// <summary>How many degrees of politeness the language's 'you' has: one, two or three.</summary>
+    public static Setting<Politeness, PoliteDegrees> PolitePronouns { get; } = PolitenessStage.Declare("polite-pronouns", Nouns,
+        p => p.PronounDegrees, SettingWrites.WithPolitePronouns, Choice<PoliteDegrees>.Of(Enum.GetValues<PoliteDegrees>()));
     /// <summary>What the polite 'you' is, or the highest of three: another pronoun borrowed, or a word of its own.</summary>
     public static Setting<Politeness, PoliteSource> PoliteSource { get; } = PolitenessStage.Declare("polite-source", Nouns,
         p => p.Source, SettingWrites.Unwritable<Politeness, PoliteSource>("A polite 'you' from another source"),

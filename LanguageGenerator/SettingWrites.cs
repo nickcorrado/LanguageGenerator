@@ -209,18 +209,11 @@ internal static class SettingWrites
         }
     }
 
-    /*
-      a politeness system written in: none at all from any, or one rule for another between two
-      degrees, which keeps the polite 'you'. Two degrees from one or three, or three from fewer,
-      would need forms the draw may not have
-     */
-    public static Politeness WithPolitenessSystem(Politeness drawn, PolitenessSystem system) => (drawn.Degrees.Value, system) switch
-    {
-        _ when drawn.System == system => drawn,
-        (_, PolitenessSystem.None) => drawn with { Degrees = new OneDegree() },
-        (TwoDegrees two, PolitenessSystem.ByDistance or PolitenessSystem.ByPower or PolitenessSystem.ByBoth) => drawn with { Degrees = two with { Rule = system } },
-        _ => throw NoForm($"A politeness system of {system}"),
-    };
+    //degrees of the polite 'you' written in: one from any, but not more, which would need forms the draw may not have
+    public static Politeness WithPolitePronouns(Politeness drawn, PoliteDegrees degrees) =>
+        drawn.PronounDegrees == degrees ? drawn
+        : degrees == PoliteDegrees.None ? drawn with { Pronouns = new OneYou() }
+        : throw NoForm($"A 'you' with {degrees} degrees of politeness");
 
     public static HortativeForms HortativesOf(Commands commands) => commands.Hortatives switch
     {

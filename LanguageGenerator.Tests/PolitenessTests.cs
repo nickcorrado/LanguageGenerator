@@ -15,8 +15,8 @@ public class PolitenessTests
     private static readonly Clause YouAreBig = Declared(new Event(new Being(new Adjective("big", null)), You, [], []), Tense.Present, null, false);
     private static readonly Clause Sleep = Told(new Event(new Doing("sleep", null), You, [], []), false);
 
-    private static Language With(PolitenessSystem system, PoliteSource source, Func<LanguageSpec, LanguageSpec>? more = null) =>
-        GeneratedLanguages.With(s => (more ?? (x => x))(s.Fix(Settings.PolitenessSystem, system).Fix(Settings.PoliteSource, source)));
+    private static Language With(AddressRule rule, PoliteDegrees degrees, PoliteSource source, Func<LanguageSpec, LanguageSpec>? more = null) =>
+        GeneratedLanguages.With(s => (more ?? (x => x))(s.Fix(Settings.AddressRule, rule).Fix(Settings.PolitePronouns, degrees).Fix(Settings.PoliteSource, source)));
 
     private static IReadOnlyList<RenderedWord> Words(Language language, Hearer hearer, Clause clause) => Syntax.Realize(language, hearer, clause, "").Words;
     private static string Glosses(Language language, Hearer hearer, Clause clause) => string.Join(" ", Words(language, hearer, clause).Select(w => w.Gloss));
@@ -28,7 +28,7 @@ public class PolitenessTests
     [Fact]
     public void Realize_PoliteYou_IsWhatTheHearersStandingGets()
     {
-        var language = With(PolitenessSystem.ByDistance, PoliteSource.SecondPlural, s => s.Fix(Settings.DropsSubjects, false));
+        var language = With(AddressRule.ByDistance, PoliteDegrees.Two, PoliteSource.SecondPlural, s => s.Fix(Settings.DropsSubjects, false));
 
         Assert.Equal("2SG.POL", YouSaid(language, Stranger, YouSleep));
         Assert.Equal("2SG", YouSaid(language, Hearers.Familiar, YouSleep));
@@ -38,8 +38,8 @@ public class PolitenessTests
     [Fact]
     public void Realize_PoliteYouBorrowed_IsTheSameWordAsItsSource()
     {
-        var language = With(PolitenessSystem.ByDistance, PoliteSource.ThirdPlural, s => s.Fix(Settings.DropsSubjects, false));
-        var polite = Assert.IsType<TwoDegrees>(language.Politeness.Degrees.Value).Polite;
+        var language = With(AddressRule.ByDistance, PoliteDegrees.Two, PoliteSource.ThirdPlural, s => s.Fix(Settings.DropsSubjects, false));
+        var polite = Assert.IsType<TwoYous>(language.Politeness.Pronouns.Value).Polite;
 
         Assert.Equal(language.Pronouns.For(new(Person.Third, Number.Plural)).Root.Form, polite.Singular.Root.Form);
         Assert.Equal("2SG.POL", polite.Singular.Root.Meaning);
@@ -48,8 +48,8 @@ public class PolitenessTests
     [Fact]
     public void Realize_PoliteYouOfItsOwn_IsNoOtherPronoun()
     {
-        var language = With(PolitenessSystem.ByPower, PoliteSource.OwnForm);
-        var polite = Assert.IsType<TwoDegrees>(language.Politeness.Degrees.Value).Polite;
+        var language = With(AddressRule.ByPower, PoliteDegrees.Two, PoliteSource.OwnForm);
+        var polite = Assert.IsType<TwoYous>(language.Politeness.Pronouns.Value).Polite;
 
         Assert.DoesNotContain(language.Pronouns.Forms.Values, p => p.Root.Form.SequenceEqual(polite.Singular.Root.Form));
     }
@@ -61,7 +61,7 @@ public class PolitenessTests
     [InlineData(PoliteSource.OwnForm, "3SG")]
     public void Realize_PoliteYou_AgreesAsItsSource(PoliteSource source, string agreement)
     {
-        var language = With(PolitenessSystem.ByDistance, source, s => s.Fix(Settings.VerbAgreement, true));
+        var language = With(AddressRule.ByDistance, PoliteDegrees.Two, source, s => s.Fix(Settings.VerbAgreement, true));
 
         Assert.Contains(agreement, Glosses(language, Stranger, YouSleep));
         Assert.Contains("2SG", Glosses(language, Hearers.Familiar, YouSleep));
@@ -72,7 +72,7 @@ public class PolitenessTests
     [InlineData(true, false)]
     public void Realize_PredicateOfAPluralPoliteYou_AgreesByFormOrMeaning(bool byMeaning, bool plural)
     {
-        var language = With(PolitenessSystem.ByDistance, PoliteSource.SecondPlural, s => s
+        var language = With(AddressRule.ByDistance, PoliteDegrees.Two, PoliteSource.SecondPlural, s => s
             .Fix(Settings.PolitePredicatesByMeaning, byMeaning).Fix(Settings.AdjectiveAgreement, AdjectiveAgreement.Agreement)
             .Fix(Settings.PredicativeAdjectives, PredicativeAdjectives.Nonverbal).Fix(Settings.NounNumber, NounNumber.SingularPlural));
 
@@ -85,7 +85,7 @@ public class PolitenessTests
     [Fact]
     public void Realize_CommandToAPoliteYouAgreeingAsAThirdPerson_IsAJussive()
     {
-        var language = With(PolitenessSystem.ByDistance, PoliteSource.ThirdPlural, s => s
+        var language = With(AddressRule.ByDistance, PoliteDegrees.Two, PoliteSource.ThirdPlural, s => s
             .Fix(Settings.Hortatives, HortativeForms.LikeImperative).Fix(Settings.DropsSubjects, false));
 
         Assert.Contains("JUSS", Glosses(language, Stranger, Sleep));
@@ -97,7 +97,7 @@ public class PolitenessTests
     [Fact]
     public void Realize_CommandToAPoliteYouAgreeingAsAPlural_IsThePluralImperative()
     {
-        var language = With(PolitenessSystem.ByDistance, PoliteSource.SecondPlural, s => s.Fix(Settings.Imperatives, ImperativeForms.SingularAndPlural));
+        var language = With(AddressRule.ByDistance, PoliteDegrees.Two, PoliteSource.SecondPlural, s => s.Fix(Settings.Imperatives, ImperativeForms.SingularAndPlural));
 
         Assert.Contains("IMP.PL", Glosses(language, Stranger, Sleep));
         Assert.Contains("IMP.SG", Glosses(language, Hearers.Familiar, Sleep));
@@ -106,7 +106,7 @@ public class PolitenessTests
     [Fact]
     public void Realize_ThreeDegrees_GiveEachStandingItsOwn()
     {
-        var language = With(PolitenessSystem.ThreeDegrees, PoliteSource.OwnForm, s => s.Fix(Settings.DropsSubjects, false));
+        var language = With(AddressRule.ByDistance, PoliteDegrees.Three, PoliteSource.OwnForm, s => s.Fix(Settings.DropsSubjects, false));
 
         Assert.Equal("2SG.HON", YouSaid(language, Elder, YouSleep));
         Assert.Equal("2SG.POL", YouSaid(language, Friend, YouSleep));
@@ -116,7 +116,7 @@ public class PolitenessTests
     [Fact]
     public void Realize_NoPoliteness_SaysOneYouToEveryone()
     {
-        var language = GeneratedLanguages.With(s => s.Fix(Settings.PolitenessSystem, PolitenessSystem.None));
+        var language = GeneratedLanguages.With(s => s.Fix(Settings.PolitePronouns, PoliteDegrees.None));
 
         Assert.Equal(Glosses(language, Hearers.Familiar, YouSleep), Glosses(language, Elder, YouSleep));
     }
@@ -124,7 +124,7 @@ public class PolitenessTests
     [Fact]
     public void Realize_Quote_SaysYouToItsOwnHearer()
     {
-        var language = With(PolitenessSystem.ByDistance, PoliteSource.SecondPlural, s => s.Fix(Settings.DropsSubjects, false));
+        var language = With(AddressRule.ByDistance, PoliteDegrees.Two, PoliteSource.SecondPlural, s => s.Fix(Settings.DropsSubjects, false));
         var line = Assert.Single(ClauseFile.Parse("x\n  say  subject:3SG.F  recipient:2SG  quote:[sleep  subject:2SG  hearer:equal.distant]  hearer:equal.close")).Utterance;
 
         var meanings = Syntax.Realize(language, line, "x").Words.Select(w => w.Word.Root?.Meaning).Where(m => m is not null && m.StartsWith('2')).ToList();
@@ -133,20 +133,30 @@ public class PolitenessTests
     }
 
     [Fact]
-    public void Write_PolitenessSystem_DropsItOrChangesTheRuleButMakesNoForms()
+    public void Write_PolitePronouns_DropsThemButMakesNoForms()
     {
-        var two = With(PolitenessSystem.ByDistance, PoliteSource.SecondPlural).Politeness;
-        var one = GeneratedLanguages.With(s => s.Fix(Settings.PolitenessSystem, PolitenessSystem.None)).Politeness;
+        var two = With(AddressRule.ByDistance, PoliteDegrees.Two, PoliteSource.SecondPlural).Politeness;
+        var one = GeneratedLanguages.With(s => s.Fix(Settings.PolitePronouns, PoliteDegrees.None)).Politeness;
 
-        Assert.IsType<OneDegree>(Settings.PolitenessSystem.Write(two, [PolitenessSystem.None]).Degrees.Value);
-        Assert.Equal(PolitenessSystem.ByPower, Settings.PolitenessSystem.Write(two, [PolitenessSystem.ByPower]).System);
-        Assert.Contains("can't be written in", Assert.Throws<NoFormException>(() => Settings.PolitenessSystem.Write(one, [PolitenessSystem.ByDistance])).Message);
+        Assert.IsType<OneYou>(Settings.PolitePronouns.Write(two, [PoliteDegrees.None]).Pronouns.Value);
+        Assert.Contains("can't be written in", Assert.Throws<NoFormException>(() => Settings.PolitePronouns.Write(one, [PoliteDegrees.Two])).Message);
+    }
+
+    [Fact]
+    public void Write_AddressRule_ChangesWhoGetsThePoliteYou()
+    {
+        var language = With(AddressRule.ByDistance, PoliteDegrees.Two, PoliteSource.SecondPlural);
+        var byPower = Settings.AddressRule.Write(language.Politeness, [AddressRule.ByPower]);
+
+        Assert.NotNull(language.Politeness.For(Stranger));
+        Assert.Null(byPower.For(Stranger));
+        Assert.NotNull(byPower.For(Elder));
     }
 
     [Theory]
-    [InlineData("""{ "politeness": "None", "polite-source": "SecondPlural" }""")]
-    [InlineData("""{ "politeness": "ByPower", "polite-source": "None" }""")]
-    [InlineData("""{ "politeness": "ThreeDegrees", "polite-source": "SecondPlural" }""")]
+    [InlineData("""{ "polite-pronouns": "None", "polite-source": "SecondPlural" }""")]
+    [InlineData("""{ "polite-pronouns": "Two", "polite-source": "None" }""")]
+    [InlineData("""{ "polite-pronouns": "Three", "polite-source": "SecondPlural" }""")]
     public void Problems_ContradictoryPoliteness_SaysWhy(string json)
     {
         var spec = SpecFile.Parse(json);

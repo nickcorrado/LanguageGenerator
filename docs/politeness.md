@@ -34,7 +34,7 @@ enum SocialDistance { Close, Distant }             // close as family and friend
 
 ## Which 'you' a standing gets
 
-A language with a distinction has a familiar 'you', its ordinary second person, and one or two polite ones. Each standing gets one of them by the language's rule:
+A language with a distinction has a familiar 'you', its ordinary second person, and one or two polite ones. Each standing gets one of them by the language's rule, where there are two, which is the language's and not the pronoun's, since a culture that gives *vous* to strangers weighs every honorific it has the same way, as Korean speech levels and Korean address terms both follow age and rank:
 
 | Hearer | Distance | By distance | By power | By both | Three degrees |
 | --- | --- | --- | --- | --- | --- |
@@ -52,7 +52,7 @@ A language with a distinction has a familiar 'you', its ordinary second person, 
 
 A 'you' said to no one in particular, as on a sign, gets what a distant equal does, as German notices say *Sie* and French ones *vous*.
 
-WALS 45A counts 136 of 207 languages with no politeness distinction in their pronouns, 49 with two degrees and 15 with more, whose proportions the degrees follow, leaving out the 7 that avoid pronouns. Helmbrecht notes that the sample leans toward Europe and South and East Asia, where these distinctions cluster. Nobody counts the rules, so the 49 are split evenly among them, as a guess.
+WALS 45A counts 136 of 207 languages with no politeness distinction in their pronouns, 49 with two degrees and 15 with more, whose proportions the degrees follow, leaving out the 7 that avoid pronouns. Helmbrecht notes that the sample leans toward Europe and South and East Asia, where these distinctions cluster. Nobody counts the rules, so each language draws one evenly, as a guess, whether or not it has two degrees of anything for it to divide.
 
 ## Where the polite 'you' comes from
 

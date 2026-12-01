@@ -1,21 +1,23 @@
-namespace LanguageGenerator;
+﻿namespace LanguageGenerator;
 
 //the polite 'you'
 public static partial class Generator
 {
-    /*
-      WALS 45A counts 136 of its 207 languages with no politeness distinction in their pronouns, 49
-      with two degrees and 15 with more, leaving out the 7 that avoid pronouns. Nobody counts which
-      hearers get the polite one where there are two, so the 49 are split evenly among the rules,
-      as a guess, which these weights give with the rest counted three times over
-     */
-    private static readonly (PolitenessSystem Value, int Languages)[] PolitenessCounts =
+    //nobody counts which hearers get the polite one where there are two, so the rules are even, as a guess
+    private static readonly (AddressRule Value, int Languages)[] AddressRuleCounts =
     [
-        (PolitenessSystem.None, 3 * 136),
-        (PolitenessSystem.ByDistance, 49),
-        (PolitenessSystem.ByPower, 49),
-        (PolitenessSystem.ByBoth, 49),
-        (PolitenessSystem.ThreeDegrees, 3 * 15),
+        (AddressRule.ByDistance, 1),
+        (AddressRule.ByPower, 1),
+        (AddressRule.ByBoth, 1),
+    ];
+
+    //WALS 45A counts 136 of its 207 languages with no politeness distinction in their pronouns, 49
+    //with two degrees and 15 with more, leaving out the 7 that avoid pronouns
+    private static readonly (PoliteDegrees Value, int Languages)[] PoliteYouCounts =
+    [
+        (PoliteDegrees.None, 136),
+        (PoliteDegrees.Two, 49),
+        (PoliteDegrees.Three, 15),
     ];
 
     /*
@@ -39,7 +41,8 @@ public static partial class Generator
     ];
 
     /*
-      a language's polite 'you', if it has one. A borrowed one is the same word as what it's
+      how a language says a hearer's standing: the rule it weighs one by, and its polite 'you', if
+      it has one. A borrowed one is the same word as what it's
       borrowed from, coined again with the gloss of what it means, as a gendered pronoun reuses the
       masculine's form. One of its own is short and kept apart from the other pronouns, as they are
       from each other, and its plural is a word of its own too, as Spanish ustedes is beside usted.
@@ -47,7 +50,8 @@ public static partial class Generator
      */
     public static Politeness GeneratePoliteness(Random rand, PronounSystem pronouns, Phonology phonology)
     {
-        var system = Sampling.Categorical(rand, PolitenessCounts);
+        var rule = Sampling.Categorical(rand, AddressRuleCounts);
+        var degrees = Sampling.Categorical(rand, PoliteYouCounts);
         var distinct = new DistinctForms();
         foreach (var form in pronouns.Forms.Values)
         {
@@ -71,15 +75,14 @@ public static partial class Generator
         }
         IReadOnlyList<Phoneme> Own() => distinct.Draw(() => GenerateForm(rand, phonology, 0.15, maxSyllables: 2));
 
-        Degrees degrees = system switch
+        PoliteYous yous = degrees switch
         {
-            PolitenessSystem.None => new OneDegree(),
-            PolitenessSystem.ByDistance or PolitenessSystem.ByPower or PolitenessSystem.ByBoth =>
-                new TwoDegrees(system, Polite(Sampling.Categorical(rand, PoliteSourceCounts), Respect.Polite)),
-            PolitenessSystem.ThreeDegrees => new ThreeDegrees(Polite(PoliteSource.SecondPlural, Respect.Polite),
+            PoliteDegrees.None => new OneYou(),
+            PoliteDegrees.Two => new TwoYous(Polite(Sampling.Categorical(rand, PoliteSourceCounts), Respect.Polite)),
+            PoliteDegrees.Three => new ThreeYous(Polite(PoliteSource.SecondPlural, Respect.Polite),
                 Polite(Sampling.Categorical(rand, HonorificSourceCounts), Respect.Honorific)),
-            _ => throw new ArgumentOutOfRangeException(nameof(system), system, null),
+            _ => throw new ArgumentOutOfRangeException(nameof(degrees), degrees, null),
         };
-        return new Politeness(degrees, rand.NextDouble() < 0.5);
+        return new Politeness(rule, yous, rand.NextDouble() < 0.5);
     }
 }

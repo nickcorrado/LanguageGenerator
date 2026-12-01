@@ -181,9 +181,10 @@ public static class LanguageDescription
         output.WriteLine("  " + string.Join(", ", pronouns.Forms.Values.Distinct().Select(p =>
             $"{p.Root.Meaning} {phonology.Realize(new Word([p.Root])).Spell(orthography)}")));
         var politeness = lang.Politeness;
-        if (politeness.Degrees.Value is not OneDegree)
+        if (politeness.Pronouns.Value is not OneYou)
         {
-            output.WriteLine($"Polite 'you' ({politeness.System}, from {politeness.Source}, predicates agreeing by {(politeness.PredicatesByMeaning ? "meaning" : "form")}):");
+            var rule = politeness.Pronouns.Value is TwoYous ? $"{politeness.Rule}, " : "";
+            output.WriteLine($"Polite 'you' ({politeness.PronounDegrees} degrees, {rule}from {politeness.Source}, predicates agreeing by {(politeness.PredicatesByMeaning ? "meaning" : "form")}):");
             output.WriteLine("  " + string.Join(", ", politeness.Forms.Select(p => $"{p.Root.Meaning} {phonology.Realize(new Word([p.Root])).Spell(orthography)}")));
         }
 
