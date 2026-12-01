@@ -206,6 +206,21 @@ public static class LanguageDescription
             HortativeMarkers markers => $"Hortatives like the imperative: 1 {Spelled(commands.Position, markers.Hortative)}, 3 {Spelled(commands.Position, markers.Jussive)}",
             HortativeParticle particle => $"Hortatives with a particle {(particle.Side == Side.Before ? "before" : "after")} the present: {Spelled(particle.Side == Side.Before ? ExponentPosition.PrecedingParticle : ExponentPosition.FollowingParticle, particle.Hortative)}",
         });
+        string Register(RegisterMarker marker) => marker switch
+        {
+            Bound bound => Spelled(((Exponent)bound).Position, bound.Affix),
+            RegisterParticle particle => $"{Spelled(particle.Side == Side.Before ? ExponentPosition.PrecedingParticle : ExponentPosition.FollowingParticle, particle.Particle)} {(particle.Side == Side.Before ? "first" : "last")}",
+        };
+        var registers = politeness.Verbs switch
+        {
+            PlainVerbs => null,
+            TwoRegisters two => $"plain, POL {Register(two.Polite)}",
+            ThreeRegisters three => $"plain, POL {Register(three.Polite)}, HON {Register(three.Honorific)}",
+        };
+        if (registers is not null)
+        {
+            output.WriteLine($"Registers ({politeness.VerbDegrees}{(politeness.Verbs.Value is TwoRegisters ? $", {politeness.Rule}" : "")}): {registers}");
+        }
         var predication = lang.Predication;
         var copula = phonology.Realize(new Word([predication.Copula.Root])).Spell(orthography);
         var genders = lang.Genders;
@@ -484,6 +499,12 @@ public static class LanguageDescription
                 "you are good, said to a stranger above the speaker"),
             (new Message((Sentence)Told(new Event(new Doing("eat", Phrase("fish", Number.Singular)), new Pronoun(Person.Second, Number.Singular), [], []), false), elder),
                 "eat the fish, said to a stranger above the speaker"),
+            (new Message((Sentence)Declared(new Event(new Doing("sleep", null), Phrase("dog", Number.Singular), [], []), Tense.Present, null, false), Familiar),
+                "the dog sleeps, said to a child"),
+            (new Message((Sentence)Declared(new Event(new Doing("sleep", null), Phrase("dog", Number.Singular), [], []), Tense.Present, null, false), new Particular(new Standing(Power.Equal, SocialDistance.Distant), null)),
+                "the dog sleeps, said to a stranger"),
+            (new Message((Sentence)Declared(new Event(new Doing("sleep", null), Phrase("dog", Number.Singular), [], []), Tense.Present, null, false), elder),
+                "the dog sleeps, said to a stranger above the speaker"),
         ];
         (Sentence Clause, string Translation)[] coordinated =
         [

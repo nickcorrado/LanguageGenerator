@@ -169,6 +169,11 @@ public static class SpecRules
         SpecRule.Together(Settings.PolitePronouns, Settings.PoliteSource,
             (degrees, source) => (degrees == PoliteDegrees.None) == (source == PoliteSource.None) && !(degrees == PoliteDegrees.Three && source == PoliteSource.SecondPlural),
             "A polite-source is None just where polite-pronouns is None, and isn't SecondPlural with Three, whose middle degree that is."),
+        //a register is marked just where there's one beside the plain, and only by an affix where words take them
+        SpecRule.Together(Settings.PoliteVerbs, Settings.PoliteVerbMarker, (degrees, marking) => (degrees == PoliteDegrees.None) == (marking == RegisterMarking.None),
+            "A polite-verb-marker is None just where polite-verbs is None."),
+        SpecRule.Together(Settings.Fusion, Settings.PoliteVerbMarker, (fusion, marking) => fusion != Fusion.Isolating || marking != RegisterMarking.Affix,
+            "A polite-verb-marker can only be an Affix where words take affixes, so fusion can't be Isolating."),
         //hortatives like the imperative are like it in both numbers, which needs an imperative for both
         SpecRule.Together(Settings.Imperatives, Settings.Hortatives,
             (imperatives, hortatives) => hortatives != HortativeForms.LikeImperative || imperatives is ImperativeForms.SingularAndPlural or ImperativeForms.OneForBoth,

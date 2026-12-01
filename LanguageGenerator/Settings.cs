@@ -346,6 +346,13 @@ public static class Settings
     /// <summary>Whether a predicate adjective agrees with a polite 'you' by who's meant, as French vous êtes gentil does, or by its form.</summary>
     public static Setting<Politeness, bool> PolitePredicatesByMeaning { get; } = PolitenessStage.Declare("polite-predicates-by-meaning", Nouns,
         p => p.PredicatesByMeaning, (p, byMeaning) => p with { PredicatesByMeaning = byMeaning }, YesNo);
+    /// <summary>How many registers the language's verb says to its hearer, beside the plain one: none, two or three.</summary>
+    public static Setting<Politeness, PoliteDegrees> PoliteVerbs { get; } = PolitenessStage.Declare("polite-verbs", Clauses,
+        p => p.VerbDegrees, SettingWrites.WithPoliteVerbs, Choice<PoliteDegrees>.Of(Enum.GetValues<PoliteDegrees>()));
+    /// <summary>Whether a register is marked by an affix on the verb or a word at the sentence's edge.</summary>
+    public static Setting<Politeness, RegisterMarking> PoliteVerbMarker { get; } = PolitenessStage.Declare("polite-verb-marker", Clauses,
+        p => p.VerbMarking, SettingWrites.Unwritable<Politeness, RegisterMarking>("Registers marked another way"),
+        Choice<RegisterMarking>.Of(Enum.GetValues<RegisterMarking>()));
 
     //predication
 

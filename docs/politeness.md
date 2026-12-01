@@ -1,6 +1,6 @@
 # Politeness
 
-How each line says how its hearer stands to its speaker, or that it's for no one in particular, and how a language says 'you' by it: French *vous* beside *tu*, German *Sie* beside *du*, Hindi's *tū*, *tum* and *āp*. Each language decides which 'you' a standing gets, what that 'you' is made from, and what agrees with it. Honorifics on the verb and the rest of what the roadmap calls registers are [still to build](#still-to-build).
+How each line says how its hearer stands to its speaker, or that it's for no one in particular, and how a language says 'you' by it: French *vous* beside *tu*, German *Sie* beside *du*, Hindi's *tū*, *tum* and *āp*. Each language decides which 'you' a standing gets, what that 'you' is made from, and what agrees with it. [addressee-honorifics.md](addressee-honorifics.md) has how the verb says the same standing, by the same rule, and the rest of what honorifics can do is [still to build](#still-to-build).
 
 English never shows any of this, so the clause file says what English can't: who's speaking to whom, and how they stand. That's a judgment of the story, not of the sentence, which [Glossing the hearer](#glossing-the-hearer) describes.
 
@@ -104,7 +104,6 @@ No measure of Hollow changes, since English says nothing that's lost. It's check
 
 | Item | Where it goes | Still to build |
 | --- | --- | --- |
-| Honorifics for the hearer on the verb, as Korean speech levels and Japanese *-masu* are, the roadmap's registers | The hearer, which every utterance has already | The markers, their degrees by the same rules, and a plain style for no one in particular, as Korean *-n-da* is |
 | Honorifics for whoever's spoken of, as Korean *-si-* is for a king, and Hindi *ve* for a respected 'he' | A standing on a third person, against the speaker | Judging one for each noun phrase |
 | Avoiding pronouns, as Japanese and Thai address with titles and kin terms, WALS 45A's 7 | The hearer | A noun for the hearer where the line has no vocative |
 | A humble 'I', as Japanese *watakushi*, and Classical Chinese 'your servant' | The speaker's side of the standing | Their forms |

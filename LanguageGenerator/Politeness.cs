@@ -86,10 +86,45 @@ public record TwoYous(PoliteYou Polite);
 /// </summary>
 public record ThreeYous(PoliteYou Polite, PoliteYou Honorific);
 
+/*
+  how a language's verb says how its hearer stands, whether or not the hearer is in the sentence,
+  as Japanese tabemasu is a polite taberu 'eats', and Comrie's speaker-to-hearer axis has it. Nobody
+  counts these, and they cluster in East and South-East Asia
+ */
+/// <summary>How many registers a language's verb tells apart, beside the plain one.</summary>
+public union PoliteVerbs(PlainVerbs, TwoRegisters, ThreeRegisters);
+
+/// <summary>No marker for the hearer, as in most languages.</summary>
+public record PlainVerbs;
+
+/// <summary>A plain register and a polite one, as Japanese has taberu and tabemasu.</summary>
+public record TwoRegisters(RegisterMarker Polite);
+
+/// <summary>A plain register, a polite one and a deferential one, as Korean's levels come to when grouped by who gets them.</summary>
+public record ThreeRegisters(RegisterMarker Polite, RegisterMarker Honorific);
+
+/// <summary>
+/// What marks a register: an affix on the finite verb, outside everything else on it, as Korean's
+/// endings are, or a word of its own at the sentence's edge, as Thai khrap and Tagalog po are.
+/// </summary>
+public union RegisterMarker(Bound, RegisterParticle);
+
+/// <summary>A word marking a register, first or last in the sentence.</summary>
+public record RegisterParticle(Particle Particle, Side Side);
+
+/// <summary>How a language marks a register, as a spec names it.</summary>
+public enum RegisterMarking
+{
+    //a language with no registers marks none
+    None,
+    Affix,
+    Particle,
+}
+
 /// <summary>
 /// How a language says how a hearer stands to the speaker: the rule it weighs a standing by, which
-/// 'you' each hearer gets, and whether a predicate adjective agrees with a polite one by its form
-/// or by who's meant.
+/// 'you' each hearer gets, whether a predicate adjective agrees with a polite one by its form or by
+/// who's meant, and which register its verb says to each hearer.
 /// </summary>
 /*
   Comrie finds the finite verb agreeing with a polite 'you' as its form, and predicate adjectives
@@ -97,8 +132,46 @@ public record ThreeYous(PoliteYou Polite, PoliteYou Honorific);
   Russian short adjective in vy dobry plural, by form. Corbett's agreement hierarchy has a predicate
   agree by meaning more readily than an attributive adjective and less than a pronoun
  */
-public record Politeness(AddressRule Rule, PoliteYous Pronouns, bool PredicatesByMeaning)
+public record Politeness(AddressRule Rule, PoliteYous Pronouns, bool PredicatesByMeaning, PoliteVerbs Verbs)
 {
+    public PoliteDegrees VerbDegrees => Verbs switch
+    {
+        PlainVerbs => PoliteDegrees.None,
+        TwoRegisters => PoliteDegrees.Two,
+        ThreeRegisters => PoliteDegrees.Three,
+    };
+
+    public RegisterMarking VerbMarking => Verbs switch
+    {
+        PlainVerbs => RegisterMarking.None,
+        TwoRegisters two => Marking(two.Polite),
+        ThreeRegisters three => Marking(three.Polite),
+    };
+
+    private static RegisterMarking Marking(RegisterMarker marker) => marker switch
+    {
+        Bound => RegisterMarking.Affix,
+        RegisterParticle => RegisterMarking.Particle,
+    };
+
+    /*
+      the marker of the register a hearer gets, or null for the plain one, which is unmarked. No one
+      in particular gets the plain one, as Korean books are written in plain -da and Japanese
+      narration in plain da and dearu: text addressed to no one is plain
+     */
+    public RegisterMarker? RegisterFor(Hearer hearer) => hearer.Value switch
+    {
+        General => (RegisterMarker?)null,
+        Particular particular => (Verbs.Value, Level(particular.Standing, VerbDegrees)) switch
+        {
+            (_, 0) => (RegisterMarker?)null,
+            (TwoRegisters two, 1) => two.Polite,
+            (ThreeRegisters three, 1) => three.Polite,
+            (ThreeRegisters three, 2) => three.Honorific,
+            var (verbs, level) => throw new InvalidOperationException($"{verbs} has no register {level}."),
+        },
+    };
+
     public PoliteDegrees PronounDegrees => Pronouns switch
     {
         OneYou => PoliteDegrees.None,

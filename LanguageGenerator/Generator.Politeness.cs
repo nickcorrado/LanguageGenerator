@@ -46,9 +46,10 @@ public static partial class Generator
       borrowed from, coined again with the gloss of what it means, as a gendered pronoun reuses the
       masculine's form. One of its own is short and kept apart from the other pronouns, as they are
       from each other, and its plural is a word of its own too, as Spanish ustedes is beside usted.
-      Whether a predicate agrees with it by its form or by who's meant is a guess, even
+      Whether a predicate agrees with it by its form or by who's meant is a guess, even, and so is
+      whether its registers are marked by an affix or a particle, a particle in an isolating language
      */
-    public static Politeness GeneratePoliteness(Random rand, PronounSystem pronouns, Phonology phonology)
+    public static Politeness GeneratePoliteness(Random rand, PronounSystem pronouns, MorphologicalProfile morphology, Phonology phonology)
     {
         var rule = Sampling.Categorical(rand, AddressRuleCounts);
         var degrees = Sampling.Categorical(rand, PoliteYouCounts);
@@ -83,6 +84,42 @@ public static partial class Generator
                 Polite(Sampling.Categorical(rand, HonorificSourceCounts), Respect.Honorific)),
             _ => throw new ArgumentOutOfRangeException(nameof(degrees), degrees, null),
         };
-        return new Politeness(rule, yous, rand.NextDouble() < 0.5);
+        var byMeaning = rand.NextDouble() < 0.5;
+
+        var markers = new DistinctForms();
+        //a word of its own in an isolating language, and otherwise now and then, as Tagalog po is in a language
+        //with affixes, which is a guess
+        var marking = morphology.Fusion == Fusion.Isolating || rand.NextDouble() < 0.3 ? RegisterMarking.Particle : RegisterMarking.Affix;
+        //a prefix as often as the language's affixes are prefixes, and a particle mostly last
+        var side = marking == RegisterMarking.Affix
+            ? rand.NextDouble() < PrefixChance(morphology) ? Side.Before : Side.After
+            : rand.NextDouble() < 0.8 ? Side.After : Side.Before;
+        RegisterMarker Register(Respect respect)
+        {
+            var form = markers.Draw(() => MarkerForm(rand, marking == RegisterMarking.Affix, phonology));
+            return marking == RegisterMarking.Affix
+                ? new Bound(CoinAffix(rand, phonology, form, [respect]), side)
+                : new RegisterParticle(new Particle(form, [respect]), side);
+        }
+        PoliteVerbs verbs = Sampling.Categorical(rand, PoliteVerbCounts) switch
+        {
+            PoliteDegrees.None => new PlainVerbs(),
+            PoliteDegrees.Two => new TwoRegisters(Register(Respect.Polite)),
+            PoliteDegrees.Three => new ThreeRegisters(Register(Respect.Polite), Register(Respect.Honorific)),
+            var other => throw new ArgumentOutOfRangeException(nameof(other), other, null),
+        };
+        return new Politeness(rule, yous, byMeaning, verbs);
     }
+
+    /*
+      how many registers a language's verb tells apart. Nobody counts these: WALS has no chapter on
+      them, and they cluster in East and South-East Asia, with Basque, Tibetan and a few others, so
+      these odds are guesses, most languages having none
+     */
+    private static readonly (PoliteDegrees Value, int Languages)[] PoliteVerbCounts =
+    [
+        (PoliteDegrees.None, 90),
+        (PoliteDegrees.Two, 7),
+        (PoliteDegrees.Three, 3),
+    ];
 }

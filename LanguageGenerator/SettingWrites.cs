@@ -215,6 +215,12 @@ internal static class SettingWrites
         : degrees == PoliteDegrees.None ? drawn with { Pronouns = new OneYou() }
         : throw NoForm($"A 'you' with {degrees} degrees of politeness");
 
+    //registers written in: none from any, but not more, which would need markers the draw may not have
+    public static Politeness WithPoliteVerbs(Politeness drawn, PoliteDegrees degrees) =>
+        drawn.VerbDegrees == degrees ? drawn
+        : degrees == PoliteDegrees.None ? drawn with { Verbs = new PlainVerbs() }
+        : throw NoForm($"A verb with {degrees} registers");
+
     public static HortativeForms HortativesOf(Commands commands) => commands.Hortatives switch
     {
         HortativeMarkers => HortativeForms.LikeImperative,
