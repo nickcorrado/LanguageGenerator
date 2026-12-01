@@ -31,12 +31,12 @@ public static partial class Generator
     public static PronounSystem GeneratePronouns(Random rand, Paradigms paradigms, MorphologicalProfile morphology, WordOrder wordOrder, Phonology phonology)
     {
         var firstPersonPlural = Sampling.Categorical(rand, FirstPersonPluralCounts);
-        List<Pronoun> meanings =
+        List<PronounForm> meanings =
         [
             new(Person.First, Number.Singular), new(Person.Second, Number.Singular), new(Person.Third, Number.Singular),
             .. firstPersonPlural switch
             {
-                FirstPersonPlural.Plain => (Pronoun[])[new(Person.First, Number.Plural)],
+                FirstPersonPlural.Plain => (PronounForm[])[new(Person.First, Number.Plural)],
                 FirstPersonPlural.InclusiveExclusive => [new(Person.First, Number.Plural, Clusivity.Inclusive), new(Person.First, Number.Plural, Clusivity.Exclusive)],
                 FirstPersonPlural.SameAsSingular => [],
                 _ => throw new ArgumentOutOfRangeException(nameof(firstPersonPlural), firstPersonPlural, null),
@@ -44,7 +44,7 @@ public static partial class Generator
             new(Person.Second, Number.Plural), new(Person.Third, Number.Plural),
         ];
 
-        var forms = new Dictionary<Pronoun, Lexeme>();
+        var forms = new Dictionary<PronounForm, Lexeme>();
         var distinct = new DistinctForms();
         List<Phoneme> NewForm() => distinct.Draw(() => GenerateForm(rand, phonology, 0.15, maxSyllables: 2));
         foreach (var meaning in meanings)
@@ -81,7 +81,7 @@ public static partial class Generator
         List<Gender> genders = gendered == PronounGender.None ? []
             : rand.NextDouble() < 0.6 ? [Gender.Masculine, Gender.Feminine]
             : [Gender.Masculine, Gender.Feminine, Gender.Neuter];
-        var withGender = new Dictionary<Pronoun, Lexeme>();
+        var withGender = new Dictionary<PronounForm, Lexeme>();
         foreach (var (meaning, lexeme) in forms)
         {
             if (!PronounSystem.Distinguishes(gendered, meaning.Person, meaning.Number))

@@ -6,10 +6,11 @@
   language's choices (word order, role markers, paradigms, phonology) come together
  */
 /// <summary>
-/// A noun or an indefinite pronoun, and a relative clause saying more of it, if it has one, as in
-/// 'the net she was mending' or 'nobody who goes into the forest'.
+/// A noun or an indefinite pronoun, a relative clause saying more of it, if it has one, as in 'the
+/// net she was mending' or 'nobody who goes into the forest', and how the speaker regards whoever
+/// it is, as someone above them, say, or no way in particular.
 /// </summary>
-public record NounPhrase(Nominal Head, Propositional? Relative);
+public record NounPhrase(Nominal Head, Propositional? Relative, Regard Regard);
 
 /// <summary>What a noun phrase is of: a noun with what modifies it, or an indefinite pronoun.</summary>
 public union Nominal(Noun, IndefinitePronoun)
@@ -495,7 +496,7 @@ public static class Syntax
         var conjoined = InTwoClauses(speech, standard);
         var relative = new Proposition(new Event(new Being(conjoined ? Plain(compared) : compared), new Gap(null), [], []), Tense.Present);
         Sentence? denial = conjoined ? Denial(Plain(compared), standard) : (Sentence?)null;
-        return (new NounPhrase(noun with { Adjectives = [.. noun.Adjectives.Where((_, i) => i != at)] }, relative), denial);
+        return (new NounPhrase(noun with { Adjectives = [.. noun.Adjectives.Where((_, i) => i != at)] }, relative, phrase.Regard), denial);
     }
 
     //a noun phrase with its relative clause, if it has one, before or after it all
@@ -505,7 +506,7 @@ public static class Syntax
         {
             return words;
         }
-        var relative = RelativeClause(speech, (Clause)new Declarative(clause), phrase.Head);
+        var relative = RelativeClause(speech, (Clause)new Declarative(clause), phrase);
         return speech.Language.Relativization.BeforeNoun ? [.. relative, .. words] : [.. words, .. relative];
     }
 
@@ -516,7 +517,7 @@ public static class Syntax
       on the clause's verb, which it leaves bare of tense and agreement, as a participle is, and one
       that's a word goes at the clause's edge beside its noun
      */
-    private static IReadOnlyList<Word> RelativeClause(Speech speech, Sentence clause, Nominal head)
+    private static IReadOnlyList<Word> RelativeClause(Speech speech, Sentence clause, NounPhrase head)
     {
         //a relative clause is inside the line, so it takes no register
         speech = speech.Within;
@@ -526,7 +527,7 @@ public static class Syntax
         {
             RelativeStrategy.Gap => new Gap(head),
             RelativeStrategy.Resumptive => Pronominal(speech, head),
-            RelativeStrategy.Pronoun => new RelativeWord(RelativePronounFor(speech, head, role), head),
+            RelativeStrategy.Pronoun => new RelativeWord(RelativePronounFor(speech, head.Head, role), head),
             var strategy => throw new ArgumentOutOfRangeException(nameof(clause), strategy, null),
         };
         var filled = Filled(clause, filler);
@@ -771,15 +772,35 @@ public static class Syntax
         return words;
     }
 
-    //the pronoun that refers back to something already said
-    private static Pronoun Pronominal(Speech speech, Argument argument) => argument.Value is Pronoun pronoun
-        ? pronoun
-        : AgreementOf(speech, argument) is var (person, number) ? new Pronoun(person, number, Gender: GenderOf(speech, argument)) : throw new InvalidOperationException();
+    //the pronoun that refers back to something already said, as a resumptive one does to its relative
+    //clause's noun, regarded as what it refers back to is
+    private static Pronoun Pronominal(Speech speech, Argument argument)
+    {
+        if (argument.Value is Pronoun pronoun)
+        {
+            return pronoun;
+        }
+        var (person, number) = AgreementOf(speech, argument);
+        var gender = GenderOf(speech, argument);
+        return person == Person.First ? new FirstPerson(number, null, gender)
+            : person == Person.Second ? new SecondPerson(number, gender)
+            : new ThirdPerson(number, gender, RegardOf(argument));
+    }
 
-    //the pronoun that refers back to a noun or an indefinite pronoun, as a resumptive one does to its relative clause's
-    private static Pronoun Pronominal(Speech speech, Nominal nominal) => AgreementOf(speech, nominal) is var (person, number)
-        ? new Pronoun(person, number, Gender: GenderOf(speech, nominal))
-        : throw new InvalidOperationException();
+    /*
+      how the speaker regards what an argument refers to: a noun phrase's own regard, or a third
+      person's, what a gap or a relative word stands for, and what things joined share, if they all
+      share one. Anything else is regarded no way in particular, as a clause or a question word is
+     */
+    private static Regard RegardOf(Argument argument) => argument.Value switch
+    {
+        NounPhrase phrase => phrase.Regard,
+        Pronoun { Value: ThirdPerson third } => third.Regard,
+        Gap { Head: { } head } => head.Regard,
+        RelativeWord word => word.Head.Regard,
+        Coordination c when c.Items.Select(RegardOf).Distinct().Count() == 1 => RegardOf(c.Items[0]),
+        _ => new Unregarded(),
+    };
 
     //a command is never under another clause, so it never shares one's subject
     private static Sentence WithSubject(Sentence statement, Argument subject) => statement.Value switch
@@ -947,7 +968,7 @@ public static class Syntax
         Event = spine.Event with
         {
             Predicate = new Doing(done.Verb, spine.Event.Subject),
-            Subject = done.Agent.HasValue ? done.Agent.GetValueOrDefault() : new Pronoun(Person.Third, Number.Plural),
+            Subject = done.Agent.HasValue ? done.Agent.GetValueOrDefault() : (Pronoun)new ThirdPerson(Number.Plural, null, new Unregarded()),
         },
     };
 
@@ -1036,7 +1057,7 @@ public static class Syntax
         switch (marker.Value)
         {
             case RelationalNoun noun:
-                return Marked(speech, new NounPhrase(new Noun(noun.Meaning, Number.Singular, [], null, null, null, null, place), null), role);
+                return Marked(speech, new NounPhrase(new Noun(noun.Meaning, Number.Singular, [], null, null, null, null, place), null, new Unregarded()), role);
             case SpatialAdposition adposition:
             {
                 var @case = (path.Adposition is null ? path.Case : adposition.Governs) ?? Citation(speech);
@@ -1416,7 +1437,7 @@ public static class Syntax
      */
     private static ClauseWords Impersonal(Speech speech, ModalVerb modal, Proposition judged, bool denied, IReadOnlyList<Word> adverbs)
     {
-        var it = new Pronoun(Person.Third, Number.Singular);
+        Pronoun it = new ThirdPerson(Number.Singular, null, new Unregarded());
         var subject = Subject(speech, it, Role.IntransitiveSubject);
         var verb = new VerbComplex(modal.Verb, [.. NegationLayers(speech.Language.Negation, denied), .. RegisterLayers(speech)], new Finite(Tense.Present, Viewpoint.Imperfective, it));
         var (complement, balanced) = ComplementWords(speech, new Said(judged), null);
@@ -1859,7 +1880,7 @@ public static class Syntax
                 IndefinitePronoun pronoun => Indefinite(speech, pronoun, @case, localization),
                 Noun noun => Possessed(speech, noun, Determined(speech, noun, Modified(speech, noun, Features(nouns, [NumberOf(speech, noun), @case, localization])))),
             }),
-            Pronoun pronoun => pronouns.Inflect(PoliteFor(speech, pronoun) is { } polite ? polite.For(pronoun.Number) : speech.Language.Pronouns.For(pronoun), Features(pronouns, [@case, localization])),
+            Pronoun pronoun => pronouns.Inflect(PoliteFor(speech, pronoun) is { } polite ? polite.For(pronoun.Number) : speech.Language.Pronouns.For(pronoun.Form), Features(pronouns, [@case, localization])),
             //a demonstrative standing alone, or 'here' or 'there', inflects as a noun does
             DemonstrativePronoun demonstrative => nouns.Inflect(speech.Language.Demonstratives.Pronoun(demonstrative.Distance), Features(nouns, [demonstrative.Number, @case, localization])),
             DemonstrativePlace place => nouns.Inflect(speech.Language.Demonstratives.Place(place.Distance), Features(nouns, [Number.Singular, @case, localization])),

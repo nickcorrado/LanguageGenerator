@@ -90,7 +90,7 @@ public class RelativeClauseTests
     public void GenerateRelativization_IsolatingLanguage_UsesNoAffix() =>
         Assert.All(Draws(s => s.Fix(Settings.Fusion, Fusion.Isolating)), r => Assert.NotEqual(RelativizerKind.Affix, r.RelativizerKind));
 
-    private static NounPhrase Head(string noun, Number number, Clause relative) => new NounPhrase(new Noun(noun, number, [], null, null, null, Definiteness.Definite, null), Relating(relative));
+    private static NounPhrase Head(string noun, Number number, Clause relative) => new NounPhrase(new Noun(noun, number, [], null, null, null, Definiteness.Definite, null), Relating(relative), new Unregarded());
 
     //'the dogs that sleep sleep', with the gap as the relative clause's subject
     private static readonly Clause Sleeps = Declared(new Event(new Doing("sleep", null), new Gap(null), [], []), Tense.Present, null, false);
@@ -113,7 +113,7 @@ public class RelativeClauseTests
     public void Realize_GappedSubject_AgreesWithItsNoun()
     {
         var language = GeneratedLanguages.With(s => s.Fix(Settings.SubjectRelativization, RelativeStrategy.Gap).Fix(Settings.Relativizer, RelativizerKind.None));
-        var dogs = new NounPhrase(new Noun("dog", Number.Plural, [], null, null, null, Definiteness.Definite, null), null);
+        var dogs = new NounPhrase(new Noun("dog", Number.Plural, [], null, null, null, Definiteness.Definite, null), null, new Unregarded());
         var alone = Syntax.Realize(language, Hearers.Familiar, Sleeps.WithEvent(e => e with { Subject = dogs }), "x");
         var relative = Syntax.Realize(language, Hearers.Familiar, Declared(new Event(new Doing("bark", null), Head("dog", Number.Plural, Sleeps), [], []), Tense.Present, null, false), "x");
 
@@ -172,7 +172,7 @@ public class RelativeClauseTests
         var language = GeneratedLanguages.With(s => s.Fix(Settings.ObliqueRelativization, RelativeStrategy.Gap).Fix(Settings.Relativizer, RelativizerKind.None));
         var grows = Declared(new Event(new Doing("grow", null), BareNoun("tree", Number.Plural), [new(Role.Location, new Gap(null), Configuration.At)], []), Tense.Present, null, false);
         var relative = Syntax.Realize(language, Hearers.Familiar, Declared(new Event(new Doing("sleep", null), Head("field", Number.Singular, grows), [], []), Tense.Present, null, false), "x");
-        var main = Syntax.Realize(language, Hearers.Familiar, Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("field", Number.Singular, [], null, null, null, Definiteness.Definite, null), null), [], []), Tense.Present, null, false), "x");
+        var main = Syntax.Realize(language, Hearers.Familiar, Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("field", Number.Singular, [], null, null, null, Definiteness.Definite, null), null, new Unregarded()), [], []), Tense.Present, null, false), "x");
         var placeless = Syntax.Realize(language, Hearers.Familiar, grows.WithEvent(e => e with { Obliques = [] }), "x");
 
         //the relative clause is the clause without its place, nothing of the oblique left

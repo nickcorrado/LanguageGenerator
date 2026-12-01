@@ -229,6 +229,8 @@ Every line says who it's said to with `hearer:`, and so does every quote, since 
 
 Who's addressed and who's heard are the whole sentence's, so they go on the first line, not on a line joined to it, nor in a clause inside another unless that clause is quoted.
 
+Someone a line speaks of has a standing too, written `standing:` in their noun's parentheses, as `subject:(king.DEF standing:above.distant)` is the king as a speaker below him and distant from him regards him, and `(3SG.F standing:equal.close)` a 'she' who's the speaker's close equal. It's judged as a hearer's is, and many languages honor whoever's spoken of by it, as Korean puts *-si-* on a respected subject's verb (see [referent-honorifics.md](referent-honorifics.md)). It's written for every person in particular a line speaks of, the narrator's characters included, and for no one else: a thing has none, and neither do people nobody in particular is meant by, as *nobody* and *few travelers* are, so they're left as they are. A first or second person never has one, since the speaker never stands some way to themselves and the hearer stands as `hearer:` says, and neither does who's called, who stands as the hearer does. What refers back takes the standing of what it refers to, as a relative clause's `_` takes its noun's.
+
 ## Noun phrases
 
 A noun is definite with `DEF`, as in `subject:dog.DEF` for 'the dog', and indefinite with `NDF` for 'a dog'. With neither it's bare, as 'dogs', 'water' and 'my dog' are. With `PROX` or `DIST` it's 'this dog' or 'that dog' (see [Demonstratives](#demonstratives)).
@@ -245,6 +247,7 @@ Anything else that goes with a noun goes in parentheses, noun first:
 | A possessor with its own | `subject:(son possessor:(sister possessor:1SG))` | 'my sister's son' |
 | A relative clause | `object:(net.DEF relative:[mend.PST  subject:3SG.F  object:_])` | 'the net she was mending' (see [Relative clauses](#relative-clauses)) |
 | A quantifier | `subject:(traveler.PL few)` | 'few travelers' (see [Quantifiers and indefinites](#quantifiers-and-indefinites)) |
+| How the speaker regards them | `subject:(king.DEF standing:above.distant)` | 'the king', said by someone below him who doesn't know him (see [`hearer:`](#roles)) |
 
 A number makes the noun dual for two and paucal for a few, unless it says otherwise.
 
@@ -430,7 +433,7 @@ Every language has words of its own for 'yes' and 'no' here, as English does. Sa
 
 ## Pronouns
 
-Pronouns are a person and number, as in `subject:1SG` or `object:1PL.INCL`.
+Pronouns are a person and number, as in `subject:1SG` or `object:1PL.INCL`. A third person goes in parentheses with its standing, as in `subject:(3SG.M standing:above.close)`, and with nothing else.
 
 ## Noun files
 

@@ -10,7 +10,7 @@ public class PolitenessTests
     private static readonly Hearer Child = new Particular(new Standing(Power.Below, SocialDistance.Close), null);
     private static readonly Hearer Friend = new Particular(new Standing(Power.Equal, SocialDistance.Close), null);
 
-    private static readonly Pronoun You = new(Person.Second, Number.Singular);
+    private static readonly Pronoun You = new SecondPerson(Number.Singular, null);
     private static readonly Clause YouSleep = Declared(new Event(new Doing("sleep", null), You, [], []), Tense.Present, null, false);
     private static readonly Clause YouAreBig = Declared(new Event(new Being(new Adjective("big", null)), You, [], []), Tense.Present, null, false);
     private static readonly Clause Sleep = Told(new Event(new Doing("sleep", null), You, [], []), false);

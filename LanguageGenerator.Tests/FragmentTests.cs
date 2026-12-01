@@ -12,7 +12,7 @@ public class FragmentTests
 
     private static ClauseFormatException Error(string text) => Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse(text));
 
-    private static NounPhrase Definite(string meaning) => new(new Noun(meaning, Number.Singular, [], null, null, null, Definiteness.Definite, null), null);
+    private static NounPhrase Definite(string meaning) => new(new Noun(meaning, Number.Singular, [], null, null, null, Definiteness.Definite, null), null, new Unregarded());
 
     [Fact]
     public void Parse_NounAlone_StandsAlone()

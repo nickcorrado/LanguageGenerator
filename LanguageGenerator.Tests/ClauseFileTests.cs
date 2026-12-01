@@ -16,34 +16,34 @@ public class ClauseFileTests
     {
         var entry = Single("drink the wine\n  drink.IMP  object:wine  location:house  hearer:below.close");
 
-        Assert.Equal(Told(new Event(new Doing("drink", BareNoun("wine", Number.Singular)), new Pronoun(Person.Second, Number.Singular), [new(Role.Location, BareNoun("house", Number.Singular), Configuration.At)], []), false), Stated(entry.Utterance).Value);
+        Assert.Equal(Told(new Event(new Doing("drink", BareNoun("wine", Number.Singular)), (Pronoun)new SecondPerson(Number.Singular, null), [new(Role.Location, BareNoun("house", Number.Singular), Configuration.At)], []), false), Stated(entry.Utterance).Value);
     }
 
     [Fact]
     public void Parse_NegativeCommand_IsNegative()
     {
-        Assert.Equal(Told(new Event(new Doing("go", null), new Pronoun(Person.Second, Number.Singular), [], []), true), Stated(Single("don't go\n  go.IMP.NEG  hearer:below.close").Utterance).Value);
+        Assert.Equal(Told(new Event(new Doing("go", null), (Pronoun)new SecondPerson(Number.Singular, null), [], []), true), Stated(Single("don't go\n  go.IMP.NEG  hearer:below.close").Utterance).Value);
     }
 
     [Fact]
     public void Parse_CommandToSeveralPeople_TakesTheirNumber()
     {
-        Assert.Equal(Told(new Event(new Doing("go", null), new Pronoun(Person.Second, Number.Plural), [], []), false), Stated(Single("go, all of you\n  go.IMP  subject:2PL  hearer:below.close").Utterance).Value);
+        Assert.Equal(Told(new Event(new Doing("go", null), (Pronoun)new SecondPerson(Number.Plural, null), [], []), false), Stated(Single("go, all of you\n  go.IMP  subject:2PL  hearer:below.close").Utterance).Value);
     }
 
     [Fact]
     public void Parse_CommandToAnyoneElse_HasThemDoIt()
     {
-        Assert.Equal(Told(new Event(new Doing("go", null), new Pronoun(Person.First, Number.Plural, Clusivity.Inclusive), [], []), false),
+        Assert.Equal(Told(new Event(new Doing("go", null), (Pronoun)new FirstPerson(Number.Plural, Clusivity.Inclusive, null), [], []), false),
             Stated(Single("let's go\n  go.IMP  subject:1PL.INCL  hearer:below.close").Utterance).Value);
-        Assert.Equal(Told(new Event(new Doing("sleep", null), new NounPhrase(new Noun("dog", Number.Singular, [], null, null, null, Definiteness.Definite, null), null), [], []), true),
+        Assert.Equal(Told(new Event(new Doing("sleep", null), new NounPhrase(new Noun("dog", Number.Singular, [], null, null, null, Definiteness.Definite, null), null, new Unregarded()), [], []), true),
             Stated(Single("don't let the dog sleep\n  sleep.IMP.NEG  subject:dog.DEF  hearer:below.close").Utterance).Value);
     }
 
     [Fact]
     public void Parse_CommandToAWoman_KeepsHerGender()
     {
-        Assert.Equal(Told(new Event(new Doing("go", null), new Pronoun(Person.Second, Number.Singular, Gender: Gender.Feminine), [], []), false),
+        Assert.Equal(Told(new Event(new Doing("go", null), (Pronoun)new SecondPerson(Number.Singular, Gender.Feminine), [], []), false),
             Stated(Single("go\n  go.IMP  subject:2SG.F  hearer:below.close").Utterance).Value);
     }
 
@@ -71,10 +71,12 @@ public class ClauseFileTests
     [Fact]
     public void Parse_HearerCalled_IsWhoTheLineCalls()
     {
-        var marta = BareNoun("marta", Number.Singular);
+        //who's called is regarded as the hearer stands
+        var above = new Standing(Power.Above, SocialDistance.Close);
+        var equal = new Standing(Power.Equal, SocialDistance.Distant);
 
-        Assert.Equal(new Particular(new Standing(Power.Above, SocialDistance.Close), marta), Assert.IsType<Message>(Line("sleep  subject:dog  addressee:marta  hearer:above.close").Value).Hearer.Value);
-        Assert.Equal(new Call(marta, new Standing(Power.Equal, SocialDistance.Distant)), Line("addressee:marta  hearer:equal.distant").Value);
+        Assert.Equal(new Particular(above, BareNoun("marta", Number.Singular) with { Regard = above }), Assert.IsType<Message>(Line("sleep  subject:dog  addressee:marta  hearer:above.close").Value).Hearer.Value);
+        Assert.Equal(new Call(BareNoun("marta", Number.Singular) with { Regard = equal }, equal), Line("addressee:marta  hearer:equal.distant").Value);
     }
 
     [Fact]
@@ -124,10 +126,10 @@ public class ClauseFileTests
     {
         var clause = Verbal(Single("we went from the village to the river with you\n  walk.PST  source:village  subject:1PL  goal:(river big)  companion:2SG  hearer:below.close"));
 
-        Assert.Equal(Declared(new Event(new Doing("walk", null), new Pronoun(Person.First, Number.Plural), [
+        Assert.Equal(Declared(new Event(new Doing("walk", null), (Pronoun)new FirstPerson(Number.Plural, null, null), [
             new(Role.Source, BareNoun("village", Number.Singular), Configuration.At),
-            new(Role.Goal, new NounPhrase(new Noun("river", Number.Singular, [new("big", null)], null, null, null, null, null), null), Configuration.At),
-            new(Role.Companion, new Pronoun(Person.Second, Number.Singular), Configuration.At),
+            new(Role.Goal, new NounPhrase(new Noun("river", Number.Singular, [new("big", null)], null, null, null, null, null), null, new Unregarded()), Configuration.At),
+            new(Role.Companion, (Pronoun)new SecondPerson(Number.Singular, null), Configuration.At),
         ], []), Tense.Past, null, false), clause);
         Assert.NotEqual(clause.WithEvent(e => e with { Obliques = [.. clause.Event.Obliques.Reverse()] }), clause);
     }
@@ -150,9 +152,9 @@ public class ClauseFileTests
     {
         var clause = Verbal(Single("the king's old dogs saw her cat\n  see.PST  subject:(dog.PL old possessor:king)  object:(cat possessor:3SG.F)  hearer:below.close"));
 
-        Assert.Equal(new NounPhrase(new Noun("dog", Number.Plural, [new("old", null)], null, null, null, null, BareNoun("king", Number.Singular)), null), clause.Event.Subject.Value);
-        Assert.Equal(new NounPhrase(new Noun("cat", Number.Singular, [], null, null, null, null, new Pronoun(Person.Third, Number.Singular, Gender: Gender.Feminine)), null), PredicateOf<Doing>(clause).Object.GetValueOrDefault().Value);
-        Assert.NotEqual(new NounPhrase(new Noun("cat", Number.Singular, [], null, null, null, null, BareNoun("king", Number.Singular)), null), PredicateOf<Doing>(clause).Object.GetValueOrDefault().Value);
+        Assert.Equal(new NounPhrase(new Noun("dog", Number.Plural, [new("old", null)], null, null, null, null, BareNoun("king", Number.Singular)), null, new Unregarded()), clause.Event.Subject.Value);
+        Assert.Equal(new NounPhrase(new Noun("cat", Number.Singular, [], null, null, null, null, (Pronoun)new ThirdPerson(Number.Singular, Gender.Feminine, new Unregarded())), null, new Unregarded()), PredicateOf<Doing>(clause).Object.GetValueOrDefault().Value);
+        Assert.NotEqual(new NounPhrase(new Noun("cat", Number.Singular, [], null, null, null, null, BareNoun("king", Number.Singular)), null, new Unregarded()), PredicateOf<Doing>(clause).Object.GetValueOrDefault().Value);
     }
 
     [Theory]
@@ -238,14 +240,14 @@ public class ClauseFileTests
     {
         Assert.Equal(Declared(new Event(new Being(new Adjective("locked", null)), BareNoun("gate", Number.Singular), [], []), Tense.Past, null, false),
             Stated(Single("the gate was locked\n  be.PST subject:gate adjective:locked  hearer:below.close").Utterance).Value);
-        Assert.Equal(Declared(new Event(new Being(BareNoun("fool", Number.Plural)), new Pronoun(Person.Second, Number.Plural), [], []), Tense.Present, null, true),
+        Assert.Equal(Declared(new Event(new Being(BareNoun("fool", Number.Plural)), (Pronoun)new SecondPerson(Number.Plural, null), [], []), Tense.Present, null, true),
             Stated(Single("you aren't fools\n  be.NEG subject:2PL noun:fool.PL  hearer:below.close").Utterance).Value);
     }
 
     [Fact]
     public void Parse_BeWithALocation_SaysWhereItsSubjectIs()
     {
-        Assert.Equal(Declared(new Event(new Being(new Oblique(Role.Location, new NounPhrase(new Noun("house", Number.Singular, [new("big", null)], null, null, null, null, null), null), Configuration.At)), BareNoun("dog", Number.Singular), [], []), Tense.Past, null, true),
+        Assert.Equal(Declared(new Event(new Being(new Oblique(Role.Location, new NounPhrase(new Noun("house", Number.Singular, [new("big", null)], null, null, null, null, null), null, new Unregarded()), Configuration.At)), BareNoun("dog", Number.Singular), [], []), Tense.Past, null, true),
             Stated(Single("the dog wasn't in the big house\n  be.PST.NEG location:(house big) subject:dog  hearer:below.close").Utterance).Value);
     }
 
@@ -268,7 +270,7 @@ public class ClauseFileTests
     {
         var clause = Verbal(Single("the big old dogs saw the cat\n  see.PST  subject:(dog.PL big old)  object:(cat)  hearer:below.close"));
 
-        Assert.Equal(new NounPhrase(new Noun("dog", Number.Plural, [new("big", null), new("old", null)], null, null, null, null, null), null), clause.Event.Subject.Value);
+        Assert.Equal(new NounPhrase(new Noun("dog", Number.Plural, [new("big", null), new("old", null)], null, null, null, null, null), null, new Unregarded()), clause.Event.Subject.Value);
         Assert.Equal(BareNoun("cat", Number.Singular), PredicateOf<Doing>(clause).Object!.Value.Value);
     }
 
@@ -277,7 +279,7 @@ public class ClauseFileTests
     [InlineData("x\n  sleep subject:dog big)  hearer:below.close", "without a ( before it")]
     [InlineData("x\n  sleep subject:(dog (big))  hearer:below.close", "Only a possessor")]
     [InlineData("x\n  sleep subject:()  hearer:below.close", "needs a noun")]
-    [InlineData("x\n  sleep subject:(1SG big)  hearer:below.close", "pronouns don't")]
+    [InlineData("x\n  sleep subject:(1SG big)  hearer:below.close", "a pronoun goes in parentheses only with its standing:")]
     [InlineData("x\n  sleep subject:(cat owner:king)  hearer:below.close", "can't have an owner yet")]
     [InlineData("x\n  sleep subject:(cat possessor:king possessor:queen)  hearer:below.close", "more than one possessor")]
     [InlineData("x\n  sleep subject:cat possessor:king  hearer:below.close", "goes inside its noun's parentheses")]
@@ -289,13 +291,47 @@ public class ClauseFileTests
     }
 
     [Fact]
+    public void Parse_Standing_IsHowTheSpeakerRegardsWhoeverItIs()
+    {
+        var king = Verbal(Single("the king sleeps\n  sleep  subject:(king.DEF standing:above.distant)  hearer:below.close")).Event.Subject.Value;
+        var she = Verbal(Single("she sleeps\n  sleep  subject:(3SG.F standing:equal.close)  hearer:below.close")).Event.Subject.Value;
+        var house = Verbal(Single("I see the king's house\n  see  subject:1SG  object:(house.DEF possessor:(king.DEF standing:above.distant))  hearer:below.close"));
+
+        Assert.Equal(new Standing(Power.Above, SocialDistance.Distant), Assert.IsType<NounPhrase>(king).Regard.Value);
+        Assert.Equal((Pronoun)new ThirdPerson(Number.Singular, Gender.Feminine, new Standing(Power.Equal, SocialDistance.Close)), she);
+        Assert.Equal(new Standing(Power.Above, SocialDistance.Distant), Assert.IsType<NounPhrase>(NounOf(PredicateOf<Doing>(house).Object!.Value).Possessor!.Value.Value).Regard.Value);
+    }
+
+    [Fact]
+    public void Parse_NoStanding_IsUnregarded()
+    {
+        var dog = Verbal(Single("the dog sleeps\n  sleep  subject:dog.DEF  hearer:below.close")).Event.Subject.Value;
+
+        Assert.IsType<Unregarded>(Assert.IsType<NounPhrase>(dog).Regard.Value);
+    }
+
+    [Theory]
+    [InlineData("x\n  sleep subject:(1SG standing:above.close)  hearer:below.close", "the speaker never stands some way to themselves")]
+    [InlineData("x\n  sleep subject:(2SG standing:above.close)  hearer:below.close", "as the line's hearer: says")]
+    [InlineData("x\n  sleep subject:(3SG)  hearer:below.close", "only with its standing:")]
+    [InlineData("x\n  sleep subject:(3SG standing:above.close big)  hearer:below.close", "only with its standing:")]
+    [InlineData("x\n  sleep subject:dog  addressee:(marta standing:above.close)  hearer:above.close", "takes no standing: of its own")]
+    [InlineData("x\n  sleep subject:(king standing:above.close standing:below.close)  hearer:below.close", "more than one standing")]
+    [InlineData("x\n  sleep subject:(king standing:high)  hearer:below.close", "isn't a standing")]
+    [InlineData("x\n  sleep subject:king  standing:above.close  hearer:below.close", "goes inside the parentheses")]
+    public void Parse_StandingMistakes_SayWhat(string text, string message)
+    {
+        Assert.Contains(message, Error(text).Message);
+    }
+
+    [Fact]
     public void Parse_PossessorOfAPossessor_Nests()
     {
         var subject = NounOf(Verbal(Single("my sister's son came home\n  walk.PST  subject:(son possessor:(sister possessor:1SG))  hearer:below.close")).Event.Subject);
 
         var sister = NounOf(subject.Possessor!.Value);
         Assert.Equal("sister", sister.Meaning);
-        Assert.Equal(new Pronoun(Person.First, Number.Singular), sister.Possessor!.Value.Value);
+        Assert.Equal((Pronoun)new FirstPerson(Number.Singular, null, null), sister.Possessor!.Value.Value);
     }
 
     [Fact]
@@ -355,8 +391,8 @@ public class ClauseFileTests
     {
         var entry = Single("we see you\n  see subject:1PL.INCL object:2SG  hearer:below.close");
 
-        Assert.Equal(new Pronoun(Person.First, Number.Plural, Clusivity.Inclusive), Verbal(entry).Event.Subject.Value);
-        Assert.Equal(new Pronoun(Person.Second, Number.Singular), PredicateOf<Doing>(Verbal(entry)).Object!.Value.Value);
+        Assert.Equal((Pronoun)new FirstPerson(Number.Plural, Clusivity.Inclusive, null), Verbal(entry).Event.Subject.Value);
+        Assert.Equal((Pronoun)new SecondPerson(Number.Singular, null), PredicateOf<Doing>(Verbal(entry)).Object!.Value.Value);
     }
 
     [Theory]
@@ -375,7 +411,7 @@ public class ClauseFileTests
     [Fact]
     public void Parse_GenderedPronoun_KeepsItsGender()
     {
-        Assert.Equal(new Pronoun(Person.Third, Number.Singular, Gender: Gender.Feminine), Verbal(Single("she sleeps\n  sleep subject:3SG.F  hearer:below.close")).Event.Subject.Value);
+        Assert.Equal((Pronoun)new ThirdPerson(Number.Singular, Gender.Feminine, new Unregarded()), Verbal(Single("she sleeps\n  sleep subject:3SG.F  hearer:below.close")).Event.Subject.Value);
     }
 
     [Theory]

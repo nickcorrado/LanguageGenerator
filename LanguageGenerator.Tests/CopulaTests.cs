@@ -139,7 +139,7 @@ public class CopulaTests
         {
             //number from the pronoun, and gender only if it gives one the language has
             var feminine = l.Genders.Values.FirstOrDefault(g => g == Gender.Feminine);
-            var they = new Pronoun(Person.Third, Number.Plural, Gender: Gender.Feminine);
+            var they = (Pronoun)new ThirdPerson(Number.Plural, Gender.Feminine, new Unregarded());
             var sentence = Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Being(new Adjective("old", null)), they, [], []), Tense.Past, null, false), "they were old");
             var plural = Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Being(new Adjective("old", null)), BareNoun("stone", Number.Plural), [], []), Tense.Past, null, false), "x");
             var old = sentence.Words[IndexOf(sentence, "old")].Word;
@@ -232,11 +232,11 @@ public class CopulaTests
     {
         foreach (var language in GeneratedLanguages.Sample.Where(l => l.Paradigms.Verbs.Categories.Has<Person>()))
         {
-            var we = new Pronoun(Person.First, Number.Plural);
+            var we = (Pronoun)new FirstPerson(Number.Plural, null, null);
             var sentence = Syntax.Realize(language, Hearers.Familiar, Declared(new Event(new Being(BareNoun("person", Number.Plural)), we, [], []), Tense.Past, null, false), "we were people");
 
             //agreement may be on the copula or a particle of its own, but never on the pronoun's word
-            var pronoun = language.Pronouns.For(we).Root;
+            var pronoun = language.Pronouns.For(we.Form).Root;
             Assert.Contains(sentence.Words, w => w.Word.Root != pronoun && w.Gloss.Contains("1PL"));
         }
     }

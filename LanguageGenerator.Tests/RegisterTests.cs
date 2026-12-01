@@ -59,7 +59,7 @@ public class RegisterTests
     public void Realize_Command_TakesTheRegister()
     {
         var language = With(PoliteDegrees.Two, RegisterMarking.Affix);
-        var eat = Told(new Event(new Doing("eat", Fish), new Pronoun(Person.Second, Number.Singular), [], []), false);
+        var eat = Told(new Event(new Doing("eat", Fish), (Pronoun)new SecondPerson(Number.Singular, null), [], []), false);
 
         Assert.Contains("POL", Glosses(language, Stranger, eat));
     }

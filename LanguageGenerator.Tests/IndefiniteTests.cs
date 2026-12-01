@@ -15,7 +15,7 @@ public class IndefiniteTests
 
     private static Clause ClauseOf(string gloss) => Assert.IsType<Clause>(Parsed($"x\n  {gloss}").Value);
 
-    private static NounPhrase Indefinite(Quantifier series, Ontology kind) => new(new IndefinitePronoun(series, kind), null);
+    private static NounPhrase Indefinite(Quantifier series, Ontology kind) => new(new IndefinitePronoun(series, kind), null, new Unregarded());
 
     [Theory]
     [InlineData("someone", "Some", "Person")]
@@ -223,11 +223,11 @@ public class IndefiniteTests
     {
         var language = Concording(Enum.Parse<NegativeIndefiniteNegation>(negation));
         var nobody = Indefinite(Quantifier.No, Ontology.Person);
-        var dog = new NounPhrase(new Noun("dog", Number.Singular, [], null, null, null, Definiteness.Definite, null), null);
+        var dog = new NounPhrase(new Noun("dog", Number.Singular, [], null, null, null, Definiteness.Definite, null), null, new Unregarded());
 
         //'nobody sees the dog' has nobody before the verb, and 'the dog sees nobody' after it
         Assert.Equal((beforeVerb, afterVerb), (Negated(language, Sees(nobody, dog)), Negated(language, Sees(dog, nobody))));
-        Assert.Equal(afterVerb, Negated(language, Sees(dog, new NounPhrase(new Noun("cat", Number.Singular, [], null, null, Quantifier.No, null, null), null))));
+        Assert.Equal(afterVerb, Negated(language, Sees(dog, new NounPhrase(new Noun("cat", Number.Singular, [], null, null, Quantifier.No, null, null), null, new Unregarded()))));
         Assert.False(Negated(language, Sees(Indefinite(Quantifier.Some, Ontology.Person), dog)));
     }
 
@@ -270,7 +270,7 @@ public class IndefiniteTests
     public void Realize_Quantifier_GoesOutsideTheNumeralOnItsSide(bool before)
     {
         var language = GeneratedLanguages.With(s => s.Fix(Settings.QuantifiersBeforeNoun, before));
-        var dogs = new NounPhrase(new Noun("dog", Number.Plural, [new("big", null)], 3, null, Quantifier.All, null, null), null);
+        var dogs = new NounPhrase(new Noun("dog", Number.Plural, [new("big", null)], 3, null, Quantifier.All, null, null), null, new Unregarded());
         var sentence = Syntax.Realize(language, Hearers.Familiar, Declared(new Event(new Doing("sleep", null), dogs, [], []), Tense.Present, null, false), "x");
         var all = IndexOf(sentence, language.Indefinites.Quantifiers[Quantifier.All].Root);
         var others = new[] { IndexOf(sentence, "three"), IndexOf(sentence, "big"), IndexOf(sentence, "dog") };

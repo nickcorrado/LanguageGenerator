@@ -71,7 +71,7 @@ public static partial class Generator
                 _ => throw new ArgumentOutOfRangeException(nameof(source), source, null),
             };
             Lexeme Coined(IReadOnlyList<Phoneme> form, Number number) =>
-                new(CoinRoot(rand, phonology, form, $"{new Pronoun(Person.Second, number).Gloss}.{respect.Gloss}"), PartOfSpeech.Pronoun);
+                new(CoinRoot(rand, phonology, form, $"{new PronounForm(Person.Second, number).Gloss}.{respect.Gloss}"), PartOfSpeech.Pronoun);
             return new PoliteYou(source, Coined(singular, Number.Singular), Coined(plural, Number.Plural), source == PoliteSource.ThirdSingular ? feminine : null);
         }
         IReadOnlyList<Phoneme> Own() => distinct.Draw(() => GenerateForm(rand, phonology, 0.15, maxSyllables: 2));

@@ -201,10 +201,10 @@ public class PhonologyTests
         //the example doesn't give any commands
         Sentence[] commands =
         [
-            Told(new Event(new Doing("see", null), new Pronoun(Person.Second, Number.Singular), [], []), false),
-            Told(new Event(new Doing("see", null), new Pronoun(Person.Second, Number.Plural), [], []), false),
-            Told(new Event(new Doing("see", null), new Pronoun(Person.Second, Number.Singular), [], []), true),
-            Told(new Event(new Doing("see", null), new Pronoun(Person.Second, Number.Plural), [], []), true),
+            Told(new Event(new Doing("see", null), (Pronoun)new SecondPerson(Number.Singular, null), [], []), false),
+            Told(new Event(new Doing("see", null), (Pronoun)new SecondPerson(Number.Plural, null), [], []), false),
+            Told(new Event(new Doing("see", null), (Pronoun)new SecondPerson(Number.Singular, null), [], []), true),
+            Told(new Event(new Doing("see", null), (Pronoun)new SecondPerson(Number.Plural, null), [], []), true),
         ];
         var example = ClauseFile.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "scene.txt")));
         var utterances = example.Select(e => e.Utterance).Concat(commands.Select(c => (Utterance)new Message(c, Hearers.Familiar))).ToList();

@@ -211,7 +211,7 @@ public class ModalTests
     [Fact]
     public void Parse_StackedModals_NestInTheOrderWritten()
     {
-        var swim = new Event(new Doing("swim", null), new Pronoun(Person.Second, Number.Singular), [], []);
+        var swim = new Event(new Doing("swim", null), (Pronoun)new SecondPerson(Number.Singular, null), [], []);
         StateOfAffairs layers = new Negated(new Modalized(SituationalModality.Obligation, new Negated(new Modalized(SituationalModality.Ability, swim))));
 
         Assert.Equal(layers, ClauseOf(Parsed("swim.ABIL.NEG.OBLIG.NEG  subject:2SG  hearer:below.close")).StateOfAffairs);
@@ -220,7 +220,7 @@ public class ModalTests
     [Fact]
     public void Parse_EpistemicOverASituationalModal_JudgesIt()
     {
-        var leave = new Event(new Doing("leave", null), new Pronoun(Person.Third, Number.Singular, Gender: Gender.Masculine), [], []);
+        var leave = new Event(new Doing("leave", null), (Pronoun)new ThirdPerson(Number.Singular, Gender.Masculine, new Unregarded()), [], []);
         var judged = new Judged(EpistemicModality.Dubitative, new Proposition(new Modalized(SituationalModality.Obligation, leave), Tense.Present));
 
         Assert.Equal<Clause>(new Declarative(judged), ClauseOf(Parsed("leave.OBLIG.DUB  subject:3SG.M  hearer:below.close")));
