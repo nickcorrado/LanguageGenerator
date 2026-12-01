@@ -335,6 +335,20 @@ public partial class GlossTests
     }
 
     [Fact]
+    public void ReadCast_WhoSpeaksOfWhom_IsReadBesideWhoSpeaksToWhom()
+    {
+        Assert.Null(Glosser.ReadCast("the knight to the queen: below.distant, she rules\nthe knight of the queen: above.distant, she rules", out var cast));
+        Assert.Equal(["the knight to the queen: below.distant, she rules", "the knight of the queen: above.distant, she rules"], cast);
+    }
+
+    [Fact]
+    public void Prompt_SaysToWriteAStandingForWhoeversSpokenOf()
+    {
+        Assert.Contains("standing:", GlossPrompt.System);
+        Assert.Contains("speaker of person", GlossPrompt.CastSystem);
+    }
+
+    [Fact]
     public async Task Gloss_ARequestThatFails_KeepsWhatWasDoneForTheNextRun()
     {
         var failing = new FakeModel((s, _) => Good(s), failOn: 2);

@@ -195,6 +195,26 @@ public static class GlossPrompt
               item: rusty key
                 label:item  noun:(key rusty)  hearer:general
 
+            Someone a line speaks of has a standing too: how they stand to that line's speaker,
+            judged as a hearer's is, and written standing: in their noun's parentheses, as in
+            subject:(king.DEF standing:above.distant) for a king spoken of by someone below him who
+            doesn't know him, or with a pronoun in parentheses of its own, as in
+            object:(3SG.F standing:equal.close). Many languages honor whoever's spoken of by it, as
+            Korean puts -si- on a respected subject's verb, and English never shows it. Write one
+            for every person in particular a line speaks of, following the cast, and the narrator's
+            lines too, since a narrator regards the people of its story as any speaker does. Write
+            none for things, or for people nobody in particular is meant by, as nobody, few
+            travelers or hunters in general are; none for 1SG, 2SG and their plurals, since the
+            speaker never stands some way to themselves and the hearer stands as hearer: says; and
+            none on who's called with addressee:, who stands as the hearer does. A relative
+            clause's _ takes its noun's standing, so it goes on the noun:
+
+              the queen knows my name
+                know  subject:(queen.DEF standing:above.distant)  object:(name possessor:1SG)
+              my father sleeps when he is tired
+                sleep  subject:(father possessor:1SG standing:above.close)
+                when  be  subject:(3SG.M standing:above.close)  adjective:tired
+
             The verb be says what its subject is, with noun: or adjective: in place of an object, or
             where it is, with location:, and nothing else:
 
@@ -529,7 +549,8 @@ public static class GlossPrompt
         </text>
 
         Its cast, judged once from the whole text: give each line the hearer: it says for its
-        speaker and hearer, unless the line itself shows they stand otherwise.
+        speaker and hearer, and each person the line speaks of the standing: it says for its
+        speaker and them, unless the line itself shows they stand otherwise.
 
         {string.Join("\n", cast)}
         """;
@@ -557,14 +578,25 @@ public static class GlossPrompt
         to: general is only for text said to no one in particular, never for a hearer whose
         standing is unclear.
 
-        Reply with one line for each speaker and hearer, and nothing else:
+        Judge too how each speaker regards each person in particular they speak of, the narrator
+        included: the same kind of standing, that person's against the speaker's, as many
+        languages honor whoever's spoken of by it, as Korean does. Judge it from what the text
+        shows, as for a hearer: bitterness doesn't lower a king, though open contempt can. Leave
+        out things, people nobody in particular is meant by, and the speaker and the hearer
+        themselves, who need no line of this kind.
+
+        Reply with one line for each speaker and hearer, and one for each speaker and person
+        they speak of, and nothing else:
 
           speaker to hearer: standing, and why in a few words
+          speaker of person: standing, and why in a few words
 
         as in
 
           the narrator to the player: equal.distant, a second-person story told to a stranger
           the old woman to the stranger: below.distant, she's old and he's a stranger
+          the knight of the queen: above.distant, she rules and he has never met her
+          the narrator of the knight: equal.distant, a grown man the story keeps at a distance
         """;
 
     public static string Cast(string english) => $"The text:\n\n{english.Trim()}";
