@@ -569,10 +569,10 @@ public static partial class Generator
           the order is a frequency ranking: Pick draws earlier phonemes more often. Unmarked vowels
           are the commonest in words as they are across languages, so the ranking follows
           Vowel.ByMarkedness, jittered so that languages don't all share it, and long vowels, which
-          are rarer in words than short ones, come after them
+          are rarer in words than short ones, come after them, in their short vowels' order
          */
         List<Vowel> vowels = [.. qualities.Concat(longs)
-            .Select(v => (Vowel: v, Rank: Vowel.ByMarkedness.ToList().IndexOf(v) + (v.Long ? Vowel.ByMarkedness.Count : 0) + rand.NextDouble() * 2))
+            .Select(v => (Vowel: v, Rank: v.Rank + rand.NextDouble() * 2))
             .OrderBy(x => x.Rank)
             .Select(x => x.Vowel)];
 
