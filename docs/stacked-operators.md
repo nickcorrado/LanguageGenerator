@@ -4,7 +4,7 @@ How the realizer says any stack of the operators the [clause model](clause-model
 
 ## Principles
 
-- **The Mirror Principle, and only it.** Baker's Mirror Principle has a verb's markers mirror their scope: what scopes over more goes further from the root. Hyman finds templates in Bantu that order suffixes whatever their scope, and Rice finds Athabaskan's templates mostly following scope after all; templates aren't modeled. Every language orders its markers by scope, and differs in what each marker is, an affix, a particle or a verb of its own, and on which side.
+- **The Mirror Principle, and only it.** Baker's Mirror Principle has a verb's markers mirror their scope: what scopes over more goes further from the root. Hyman finds templates in Bantu that order suffixes whatever their scope, and Rice finds Athabaskan's templates mostly following scope after all; templates aren't modeled, nor is negation whose form doesn't show its scope, as English *mustn't* doesn't. Every language orders its markers by scope, and differs in what each marker is, an affix, a particle or a verb of its own, and on which side.
 - **Meaning, not form.** The layers say what scopes over what. Which markers a language has, and whether a stack's form shows its scope, are the language's.
 - **The gloss order is the scope order.** `swim.ABIL.OBLIG` is 'must be able to swim': the glosses on a verb, innermost first.
 - **The types say what can stack.** A stack that means nothing can't be built, rather than built and refused.
@@ -83,15 +83,3 @@ Where a language marks 'want' on the verb with a desiderative, or 'begin' or 'st
 - **A conjoined comparison,** whose second clause says the opposite of the first: without its outermost negation where the first is negated, and with one outermost where it isn't.
 - **Deranking,** which keeps a clause with a situational modal balanced, and says a deranked verb's negations and what's folded into it, but not its aspects, which it loses with its tense.
 - **Commands,** which still take no modal, aspect, phase or more than one negation; that's the directive's own limit, not a stack's.
-
-## Still to build
-
-| Item | Where it goes | Still to build |
-| --- | --- | --- |
-| An epistemic modal said personally, as *he must have left* | The list, with the epistemic outermost | Keeping the clause's tense on a bare verb, as English does with *have* |
-| A modal or aspect on a command, as *be singing when I come back* | A directive's state of affairs, already | The directive's own words for them |
-| Stacks over joined events, as *you can't eat and drink here* | The layers over a `Coordinated`, already | Saying one operator over several verbs |
-| The prospective, as *is about to leave*, Comrie's mirror of the perfect | A relative tense beside the perfect, over a viewpoint | Its markers, and its fallback where a language has none |
-| The iterative and other ways of counting occasions, as *kept knocking* | Beside the habitual, over a viewpoint | Their markers |
-
-Templatic languages, whose markers don't mirror their scope, and negation whose form doesn't show its scope, as English *mustn't*, are ruled out.

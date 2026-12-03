@@ -239,8 +239,6 @@ public enum MorphosyntacticAlignment
 {
     NominativeAccusative,
     ErgativeAbsolutive,
-    //TODO split ergativity, where a language is ergative in some tenses, aspects or persons and
-    //accusative in the rest, as Hindi is ergative only in the perfective
     None
 }
 

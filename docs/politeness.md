@@ -1,6 +1,6 @@
 # Politeness
 
-How each line says how its hearer stands to its speaker, or that it's for no one in particular, and how a language says 'you' by it: French *vous* beside *tu*, German *Sie* beside *du*, Hindi's *tū*, *tum* and *āp*. Each language decides which 'you' a standing gets, what that 'you' is made from, and what agrees with it. [addressee-honorifics.md](addressee-honorifics.md) has how the verb says the same standing, by the same rule, [referent-honorifics.md](referent-honorifics.md) how a language honors whoever it speaks of and lowers the speaker with a humble 'I', and the rest of what honorifics can do is [still to build](#still-to-build).
+How each line says how its hearer stands to its speaker, or that it's for no one in particular, and how a language says 'you' by it: French *vous* beside *tu*, German *Sie* beside *du*, Hindi's *tū*, *tum* and *āp*. Each language decides which 'you' a standing gets, what that 'you' is made from, and what agrees with it. [addressee-honorifics.md](addressee-honorifics.md) has how the verb says the same standing, by the same rule, and [referent-honorifics.md](referent-honorifics.md) how a language honors whoever it speaks of and lowers the speaker with a humble 'I'.
 
 English never shows any of this, so the clause file says what English can't: who's speaking to whom, and how they stand. That's a judgment of the story, not of the sentence, which [Glossing the hearer](#glossing-the-hearer) describes.
 
@@ -99,16 +99,3 @@ It's less certain than most of the glosser's judgments, and two careful readers 
 - **A cast, judged once.** Before the sentences, the glosser judges the cast: each speaker, who they speak to, and how each hearer stands, with a few words saying why. Every request is given it, so the same pair is judged the same way across batches. It's kept at the top of the clause file as `# cast:` lines, so a re-gloss keeps it, and deleting it has it judged again.
 
 No measure of Hollow changes, since English says nothing that's lost. It's checked by reading the cast and the lines: that each pair is judged as a reader would, the same way throughout, and that the narrator's lines agree.
-
-## Still to build
-
-| Item | Where it goes | Still to build |
-| --- | --- | --- |
-| Avoiding pronouns, as Japanese and Thai address with titles and kin terms, WALS 45A's 7 | The hearer | A noun for the hearer where the line has no vocative |
-| Speech levels in the lexicon, as Javanese *ngoko* and *krama* | The hearer | Vocabularies of their own, with colexification |
-| Requests put indirectly, as 'could you' for 'please' | Brown and Levinson's third variable, the imposition | The variable, and what each language does with it |
-| More steps, as Hindi's *tū* is for the closest of all | A third distance, or more of power | A language that needs them |
-| A polite pronoun of its own that agrees as a plural even for one person, as Hindi *āp* does | Its source | Its agreement |
-| A polite 'you' kept where pronouns are dropped, as Spanish says *usted* more often than *tú*, whose verb already shows who's meant | Pronoun dropping | Odds for it |
-
-The odds of the sources follow Head's order but are guesses; his counts would set them.

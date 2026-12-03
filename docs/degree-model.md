@@ -170,34 +170,32 @@ Being(Attribute, Copula*)
 
 `Attribute` loses `Compared`. Similes stay as they are: *like water* is the similative role, likeness in manner or kind, which Haspelmath separates from an equative's likeness in degree, and *she is like her mother* is be with that oblique as its attribute.
 
-## Roadmap items
+## What the model provides for
 
-What the model has to take without another redesign, beyond what's built:
+What the model has to take without another redesign, beyond what's built, and where each goes. What's left to build for each is on the [roadmap](roadmap.md).
 
-| Item | Where it goes | Still to build |
-| --- | --- | --- |
-| Equatives, 'as big as' | `Equative`, a grade | A stage after Haspelmath's equative types, its standard marker often the similative's |
-| Superlatives, 'the biggest of the houses' | `Superlative`, a grade, with its domain | A stage for its marker, an affix built on the comparative's or a word, or 'bigger than all' |
-| 'Too', 'enough' and 'so … that' | `Excessive`, `Sufficient` and `Consecutive`, grades | Their markers, and the clause each takes |
-| 'Less' and 'least' | `Direction.Less` | Its marker, or 'not as' where a language has none |
-| 'A little bigger', 'two years older' | `Differential`'s `Little` and `Measure` | Their marking, as a measure is often in a case of its own |
-| A language's own 'much' | `Much` | A word apart from 'very' in the languages that have one, which today say 'much' with 'very' |
-| 'Rather', 'a little', 'completely' on a plain adjective | Cases of `Grade` beside `Intensified` | Bolinger's degree words |
-| Copula-like verbs, 'grows thicker', 'looks terrible' | `Being`'s `Copula` | Their verbs, an inchoative where becoming is one, and Viberg's sharing of senses |
-| Ellipsis in a standard's clause, 'than before' for 'than they started before' | Nothing new | Leaving out what the standard's clause shares with the comparison's, as English does |
-| Relative superlatives | A domain of the clause's participants | The domain |
-| Comparing amounts, 'more bread', 'eats more' | A quantifier and an adverbial, Bresnan's 'much' compared | Both |
-| Comparing gradable adverbs, 'sooner', 'more often' | A grade on the adverb | Which adverbs are gradable |
-| Subcomparatives, 'longer than it is wide' | A standard's clause with its own adjective, already | Writing that adjective in the clause file |
-| A gap deeper than the standard's clause, 'taller than I thought he was' | A `DegreeGap` in a clause inside the standard's | Letting the parser find it there |
-| A negated comparison, or one with a modal or a command, 'be more careful' | `Negated` and `Modalized` over it, already | Saying each in two clauses where the language compares that way |
-| A clause standard deranked with be or a modal | Nothing new | Deranked copular clauses, which would say it as one clause where it's two today |
+| Item | Where it goes |
+| --- | --- |
+| Equatives, 'as big as' | `Equative`, a grade |
+| Superlatives, 'the biggest of the houses' | `Superlative`, a grade, with its domain |
+| 'Too', 'enough' and 'so … that' | `Excessive`, `Sufficient` and `Consecutive`, grades |
+| 'Less' and 'least' | `Direction.Less` |
+| 'A little bigger', 'two years older' | `Differential`'s `Little` and `Measure` |
+| A language's own 'much' | `Much` |
+| 'Rather', 'a little', 'completely' on a plain adjective | Cases of `Grade` beside `Intensified` |
+| Copula-like verbs, 'grows thicker', 'looks terrible' | `Being`'s `Copula` |
+| Relative superlatives | A domain of the clause's participants |
+| Comparing amounts, 'more bread', 'eats more' | A quantifier and an adverbial, Bresnan's 'much' compared |
+| Comparing gradable adverbs, 'sooner', 'more often' | A grade on the adverb |
+| Subcomparatives, 'longer than it is wide' | A standard's clause with its own adjective, already |
+| A gap deeper than the standard's clause, 'taller than I thought he was' | A `DegreeGap` in a clause inside the standard's |
+| A negated comparison, or one with a modal or a command, 'be more careful' | `Negated` and `Modalized` over it, already |
 
 ## What's built
 
 Comparatives, wherever an adjective is:
 
-- **The model:** `Grade` on `Adjective`, with `Intensified`, `Comparative` with its standard and the `Much` differential, `Standard` and `DegreeGap`. `Compared` and `Adjective.Intensified` are gone. The other grades, `Direction`, `Little` and `Measure` wait for the change that says them, as the [roadmap items](#roadmap-items) list, so no type is in the code with nothing to build it.
+- **The model:** `Grade` on `Adjective`, with `Intensified`, `Comparative` with its standard and the `Much` differential, `Standard` and `DegreeGap`. `Compared` and `Adjective.Intensified` are gone. The other grades, `Direction`, `Little` and `Measure` wait for the change that says them, as [what the model provides for](#what-the-model-provides-for) lists, so no type is in the code with nothing to build it.
 - **Lifted refusals:** comparatives in a noun phrase, of a manner and joined, and clauses as standards, as in *stronger arms than yours*, *slower than before* and *warmer than it should*, the last said with be until copula-like verbs are built, as Hollow says *you look terrible*.
 - **What stays refused:** a standard shared by joined adjectives, as in 'older and wiser than his brother'; two comparatives in one clause or noun phrase with one standard; and a comparison of the clause with a standard, be's or a manner's, negated, with a modal or as a command, since a language that compares with two clauses would have to say each.
 

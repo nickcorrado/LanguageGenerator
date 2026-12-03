@@ -72,11 +72,7 @@ public class GenderSystem
       a front or open vowel makes it feminine, as -a does in Latin, Spanish or Russian, another vowel
       masculine, and a consonant neuter, or masculine
       where there's no neuter. In an animacy system, a thing ending in a consonant is animate, as
-      some things are in Ojibwe. People of no particular sex are masculine, the usual default.
-      TODO variance: real systems stray from the semantic core (German Kind 'child' is neuter), so
-      with a small chance, seeded from the language and the meaning, a Human noun could follow its
-      form where assignment is formal. Kin terms and names shouldn't stray, and M and F can't tell
-      those from other words, so Mädchen 'girl' would need more than this
+      some things are in Ojibwe. People of no particular sex are masculine, the usual default
      */
     public Gender? Of(Lexeme noun, SemanticClass meaning)
     {

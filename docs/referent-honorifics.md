@@ -122,20 +122,6 @@ The cast keeps these consistent. Beside who speaks to whom, it says how each spe
 
 Every Hollow line that speaks of a person changes, so Hollow is re-glossed whole. That re-gloss needs the user's key. No measure changes, so the check is reading the cast and the standings, as it was for the hearer.
 
-## Still to build
-
-| Item | Where it goes | Still to build |
-| --- | --- | --- |
-| Honorific words, as Korean *japsusida* is 'eat' for someone honored and Japanese *meshiagaru*, with Javanese *krama inggil* and Tibetan *zhesa* as whole vocabularies | The lexicon | Words that replace others, with colexification |
-| Humble verbs, as Japanese *o-V-suru* and Korean *deurida* 'give' lower the speaker's act toward someone honored | The object's standing, which this writes | An affix and words of their own |
-| Honorific case markers, as Korean *-kkeseo* for an honored subject and *-kke* for an honored recipient | The case markers | A second set |
-| The hearer weighing in, as Korean drops *-si-* for a father spoken of to a grandfather, and Japanese humbles its own boss before an outsider | The rule, with the hearer's standing beside the referent's | A rule for each and odds for them |
-| A third degree, as Hindi *āp* is above *ve* for someone spoken of | More degrees | A language that needs them |
-| Honored things, as Japanese *o-taku* 'your house' and Korean *jinji* 'meal' for someone honored | A possessor's standing on what it has | When a language honors what someone has |
-| Bystander honorifics, as Dyirbal's mother-in-law language is said within earshot of certain kin | A bystander on the utterance | Who's listening, which the clause doesn't have |
-| The verb's mark in a deranked clause that shares its subject, as Korean *-si-* goes on a converb | The shared subject | The main clause's subject, passed down to where it's left out |
-| A question word for someone honored, as Korean *nugu-ga o-syeoss-eoyo?* 'who came?' honors an unknown visitor | A standing on a question word | Writing one |
-
 ## Glosses
 
 - **Honoring a person is `HON` throughout:** the honored pronoun's `3SG.HON`, the verb's mark, as Korean *-si-* is usually glossed, and the noun's, as the highest polite 'you' is already `2SG.HON`.
@@ -144,4 +130,4 @@ Every Hollow line that speaks of a person changes, so Hollow is re-glossed whole
 
 ## Narration
 
-A narrator is a speaker like any other, so it writes a standing for each character it speaks of. Korean and Japanese novels narrate without referent honorifics, but tales told to children honor a king. That's what narration does in each language, which waits for a setting of its own; the clause says how the narrator regards them either way.
+A narrator is a speaker like any other, so it writes a standing for each character it speaks of, and the clause says how the narrator regards them whatever the language does with it.
