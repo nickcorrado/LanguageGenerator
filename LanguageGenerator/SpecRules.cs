@@ -174,6 +174,11 @@ public static class SpecRules
             "A polite-verb-marker is None just where polite-verbs is None."),
         SpecRule.Together(Settings.Fusion, Settings.PoliteVerbMarker, (fusion, marking) => fusion != Fusion.Isolating || marking != RegisterMarking.Affix,
             "A polite-verb-marker can only be an Affix where words take affixes, so fusion can't be Isolating."),
+        //an honored subject's or noun's mark is an affix only where words take them
+        SpecRule.Together(Settings.Fusion, Settings.SubjectHonorific, (fusion, marking) => fusion != Fusion.Isolating || marking != SubjectHonorificMarking.Affix,
+            "A subject-honorific can only be an Affix where words take affixes, so fusion can't be Isolating."),
+        SpecRule.Together(Settings.Fusion, Settings.NounHonorific, (fusion, marking) => fusion != Fusion.Isolating || marking != NounHonorificMarking.Affix,
+            "A noun-honorific can only be an Affix where words take affixes, so fusion can't be Isolating."),
         //hortatives like the imperative are like it in both numbers, which needs an imperative for both
         SpecRule.Together(Settings.Imperatives, Settings.Hortatives,
             (imperatives, hortatives) => hortatives != HortativeForms.LikeImperative || imperatives is ImperativeForms.SingularAndPlural or ImperativeForms.OneForBoth,

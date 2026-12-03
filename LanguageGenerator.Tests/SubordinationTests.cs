@@ -18,7 +18,7 @@ public class SubordinationTests
         ForceOf<Directive>(subordinated.Main);
         Assert.Equal(Subordinator.If, subordinated.Clause.Subordinator);
         Assert.Equal("hear", Assert.IsType<Doing>(EventOf(subordinated.Clause).Predicate.Value).Verb);
-        Assert.Equal(new Pronoun(Person.Second, Number.Singular), EventOf(subordinated.Clause).Subject.Value);
+        Assert.Equal((Pronoun)new SecondPerson(Number.Singular, null), EventOf(subordinated.Clause).Subject.Value);
     }
 
     [Fact]
@@ -32,7 +32,7 @@ public class SubordinationTests
 
     [Fact]
     public void Parse_PurposeWithASubject_KeepsIt() =>
-        Assert.Equal(new Pronoun(Person.Third, Number.Singular, Gender: Gender.Masculine), EventOf(Assert.IsType<Subordinated>(Parsed("x\n  shout  subject:1SG  hearer:below.close\n  purpose  hear  subject:3SG.M").Value).Clause).Subject.Value);
+        Assert.Equal((Pronoun)new ThirdPerson(Number.Singular, Gender.Masculine, new Unregarded()), EventOf(Assert.IsType<Subordinated>(Parsed("x\n  shout  subject:1SG  hearer:below.close\n  purpose  hear  subject:3SG.M").Value).Clause).Subject.Value);
 
     [Fact]
     public void Parse_JoinedAndSubordinateLines_NestInTheOrderWritten()

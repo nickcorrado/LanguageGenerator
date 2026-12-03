@@ -340,16 +340,32 @@ public static class ClauseFile
     private static readonly Dictionary<string, Power> Powers = Enum.GetValues<Power>().ToDictionary(p => p.ToString().ToLowerInvariant());
     private static readonly Dictionary<string, SocialDistance> Distances = Enum.GetValues<SocialDistance>().ToDictionary(d => d.ToString().ToLowerInvariant());
 
+    private const string StandingSays = "standing: is how someone a line speaks of stands to its speaker, written in their noun's parentheses: their power, above, equal or below, and their distance, close or distant, as in (king.DEF standing:above.distant) or (3SG.F standing:equal.close)";
+
     //who a line is said to, as hearer: writes it, before any addressee: is known
-    private static Hearer ParseHearer(SyntaxValue value, int number) => value.Text.Split('.') switch
-    {
-        ["general"] => new General(),
-        [var power, var distance] when Powers.TryGetValue(power, out var p) && Distances.TryGetValue(distance, out var d) => new Particular(new Standing(p, d), null),
-        _ => throw new ClauseFormatException($"'{value.Text}' isn't a hearer. {HearerSays}.", number),
-    };
+    private static Hearer ParseHearer(SyntaxValue value, int number) =>
+        value.Text == "general" ? new General()
+        : StandingOf(value.Text) is { } standing ? new Particular(standing, null)
+        : throw new ClauseFormatException($"'{value.Text}' isn't a hearer. {HearerSays}.", number);
+
+    //how someone spoken of stands to the speaker, as standing: writes it
+    private static Standing ParseStanding(SyntaxValue value, int number) => StandingOf(value.Text)
+        ?? throw new ClauseFormatException($"'{value.Text}' isn't a standing. {StandingSays}.", number);
+
+    //a power and a distance, as in below.distant, or null if it isn't one
+    private static Standing? StandingOf(string text) =>
+        text.Split('.') is [var power, var distance] && Powers.TryGetValue(power, out var p) && Distances.TryGetValue(distance, out var d) ? new Standing(p, d) : null;
 
     //who a clause says it's said to, as hearer: and addressee: write it, which only a line's own clause can
     private record Spoken(Hearer? Hearer, NounPhrase? Addressee);
+
+    //who a line calls, regarded as its hearer stands, which a standing: of their own would only say again
+    private static NounPhrase? Regarded(NounPhrase? addressee, Standing standing, int number) => addressee switch
+    {
+        null => null,
+        { Regard.Value: Standing } => throw new ClauseFormatException("Who's called stands to the speaker as the line's hearer: says, so an addressee takes no standing: of its own.", number),
+        _ => addressee with { Regard = standing },
+    };
 
     //who a line is said to, from its hearer: and its addressee:, if it calls someone, who is then who it's said to
     private static Hearer? ToHearer(Spoken said, int number)
@@ -363,7 +379,7 @@ public static class ClauseFile
         {
             General when addressee is not null => throw new ClauseFormatException("A line that calls someone with addressee: is said to them, so its hearer: is how they stand to the speaker, not general.", number),
             General => hearer,
-            Particular particular => particular with { Addressee = addressee },
+            Particular particular => particular with { Addressee = Regarded(addressee, particular.Standing, number) },
         };
     }
 
@@ -415,13 +431,13 @@ public static class ClauseFile
                     exclamation = ParseAnswer(item.Value, number);
                     break;
                 case "label":
-                    label = Standing(ParseArgument(item.Value, number), number);
+                    label = Alone(ParseArgument(item.Value, number), number);
                     break;
                 case "noun":
-                    noun = Standing(ParseArgument(item.Value, number), number);
+                    noun = Alone(ParseArgument(item.Value, number), number);
                     break;
                 case var _ when isOblique:
-                    oblique = new Oblique(obliqueRole, Standing(ParseObliqueArgument(item.Value, obliqueRole, configuration, number), number), configuration);
+                    oblique = new Oblique(obliqueRole, Alone(ParseObliqueArgument(item.Value, obliqueRole, configuration, number), number), configuration);
                     break;
                 default:
                     throw new ClauseFormatException($"{Says}, not {role}:. A clause starts with its verb.", number);
@@ -483,7 +499,7 @@ public static class ClauseFile
             : throw new ClauseFormatException($"An answer is answer:yes or answer:no, not answer:{value.Text}.", number);
 
     //what a fragment says, which asks nothing yet and has no gap
-    private static Argument Standing(Argument argument, int number) => argument.Value switch
+    private static Argument Alone(Argument argument, int number) => argument.Value switch
     {
         QuestionWord => throw new ClauseFormatException("A fragment can't ask anything yet, as 'where?' does.", number),
         _ when Gaps(argument) > 0 => throw new ClauseFormatException("_ marks the role a relative clause's noun fills in it, so it goes only inside relative:[...].", number),
@@ -972,6 +988,10 @@ public static class ClauseFile
             {
                 throw new ClauseFormatException($"A possessor goes inside its noun's parentheses, as in object:(house possessor:{value.Text}).", number);
             }
+            if (role == "standing")
+            {
+                throw new ClauseFormatException($"A standing goes inside the parentheses of the noun or pronoun it's for, as in subject:(king.DEF standing:{value.Text}).", number);
+            }
             if (!Roles.Contains(role))
             {
                 throw new ClauseFormatException($"'{role}' isn't a role. The roles are {string.Join(", ", Roles)}.", number);
@@ -1094,7 +1114,7 @@ public static class ClauseFile
       him, or else 'you', as many as its addressee is, as 'children, come' tells several
      */
     private static Argument Told(Argument? subject, NounPhrase? addressee, int number) => subject
-        ?? new Pronoun(Person.Second, addressee?.Head.Value is Noun { Number: var called } && called != Number.Singular ? Number.Plural : Number.Singular);
+        ?? (Pronoun)new SecondPerson(addressee?.Head.Value is Noun { Number: var called } && called != Number.Singular ? Number.Plural : Number.Singular, null);
 
     //a clause in brackets anywhere but an object: or quote:, which can come up wherever a value is
     //read: in a role, among a noun phrase's parts, or joined to others
@@ -1215,11 +1235,12 @@ public static class ClauseFile
     }
 
     /*
-      a noun and its adjectives, in parentheses, as in (dog.PL big old). A possessor can be a noun
-      phrase in parentheses of its own, as in (son possessor:(sister possessor:1SG)) for 'my sister's
-      son', and nothing else can
+      a noun and its adjectives, in parentheses, as in (dog.PL big old), and how the speaker regards
+      whoever it is, as in (king.DEF standing:above.distant). A possessor can be a noun phrase in
+      parentheses of its own, as in (son possessor:(sister possessor:1SG)) for 'my sister's son', and
+      nothing else can. A pronoun goes in parentheses only with its standing
      */
-    private static NounPhrase ParseModifiedNounPhrase(SyntaxGroup group, int number)
+    private static Argument ParseModifiedNounPhrase(SyntaxGroup group, int number)
     {
         var items = group.Items;
         if (items.FirstOrDefault(i => i.Value.Value is SyntaxClause && i.Role is not ("relative" or "standard")) is { } clause)
@@ -1239,23 +1260,23 @@ public static class ClauseFile
             throw new ClauseFormatException($"A noun phrase in parentheses starts with its noun, not '{items[0].Text}'.", number);
         }
         var head = items[0].Text;
-        if (ParsePronoun(head, number) is not null)
+        if (ParsePronoun(head, number) is { } pronoun)
         {
-            throw new ClauseFormatException($"{head} can't take adjectives: pronouns don't, here.", number);
+            return Regarded(pronoun, head, items, number);
         }
         if (ParseDemonstrativePronoun(head, number) is { } demonstrative)
         {
             throw new ClauseFormatException($"{head} can't take adjectives: a demonstrative goes on its noun, as in (key.{demonstrative.Distance.Gloss} small).", number);
         }
-        foreach (var item in items.Skip(1).Where(i => i.Role is not (null or "possessor" or "relative" or "standard")))
+        foreach (var item in items.Skip(1).Where(i => i.Role is not (null or "possessor" or "relative" or "standard" or "standing")))
         {
-            throw new ClauseFormatException($"Noun phrases can't have {A(item.Role!)} yet, only adjectives, a number, an ordinal, a quantifier, a possessor, a standard and a relative clause.", number);
+            throw new ClauseFormatException($"Noun phrases can't have {A(item.Role!)} yet, only adjectives, a number, an ordinal, a quantifier, a possessor, a standard, a relative clause and a standing.", number);
         }
         var parsed = ParseArgument(items[0].Value, number).Value as NounPhrase
             ?? throw new ClauseFormatException($"{head} can't take adjectives, a number or a possessor yet.", number);
-        if (parsed.Head.Value is IndefinitePronoun && items.Skip(1).FirstOrDefault(i => i.Role != "relative") is { } extra)
+        if (parsed.Head.Value is IndefinitePronoun && items.Skip(1).FirstOrDefault(i => i.Role is not ("relative" or "standing")) is { } extra)
         {
-            throw new ClauseFormatException($"{head} takes only a relative clause, not '{extra.Text}'.", number);
+            throw new ClauseFormatException($"{head} takes only a relative clause and a standing, not '{extra.Text}'.", number);
         }
 
         int? count = null;
@@ -1264,11 +1285,17 @@ public static class ClauseFile
         Argument? possessor = null;
         Standard? standard = null;
         Propositional? relative = null;
+        Regard regard = new Unregarded();
         var adjectives = new List<Adjective>();
         foreach (var item in items.Skip(1))
         {
             var word = item.Value.Text;
-            if (item.Role == "relative")
+            if (item.Role == "standing")
+            {
+                regard = regard.Value is Unregarded ? ParseStanding(item.Value, number)
+                    : throw new ClauseFormatException($"'{head}' has more than one standing.", number);
+            }
+            else if (item.Role == "relative")
             {
                 relative = relative is null ? ParseRelative(item.Value, number)
                     : throw new ClauseFormatException($"'{head}' has more than one relative clause.", number);
@@ -1352,7 +1379,7 @@ public static class ClauseFile
         //an indefinite pronoun takes nothing but its relative clause
         if (parsed.Head.Value is not Noun noun)
         {
-            return parsed with { Relative = relative };
+            return parsed with { Relative = relative, Regard = regard };
         }
         if (quantifier is { } said)
         {
@@ -1392,7 +1419,7 @@ public static class ClauseFile
             Possessor = possessor,
             Quantifier = quantifier,
             Number = given || count is not { } n ? noun.Number : NumberFor(n),
-        }, relative);
+        }, relative, regard);
     }
 
     //one is singular, two dual, a few paucal and more plural, each falling back as the language needs
@@ -1598,7 +1625,7 @@ public static class ClauseFile
         }
         if (restricted)
         {
-            return new NounPhrase(ParseIndefinite(meaning, features, number)!, null);
+            return new NounPhrase(ParseIndefinite(meaning, features, number)!, null, new Unregarded());
         }
         return features switch
         {
@@ -1732,7 +1759,7 @@ public static class ClauseFile
         }
         if (ParseIndefinite(noun, features, number) is { } indefinite)
         {
-            return Indefinites.RolesOf(indefinite.Kind) is null ? new NounPhrase(indefinite, null)
+            return Indefinites.RolesOf(indefinite.Kind) is null ? new NounPhrase(indefinite, null, new Unregarded())
                 : throw new ClauseFormatException($"{Placed(noun, indefinite.Kind)}, on its own.", number);
         }
         if (QuestionWords.TryGetValue(noun, out var asked))
@@ -1775,7 +1802,7 @@ public static class ClauseFile
                     throw new ClauseFormatException($"'{noun}' can't take {feature.Gloss} ({feature.Name}) yet: nouns have only number, definiteness and a demonstrative.", number);
             }
         }
-        return new NounPhrase(new Noun(noun, count ?? Number.Singular, [], null, null, null, determiner, null), null);
+        return new NounPhrase(new Noun(noun, count ?? Number.Singular, [], null, null, null, determiner, null), null, new Unregarded());
 
         ClauseFormatException BothDeterminers(Definiteness article) =>
             new($"'{noun}' takes a demonstrative or {article.Gloss}, not both: a demonstrative already makes it definite.", number);
@@ -1820,7 +1847,35 @@ public static class ClauseFile
                     throw new ClauseFormatException($"{parts[0]} can't take {feature.Gloss} ({feature.Name}) yet: pronouns have only person, number, clusivity and gender.", number);
             }
         }
-        return new Pronoun(person, count, clusivity, gender);
+        return person == Person.First ? new FirstPerson(count, clusivity, gender)
+            : person == Person.Second ? new SecondPerson(count, gender)
+            : new ThirdPerson(count, gender, new Unregarded());
+    }
+
+    /*
+      a pronoun in parentheses with how the speaker regards whoever it is, as in (3SG.F
+      standing:above.distant), which only a third person has: the speaker never stands some way to
+      themselves, and the hearer stands as the line's hearer: says
+     */
+    private static Pronoun Regarded(Pronoun pronoun, string head, IReadOnlyList<SyntaxItem> items, int number)
+    {
+        if (items.Skip(1).FirstOrDefault(i => i.Role != "standing") is { } other)
+        {
+            throw new ClauseFormatException($"{head} can't take '{other.Text}': a pronoun goes in parentheses only with its standing:, as in (3SG.F standing:above.distant).", number);
+        }
+        var standings = items.Skip(1).ToList();
+        if (standings.Count != 1)
+        {
+            throw new ClauseFormatException(standings.Count == 0
+                ? $"A pronoun goes in parentheses only with its standing:, as in ({head} standing:above.distant); write {head} alone otherwise."
+                : $"'{head}' has more than one standing.", number);
+        }
+        return pronoun.Value switch
+        {
+            ThirdPerson third => third with { Regard = ParseStanding(standings[0].Value, number) },
+            FirstPerson => throw new ClauseFormatException($"{head} can't take a standing: the speaker never stands some way to themselves.", number),
+            SecondPerson => throw new ClauseFormatException($"{head} can't take a standing: the hearer stands to the speaker as the line's hearer: says.", number),
+        };
     }
 
     //a role with its article, as in 'an instrument'

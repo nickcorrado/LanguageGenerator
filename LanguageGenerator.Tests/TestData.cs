@@ -273,7 +273,7 @@ internal static class Clauses
 //a noun on its own, with no modifiers, determiner, possessor or relative clause
 internal static class Phrases
 {
-    public static NounPhrase BareNoun(string meaning, Number number) => new(new Noun(meaning, number, [], null, null, null, null, null), null);
+    public static NounPhrase BareNoun(string meaning, Number number) => new(new Noun(meaning, number, [], null, null, null, null, null), null, new Unregarded());
 
     //the nouns tests use most, bare and singular
     public static NounPhrase Dog { get; } = BareNoun("dog", Number.Singular);
@@ -301,7 +301,8 @@ internal static class Hearers
     public static Hearer Familiar { get; } = new Particular(Close, null);
 
     //the same, called by name, or by what they are
-    public static Hearer Calling(NounPhrase addressee) => new Particular(Close, addressee);
+    //who's called is regarded as they stand as the hearer
+    public static Hearer Calling(NounPhrase addressee) => new Particular(Close, addressee with { Regard = Close });
 }
 
 /*

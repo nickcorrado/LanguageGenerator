@@ -12,7 +12,7 @@ public class FragmentTests
 
     private static ClauseFormatException Error(string text) => Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse(text));
 
-    private static NounPhrase Definite(string meaning) => new(new Noun(meaning, Number.Singular, [], null, null, null, Definiteness.Definite, null), null);
+    private static NounPhrase Definite(string meaning) => new(new Noun(meaning, Number.Singular, [], null, null, null, Definiteness.Definite, null), null, new Unregarded());
 
     [Fact]
     public void Parse_NounAlone_StandsAlone()
@@ -30,7 +30,7 @@ public class FragmentTests
         var fragment = Parse("goal.in:river.DEF  addressee:marta  hearer:below.close");
 
         Assert.Equal(new Oblique(Role.Goal, Definite("river"), Configuration.In), FragmentOf(fragment).Value);
-        Assert.Equal(BareNoun("marta", Number.Singular), fragment.Addressee);
+        Assert.Equal(BareNoun("marta", Number.Singular) with { Regard = Hearers.Close }, fragment.Addressee);
     }
 
     [Fact]
@@ -47,7 +47,7 @@ public class FragmentTests
     {
         var call = Assert.IsType<Call>(Line("addressee:stranger  hearer:below.close").Value);
 
-        Assert.Equal(BareNoun("stranger", Number.Singular), call.Addressee);
+        Assert.Equal(BareNoun("stranger", Number.Singular) with { Regard = Hearers.Close }, call.Addressee);
     }
 
     [Fact]
@@ -56,7 +56,7 @@ public class FragmentTests
         var fragment = Parse("interjection:hello  addressee:marta  hearer:below.close");
 
         Assert.Equal(new Interjection("hello"), FragmentOf(fragment).Value);
-        Assert.Equal(BareNoun("marta", Number.Singular), fragment.Addressee);
+        Assert.Equal(BareNoun("marta", Number.Singular) with { Regard = Hearers.Close }, fragment.Addressee);
     }
 
     [Theory]

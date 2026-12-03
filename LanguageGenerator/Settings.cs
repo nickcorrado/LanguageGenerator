@@ -353,6 +353,18 @@ public static class Settings
     public static Setting<Politeness, RegisterMarking> PoliteVerbMarker { get; } = PolitenessStage.Declare("polite-verb-marker", Clauses,
         p => p.VerbMarking, SettingWrites.Unwritable<Politeness, RegisterMarking>("Registers marked another way"),
         Choice<RegisterMarking>.Of(Enum.GetValues<RegisterMarking>()));
+    /// <summary>The third person for someone honored, if there's one: the third person plural, borrowed, or a word of its own.</summary>
+    public static Setting<Politeness, HonoredSource> HonoredPronoun { get; } = PolitenessStage.Declare("honored-pronoun", Nouns,
+        p => p.HonoredSource, SettingWrites.WithHonoredPronoun, Choice<HonoredSource>.Of(Enum.GetValues<HonoredSource>()));
+    /// <summary>How the verb agrees with an honored subject, if it does: by an affix of its own, or as a plural.</summary>
+    public static Setting<Politeness, SubjectHonorificMarking> SubjectHonorific { get; } = PolitenessStage.Declare("subject-honorific", Clauses,
+        p => p.SubjectMarking, SettingWrites.WithSubjectHonorific, Choice<SubjectHonorificMarking>.Of(Enum.GetValues<SubjectHonorificMarking>()));
+    /// <summary>What marks an honored person's noun, if anything: an affix, or a title beside it.</summary>
+    public static Setting<Politeness, NounHonorificMarking> NounHonorific { get; } = PolitenessStage.Declare("noun-honorific", Nouns,
+        p => p.NounMarking, SettingWrites.WithNounHonorific, Choice<NounHonorificMarking>.Of(Enum.GetValues<NounHonorificMarking>()));
+    /// <summary>The humble 'I' a speaker says to a hearer they defer to, if there's one: a word of its own, or one from a noun.</summary>
+    public static Setting<Politeness, HumbleSource> HumblePronoun { get; } = PolitenessStage.Declare("humble-pronoun", Nouns,
+        p => p.HumbleSource, SettingWrites.WithHumblePronoun, Choice<HumbleSource>.Of(Enum.GetValues<HumbleSource>()));
 
     //predication
 

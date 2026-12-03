@@ -1,9 +1,55 @@
 ﻿namespace LanguageGenerator;
 
+/*
+  a personal pronoun as a clause asks for it, independent of any language, by its person, since each
+  person can have what the others can't: only 'we' includes or excludes the hearer, and only someone
+  spoken of has a standing of their own, as the speaker is never honored by what they say and the
+  hearer's standing is the line's
+ */
+/// <summary>A personal pronoun as a clause asks for it: 1SG, 1PL.INCL, 2PL or 3SG.F.</summary>
+public union Pronoun(FirstPerson, SecondPerson, ThirdPerson)
+{
+    public Person Person => Value switch
+    {
+        FirstPerson => Person.First,
+        SecondPerson => Person.Second,
+        ThirdPerson => Person.Third,
+    };
+
+    public Number Number => Value switch
+    {
+        FirstPerson first => first.Number,
+        SecondPerson second => second.Number,
+        ThirdPerson third => third.Number,
+    };
+
+    public Gender? Gender => Value switch
+    {
+        FirstPerson first => first.Gender,
+        SecondPerson second => second.Gender,
+        ThirdPerson third => third.Gender,
+    };
+
+    /// <summary>What it is as a language's pronouns are looked up, without anything the forms don't tell apart.</summary>
+    public PronounForm Form => new(Person, Number, Value is FirstPerson first ? first.Clusivity : null, Gender);
+
+    public string Gloss => Form.Gloss;
+}
+
+/// <summary>The speaker, or a group with them: 'I' or 'we', which may include the hearer or not.</summary>
+public record FirstPerson(Number Number, Clusivity? Clusivity, Gender? Gender);
+
+/// <summary>The hearer, or a group of hearers: 'you'.</summary>
+public record SecondPerson(Number Number, Gender? Gender);
+
+/// <summary>Someone or something spoken of, and how the speaker regards them: 'he', 'she', 'it' or 'they'.</summary>
+public record ThirdPerson(Number Number, Gender? Gender, Regard Regard);
+
 /// <summary>
-/// A personal pronoun as a clause asks for it, independent of any language: 1SG, 1PL.INCL or 3SG.F.
+/// A personal pronoun as a language's forms are told apart, independent of any language: 1SG,
+/// 1PL.INCL or 3SG.F.
 /// </summary>
-public record Pronoun(Person Person, Number Number, Clusivity? Clusivity = null, Gender? Gender = null)
+public record PronounForm(Person Person, Number Number, Clusivity? Clusivity = null, Gender? Gender = null)
 {
     public string Gloss => Person.Gloss + Number.Gloss + (Clusivity is { } c ? $".{c.Gloss}" : "") + (Gender is { } g ? $".{g.Gloss}" : "");
 }
@@ -49,7 +95,7 @@ public class PronounSystem
     /// <summary>
     /// Every pronoun the language has, by the person, number, clusivity and gender it means.
     /// </summary>
-    public required IReadOnlyDictionary<Pronoun, Lexeme> Forms { get; init; }
+    public required IReadOnlyDictionary<PronounForm, Lexeme> Forms { get; init; }
     public required Paradigm Paradigm { get; init; }
     /// <summary>Whether a subject pronoun is usually left out, as in Spanish veo 'I see'.</summary>
     //WALS 101A
@@ -63,14 +109,14 @@ public class PronounSystem
       is masculine unless said otherwise, as it is by default in most languages that have one. So
       is a gender the pronoun doesn't have, like a neuter 'you'
      */
-    public Lexeme For(Pronoun pronoun)
+    public Lexeme For(PronounForm pronoun)
     {
         var number = (Number)(Syntax.Nearest(pronoun.Number, Numbers) ?? Number.Plural);
         var clusivity = pronoun.Person == Person.First && number != Number.Singular && FirstPersonPlural == FirstPersonPlural.InclusiveExclusive
             ? pronoun.Clusivity ?? Clusivity.Exclusive
             : null;
         var gender = Distinguishes(GenderedPronouns, pronoun.Person, number) ? pronoun.Gender ?? Gender.Masculine : (Gender?)null;
-        var meaning = new Pronoun(pronoun.Person, number, clusivity, gender);
+        var meaning = new PronounForm(pronoun.Person, number, clusivity, gender);
         return Forms.TryGetValue(meaning, out var form) ? form : Forms[meaning with { Gender = Gender.Masculine }];
     }
 

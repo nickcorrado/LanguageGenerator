@@ -153,12 +153,12 @@ public class ObliqueTests
     public void Realize_PronounOblique_IsNeverDropped()
     {
         var dropping = GeneratedLanguages.Sample.Where(l => l.Pronouns.DropsSubjects).ToList();
-        var you = new Pronoun(Person.Second, Number.Singular);
+        var you = (Pronoun)new SecondPerson(Number.Singular, null);
 
         Assert.NotEmpty(dropping);
         Assert.All(dropping, l =>
         {
-            var root = l.Pronouns.For(you).Root;
+            var root = l.Pronouns.For(you.Form).Root;
             Assert.Contains(Walk(l, new Oblique(Role.Companion, you, Configuration.At)).Words, w => w.Word.Root == root);
         });
     }

@@ -194,7 +194,7 @@ public class AspectTests
     [Fact]
     public void Parse_StackedAspects_NestInTheOrderWritten()
     {
-        var sing = new Event(new Doing("sing", null), new Pronoun(Person.Third, Number.Singular, Gender: Gender.Feminine), [], []);
+        var sing = new Event(new Doing("sing", null), (Pronoun)new ThirdPerson(Number.Singular, Gender.Feminine, new Unregarded()), [], []);
         StateOfAffairs layers = new Repeated(Recurrence.Habitual, new Related(RelativeTense.Perfect, new Viewed(Viewpoint.Progressive, sing)));
 
         Assert.Equal(layers, ClauseOf(Parsed("sing.PROG.PRF.HAB  subject:3SG.F  hearer:below.close")).StateOfAffairs);

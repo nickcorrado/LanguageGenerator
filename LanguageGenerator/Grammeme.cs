@@ -391,12 +391,16 @@ public record Derivation(string Name, string Gloss) : Grammeme(Name, Gloss)
 }
 
 /// <summary>
-/// How polite a 'you' is, as French vous is beside tu: a pronoun's, glossed after its person and
-/// number, as in 2SG.POL.
+/// How polite a 'you' is, as French vous is beside tu, glossed after its person and number, as in
+/// 2SG.POL, or a register on the verb, as Japanese -masu is.
 /// </summary>
 public record Respect(string Name, string Gloss) : Grammeme(Name, Gloss)
 {
     public static Respect Polite { get; } = new("Polite", "POL");
     /// <summary>A step above the polite, as Hindi āp is above tum.</summary>
     public static Respect Honorific { get; } = new("Honorific", "HON");
+    /// <summary>The highest of three registers, which honors no one but says the line is put formally, as Korean -seumnida does.</summary>
+    public static Respect Formal { get; } = new("Formal", "FORM");
+    /// <summary>A speaker lowering themselves before their hearer, as Korean jeo is a humble 'I'.</summary>
+    public static Respect Humble { get; } = new("Humble", "HUMB");
 }

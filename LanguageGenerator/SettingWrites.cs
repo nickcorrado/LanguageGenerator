@@ -221,6 +221,31 @@ internal static class SettingWrites
         : degrees == PoliteDegrees.None ? drawn with { Verbs = new PlainVerbs() }
         : throw NoForm($"A verb with {degrees} registers");
 
+    //an honored third person written in: none from any, but not one the draw has no forms for
+    public static Politeness WithHonoredPronoun(Politeness drawn, HonoredSource source) =>
+        drawn.HonoredSource == source ? drawn
+        : source == HonoredSource.None ? drawn with { Honoring = drawn.Honoring with { Pronoun = new PlainThird() } }
+        : throw NoForm($"An honored third person from {source}");
+
+    //a verb's mark for an honored subject written in: none, or the plural, which needs no form, from any, but not an affix the draw may not have
+    public static Politeness WithSubjectHonorific(Politeness drawn, SubjectHonorificMarking marking) =>
+        drawn.SubjectMarking == marking ? drawn
+        : marking == SubjectHonorificMarking.None ? drawn with { Honoring = drawn.Honoring with { Verb = new NoSubjectHonorific() } }
+        : marking == SubjectHonorificMarking.Plural ? drawn with { Honoring = drawn.Honoring with { Verb = new HonorificPlural() } }
+        : throw NoForm("An affix for an honored subject");
+
+    //a noun's mark for an honored person written in: none from any, but not a marker the draw may not have
+    public static Politeness WithNounHonorific(Politeness drawn, NounHonorificMarking marking) =>
+        drawn.NounMarking == marking ? drawn
+        : marking == NounHonorificMarking.None ? drawn with { Honoring = drawn.Honoring with { Noun = new NoNounHonorific() } }
+        : throw NoForm($"An honored person's noun marked by {marking}");
+
+    //a humble 'I' written in: none from any, but not one the draw has no forms for
+    public static Politeness WithHumblePronoun(Politeness drawn, HumbleSource source) =>
+        drawn.HumbleSource == source ? drawn
+        : source == HumbleSource.None ? drawn with { Humble = new PlainI() }
+        : throw NoForm($"A humble 'I' from {source}");
+
     public static HortativeForms HortativesOf(Commands commands) => commands.Hortatives switch
     {
         HortativeMarkers => HortativeForms.LikeImperative,

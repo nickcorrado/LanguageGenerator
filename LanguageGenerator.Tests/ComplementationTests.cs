@@ -22,7 +22,7 @@ public class ComplementationTests
         Assert.Equal(ComplementKind.Proposition, complement.Kind);
         Assert.IsType<Being>(EventOf(complement).Predicate.Value);
         Assert.Equal(Tense.Past, Assert.IsType<Said>(complement.Value).Propositional.Proposition.Tense);
-        Assert.Equal(new Pronoun(Person.Second, Number.Singular), EventOf(complement).Subject.Value);
+        Assert.Equal((Pronoun)new SecondPerson(Number.Singular, null), EventOf(complement).Subject.Value);
     }
 
     [Fact]
@@ -154,7 +154,7 @@ public class ComplementationTests
     {
         var language = GeneratedLanguages.With(s => s.Fix(Settings.EventBalance, Balance.Balanced).Fix(Settings.Desiderative, DesiderativeKind.Verb)
             .Fix(Settings.EventComplementizer, ComplementizerPosition.None).Fix(Settings.ComplementsLast, true));
-        var it = new Pronoun(Person.Third, Number.Singular);
+        var it = (Pronoun)new ThirdPerson(Number.Singular, null, new Unregarded());
         var alone = Syntax.Realize(language, Hearers.Familiar, CatEatsFish.WithEvent(e => e with { Subject = it }), "x");
         var wanted = Syntax.Realize(language, Hearers.Familiar, Wants(BareNoun("cat", Number.Singular), CatEatsFish, true), "x");
 
@@ -219,7 +219,7 @@ public class ComplementationTests
     public void Realize_UnmarkedQuotationLast_IsSaidAsItWouldBeAlone()
     {
         var language = GeneratedLanguages.With(s => s.Fix(Settings.Quotative, QuotativeKind.None).Fix(Settings.ComplementsLast, true));
-        var command = Told(new Event(new Doing("walk", null), new Pronoun(Person.Second, Number.Singular), [new(Role.Goal, BareNoun("house", Number.Singular), Configuration.At)], []), false);
+        var command = Told(new Event(new Doing("walk", null), (Pronoun)new SecondPerson(Number.Singular, null), [new(Role.Goal, BareNoun("house", Number.Singular), Configuration.At)], []), false);
         var alone = Syntax.Realize(language, Hearers.Familiar, command, "x").Words.Select(w => w.Gloss);
         var quoted = Syntax.Realize(language, Hearers.Familiar, Says(new Quotation(new Message((Sentence)command, Hearers.Familiar))), "x").Words.Select(w => w.Gloss);
 

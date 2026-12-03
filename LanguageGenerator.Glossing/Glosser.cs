@@ -17,16 +17,17 @@ namespace LanguageGenerator.Glossing;
   If a request fails partway, what was glossed before it is still returned, and the rest is left
   out, so the next run picks up where this one stopped.
 
-  Every request has the whole text, and the cast, who speaks to whom and how they stand, judged
-  once from it and kept at the top of the file as "# cast: " lines, so the same pair gets the same
-  hearer in every batch and on every run, until the cast is deleted to have it judged again
+  Every request has the whole text, and the cast, who speaks to whom and how they stand, and how
+  each speaker regards whoever they speak of, judged once from it and kept at the top of the file
+  as "# cast: " lines, so the same pair gets the same hearer: and standing: in every batch and on
+  every run, until the cast is deleted to have it judged again
  */
 public sealed partial class Glosser(IChatModel model, int batchSize = 20, int retries = 2)
 {
     public const string SentenceMarker = "# > ";
     public const string CouldNotGloss = "# couldn't gloss";
     public const string CastMarker = "# cast: ";
-    private const string CastHeading = "# The cast, judged once from the whole text, which every sentence's hearer: follows. Delete these lines to have it judged again.";
+    private const string CastHeading = "# The cast, judged once from the whole text, which every sentence's hearer: and standing: follow. Delete these lines to have it judged again.";
 
     //Missing counts the sentences left out because a request failed with Error
     public record Result(string Text, TokenUsage Usage, int Sentences, int Reused, int Unexpressible, int Failed, int Missing, Exception? Error);
@@ -180,7 +181,7 @@ public sealed partial class Glosser(IChatModel model, int batchSize = 20, int re
             return "There was no cast.";
         }
         return cast.FirstOrDefault(l => !Standing().IsMatch(l)) is { } line
-            ? $"'{line}' says no standing: each line is 'speaker to hearer: standing, why', with a standing like below.distant or general."
+            ? $"'{line}' says no standing: each line is 'speaker to hearer: standing, why' or 'speaker of person: standing, why', with a standing like below.distant, or general for a hearer."
             : null;
     }
 

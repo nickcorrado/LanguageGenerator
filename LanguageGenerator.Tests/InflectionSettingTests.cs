@@ -38,9 +38,9 @@ public class InflectionSettingTests
         Assert.All(Enumerable.Range(0, 10).Select(seed => Generator.Generate(seed, spec)), l =>
         {
             Assert.Equal(FirstPersonPlural.InclusiveExclusive, l.Pronouns.FirstPersonPlural);
-            Assert.Contains(new Pronoun(Person.First, Number.Plural, Clusivity.Inclusive), l.Pronouns.Forms.Keys);
+            Assert.Contains(new PronounForm(Person.First, Number.Plural, Clusivity.Inclusive), l.Pronouns.Forms.Keys);
             Assert.Equal(PronounGender.ThirdAndSecond, l.Pronouns.GenderedPronouns);
-            Assert.Contains(new Pronoun(Person.Second, Number.Singular, Gender: Gender.Feminine), l.Pronouns.Forms.Keys);
+            Assert.Contains(new PronounForm(Person.Second, Number.Singular, Gender: Gender.Feminine), l.Pronouns.Forms.Keys);
             Assert.False(l.Pronouns.DropsSubjects);
         });
     }

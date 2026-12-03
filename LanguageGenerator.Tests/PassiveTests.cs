@@ -37,7 +37,7 @@ public class PassiveTests
     {
         var clause = Parsed("carry.PASS.PST  subject:light.DEF  agent:(figure.NDF small)  hearer:below.close");
 
-        Assert.Equal(new NounPhrase(new Noun("light", Number.Singular, [], null, null, null, Definiteness.Definite, null), null), EventOf(clause).Subject.Value);
+        Assert.Equal(new NounPhrase(new Noun("light", Number.Singular, [], null, null, null, Definiteness.Definite, null), null, new Unregarded()), EventOf(clause).Subject.Value);
         Assert.Equal("figure", NounOf(PredicateOf<Done>(clause).Agent!.Value).Meaning);
         Assert.Equal(Tense.Past, PropositionOf(clause).Tense);
     }
@@ -90,7 +90,7 @@ public class PassiveTests
         Assert.All(GeneratedLanguages.Sample.Where(l => l.Passive is null), l =>
         {
             Assert.Equal(Glosses(Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Doing("eat", Fish), Cat, [], []), Tense.Past, Viewpoint.Perfective, false), "x")), Glosses(Syntax.Realize(l, Hearers.Familiar, EatenBy(Cat), "x")));
-            Assert.Equal(Glosses(Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Doing("eat", Fish), new Pronoun(Person.Third, Number.Plural), [], []), Tense.Past, Viewpoint.Perfective, false), "x")),
+            Assert.Equal(Glosses(Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Doing("eat", Fish), (Pronoun)new ThirdPerson(Number.Plural, null, new Unregarded()), [], []), Tense.Past, Viewpoint.Perfective, false), "x")),
                 Glosses(Syntax.Realize(l, Hearers.Familiar, EatenBy(null), "x")));
         });
     }

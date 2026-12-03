@@ -126,9 +126,9 @@ public class AdverbTests
             Sentence[] statements =
             [
                 DogIsBig.WithEvent(e => e with { Predicate = new Being(new Adjective("big", new Intensified())) }),
-                DogWalks.WithEvent(e => e with { Subject = new NounPhrase(new Noun("dog", Number.Singular, [new Adjective("big", new Intensified())], null, null, null, null, null), null) }),
+                DogWalks.WithEvent(e => e with { Subject = new NounPhrase(new Noun("dog", Number.Singular, [new Adjective("big", new Intensified())], null, null, null, null, null), null, new Unregarded()) }),
                 DogWalks.WithEvent(e => e with { Adverbs = [new Manner(new Adjective("big", new Intensified()))] }),
-                Told(new Event(new Being(new Adjective("big", new Intensified())), new Pronoun(Person.Second, Number.Singular), [], []), false),
+                Told(new Event(new Being(new Adjective("big", new Intensified())), (Pronoun)new SecondPerson(Number.Singular, null), [], []), false),
             ];
             Assert.All(statements, s =>
             {
@@ -231,8 +231,8 @@ public class AdverbTests
         {
             Sentence[] statements =
             [
-                Told(new Event(new Doing("eat", BareNoun("fish", Number.Singular)), new Pronoun(Person.Second, Number.Singular), [], [Now]), false),
-                Told(new Event(new Being(AtTheHouse), new Pronoun(Person.Second, Number.Plural), [], [Now]), false),
+                Told(new Event(new Doing("eat", BareNoun("fish", Number.Singular)), (Pronoun)new SecondPerson(Number.Singular, null), [], [Now]), false),
+                Told(new Event(new Being(AtTheHouse), (Pronoun)new SecondPerson(Number.Plural, null), [], [Now]), false),
                 Declared(new Event(new Done("see", null), BareNoun("dog", Number.Singular), [], [Now]), Tense.Past, Viewpoint.Perfective, false),
                 Under(DogWalks, Subordinator.Purpose, Declared(new Event(new Doing("drink", null), BareNoun("dog", Number.Singular), [], [Now]), Tense.Present, null, false), true),
             ];
@@ -251,7 +251,7 @@ public class AdverbTests
         var clause = Assert.IsType<Clause>(Parsed("walk  subject:dog  when:now  manner:slow.INTS  time:night  often:again  duration:(year 3)  hearer:below.close").Value);
 
         ValueList<Adverbial> adverbs = [Now, new Manner(new Adjective("slow", new Intensified())), Again];
-        ValueList<Oblique> obliques = [new(Role.Time, BareNoun("night", Number.Singular), Configuration.At), new(Role.Duration, new NounPhrase(new Noun("year", Number.Paucal, [], 3, null, null, null, null), null), Configuration.At)];
+        ValueList<Oblique> obliques = [new(Role.Time, BareNoun("night", Number.Singular), Configuration.At), new(Role.Duration, new NounPhrase(new Noun("year", Number.Paucal, [], 3, null, null, null, null), null, new Unregarded()), Configuration.At)];
         Assert.Equal(adverbs, clause.Event.Adverbs);
         Assert.Equal(obliques, clause.Event.Obliques);
     }

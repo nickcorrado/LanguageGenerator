@@ -13,7 +13,7 @@ public class VocativeTests
     {
         var addressed = Addressed(Line("sleep subject:dog.DEF addressee:marta  hearer:below.close"));
 
-        Assert.Equal(BareNoun("marta", Number.Singular), addressed.Addressee);
+        Assert.Equal(BareNoun("marta", Number.Singular) with { Regard = new Standing(Power.Below, SocialDistance.Close) }, addressed.Addressee);
         Assert.IsType<Clause>(SentenceOf(addressed).Value);
     }
 

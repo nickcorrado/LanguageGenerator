@@ -39,10 +39,10 @@ public class RegisterTests
     {
         var language = With(PoliteDegrees.Three, RegisterMarking.Affix);
 
-        Assert.Contains("HON", Glosses(language, Elder, DogSleeps));
+        Assert.Contains("FORM", Glosses(language, Elder, DogSleeps));
         Assert.Contains("POL", Glosses(language, Friend, DogSleeps));
         Assert.DoesNotContain("POL", Glosses(language, Hearers.Familiar, DogSleeps));
-        Assert.DoesNotContain("HON", Glosses(language, Hearers.Familiar, DogSleeps));
+        Assert.DoesNotContain("FORM", Glosses(language, Hearers.Familiar, DogSleeps));
     }
 
     [Fact]
@@ -59,7 +59,7 @@ public class RegisterTests
     public void Realize_Command_TakesTheRegister()
     {
         var language = With(PoliteDegrees.Two, RegisterMarking.Affix);
-        var eat = Told(new Event(new Doing("eat", Fish), new Pronoun(Person.Second, Number.Singular), [], []), false);
+        var eat = Told(new Event(new Doing("eat", Fish), (Pronoun)new SecondPerson(Number.Singular, null), [], []), false);
 
         Assert.Contains("POL", Glosses(language, Stranger, eat));
     }

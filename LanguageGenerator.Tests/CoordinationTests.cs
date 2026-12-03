@@ -28,7 +28,7 @@ public class CoordinationTests
         var items = Assert.IsType<Coordination>(@object.Value).Items;
 
         Assert.Equal(["empty"], NounOf(items[0]).Adjectives.Select(a => a.Meaning));
-        Assert.Equal(new Pronoun(Person.First, Number.Singular), items[1].Value);
+        Assert.Equal((Pronoun)new FirstPerson(Number.Singular, null, null), items[1].Value);
         Assert.Equal(Conjunction.And, Assert.IsType<Coordination>(items[2].Value).Conjunction);
     }
 
@@ -155,10 +155,10 @@ public class CoordinationTests
     [Fact]
     public void Realize_YouAndI_AgreeAsWe()
     {
-        var youAndMe = new Coordination(Conjunction.And, [new Pronoun(Person.Second, Number.Singular), new Pronoun(Person.First, Number.Singular)]);
+        var youAndMe = new Coordination(Conjunction.And, [(Pronoun)new SecondPerson(Number.Singular, null), (Pronoun)new FirstPerson(Number.Singular, null, null)]);
 
         Assert.All(GeneratedLanguages.Sample, l =>
-            Assert.Equal(VerbGloss(Saw(l, new Pronoun(Person.First, Number.Dual))), VerbGloss(Saw(l, youAndMe))));
+            Assert.Equal(VerbGloss(Saw(l, (Pronoun)new FirstPerson(Number.Dual, null, null))), VerbGloss(Saw(l, youAndMe))));
     }
 
     [Fact]
@@ -208,7 +208,7 @@ public class CoordinationTests
     [Fact]
     public void Parse_JoinedEvents_ShareTheSubjectAndTense()
     {
-        var she = new Pronoun(Person.Third, Number.Singular, Gender: Gender.Feminine);
+        var she = (Pronoun)new ThirdPerson(Number.Singular, Gender.Feminine, new Unregarded());
         var away = new Oblique(Role.Goal, BareNoun("away", Number.Singular), Configuration.At);
 
         Assert.Equal<Clause>(new Declarative(new Proposition(new Coordinated<StateOfAffairs>(Conjunction.And, Doing("turn", she), Doing("walk", she) with { Obliques = [away] }), Tense.Past)),
@@ -243,7 +243,7 @@ public class CoordinationTests
     [Fact]
     public void Parse_JoinedCommands_AreToldToYou()
     {
-        var you = new Pronoun(Person.Second, Number.Plural);
+        var you = (Pronoun)new SecondPerson(Number.Plural, null);
 
         Assert.Equal<Clause>(new Directive(new Coordinated<StateOfAffairs>(Conjunction.And, Doing("sit", you), Doing("eat", you))), ClauseOf(Parsed("and.IMP  subject:2PL  [sit]  [eat]  hearer:below.close")));
     }
@@ -309,7 +309,7 @@ public class CoordinationTests
     {
         Assert.All(GeneratedLanguages.Sample, l =>
         {
-            var you = new Pronoun(Person.Second, Number.Singular);
+            var you = (Pronoun)new SecondPerson(Number.Singular, null);
             var sentence = Syntax.Realize(l, Hearers.Familiar, new Directive(new Coordinated<StateOfAffairs>(Conjunction.And, Doing("eat", you), Doing("drink", you))), "x");
 
             Assert.True(IndexOf(sentence, "eat") >= 0 && IndexOf(sentence, "drink") > IndexOf(sentence, "eat"));

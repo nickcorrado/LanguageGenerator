@@ -6,10 +6,11 @@
   language's choices (word order, role markers, paradigms, phonology) come together
  */
 /// <summary>
-/// A noun or an indefinite pronoun, and a relative clause saying more of it, if it has one, as in
-/// 'the net she was mending' or 'nobody who goes into the forest'.
+/// A noun or an indefinite pronoun, a relative clause saying more of it, if it has one, as in 'the
+/// net she was mending' or 'nobody who goes into the forest', and how the speaker regards whoever
+/// it is, as someone above them, say, or no way in particular.
 /// </summary>
-public record NounPhrase(Nominal Head, Propositional? Relative);
+public record NounPhrase(Nominal Head, Propositional? Relative, Regard Regard);
 
 /// <summary>What a noun phrase is of: a noun with what modifies it, or an indefinite pronoun.</summary>
 public union Nominal(Noun, IndefinitePronoun)
@@ -495,7 +496,7 @@ public static class Syntax
         var conjoined = InTwoClauses(speech, standard);
         var relative = new Proposition(new Event(new Being(conjoined ? Plain(compared) : compared), new Gap(null), [], []), Tense.Present);
         Sentence? denial = conjoined ? Denial(Plain(compared), standard) : (Sentence?)null;
-        return (new NounPhrase(noun with { Adjectives = [.. noun.Adjectives.Where((_, i) => i != at)] }, relative), denial);
+        return (new NounPhrase(noun with { Adjectives = [.. noun.Adjectives.Where((_, i) => i != at)] }, relative, phrase.Regard), denial);
     }
 
     //a noun phrase with its relative clause, if it has one, before or after it all
@@ -505,7 +506,7 @@ public static class Syntax
         {
             return words;
         }
-        var relative = RelativeClause(speech, (Clause)new Declarative(clause), phrase.Head);
+        var relative = RelativeClause(speech, (Clause)new Declarative(clause), phrase);
         return speech.Language.Relativization.BeforeNoun ? [.. relative, .. words] : [.. words, .. relative];
     }
 
@@ -516,7 +517,7 @@ public static class Syntax
       on the clause's verb, which it leaves bare of tense and agreement, as a participle is, and one
       that's a word goes at the clause's edge beside its noun
      */
-    private static IReadOnlyList<Word> RelativeClause(Speech speech, Sentence clause, Nominal head)
+    private static IReadOnlyList<Word> RelativeClause(Speech speech, Sentence clause, NounPhrase head)
     {
         //a relative clause is inside the line, so it takes no register
         speech = speech.Within;
@@ -526,7 +527,7 @@ public static class Syntax
         {
             RelativeStrategy.Gap => new Gap(head),
             RelativeStrategy.Resumptive => Pronominal(speech, head),
-            RelativeStrategy.Pronoun => new RelativeWord(RelativePronounFor(speech, head, role), head),
+            RelativeStrategy.Pronoun => new RelativeWord(RelativePronounFor(speech, head.Head, role), head),
             var strategy => throw new ArgumentOutOfRangeException(nameof(clause), strategy, null),
         };
         var filled = Filled(clause, filler);
@@ -717,8 +718,10 @@ public static class Syntax
     private static bool DropsCopula(Speech speech, Spine spine, Tense tense, bool locational)
     {
         var (said, _) = speech.Language.Aspects.Inflection(tense, spine.Aspects);
-        //a copula with a register's affix stays, as Japanese polite desu stands where plain da can go
+        //a copula with a register's affix stays, as Japanese polite desu stands where plain da can go, and so
+        //does one with an honored subject's, as Korean seonsaengnim-isi-da 'is a teacher' keeps i- for -si-
         return !spine.HasModal && spine.Aspects.All(a => speech.Language.Aspects.MarkingOf(a) is null) && speech.Register is not { Value: Bound }
+            && !HonorLayers(speech, spine.Event.Subject).Any()
             && speech.Language.Predication.Drops(said, spine.IsNegated, locational);
     }
 
@@ -771,15 +774,35 @@ public static class Syntax
         return words;
     }
 
-    //the pronoun that refers back to something already said
-    private static Pronoun Pronominal(Speech speech, Argument argument) => argument.Value is Pronoun pronoun
-        ? pronoun
-        : AgreementOf(speech, argument) is var (person, number) ? new Pronoun(person, number, Gender: GenderOf(speech, argument)) : throw new InvalidOperationException();
+    //the pronoun that refers back to something already said, as a resumptive one does to its relative
+    //clause's noun, regarded as what it refers back to is
+    private static Pronoun Pronominal(Speech speech, Argument argument)
+    {
+        if (argument.Value is Pronoun pronoun)
+        {
+            return pronoun;
+        }
+        var (person, number) = Unhonored(speech, argument);
+        var gender = GenderOf(speech, argument);
+        return person == Person.First ? new FirstPerson(number, null, gender)
+            : person == Person.Second ? new SecondPerson(number, gender)
+            : new ThirdPerson(number, gender, RegardOf(argument));
+    }
 
-    //the pronoun that refers back to a noun or an indefinite pronoun, as a resumptive one does to its relative clause's
-    private static Pronoun Pronominal(Speech speech, Nominal nominal) => AgreementOf(speech, nominal) is var (person, number)
-        ? new Pronoun(person, number, Gender: GenderOf(speech, nominal))
-        : throw new InvalidOperationException();
+    /*
+      how the speaker regards what an argument refers to: a noun phrase's own regard, or a third
+      person's, what a gap or a relative word stands for, and what things joined share, if they all
+      share one. Anything else is regarded no way in particular, as a clause or a question word is
+     */
+    private static Regard RegardOf(Argument argument) => argument.Value switch
+    {
+        NounPhrase phrase => phrase.Regard,
+        Pronoun { Value: ThirdPerson third } => third.Regard,
+        Gap { Head: { } head } => head.Regard,
+        RelativeWord word => word.Head.Regard,
+        Coordination c when c.Items.Select(RegardOf).Distinct().Count() == 1 => RegardOf(c.Items[0]),
+        _ => new Unregarded(),
+    };
 
     //a command is never under another clause, so it never shares one's subject
     private static Sentence WithSubject(Sentence statement, Argument subject) => statement.Value switch
@@ -841,12 +864,12 @@ public static class Syntax
             };
         if (marker.HasValue)
         {
-            return new VerbComplex(verb, [.. negation, .. RegisterLayers(speech)], new Imperative(marker.GetValueOrDefault()));
+            return new VerbComplex(verb, [.. HonorLayers(speech, subject), .. negation, .. RegisterLayers(speech)], new Imperative(marker.GetValueOrDefault()));
         }
         Finiteness present = new Finite(Tense.Present, Viewpoint.Imperfective, subject);
         return !told && commands.Hortatives.Value is HortativeParticle particle
-            ? new VerbComplex(verb, [.. negation, new VerbMarker(new Free(person == Person.First ? particle.Hortative : particle.Jussive, particle.Side), Reach.Edge), .. RegisterLayers(speech)], present)
-            : new VerbComplex(verb, [.. negation, .. RegisterLayers(speech)], present);
+            ? new VerbComplex(verb, [.. HonorLayers(speech, subject), .. negation, new VerbMarker(new Free(person == Person.First ? particle.Hortative : particle.Jussive, particle.Side), Reach.Edge), .. RegisterLayers(speech)], present)
+            : new VerbComplex(verb, [.. HonorLayers(speech, subject), .. negation, .. RegisterLayers(speech)], present);
     }
 
     //a clause that states something, with what's folded into its verb, and with words said where its obliques go, before them
@@ -915,7 +938,7 @@ public static class Syntax
         Balanced => spine.Tense is { } tense
             ? Complex(speech, verb, tense, spine.Operators, spine.Event.Subject, passive)
             : Commanded(speech, verb, spine.Event.Subject, spine.IsNegated),
-        Deranked deranked => new VerbComplex(verb, Layers(speech, [.. spine.Operators.Where(o => AspectualOf(o) is null)], passive).Layers,
+        Deranked deranked => new VerbComplex(verb, Layers(speech, [.. spine.Operators.Where(o => AspectualOf(o) is null)], passive, spine.Event.Subject).Layers,
             deranked.Marker is { Case: { } @case, Adposition: null } ? new Nominalized(@case) : new Bare()),
     };
 
@@ -947,7 +970,7 @@ public static class Syntax
         Event = spine.Event with
         {
             Predicate = new Doing(done.Verb, spine.Event.Subject),
-            Subject = done.Agent.HasValue ? done.Agent.GetValueOrDefault() : new Pronoun(Person.Third, Number.Plural),
+            Subject = done.Agent.HasValue ? done.Agent.GetValueOrDefault() : (Pronoun)new ThirdPerson(Number.Plural, null, new Unregarded()),
         },
     };
 
@@ -1036,7 +1059,7 @@ public static class Syntax
         switch (marker.Value)
         {
             case RelationalNoun noun:
-                return Marked(speech, new NounPhrase(new Noun(noun.Meaning, Number.Singular, [], null, null, null, null, place), null), role);
+                return Marked(speech, new NounPhrase(new Noun(noun.Meaning, Number.Singular, [], null, null, null, null, place), null, new Unregarded()), role);
             case SpatialAdposition adposition:
             {
                 var @case = (path.Adposition is null ? path.Case : adposition.Governs) ?? Citation(speech);
@@ -1416,7 +1439,7 @@ public static class Syntax
      */
     private static ClauseWords Impersonal(Speech speech, ModalVerb modal, Proposition judged, bool denied, IReadOnlyList<Word> adverbs)
     {
-        var it = new Pronoun(Person.Third, Number.Singular);
+        Pronoun it = new ThirdPerson(Number.Singular, null, new Unregarded());
         var subject = Subject(speech, it, Role.IntransitiveSubject);
         var verb = new VerbComplex(modal.Verb, [.. NegationLayers(speech.Language.Negation, denied), .. RegisterLayers(speech)], new Finite(Tense.Present, Viewpoint.Imperfective, it));
         var (complement, balanced) = ComplementWords(speech, new Said(judged), null);
@@ -1541,7 +1564,7 @@ public static class Syntax
      */
     private static VerbComplex Complex(Speech speech, Lexeme verb, Tense tense, ValueList<Operator> operators, Argument subject, Passive? passive)
     {
-        var (layers, outermost) = Layers(speech, operators, passive);
+        var (layers, outermost) = Layers(speech, operators, passive, subject);
         var (said, inflected) = speech.Language.Aspects.Inflection(tense, outermost);
         return new VerbComplex(verb, [.. layers, .. RegisterLayers(speech)], new Finite(said, inflected, subject));
     }
@@ -1554,10 +1577,19 @@ public static class Syntax
     private static IEnumerable<VerbLayer> RegisterLayers(Speech speech) =>
         speech.Register is { Value: Bound bound } ? [new VerbMarker(bound, Reach.Edge)] : [];
 
+    /*
+      the affix for an honored subject, next to the root, outside only the passive, as Korean
+      ga-si-eoss-da 'went' has -si- inside the past -eoss-. It's agreement, so it goes in any clause
+      whose subject is honored, not only the line's own, as Korean o-si-n bun 'the person who came'
+      has it in a relative clause. A shared subject's honor isn't known where it's left out
+     */
+    private static IEnumerable<VerbLayer> HonorLayers(Speech speech, Argument subject) =>
+        speech.Language.Politeness.Honoring.Verb.Value is Bound bound && Honored(speech, subject) ? [new VerbMarker(bound, Reach.Root)] : [];
+
     //a verb's layers, in scope order, and the aspects said on its outermost verb, which each auxiliary starts again
-    private static (IReadOnlyList<VerbLayer> Layers, IReadOnlyList<Aspectual> Outermost) Layers(Speech speech, ValueList<Operator> operators, Passive? passive)
+    private static (IReadOnlyList<VerbLayer> Layers, IReadOnlyList<Aspectual> Outermost) Layers(Speech speech, ValueList<Operator> operators, Passive? passive, Argument subject)
     {
-        List<VerbLayer> layers = [.. PassiveLayers(passive)];
+        List<VerbLayer> layers = [.. PassiveLayers(passive), .. HonorLayers(speech, subject)];
         List<Aspectual> outermost = [];
         void Add(VerbLayer layer)
         {
@@ -1752,11 +1784,27 @@ public static class Syntax
       person if any of them is, else the second if any is, so 'you and I' is 'we'; 'or' agrees with
       its last, as English 'either the dogs or the cat is'
      */
-    private static (Person Person, Number Number) AgreementOf(Speech speech, Argument argument) => argument switch
+    private static (Person Person, Number Number) AgreementOf(Speech speech, Argument argument) => Honorified(speech, argument, Unhonored(speech, argument));
+
+    /*
+      what something honored agrees as where the language agrees with it as a plural, as Hindi
+      pitā-jī ā rahe haiṁ 'father is coming' has a plural verb for one father: a third person plural,
+      though its noun stays singular
+     */
+    private static (Person Person, Number Number) Honorified(Speech speech, Argument argument, (Person Person, Number Number) agreement) =>
+        agreement.Person == Person.Third && speech.Language.Politeness.Honoring.Verb.Value is HonorificPlural && Honored(speech, argument)
+            ? (Person.Third, Number.Plural)
+            : agreement;
+
+    //what something agrees as, before any honor's plural
+    private static (Person Person, Number Number) Unhonored(Speech speech, Argument argument) => argument switch
     {
         NounPhrase n => AgreementOf(speech, n.Head),
-        //a polite 'you' agrees as what it's borrowed from, as vous does as a second person plural
+        //a polite 'you' agrees as what it's borrowed from, as vous does as a second person plural, and so do a
+        //humble 'I' and an honored 'he', as 'your servant' is a third person and Hindi ve a plural
         Pronoun p when PoliteFor(speech, p) is { } polite => polite.AgreesAs(p.Number),
+        Pronoun p when HumbleFor(speech, p) is { } humble => humble.AgreesAs(p.Number),
+        Pronoun p when HonoredFor(speech, p) is { } honored => honored.AgreesAs(p.Number),
         Pronoun p => (p.Person, p.Number),
         DemonstrativePronoun d => (Person.Third, d.Number),
         QuestionWord or DemonstrativePlace => (Person.Third, Number.Singular),
@@ -1804,15 +1852,54 @@ public static class Syntax
     private static PoliteYou? PoliteFor(Speech speech, Pronoun pronoun) =>
         pronoun.Person == Person.Second ? speech.Language.Politeness.For(speech.Hearer) : null;
 
+    //the honored 'he', 'she' or 'they' a third person is, said of someone the language honors, or null for the plain one
+    private static HonoredThird? HonoredFor(Speech speech, Pronoun pronoun) =>
+        pronoun.Value is ThirdPerson third && Honors(speech, third.Regard) && speech.Language.Politeness.Honoring.Pronoun.Value is HonoredThird honored ? honored : null;
+
+    //the humble 'I' a first person is, said to a hearer the language honors, or null for the plain one. An
+    //inclusive 'we' is never humble, since it includes the hearer, as Korean jeohui is only exclusive
+    private static HumbleI? HumbleFor(Speech speech, Pronoun pronoun) =>
+        pronoun.Value is FirstPerson first && first.Clusivity != Clusivity.Inclusive ? speech.Language.Politeness.HumbleFor(speech.Hearer) : null;
+
+    /*
+      whether the language honors what an argument refers to: someone spoken of by how the speaker
+      regards them, the hearer by how they stand, and the speaker never, as nothing a speaker says of
+      themselves honors them. What refers back is honored as what it refers to is, things joined by
+      'and' if every one of them is, which is a guess, since nobody counts what languages do with
+      'the king and his soldiers', and things joined by 'or' as the last is, as they agree
+     */
+    private static bool Honored(Speech speech, Argument argument) => argument.Value switch
+    {
+        NounPhrase phrase => Honors(speech, phrase.Regard),
+        Pronoun { Value: ThirdPerson third } => Honors(speech, third.Regard),
+        Pronoun { Value: SecondPerson } => speech.Hearer.Value is Particular particular && speech.Language.Politeness.Honors(particular.Standing),
+        Pronoun { Value: FirstPerson } => false,
+        Gap { Head: { } head } => Honored(speech, head),
+        Gap => false,
+        RelativeWord word => Honored(speech, word.Head),
+        Coordination { Conjunction: Conjunction.Or } c => Honored(speech, c.Items[^1]),
+        Coordination c => c.Items.All(i => Honored(speech, i)),
+        DemonstrativePronoun or QuestionWord or DemonstrativePlace or Complement or Quotation or Shared => false,
+    };
+
+    private static bool Honors(Speech speech, Regard regard) => regard.Value is Standing standing && speech.Language.Politeness.Honors(standing);
+
     /*
       the number and gender a predicate adjective takes from its subject: what agreement says, but
       with a polite 'you' in a language whose predicates agree with it by who's meant, theirs, as
       French vous êtes gentil, said to one man, is singular and masculine
      */
-    private static (Number Number, Gender? Gender) PredicateAgreementOf(Speech speech, Argument subject) =>
-        subject.Value is Pronoun pronoun && PoliteFor(speech, pronoun) is not null && speech.Language.Politeness.PredicatesByMeaning
-            ? (pronoun.Number, pronoun.Gender is { } g && speech.Language.Genders.Values.Contains(g) ? g : null)
-            : (AgreementOf(speech, subject).Number, GenderOf(speech, subject));
+    //so is one with an honored 'he', and one with an honored subject a language agrees with as a plural, as
+    //Hindi's predicate can be singular for one respected man
+    private static (Number Number, Gender? Gender) PredicateAgreementOf(Speech speech, Argument subject)
+    {
+        var byMeaning = speech.Language.Politeness.PredicatesByMeaning;
+        if (byMeaning && subject.Value is Pronoun pronoun && (PoliteFor(speech, pronoun) is not null || HonoredFor(speech, pronoun) is not null))
+        {
+            return (pronoun.Number, pronoun.Gender is { } g && speech.Language.Genders.Values.Contains(g) ? g : null);
+        }
+        return (byMeaning ? Unhonored(speech, subject).Number : AgreementOf(speech, subject).Number, GenderOf(speech, subject));
+    }
 
     private static Gender? Resolved(IReadOnlyList<Gender?> genders) =>
         genders.Distinct().Count() == 1 ? genders[0]
@@ -1857,9 +1944,9 @@ public static class Syntax
             NounPhrase phrase => Relativized(speech, phrase, phrase.Head switch
             {
                 IndefinitePronoun pronoun => Indefinite(speech, pronoun, @case, localization),
-                Noun noun => Possessed(speech, noun, Determined(speech, noun, Modified(speech, noun, Features(nouns, [NumberOf(speech, noun), @case, localization])))),
+                Noun noun => Possessed(speech, noun, Determined(speech, noun, Honorific(speech, phrase, noun, Modified(speech, noun, Features(nouns, [NumberOf(speech, noun), @case, localization]))))),
             }),
-            Pronoun pronoun => pronouns.Inflect(PoliteFor(speech, pronoun) is { } polite ? polite.For(pronoun.Number) : speech.Language.Pronouns.For(pronoun), Features(pronouns, [@case, localization])),
+            Pronoun pronoun => pronouns.Inflect(FormOf(speech, pronoun), Features(pronouns, [@case, localization])),
             //a demonstrative standing alone, or 'here' or 'there', inflects as a noun does
             DemonstrativePronoun demonstrative => nouns.Inflect(speech.Language.Demonstratives.Pronoun(demonstrative.Distance), Features(nouns, [demonstrative.Number, @case, localization])),
             DemonstrativePlace place => nouns.Inflect(speech.Language.Demonstratives.Place(place.Distance), Features(nouns, [Number.Singular, @case, localization])),
@@ -1870,6 +1957,38 @@ public static class Syntax
             //a gap says nothing; a relative pronoun inflects as a noun does, in its noun's number
             Gap => [],
             RelativeWord word => nouns.Inflect(word.Word, Features(nouns, [AgreementOf(speech, word.Head).Number, @case, localization])),
+        };
+    }
+
+    //the word a pronoun is said with: a polite 'you' to a hearer the language honors, an honored 'he' for
+    //someone it honors, a humble 'I' to a hearer it honors, and otherwise the plain one
+    private static Lexeme FormOf(Speech speech, Pronoun pronoun) =>
+        PoliteFor(speech, pronoun) is { } polite ? polite.For(pronoun.Number)
+        : HonoredFor(speech, pronoun) is { } honored ? honored.For(pronoun.Number)
+        : HumbleFor(speech, pronoun) is { } humble ? humble.For(pronoun.Number)
+        : speech.Language.Pronouns.For(pronoun.Form);
+
+    /*
+      an honored person's noun with its mark: an affix next to its root, inside its case, as Korean
+      seonsaeng-nim-i 'teacher-HON-NOM' has it, or a title beside it, inside its determiners, as Thai
+      khun Somchai and Burmese U Aung have one before a name. Who's called is honored as the hearer
+      stands, so a call takes it too
+     */
+    private static IReadOnlyList<Word> Honorific(Speech speech, NounPhrase phrase, Noun noun, IReadOnlyList<Word> words)
+    {
+        var marker = speech.Language.Politeness.Honoring.Noun;
+        if (marker.Value is NoNounHonorific || !Honors(speech, phrase.Regard))
+        {
+            return words;
+        }
+        var root = speech.Language.Lexicon.Noun(noun.Meaning).Root;
+        var at = words.ToList().FindIndex(w => w.Root == root);
+        return marker.Value switch
+        {
+            Bound bound => [.. words.Take(at), bound.On(words[at], Reach.Root), .. words.Skip(at + 1)],
+            HonorificTitle { Side: Side.Before } title => [.. words.Take(at), Word.Marker(title.Particle, Lean.Forward), .. words.Skip(at)],
+            HonorificTitle title => [.. words.Take(at + 1), Word.Marker(title.Particle, Lean.Back), .. words.Skip(at + 1)],
+            NoNounHonorific => words,
         };
     }
 

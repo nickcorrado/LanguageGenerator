@@ -32,6 +32,17 @@ One short form per person and number, with inclusive and exclusive 'we' in some 
 
 A 'you' for the hearer's standing, as every line says it: one for everyone in about two thirds of languages, as WALS 45A counts them, and otherwise a familiar one and a polite one, which a distant hearer gets, or one above the speaker, or either, or three degrees, as Hindi has *tū*, *tum* and *āp*. The polite one is the second person plural, as French *vous* is, a third person, as German *Sie* and Italian *Lei* are, or a word of its own, as Spanish *usted* is, and the verb agrees with it as with what it's borrowed from, while a predicate adjective agrees with it either by its form or by who's meant, as French *vous êtes gentil* is singular. [politeness.md](politeness.md) has the whole of it.
 
+### Honorifics for whoever's spoken of
+
+How a language honors the people a line speaks of, by the standing the clause gives each, and lowers the speaker before a hearer they defer to, by the same rule as its polite 'you'. Each is the language's own choice, and likelier where it already says its hearer's standing:
+
+- **An honored pronoun:** the third person plural said of one, as Hindi *ve* is, or a word of its own.
+- **A mark on the verb of an honored subject:** an affix next to the root, as Korean *-si-* is, or plural agreement, as Hindi has.
+- **A mark on an honored person's noun:** an affix, as Korean *-nim* and Nahuatl *-tzin* are, or a title beside it, as Thai *khun* is.
+- **A humble 'I':** said to a hearer the rule honors, a word of its own, as Korean *jeo* is, or one from a noun that agrees as a third person, as Spanish *su servidor* does.
+
+Respect is an agreement feature, so the verb's mark goes in every clause whose subject is honored, not only the line's own, as a register's does; the hearer is honored as they stand, and the speaker never. [referent-honorifics.md](referent-honorifics.md) has the whole of it.
+
 ### Numerals
 
 Decimal, vigesimal with tens below twenty (Basque *hogeita hamazazpi*, 'twenty and seventeen', is 37), or words for only the first few numbers and then 'many', in WALS's proportions, before or after the noun as WALS has them. Compound numbers mostly put the largest part first, and in some languages a noun after a numeral stays singular, as in Turkish *üç kurt* 'three wolf'.
@@ -78,7 +89,7 @@ A command can have someone besides 'you' do something: 'let's go' and 'let me go
 
 ### Registers
 
-A marker on the verb saying how the speaker stands to the hearer, whoever the sentence is about, as Japanese *tabemasu* is a polite *taberu* 'eats', in about one language in ten, as a guess, since nobody counts them. A language has two registers, plain and polite, or three, as Korean's levels come to when grouped, and gives them by the same rule as its polite 'you', with text said to no one in particular plain. The marker is an affix on the finite verb of each clause of the line's own, outermost, as Korean's endings are, keeping a copula that would otherwise drop, or a particle at the edge of the sentence, as Thai *khrap* and Tagalog *po* are. A clause inside another takes none, and a quote takes its own. [addressee-honorifics.md](addressee-honorifics.md) has the whole of it.
+A marker on the verb saying how the speaker stands to the hearer, whoever the sentence is about, as Japanese *tabemasu* is a polite *taberu* 'eats', in about one language in ten, as a guess, since nobody counts them. A language has two registers, plain and polite, or three, as Korean's levels come to when grouped, and gives them by the same rule as its polite 'you', with text said to no one in particular plain. The marker is an affix on the finite verb of each clause of the line's own, outermost, as Korean's endings are, keeping a copula that would otherwise drop, or a particle at the edge of the sentence, as Thai *khrap* and Tagalog *po* are. A clause inside another takes none, and a quote takes its own. [addressee-honorifics.md](addressee-honorifics.md) has the whole of it, and [honorifics for whoever's spoken of](#honorifics-for-whoevers-spoken-of) go on the verb too.
 
 ### Passives
 

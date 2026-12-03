@@ -53,6 +53,18 @@ public record General;
 /// </summary>
 public record Standing(Power Power, SocialDistance SocialDistance);
 
+/*
+  how the speaker regards someone a line speaks of, as Korean honors a grandmother spoken of with
+  -si- on her verb: a standing, judged as a hearer's is, or none. None is a meaning of its own, not a
+  standing missing: a thing has none, and neither do people nobody in particular is meant by, as
+  'nobody' and 'few travelers' are
+ */
+/// <summary>How the speaker regards someone spoken of: how they stand to the speaker, or no way in particular.</summary>
+public union Regard(Standing, Unregarded);
+
+/// <summary>Something, or people, the speaker regards no way in particular, as a gate, 'nobody' or 'few travelers' are.</summary>
+public record Unregarded;
+
 /// <summary>The hearer's power against the speaker's.</summary>
 public enum Power
 {

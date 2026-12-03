@@ -18,12 +18,12 @@ record Politeness(AddressRule Rule, PoliteYous Pronouns, bool PredicatesByMeanin
 union PoliteVerbs(PlainVerbs, TwoRegisters, ThreeRegisters)
 record PlainVerbs                                        // no marker for the hearer, as in most languages
 record TwoRegisters(RegisterMarker Polite)               // plain and polite, as Japanese -masu
-record ThreeRegisters(RegisterMarker Polite, RegisterMarker Honorific)
+record ThreeRegisters(RegisterMarker Polite, RegisterMarker Formal)
 union RegisterMarker(Bound, RegisterParticle)            // an affix on the finite verb, or a word of its own
 record RegisterParticle(Particle Particle, Side Side)    // at the sentence's edge, as Thai khrap and Tagalog po
 ```
 
-- **Registers are counted apart from the 'you'.** Two are plain and polite, glossed `POL`, as Japanese has them; three add a deferential one, glossed `HON`, as Korean's levels come to when its six are grouped by who gets them. The plain register is unmarked, as Japanese *taberu* and Korean *-da* are bare beside their polite forms.
+- **Registers are counted apart from the 'you'.** Two are plain and polite, glossed `POL`, as Japanese has them; three add a formal one, glossed `FORM`, as Korean's levels come to when its six are grouped by who gets them; it honors no one, only says how formally the line is put, so it keeps apart from `HON`, which honors someone. The plain register is unmarked, as Japanese *taberu* and Korean *-da* are bare beside their polite forms.
 - **No one in particular gets the plain register,** as Korean books and newspapers are written in plain *-da* and Japanese narration in plain *da* and *dearu*. This differs from the polite 'you', where a sign's reader gets a distant equal's, as German notices say *Sie*: a verb's register says how a text is addressed, and text addressed to no one is plain.
 - **Syntax says a line in a `Speech`** whose `Main` says it's the line's own clause; a clause inside another is said `Within`, which takes no register.
 
@@ -33,9 +33,9 @@ By the language's rule where there are two, and by the three-degree table where 
 
 | Hearer | Distance | By distance | By power | By both | Three registers |
 | --- | --- | --- | --- | --- | --- |
-| Above | Distant | Polite | Polite | Polite | Honorific |
-| Above | Close | Plain | Polite | Polite | Honorific |
-| Equal | Distant | Polite | Plain | Polite | Honorific |
+| Above | Distant | Polite | Polite | Polite | Formal |
+| Above | Close | Plain | Polite | Polite | Formal |
+| Equal | Distant | Polite | Plain | Polite | Formal |
 | Equal | Close | Plain | Plain | Plain | Polite |
 | Below | Distant | Polite | Plain | Plain | Polite |
 | Below | Close | Plain | Plain | Plain | Plain |
@@ -60,6 +60,5 @@ Nobody counts addressee honorifics: WALS has no chapter on them, and they cluste
 | More registers, as Korean's six are | More degrees | A finer standing, as intimacy beside distance |
 | A register in a clause under another, as very formal Japanese puts *-masu* there | The clauses that take one | When they do |
 | A second-position particle, as Tagalog *po* follows the first word | The particle's place | What a question particle's second position already does, for this |
-| Referent honorifics, as Korean *-si-* honors a subject | A standing for each person spoken of | Its own design |
 
 Open still: Korean books are plain, but Korean signs are often in the semi-formal *-o* style, as *deureogaji masio* 'do not enter' is, so whether no one in particular is always plain, or plain only in narration, wants a look at more languages; and whether the three-degree table should follow the rule too.

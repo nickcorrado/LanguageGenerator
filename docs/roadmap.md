@@ -55,7 +55,7 @@ Roughly in the order to build them, since the later ones lean on the earlier one
 - **Agreement.** Absolutive agreement, object agreement and differential object marking.
 - **More verb categories.** Evidentiality and more moods.
 - **Inalienable possession.** Separate marking for body parts and kin, as in many languages.
-- **More honorifics.** The polite 'you' and registers on the verb for the hearer are built; honorifics for whoever's spoken of, as Korean *-si-* honors a subject, avoiding pronouns for titles, and registers that agree with the hearer, as Basque *hika* does, are still to build, as [politeness.md](politeness.md#still-to-build) and [addressee-honorifics.md](addressee-honorifics.md#still-to-build) have them.
+- **More honorifics.** The polite 'you', registers on the verb for the hearer, honorifics for whoever's spoken of and the humble 'I' are built; honorific words, as Korean *japsusida* is 'eat' for someone honored, humble verbs, the hearer weighing in on who's honored, avoiding pronouns for titles, and registers that agree with the hearer, as Basque *hika* does, are still to build, as [politeness.md](politeness.md#still-to-build), [addressee-honorifics.md](addressee-honorifics.md#still-to-build) and [referent-honorifics.md](referent-honorifics.md#still-to-build) have them.
 
 ## Words
 
