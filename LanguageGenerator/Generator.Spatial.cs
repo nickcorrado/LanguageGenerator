@@ -32,7 +32,7 @@ public static partial class Generator
     public static ConfigurationPlan PlanConfigurations(Random rand, ConfigurationRegions map, MorphologicalProfile morphology, MorphosyntacticAlignment alignment,
         IReadOnlyList<RoleRegion> roleRegions, IReadOnlyList<Case> cases)
     {
-        var casesAllowed = SpatialCasesAllowed(morphology, roleRegions, cases);
+        var casesAllowed = ConfigurationPlan.CasesAllowedIn(morphology, roleRegions, cases);
         var allowed = ConfigurationStrategyWeights.Where(w => casesAllowed || w.Value != ConfigurationStrategy.Case).ToArray();
         var preferred = Sampling.Categorical(rand, allowed);
 
@@ -73,13 +73,6 @@ public static partial class Generator
         }
         return new ConfigurationPlan(map, preferred, markers, casesAllowed);
     }
-
-    /// <summary>
-    /// Whether a language can mark configurations by case: it needs nouns that inflect, and a case
-    /// on the location's region for the localization to go with.
-    /// </summary>
-    public static bool SpatialCasesAllowed(MorphologicalProfile morphology, IReadOnlyList<RoleRegion> roleRegions, IReadOnlyList<Case> cases) =>
-        morphology.Fusion != Fusion.Isolating && roleRegions.First(r => r.Contains(Role.Location)).Case is { } locative && cases.Contains(locative);
 
     /// <summary>A one-syllable word for each adposition a language's plan for its configurations calls for.</summary>
     public static Configurations CoinConfigurations(Random rand, ConfigurationPlan plan, WordOrder wordOrder, Phonology phonology)

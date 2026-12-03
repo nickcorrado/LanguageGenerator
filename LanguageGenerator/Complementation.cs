@@ -93,6 +93,16 @@ public enum DesiderativeKind
 //a deranked complement is a noun phrase, and goes where the object does whatever Last says
 public record Complementation(ComplementMarking Proposition, ComplementMarking Event, Quotative? Quotative, bool Last, Exponent? Desiderative)
 {
+    //a complementizer in this position: a suffix with this accent, a word at the clause's start or end, or none
+    public static Exponent? Complementizer(IReadOnlyList<Phoneme> form, ComplementizerPosition position, AffixAccent accent) => position switch
+    {
+        ComplementizerPosition.None => null,
+        ComplementizerPosition.Initial => new Free(new Particle(form, [Linkage.Complementizer]), Side.Before),
+        ComplementizerPosition.Final => new Free(new Particle(form, [Linkage.Complementizer]), Side.After),
+        ComplementizerPosition.Suffix => new Bound(new Affix(form, [Linkage.Complementizer], accent), Side.After),
+        _ => throw new ArgumentOutOfRangeException(nameof(position), position, null),
+    };
+
     /// <summary>The desiderative as a modal on the verb of what's wanted, or null where 'want' is a verb.</summary>
     public ModalMarking? DesiderativeMarking => Desiderative is not { } desiderative ? null : desiderative switch
     {

@@ -568,11 +568,11 @@ public static partial class Generator
         /*
           the order is a frequency ranking: Pick draws earlier phonemes more often. Unmarked vowels
           are the commonest in words as they are across languages, so the ranking follows
-          VowelMarkedness, jittered so that languages don't all share it, and long vowels, which
+          Vowel.ByMarkedness, jittered so that languages don't all share it, and long vowels, which
           are rarer in words than short ones, come after them
          */
         List<Vowel> vowels = [.. qualities.Concat(longs)
-            .Select(v => (Vowel: v, Rank: Array.IndexOf(VowelMarkedness, v) + (v.Long ? VowelMarkedness.Length : 0) + rand.NextDouble() * 2))
+            .Select(v => (Vowel: v, Rank: Vowel.ByMarkedness.ToList().IndexOf(v) + (v.Long ? Vowel.ByMarkedness.Count : 0) + rand.NextDouble() * 2))
             .OrderBy(x => x.Rank)
             .Select(x => x.Vowel)];
 
@@ -588,7 +588,7 @@ public static partial class Generator
         {
             vowels.AddRange(DiphthongOdds
                 .Where(d => qualities.Contains(d.Diphthong.Start!) && qualities.Contains(d.Diphthong.Offglide!) && rand.NextDouble() < d.Chance)
-                .Select(d => (d.Diphthong, Rank: Rank(d.Diphthong) + rand.NextDouble() * 2))
+                .Select(d => (d.Diphthong, Rank: d.Diphthong.Rank + rand.NextDouble() * 2))
                 .OrderBy(x => x.Rank)
                 .Select(x => x.Diphthong));
         }
@@ -597,22 +597,6 @@ public static partial class Generator
 
     private static readonly (Vowel Diphthong, double Chance)[] DiphthongOdds =
         [(Vowel.ai, 0.9), (Vowel.au, 0.7), (Vowel.ei, 0.5), (Vowel.ou, 0.4), (Vowel.oi, 0.4), (Vowel.ui, 0.25)];
-
-    /*
-      where a sound comes in the ranking an inventory is ordered by, before the jitter: where a sound
-      written into an inventory goes. Long vowels come after every short one, and diphthongs after
-      every long one, as they're drawn
-     */
-    internal static int Rank(Phoneme phoneme) => phoneme switch
-    {
-        Vowel { IsDiphthong: true } diphthong => 2 * VowelMarkedness.Length + Vowel.Diphthongs.ToList().IndexOf(diphthong),
-        Vowel { Long: true } vowel => VowelMarkedness.Length + Array.FindIndex(VowelMarkedness, v => v.Lengthened == vowel),
-        Vowel vowel => Array.IndexOf(VowelMarkedness, vowel),
-        Consonant consonant => Array.IndexOf(ConsonantMarkedness, consonant),
-    };
-
-    //short vowels from commonest to rarest across languages, roughly as PHOIBLE counts them
-    private static readonly Vowel[] VowelMarkedness = [Vowel.a, Vowel.i, Vowel.u, Vowel.e, Vowel.o, Vowel.ə, Vowel.ɛ, Vowel.ɔ, Vowel.ɨ, Vowel.æ];
 
     /*
       WALS 2A counts languages by how many vowel qualities they have: 93 with 2 to 4, 287 with 5 or
@@ -785,10 +769,10 @@ public static partial class Generator
         /*
           the order is a frequency ranking: Pick draws earlier phonemes more often. Unmarked
           consonants are the commonest in words as they are across languages, so the ranking
-          follows ConsonantMarkedness, jittered so that languages don't all share it
+          follows Consonant.ByMarkedness, jittered so that languages don't all share it
          */
         return [.. consonants
-            .Select(c => (Consonant: c, Rank: Array.IndexOf(ConsonantMarkedness, c) + rand.NextDouble() * 3))
+            .Select(c => (Consonant: c, Rank: c.Rank + rand.NextDouble() * 3))
             .OrderBy(x => x.Rank)
             .Select(x => x.Consonant)];
     }
@@ -799,17 +783,5 @@ public static partial class Generator
         ([Consonant.ɾ], 38),
         ([Consonant.ɹ], 12),
         ([Consonant.r, Consonant.ɾ], 8),
-    ];
-
-    //consonants from commonest to rarest in words: coronals first, as in most lexicons, then roughly
-    //by how many languages have them
-    private static readonly Consonant[] ConsonantMarkedness =
-    [
-        Consonant.t, Consonant.n, Consonant.k, Consonant.m, Consonant.s, Consonant.p, Consonant.l, Consonant.j,
-        Consonant.w, Consonant.r, Consonant.ɾ, Consonant.h, Consonant.ʔ, Consonant.ɹ, Consonant.b, Consonant.d,
-        Consonant.g, Consonant.ŋ, Consonant.ɲ, Consonant.f, Consonant.ʃ, Consonant.ʧ, Consonant.tʰ, Consonant.kʰ,
-        Consonant.pʰ, Consonant.ʦ, Consonant.z, Consonant.v, Consonant.ʤ, Consonant.kʷ, Consonant.c, Consonant.x,
-        Consonant.ɣ, Consonant.ɟ, Consonant.β, Consonant.q, Consonant.gʷ, Consonant.ʣ, Consonant.ʒ, Consonant.ʎ,
-        Consonant.ç, Consonant.θ, Consonant.ð,
     ];
 }

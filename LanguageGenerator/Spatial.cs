@@ -220,6 +220,13 @@ public record ConfigurationPlan(ConfigurationRegions Map, ConfigurationStrategy 
         Markers.TryGetValue(configuration, out var marker) ? marker.Strategy : ConfigurationStrategy.At;
 
     /// <summary>
+    /// Whether a language can mark configurations by case: it needs nouns that inflect, and a case
+    /// on the location's region for the localization to go with.
+    /// </summary>
+    public static bool CasesAllowedIn(MorphologicalProfile morphology, IReadOnlyList<RoleRegion> roleRegions, IReadOnlyList<Case> cases) =>
+        morphology.Fusion != Fusion.Isolating && roleRegions.First(r => r.Contains(Role.Location)).Case is { } locative && cases.Contains(locative);
+
+    /// <summary>
     /// This plan with a configuration's region marked this way, as a spec writes in a strategy no
     /// draw gave. Whether a region is said like At is up to its edges, so At changes nothing, and
     /// neither does a marker for a region that has At, nor a case where the language can't have one;

@@ -736,5 +736,5 @@ public sealed record InventorySettings<T>(string Noun, Stage<IReadOnlyList<T>> S
     public IReadOnlyList<T> Required(LanguageSpec spec) => [.. Sounds.Where(s => spec.Allowed(s.Has) is [true]).Select(s => s.Sound)];
 
     /// <summary>The sounds a spec doesn't forbid, commonest first, as they'd be written in.</summary>
-    public IReadOnlyList<T> Allowed(LanguageSpec spec) => [.. Sounds.Where(s => spec.Allowed(s.Has) is not [false]).Select(s => s.Sound).OrderBy(Generator.Rank)];
+    public IReadOnlyList<T> Allowed(LanguageSpec spec) => [.. Sounds.Where(s => spec.Allowed(s.Has) is not [false]).Select(s => s.Sound).OrderBy(s => s.Rank)];
 }

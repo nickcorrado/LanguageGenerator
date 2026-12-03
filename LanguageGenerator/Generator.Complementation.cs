@@ -116,7 +116,7 @@ public static partial class Generator
                 return null;
             }
             var form = Form(position == ComplementizerPosition.Suffix);
-            return Complementizer(form, position, CoinAffixAccent(rand, phonology, form));
+            return Complementation.Complementizer(form, position, CoinAffixAccent(rand, phonology, form));
         }
         var propositionPosition = Position(ComplementKind.Proposition);
         var proposition = new ComplementMarking(Coined(propositionPosition), Sampling.Categorical(rand, PropositionBalance),
@@ -125,7 +125,7 @@ public static partial class Generator
         //a complementizer the two share is one morpheme, accent and all
         var eventMarker = proposition.Marker is { } shared && eventPosition != ComplementizerPosition.None
             && (eventPosition == ComplementizerPosition.Suffix) == (propositionPosition == ComplementizerPosition.Suffix) && rand.NextDouble() < SharedComplementizerChance
-            ? Complementizer(shared.Marker.Form, eventPosition, shared.Value is Bound b ? b.Affix.Accent : AffixAccent.None)
+            ? Complementation.Complementizer(shared.Marker.Form, eventPosition, shared.Value is Bound b ? b.Affix.Accent : AffixAccent.None)
             : Coined(eventPosition);
         var @event = new ComplementMarking(eventMarker, eventBalance, Sampling.Categorical(rand, MarkedAsOdds(ComplementKind.Event)));
 
@@ -152,14 +152,4 @@ public static partial class Generator
         };
         return new Complementation(proposition, @event, quotative, last, desiderative);
     }
-
-    //a complementizer in this position: a suffix with this accent, a word at the clause's start or end, or none
-    public static Exponent? Complementizer(IReadOnlyList<Phoneme> form, ComplementizerPosition position, AffixAccent accent) => position switch
-    {
-        ComplementizerPosition.None => null,
-        ComplementizerPosition.Initial => new Free(new Particle(form, [Linkage.Complementizer]), Side.Before),
-        ComplementizerPosition.Final => new Free(new Particle(form, [Linkage.Complementizer]), Side.After),
-        ComplementizerPosition.Suffix => new Bound(new Affix(form, [Linkage.Complementizer], accent), Side.After),
-        _ => throw new ArgumentOutOfRangeException(nameof(position), position, null),
-    };
 }

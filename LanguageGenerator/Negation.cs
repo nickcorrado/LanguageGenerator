@@ -30,4 +30,15 @@ public record Negation(NegationStrategy Strategy, IReadOnlyList<Exponent> Marker
         NegationStrategy.Double => "particles before and after the verb",
         _ => Strategy.ToString(),
     };
+
+    /// <summary>Where each of a negation strategy's markers goes.</summary>
+    public static IReadOnlyList<ExponentPosition> PositionsFor(NegationStrategy strategy) => strategy switch
+    {
+        NegationStrategy.ParticleBefore => [ExponentPosition.PrecedingParticle],
+        NegationStrategy.ParticleAfter => [ExponentPosition.FollowingParticle],
+        NegationStrategy.Prefix => [ExponentPosition.Prefix],
+        NegationStrategy.Suffix => [ExponentPosition.Suffix],
+        NegationStrategy.Double => [ExponentPosition.PrecedingParticle, ExponentPosition.FollowingParticle],
+        _ => throw new ArgumentOutOfRangeException(nameof(strategy), strategy, null),
+    };
 }
