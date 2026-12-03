@@ -63,6 +63,34 @@ internal static class SettingWrites
     public static Predication WithLocationalCopula(Predication drawn, bool has) =>
         has ? (drawn.LocationalCopula is not null ? drawn : throw NoForm("A locational copula")) : drawn with { LocationalCopula = null };
 
+    /*
+      'have' takes what's said to be as its object, so it never agrees with it or has it in the
+      subject's place, and a draw that does can't have 'have' written in, nor that written into a
+      draw with 'have'. A word of its own needs its form
+     */
+    public static Existential WithExistentialVerb(Existential drawn, ExistentialVerbKind kind) => kind switch
+    {
+        ExistentialVerbKind.Locational => drawn with { Verb = new LocationalExistential() },
+        ExistentialVerbKind.Have => drawn.Subject == ExistentialSubject.Pivot || drawn.Agrees ? throw Unfit("'have' as the existential", "what's said to be is its subject")
+            : drawn with { Verb = new HaveExistential() },
+        ExistentialVerbKind.Own => drawn.Verb.Value is OwnExistential ? drawn : throw NoForm("An existential word of its own"),
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
+    };
+
+    //what's said to be in the subject's place is agreed with, as any subject is
+    public static Existential WithExistentialSubject(Existential drawn, ExistentialSubject subject) =>
+        subject == ExistentialSubject.Pivot && drawn.PivotIsObject ? throw Unfit("What's said to be in the subject's place", "the existential is 'have'")
+            : subject == ExistentialSubject.Pivot && !drawn.Agrees ? throw Unfit("What's said to be in the subject's place", "the existential doesn't agree with it")
+            : drawn with { Subject = subject };
+
+    public static Existential WithExistentialAgreement(Existential drawn, bool agrees) =>
+        agrees && drawn.PivotIsObject ? throw Unfit("An existential that agrees", "the existential is 'have'")
+            : !agrees && drawn.Subject == ExistentialSubject.Pivot ? throw Unfit("An existential that doesn't agree", "what's said to be is in the subject's place")
+            : drawn with { Agrees = agrees };
+
+    public static Existential WithNegativeExistential(Existential drawn, bool has) =>
+        has ? (drawn.Negative is not null ? drawn : throw NoForm("A negative existential")) : drawn with { Negative = null };
+
     private static bool IsAffix(Article article) => article.Position is ExponentPosition.Prefix or ExponentPosition.Suffix;
 
     public static DefiniteArticle DefiniteOf(Articles articles) => articles.Definite switch
@@ -415,6 +443,10 @@ internal static class SettingWrites
         },
     };
 
+
+    //a value that doesn't go with another the draw has, which a draw without it may
+    private static NoFormException Unfit(string value, string because) =>
+        new($"{value} can't be written in, since {because} in what was drawn. Another draw gives it.");
 
     private static NoFormException NoForm(string value) =>
         new($"{value} can't be written in, since what was drawn has no form to reuse, and no draw gave it. A draw gives it at least 2% of the time, so this shouldn't happen.");

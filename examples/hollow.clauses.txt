@@ -225,8 +225,8 @@ my husband kept it before he died
   before  die.PST.PFV  subject:(3SG.M standing:equal.close)
 
 # > There is a map inside, if the rats haven't eaten it."
-a map is in the watchtower, if the rats haven't eaten it
-  be  subject:map.NDF  location.in:watchtower.DEF  hearer:equal.distant
+there is a map if the rats haven't eaten it
+  exist  subject:map.NDF  hearer:equal.distant
   if  eat.PRF.NEG  subject:rat.PL.DEF  object:3SG.N
 
 # > A hunter at the fire turns around.
@@ -365,8 +365,8 @@ the stairs are empty
   be  subject:stair.PL.DEF  adjective:empty  hearer:equal.distant
 
 # > There are small wet footprints in the dust.
-small wet footprints are in the dust
-  be  subject:(footprint.PL small wet)  location.in:dust.DEF  hearer:equal.distant
+there are small wet footprints in the dust
+  exist  subject:(footprint.PL small wet)  location.in:dust.DEF  hearer:equal.distant
 
 # > Item: Rusty Key.
 item: rusty key
@@ -649,7 +649,7 @@ each light is carried by a small figure
   carry.PASS  subject:(light every)  agent:(figure.NDF small standing:below.distant)  hearer:equal.distant
 
 # > There are nine of them, and the last one is much smaller than the rest.
-nine figures exist, and the last figure is much smaller than the other figures
+there are nine figures, and the last figure is much smaller than the other figures
   exist  subject:(figure 9 standing:below.distant)  hearer:equal.distant
   and  be  subject:(figure.DEF last standing:below.distant)  adjective:small.CMPR.INTS  standard:(figure.PL.DEF other standing:below.distant)
 

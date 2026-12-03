@@ -190,7 +190,7 @@ The model has to take these without another redesign, so each has a place in it.
 | --- | --- |
 | Questions inside clauses, as in 'did anyone see what happened?' | A third complement, `Asked(Proposition)`, an interrogative clause type with no question's force, as König and Siemund separate the two |
 | Absolute clauses, as in 'the work done, we left' | `Absolute`, a state of affairs and its taxis, a third `AdverbialClause` |
-| Existentials, as in 'there is a fallen tree upstream' | A predicate of its own, existing, beside be's |
+| Existentials, as in 'there is a fallen tree upstream' | `Existing`, a predicate of its own beside be's, with its place, if it has one, and what's said to be as its subject, built |
 | Insubordination, as in 'If you come back.' | A `Sentence` case holding an `AdverbialClause` with no main clause |
 | Experiencers, as in 'I like it' or Spanish *me gusta* | An event's participant, in a role of its own |
 | Predicative possession, as in 'I have a book' | A predicate of its own, having, which a language says as 'have', 'at me is' or the others WALS 117A counts |

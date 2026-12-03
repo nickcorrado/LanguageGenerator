@@ -136,6 +136,17 @@ public static class SpecRules
                 system => system with { Cases = CaseSystem.Ordered([.. system.Cases, LocationCase(system.Regions)]) })]
             : []),
 
+        //'have' takes what's said to be as its object, so it isn't in the subject's place and isn't agreed with
+        SpecRule.Together(Settings.ExistentialVerb, Settings.ExistentialSubject,
+            (verb, subject) => verb != ExistentialVerbKind.Have || subject != ExistentialSubject.Pivot,
+            "An existential with 'have' takes what's said to be as its object, so existential-subject can't be Pivot."),
+        SpecRule.Together(Settings.ExistentialVerb, Settings.ExistentialAgreement,
+            (verb, agrees) => verb != ExistentialVerbKind.Have || !agrees,
+            "An existential with 'have' takes what's said to be as its object, so it can't agree with it."),
+        SpecRule.Together(Settings.ExistentialSubject, Settings.ExistentialAgreement,
+            (subject, agrees) => subject != ExistentialSubject.Pivot || agrees,
+            "An existential with what's said to be in the subject's place agrees with it, as with any subject, so existential-agreement can't be false."),
+
         //an isolating language has no affixes, so it marks with words what another might with affixes
         SpecRule.Together(Settings.Fusion, Settings.Negation,
             (fusion, negation) => fusion != Fusion.Isolating || negation is not (NegationStrategy.Prefix or NegationStrategy.Suffix),

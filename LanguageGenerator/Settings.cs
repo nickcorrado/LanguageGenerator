@@ -393,6 +393,20 @@ public static class Settings
     public static Setting<Predication, bool> LocationalCopula { get; } = LocationalCopulaStage.Declare("locational-copula", Clauses,
         p => p.LocationalCopula is not null, SettingWrites.WithLocationalCopula, YesNo);
 
+    public static Stage<Existential> ExistentialStage { get; } = new("existential", l => l.Existential, null);
+    /// <summary>What says that something is, as in 'there is a map': the verb that says where, 'have', as Spanish hay is, or a word of its own, as Turkish var is.</summary>
+    public static Setting<Existential, ExistentialVerbKind> ExistentialVerb { get; } = ExistentialStage.Declare("existential", Clauses,
+        e => e.Kind, SettingWrites.WithExistentialVerb, Choice<ExistentialVerbKind>.Of(Enum.GetValues<ExistentialVerbKind>()));
+    /// <summary>What goes in the subject's place in a clause saying that something is: what's said to be, the place, nothing, 'there' or 'it'.</summary>
+    public static Setting<Existential, ExistentialSubject> ExistentialSubject { get; } = ExistentialStage.Declare("existential-subject", Clauses,
+        e => e.Subject, SettingWrites.WithExistentialSubject, Choice<ExistentialSubject>.Of(Enum.GetValues<ExistentialSubject>()));
+    /// <summary>Whether the verb saying that something is agrees with it, as English there are does and French il y a doesn't.</summary>
+    public static Setting<Existential, bool> ExistentialAgreement { get; } = ExistentialStage.Declare("existential-agreement", Clauses,
+        e => e.Agrees, SettingWrites.WithExistentialAgreement, YesNo);
+    /// <summary>Whether the language has a word of its own for 'there isn't', as Turkish yok is.</summary>
+    public static Setting<Existential, bool> NegativeExistential { get; } = ExistentialStage.Declare("negative-existential", Clauses,
+        e => e.Negative is not null, SettingWrites.WithNegativeExistential, YesNo);
+
     public static Stage<AdjectiveAgreement> AdjectiveAgreementStage { get; } = new("adjective agreement", l => l.AdjectiveAgreement, null);
     /// <summary>Whether an adjective agrees with its noun, or the phrase is marked once at its edge.</summary>
     public static Setting<AdjectiveAgreement, AdjectiveAgreement> AdjectiveAgreement { get; } = AdjectiveAgreementStage.Declare("adjective-agreement", Nouns,
@@ -659,7 +673,7 @@ public static class Settings
     public static IReadOnlyList<IStage> Stages { get; } =
     [
         VowelStage, ConsonantStage, AllophoneStage, SyllableStage, StressStage, ClusterRepairStage, SyllableContactStage, DropoffStage, SoundChangeStage, SyllableChangeStage, SandhiStage, WordOrderStage, MorphologyStage, AlignmentStage,
-        RoleRegionStage, CaseStage, ConfigurationRegionStage, ConfigurationPlanStage, NounParadigmStage, VerbParadigmStage, PronounStage, PolitenessStage, PredicationStage, LocationalCopulaStage, AdjectiveAgreementStage,
+        RoleRegionStage, CaseStage, ConfigurationRegionStage, ConfigurationPlanStage, NounParadigmStage, VerbParadigmStage, PronounStage, PolitenessStage, PredicationStage, LocationalCopulaStage, ExistentialStage, AdjectiveAgreementStage,
         CommandStage, NegationStage, QuestionStage, PassiveStage, ModalStage, AspectStage, PossessionStage, GenderStage, NumeralStage, DemonstrativeStage, ArticleStage, IndefiniteStage, ConjunctionStage, SubordinationStage, ComplementationStage, RelativizationStage, ComparisonStage, DegreeStage, SimilativeStage,
     ];
 
@@ -669,7 +683,7 @@ public static class Settings
         .. VowelStage.Settings, .. ConsonantStage.Settings, .. AllophoneStage.Settings, .. SyllableStage.Settings, .. StressStage.Settings, .. ClusterRepairStage.Settings,
         .. SyllableContactStage.Settings, .. DropoffStage.Settings, .. SoundChangeStage.Settings, .. SyllableChangeStage.Settings, .. SandhiStage.Settings, .. WordOrderStage.Settings, .. MorphologyStage.Settings, .. AlignmentStage.Settings, .. RoleRegionStage.Settings,
         .. CaseStage.Settings, .. ConfigurationRegionStage.Settings, .. ConfigurationPlanStage.Settings, .. NounParadigmStage.Settings,
-        .. VerbParadigmStage.Settings, .. PronounStage.Settings, .. PolitenessStage.Settings, .. PredicationStage.Settings, .. LocationalCopulaStage.Settings, .. AdjectiveAgreementStage.Settings,
+        .. VerbParadigmStage.Settings, .. PronounStage.Settings, .. PolitenessStage.Settings, .. PredicationStage.Settings, .. LocationalCopulaStage.Settings, .. ExistentialStage.Settings, .. AdjectiveAgreementStage.Settings,
         .. CommandStage.Settings, .. NegationStage.Settings, .. QuestionStage.Settings, .. PassiveStage.Settings, .. ModalStage.Settings, .. AspectStage.Settings, .. PossessionStage.Settings, .. GenderStage.Settings,
         .. NumeralStage.Settings, .. DemonstrativeStage.Settings, .. ArticleStage.Settings, .. IndefiniteStage.Settings, .. ConjunctionStage.Settings, .. SubordinationStage.Settings, .. ComplementationStage.Settings, .. RelativizationStage.Settings, .. ComparisonStage.Settings,
         .. DegreeStage.Settings, .. SimilativeStage.Settings,

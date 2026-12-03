@@ -87,6 +87,7 @@ public static partial class Generator
         var negation = stages.Draw(Settings.NegationStage, rand => GenerateNegation(rand, morphology, phonology));
         var copula = stages.Draw(Settings.PredicationStage, rand => GeneratePredication(rand, phonology));
         var predication = stages.Draw(Settings.LocationalCopulaStage, rand => GenerateLocationalPredication(rand, copula, phonology));
+        var existential = stages.Draw(Settings.ExistentialStage, rand => GenerateExistential(rand, predication, phonology));
         var adjectiveAgreement = stages.Draw(Settings.AdjectiveAgreementStage, rand => SelectAdjectiveAgreement(rand, predication));
         var genders = stages.Draw(Settings.GenderStage, rand => GenerateGenders(rand, morphology, paradigms, phonology));
         var adpositions = GenerateAdpositions(stages.For("adpositions"), regions, cases, phonology);
@@ -121,6 +122,7 @@ public static partial class Generator
             [PartOfSpeech.Noun] = [.. pronouns.Forms.Values, .. politeness.Forms, .. questions.Words.Values, .. questions.Adverbs.Values, .. indefinites.Own],
             [PartOfSpeech.Adjective] = [.. numerals.Words.Values, .. indefinites.Quantifiers.Values, .. new[] { numerals.Many, numerals.Ordinals.First, numerals.Ordinals.Second }.OfType<Lexeme>()],
             [PartOfSpeech.Verb] = [predication.Copula, .. predication.LocationalCopula is { } locational ? [locational] : Array.Empty<Lexeme>(),
+                .. existential.Verb.Value is OwnExistential own ? [own.Word] : Array.Empty<Lexeme>(), .. existential.Negative is { } negative ? [negative] : Array.Empty<Lexeme>(),
                 .. modals.Markers.Values.Select(m => m.Value).OfType<ModalVerb>().Select(m => m.Verb),
                 .. comparison.Value is ExceedComparison exceed ? [exceed.Exceed] : Array.Empty<Lexeme>()],
         });
@@ -142,6 +144,11 @@ public static partial class Generator
             {
                 lexicon.Verb(meaning);
             }
+        }
+        //and so is 'have' where it says that something is, as Spanish hay does
+        if (existential.Verb.Value is HaveExistential)
+        {
+            lexicon.Verb(Existential.HaveMeaning);
         }
         //and so are the honorific and humble words for the basic verbs, so there are words to show
         foreach (var meaning in VerbMeanings.Where(politeness.Honoring.Words.Contains))
@@ -173,6 +180,7 @@ public static partial class Generator
             Politeness = politeness,
             Negation = negation,
             Predication = predication,
+            Existential = existential,
             AdjectiveAgreement = adjectiveAgreement,
             Genders = genders,
             Numerals = numerals,

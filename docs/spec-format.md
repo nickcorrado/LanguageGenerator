@@ -180,6 +180,10 @@ Words without a root, particles, are clitics. Each leans on the word with a root
 | `predicative-adjectives` | `Verbal`, if an adjective said of something acts like a verb, or `Nonverbal`, if it needs a copula |
 | `zero-copula` | `true` if the copula is left out in the present, as in Russian |
 | `locational-copula` | `true` if the language has a verb of its own for where something is, like Spanish estar |
+| `existential` | `Locational`, `Have` or `Own`, what says 'there is': the verb that says where, 'have', as Spanish *hay* is, or a word of its own, as Turkish *var* is. `Own` can be written only into a language drawn with a word of its own |
+| `existential-subject` | `Pivot`, `Location`, `None`, `There` or `It`, what goes in the subject's place in 'there is a map in the watchtower': the map, the watchtower, nothing, the language's 'there' or a dummy 'it'. Not `Pivot` with `Have` |
+| `existential-agreement` | `true` if the existential agrees with what's said to be, as English *there are* does, or `false` if it stays third person singular, as French *il y a* does. Always `false` with `Have` and `true` with `Pivot` |
+| `negative-existential` | `true` if the language has a word of its own for 'there isn't', as Turkish *yok* is. `true` can be written only into a language drawn with one |
 | `adjective-agreement` | `None`, `Agreement`, if adjectives take their noun's markers, or `Phrasal`, if the phrase is marked once at its edge |
 | `numeral-base` | `Decimal`, `Vigesimal`, or `Restricted`, with words for only the first few numbers |
 | `numerals-before-noun` | `true` if a numeral goes before its noun |

@@ -81,7 +81,9 @@ public class GeneratorTests
             Assert.Equal(11 + relational.Count + kinds, l.Lexicon.Count(x => x.PartOfSpeech == PartOfSpeech.Noun));
             //with the verb an aspect's auxiliary is, where it's 'have', 'finish' or 'sit'
             var basic = l.Lexicon.Where(x => x.PartOfSpeech == PartOfSpeech.Verb).Select(x => x.Root.Meaning).ToList();
-            var auxiliaries = ((AspectMarking?[])[l.Aspects.Perfect, l.Aspects.Progressive]).Select(m => m?.Value is AspectAuxiliary a ? Language.AuxiliaryMeaning(a.Verb) : null).OfType<string>().Distinct().ToList();
+            //and 'have', where it says that something is
+            var auxiliaries = ((AspectMarking?[])[l.Aspects.Perfect, l.Aspects.Progressive]).Select(m => m?.Value is AspectAuxiliary a ? Language.AuxiliaryMeaning(a.Verb) : null)
+                .Append(l.Existential.Verb.Value is HaveExistential ? Existential.HaveMeaning : null).OfType<string>().Distinct().ToList();
             //and the honorific and humble words for the 8 basic ones that have them, glossed with a dot
             var plain = basic.Where(m => !m.Contains('.')).ToList();
             Assert.Equal(8 + auxiliaries.Count, plain.Count);

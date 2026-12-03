@@ -294,6 +294,24 @@ public static class LanguageDescription
         output.WriteLine(predication.LocationalCopula is { } locational
             ? $"Locational copula: {phonology.Realize(new Word([locational.Root])).Spell(orthography)}"
             : "Locations take the copula too");
+        var existential = lang.Existential;
+        var existentialVerb = existential.Verb switch
+        {
+            LocationalExistential => "the copula that says where",
+            HaveExistential => $"'have', {SpelledWord(lang.Lexicon.Verb(Existential.HaveMeaning))}",
+            OwnExistential existentialWord => SpelledWord(existentialWord.Word),
+        };
+        var existentialSubject = existential.Subject switch
+        {
+            ExistentialSubject.Pivot => "what's there as its subject",
+            ExistentialSubject.Location => "the place first",
+            ExistentialSubject.None => "nothing in the subject's place",
+            ExistentialSubject.There => "'there' in the subject's place",
+            ExistentialSubject.It => "'it' in the subject's place",
+            _ => throw new InvalidOperationException(),
+        };
+        output.WriteLine($"Existential: {existentialVerb}, with {existentialSubject}{(existential.PivotIsObject ? " and what's there as its object" : existential.Agrees ? ", agreeing with what's there" : "")}"
+            + (existential.Negative is { } negative ? $"; 'there isn't': {SpelledWord(negative)}" : ""));
         output.WriteLine(lang.Passive switch
         {
             null => "No passive",
@@ -525,6 +543,14 @@ public static class LanguageDescription
             (Declared(new Event(new Being(new NounPhrase(new Noun("bird", Number.Singular, [], null, null, null, Definiteness.Indefinite, null), null, new Unregarded())), (Pronoun)new SecondPerson(Number.Singular, null), [], []), Tense.Present, null, false), "you are a bird"),
             (Declared(new Event(new Being(new Oblique(Role.Location, Phrase("house", Number.Singular), Configuration.In)), Phrase("dog", Number.Singular), [], []), Tense.Present, null, false), "the dog is in the house"),
         ];
+        NounPhrase Some(string noun, Number number) => new(new Noun(noun, number, [], null, null, null, number == Number.Singular ? Definiteness.Indefinite : null, null), null, new Unregarded());
+        (Sentence Clause, string Translation)[] existentials =
+        [
+            (Declared(new Event(new Existing(new Oblique(Role.Location, Phrase("house", Number.Singular), Configuration.In)), Some("dog", Number.Singular), [], []), Tense.Present, null, false), "there is a dog in the house"),
+            (Declared(new Event(new Existing(null), Some("bird", Number.Plural), [], []), Tense.Present, null, false), "there are birds"),
+            (Declared(new Event(new Existing(new Oblique(Role.Location, Phrase("water", Number.Singular), Configuration.In)), Some("fish", Number.Singular), [], []), Tense.Past, null, true), "there was no fish in the water"),
+            (Asked(Declared(new Event(new Existing(new Oblique(Role.Location, Phrase("house", Number.Singular), Configuration.In)), Some("water", Number.Singular), [], []), Tense.Present, null, false), null), "is there water in the house?"),
+        ];
         (Sentence Clause, string Translation)[] commands =
         [
             (Told(new Event(new Doing("eat", Phrase("fish", Number.Singular)), (Pronoun)new SecondPerson(Number.Singular, null), [], []), false), "eat the fish"),
@@ -692,7 +718,7 @@ public static class LanguageDescription
             (Declared(new Event(new Doing("sleep", null), Phrase("bird", Number.Singular), [new(Role.Duration, new NounPhrase(new Noun("year", ClauseFile.NumberFor(3), [], 3, null, null, null, null), null, new Unregarded()), Configuration.At)], []), Tense.Past, Viewpoint.Perfective, false), "the bird slept for three years"),
         ];
         (Utterance Said, string Translation)[] all =
-            [.. Said(examples), .. Said(copular), .. Said(commands), .. Said(copularCommands), .. Said(coordinated), .. Said(subordinated), .. Said(passives), .. Said(comparatives),
+            [.. Said(examples), .. Said(copular), .. Said(existentials), .. Said(commands), .. Said(copularCommands), .. Said(coordinated), .. Said(subordinated), .. Said(passives), .. Said(comparatives),
                 .. addressed, .. polite, .. Said(modalized), .. Said(aspects), .. Said(questions), .. Said(complements), .. Said(relatives), .. Said(demonstrated), .. Said(quantified), .. Said(adverbs)];
         foreach (var (said, translation) in all)
         {

@@ -47,7 +47,7 @@ The list, in the order a language takes its words from it:
 
 A language with honorific words has them for the first several meanings on the list, three to all of them. A language with humble words does the same with that list. Nobody has ranked these meanings across languages, so the order is a guess from which ones the languages above share most. The count follows Korean's handful at the low end and Japanese's dozen at the high end.
 
-The list uses the meanings English clause files use. *Exist* is the verb of *this village exists*, not the copula. Being somewhere is said with the copula, which takes the affix as built, as Korean *seonsaengnim-i-si-da* does.
+The list uses the meanings English clause files use. *Exist* is the existential, of *there is* and *this village exists*, whose honorific word takes the place of whatever the language says it with, as Korean *gyesida* does (see [Existentials](grammar.md#existentials)). Where a known thing is, as in *the teacher is at home*, is said with the copula, which takes the affix as built, as Korean *seonsaengnim-i-si-da* does.
 
 ## When each is said
 
