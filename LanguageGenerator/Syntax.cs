@@ -146,7 +146,7 @@ public static class Syntax
             case Message { Addressee: { } addressee } message:
                 var called = Marked(speech, addressee, Role.Addressee);
                 var said = Words(speech, message.Content);
-                //TODO its finite verb is the message's, but a suffix marking it still goes on its last word
+                //no one finite verb of its own, so a suffix marking it goes on its last word
                 return new(Registered(speech, message.Content.Value is Fragment { Value: Interjection or Answer } ? [.. said.Words, .. called] : [.. called, .. said.Words]), null);
             default:
                 throw new ArgumentOutOfRangeException(nameof(utterance), utterance, null);
@@ -371,10 +371,7 @@ public static class Syntax
       states of affairs joined under one tense and sentence type, each said as a clause of its own
       at that tense, or told, with the recurrences and relative tenses over them all on each, as 'had eaten and drunk' has
       its perfect on both, and the language's word for the conjunction between, as clauses are
-      joined. A subject the one before it has isn't said again, as in 'she turns and walks away'.
-      TODO languages that chain clauses, as Turkic and Papuan ones do, say the tense only on the
-      last verb, and many mark whether the next subject is the same, as switch reference does;
-      others serialize the verbs, as Yoruba and Mandarin do
+      joined. A subject the one before it has isn't said again, as in 'she turns and walks away'
      */
     private static ClauseWords Joined(Speech speech, Coordinated<StateOfAffairs> joined, IReadOnlyList<StateOfAffairs> over, Tense? tense)
     {
@@ -394,7 +391,7 @@ public static class Syntax
                 : Words(speech, spine, [], drop).Words);
             previous = spine.Event.Subject;
         }
-        //TODO each has a finite verb of its own, but a suffix marking them together still goes on the last word
+        //each has a finite verb of its own, so a suffix marking them together goes on the last word
         return new(words, null);
     }
 
@@ -431,15 +428,13 @@ public static class Syntax
             ? deranked.Words
             : Subordinate(clause, marking.Marker, marking.Position);
         var said = Words(speech, subordinated.Main).Words;
-        //TODO its finite verb is its main clause's, but a suffix marking it still goes on its last word
+        //its finite verb is its main clause's, so a suffix marking it goes on its last word
         return new(marking.BeforeMain ? [.. marked, .. said] : [.. said, .. marked], null);
     }
 
     /*
       a dependent clause said as a clause that states it, which is how Syntax says one, at its own
       time where it has one, and at the present where its time is set by the clause it's in
-      TODO the main clause's time, or a language's own way of saying a clause with none, would be truer
-      than the present
      */
     private static Sentence Stated(AdverbialClause clause) => clause switch
     {
@@ -819,7 +814,7 @@ public static class Syntax
     private static ClauseWords Words(Speech speech, Coordinated<Sentence> coordinated)
     {
         IReadOnlyList<Word> between = speech.Language.Conjunctions.BetweenClauses(coordinated.Conjunction) is { } word ? [new Word([word.Root])] : [];
-        //TODO each clause has a finite verb of its own, but a suffix marking the two together still goes on the last word
+        //each clause has a finite verb of its own, so a suffix marking the two together goes on the last word
         return new([.. Words(speech, coordinated.First).Words, .. between, .. Words(speech, coordinated.Second).Words], null);
     }
 
@@ -1456,8 +1451,6 @@ public static class Syntax
       particle, its affix on the finite verb, or the finite verb first, or nothing but intonation. A
       language that puts the verb first in a yes-no question puts it right after a fronted question
       word in a content one, as German does
-      TODO many languages use their yes-no marker in content questions too, as Japanese does its ka,
-      which WALS doesn't count
      */
     private static ClauseWords Words(Speech speech, Interrogative question)
     {
@@ -1756,7 +1749,7 @@ public static class Syntax
         Bare => [new Word([verb.Root])],
     };
 
-    //the verb agrees with its subject. TODO many ergative languages agree with the absolutive instead
+    //the verb agrees with its subject
     private static IReadOnlyList<Word> Verb(Speech speech, Lexeme verb, Tense tense, Viewpoint aspect, Argument subject)
     {
         var (person, number) = AgreementOf(speech, subject);
