@@ -182,21 +182,21 @@ in a noun phrase:     a relative Proposition with a Gap
 
 Every layer that can be a dependent clause is a layer below the sentence type, which is what keeps dependent clauses from being commands or questions without saying so.
 
-## Roadmap items
+## What the model provides for
 
-The model has to take these without another redesign. For each, where it goes and what's still to build:
+The model has to take these without another redesign, so each has a place in it. What's left to build for each is on the [roadmap](roadmap.md).
 
-| Item | Where it goes | Still to build |
-| --- | --- | --- |
-| Questions inside clauses, as in 'did anyone see what happened?' | A third complement, `Asked(Proposition)`, an interrogative clause type with no question's force, as König and Siemund separate the two | Its marking, 'whether' as 'if' or as the yes-no particle |
-| Absolute clauses, as in 'the work done, we left' | `Absolute`, a state of affairs and its taxis, a third `AdverbialClause` | The case, and its marking, as a participle, a converb or an aspect |
-| Existentials, as in 'there is a fallen tree upstream' | A predicate of its own, existing, beside be's | The predicate, and how languages say it |
-| Insubordination, as in 'If you come back.' | A `Sentence` case holding an `AdverbialClause` with no main clause | The case; the glosser stops refusing it |
-| Experiencers, as in 'I like it' or Spanish *me gusta* | An event's participant, in a role of its own | The role, and verbs that take one |
-| Predicative possession, as in 'I have a book' | A predicate of its own, having, which a language says as 'have', 'at me is' or the others WALS 117A counts | The predicate and its marking |
-| Comparison with a clause as its standard, as in 'warmer than it should be', of a manner and inside a noun phrase | A comparative's standard as a clause, and a grade on any adjective, built: see the [degree model](degree-model.md) | Ellipsis in the standard's clause |
-| Dropping a repeated subject, as in 'she turns and walks away' | A joined `StateOfAffairs`, built: each event said at the shared tense, a shared subject once | Chaining, serializing and switch reference; a negation, a modal or a question over joined events |
-| A negated comparison, or one with a modal | `Negated` and `Modalized` over it, already | Saying them, in two clauses where the language compares that way |
+| Item | Where it goes |
+| --- | --- |
+| Questions inside clauses, as in 'did anyone see what happened?' | A third complement, `Asked(Proposition)`, an interrogative clause type with no question's force, as König and Siemund separate the two |
+| Absolute clauses, as in 'the work done, we left' | `Absolute`, a state of affairs and its taxis, a third `AdverbialClause` |
+| Existentials, as in 'there is a fallen tree upstream' | A predicate of its own, existing, beside be's |
+| Insubordination, as in 'If you come back.' | A `Sentence` case holding an `AdverbialClause` with no main clause |
+| Experiencers, as in 'I like it' or Spanish *me gusta* | An event's participant, in a role of its own |
+| Predicative possession, as in 'I have a book' | A predicate of its own, having, which a language says as 'have', 'at me is' or the others WALS 117A counts |
+| Comparison with a clause as its standard, as in 'warmer than it should be', of a manner and inside a noun phrase | A comparative's standard as a clause, and a grade on any adjective, built: see the [degree model](degree-model.md) |
+| Dropping a repeated subject, as in 'she turns and walks away' | A joined `StateOfAffairs`, built: each event said at the shared tense, a shared subject once |
+| A negated comparison, or one with a modal | `Negated` and `Modalized` over it, already |
 
 
 ## How it's read and said
