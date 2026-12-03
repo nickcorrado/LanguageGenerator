@@ -3,9 +3,10 @@ namespace LanguageGenerator.Tests;
 //honorifics for whoever's spoken of, as Korean -si- and Hindi's plural for one respected person mark them, and the humble 'I'
 public class ReferentHonorificTests
 {
-    //by power, so someone above the speaker is honored and anyone else isn't
+    //by power, so someone above the speaker is honored and anyone else isn't, with no verbs' words of their own, which take the affix's place
     private static Language With(Func<LanguageSpec, LanguageSpec> more) =>
-        GeneratedLanguages.With(s => more(s.Fix(Settings.AddressRule, AddressRule.ByPower).Fix(Settings.PolitePronouns, PoliteDegrees.None).Fix(Settings.PoliteVerbs, PoliteDegrees.None)));
+        GeneratedLanguages.With(s => more(s.Fix(Settings.AddressRule, AddressRule.ByPower).Fix(Settings.PolitePronouns, PoliteDegrees.None).Fix(Settings.PoliteVerbs, PoliteDegrees.None)
+            .Fix(Settings.HonorificVerbs, 0).Fix(Settings.HumbleVerbs, 0)));
 
     private static Language WithVerbAffix() => With(s => s.Fix(Settings.SubjectHonorific, SubjectHonorificMarking.Affix).Fix(Settings.NounHonorific, NounHonorificMarking.None));
 

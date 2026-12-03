@@ -20,11 +20,9 @@ How a language uses separate verbs for the acts of someone honored, and for acts
 
 ```
 record Politeness(AddressRule Rule, PoliteYous Pronouns, bool PredicatesByMeaning, PoliteVerbs Verbs, Honoring Honoring, Humbling Humbling)
-record Honoring(HonoredThirds Pronoun, SubjectHonorific Verb, NounHonorific Noun, VerbWords Words)  // Words: for an honored subject's acts
-record Humbling(HumbleIs Pronoun, TargetHonorific Verb, VerbWords Words, HumbleReach Reach)         // the speaker's side: the humble 'I', and lowering an act
+record Honoring(HonoredThirds Pronoun, SubjectHonorific Verb, NounHonorific Noun, IReadOnlyList<string> Words)  // Words: the first few honorific meanings, empty for none
+record Humbling(HumbleIs Pronoun, TargetHonorific Verb, IReadOnlyList<string> Words, HumbleReach Reach)         // the speaker's side: the humble 'I', and lowering an act
 union TargetHonorific(NoTargetHonorific, Bound)            // an affix on a verb whose target is honored, as Middle Korean -zop-
-union VerbWords(NoVerbWords, OwnVerbs)
-record OwnVerbs(IReadOnlyList<string> Meanings)            // the verbs with a word of their own, from the list below
 enum HumbleReach { Target, TargetOrHearer }                // whether humble words also defer to an honored hearer
 ```
 
@@ -74,7 +72,11 @@ Nobody counts honorific or humble verbs, and WALS has no chapter on them. Every 
 - **The target affix:** one time in ten where the language marks an honored subject with an affix, since Middle Korean's and Maithili's sit beside one, and never in an isolating language.
 - **Humble words before the hearer:** a quarter of the languages with humble words. Japanese is the clear case, and Korean's humble words all need a target.
 
-The new draws come after the politeness stage's existing ones, so today's languages keep everything they have. Words are coined on demand, so a spec can write in honorific or humble words whatever was drawn. The target affix is a marker coined with the others, so a spec can write it in only where it was drawn.
+The new draws come after the politeness stage's existing ones, so today's languages keep everything they have. A spec sets them with four settings:
+
+- **`honorific-verbs` and `humble-verbs`:** how many meanings from each list have a word. Words are coined on demand, so any count can be written in, whatever was drawn. The words for the lexicon's basic verbs are coined up front, as those verbs are, so the description has them to show.
+- **`humble-reach`:** whether humble words also defer to the hearer. It can be written in anywhere.
+- **`target-honorific`:** the affix. It's a marker coined with the others, so it can be written in only where it was drawn, and only beside an affix for an honored subject.
 
 ## Glosses
 
@@ -92,4 +94,8 @@ The clause file and the glosser need nothing new. The standings written for Holl
 
 ## Description
 
-The command line's description gets two lines in the same form as the others: honorific words with their meanings, and humble words with their meanings, the reach, and the affix. It also gets an example each: 'the old woman sleeps', unregarded and honored, and 'I give the old woman bread', with her unregarded and honored.
+The command line's description has two lines in the same form as the others:
+- honorific words with their meanings;
+- humble words with their meanings, their reach, and the affix.
+
+Its examples show both. 'The old woman sleeps', unregarded and honored, already shows the honorific word. 'I give the old woman the fish', with her unregarded and honored, shows the humble one.
