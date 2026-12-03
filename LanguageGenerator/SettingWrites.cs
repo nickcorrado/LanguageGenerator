@@ -14,12 +14,12 @@ internal static class SettingWrites
     public static IReadOnlyList<T> WithSound<T>(IReadOnlyList<T> inventory, T sound, bool on) where T : Phoneme =>
         !on ? [.. inventory.Where(p => p != sound)]
         : inventory.Contains(sound) ? inventory
-        : [.. inventory.TakeWhile(p => Generator.Rank(p) <= Generator.Rank(sound)), sound, .. inventory.SkipWhile(p => Generator.Rank(p) <= Generator.Rank(sound))];
+        : [.. inventory.TakeWhile(p => p.Rank <= sound.Rank), sound, .. inventory.SkipWhile(p => p.Rank <= sound.Rank)];
 
     //an inventory cut to its commonest sounds, or with the commonest of the rest added, as they rank
     public static IReadOnlyList<T> WithCount<T>(IReadOnlyList<T> inventory, IReadOnlyList<T> all, int count) where T : Phoneme =>
         inventory.Count >= count ? [.. inventory.Take(count)]
-        : all.Except(inventory).OrderBy(Generator.Rank).Take(count - inventory.Count).Aggregate(inventory, (added, sound) => WithSound(added, sound, true));
+        : all.Except(inventory).OrderBy(p => p.Rank).Take(count - inventory.Count).Aggregate(inventory, (added, sound) => WithSound(added, sound, true));
 
     //a language's changes with one added or taken away, kept in the order changes apply
     public static IReadOnlyList<SoundChange> WithChange(IReadOnlyList<SoundChange> changes, IReadOnlyList<SoundChange> order, SoundChange change, bool on) =>
@@ -352,7 +352,7 @@ internal static class SettingWrites
         var other = drawn.MarkingOf(kind == ComplementKind.Proposition ? ComplementKind.Event : ComplementKind.Proposition).Marker;
         var source = marking.Marker?.Marker ?? other?.Marker ?? (drawn.Quotative is { Value: Free word } ? (Morpheme?)word.Particle : null);
         var marker = position == ComplementizerPosition.None ? null
-            : source is { } kept ? Generator.Complementizer(kept.Form, position, AccentOf(kept))
+            : source is { } kept ? Complementation.Complementizer(kept.Form, position, AccentOf(kept))
             : throw NoForm($"A complementizer for {(kind == ComplementKind.Proposition ? "a proposition" : "an event")}");
         var written = kind == ComplementKind.Proposition ? drawn with { Proposition = marking with { Marker = marker } } : drawn with { Event = marking with { Marker = marker } };
         return kind == ComplementKind.Proposition && marker is null && drawn.QuotativeKind == QuotativeKind.Complementizer && marking.Marker is { } unsaid
@@ -432,7 +432,7 @@ internal static class SettingWrites
     {
         var grammemes = GrammemesOf(drawn.Markers[0].Marker);
         var markers = drawn.Markers.Select(m => m.Marker).ToList();
-        return new Negation(strategy, [.. Generator.NegationPositions(strategy).Select((position, i) =>
+        return new Negation(strategy, [.. Negation.PositionsFor(strategy).Select((position, i) =>
         {
             var kept = markers[Math.Min(i, markers.Count - 1)];
             return Exponent.At(position, kept.Form, grammemes, AccentOf(kept));

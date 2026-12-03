@@ -13,6 +13,19 @@ public closed class Phoneme
     /// <summary>Every sound a word can have, as a phoneme or only as an allophone.</summary>
     public static IReadOnlyList<Phoneme> Every => [.. Vowel.All, .. Vowel.AllophonesOnly, .. Consonant.All, .. Consonant.AllophonesOnly];
 
+    /// <summary>
+    /// Where this sound comes in the ranking an inventory is ordered by, before the generator's
+    /// jitter: where a sound written into an inventory goes. Long vowels come after every short one,
+    /// and diphthongs after every long one, as they're drawn.
+    /// </summary>
+    public int Rank => this switch
+    {
+        Vowel { IsDiphthong: true } diphthong => 2 * Vowel.ByMarkedness.Count + Vowel.Diphthongs.ToList().IndexOf(diphthong),
+        Vowel { Long: true } vowel => Vowel.ByMarkedness.Count + Vowel.ByMarkedness.ToList().FindIndex(v => v.Lengthened == vowel),
+        Vowel vowel => Vowel.ByMarkedness.ToList().IndexOf(vowel),
+        Consonant consonant => Consonant.ByMarkedness.ToList().IndexOf(consonant),
+    };
+
     protected Phoneme(string ipaSymbol)
     {
         IpaSymbol = ipaSymbol;
@@ -67,6 +80,9 @@ public class Vowel : Phoneme
 
     /// <summary>Every diphthong, commonest first.</summary>
     public static IReadOnlyList<Vowel> Diphthongs { get; } = [ai, au, ei, ou, oi, ui];
+
+    /// <summary>Short vowels from commonest to rarest across languages, roughly as PHOIBLE counts them.</summary>
+    public static IReadOnlyList<Vowel> ByMarkedness { get; } = [a, i, u, e, o, ə, ɛ, ɔ, ɨ, æ];
 
     //a diphthong's height, backness and rounding are its first part's
     public VowelHeight Height { get; }
@@ -176,6 +192,16 @@ public class Consonant : Phoneme
     /// a spec can't ask for them.
     /// </summary>
     public static IReadOnlyList<Consonant> AllophonesOnly { get; } = [ɸ];
+
+    /// <summary>
+    /// Consonants from commonest to rarest in words: coronals first, as in most lexicons, then roughly
+    /// by how many languages have them.
+    /// </summary>
+    public static IReadOnlyList<Consonant> ByMarkedness { get; } =
+    [
+        t, n, k, m, s, p, l, j, w, r, ɾ, h, ʔ, ɹ, b, d, g, ŋ, ɲ, f, ʃ, ʧ, tʰ, kʰ,
+        pʰ, ʦ, z, v, ʤ, kʷ, c, x, ɣ, ɟ, β, q, gʷ, ʣ, ʒ, ʎ, ç, θ, ð,
+    ];
 
     public ConsonantPlace Place { get; }
     public ConsonantManner Manner { get; }

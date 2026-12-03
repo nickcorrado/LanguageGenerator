@@ -608,7 +608,7 @@ public static class SpecRules
                 List<T> candidate = [.. required, .. chosen];
                 if (candidate.Count > 0 && needs(candidate))
                 {
-                    return [.. candidate.OrderBy(Generator.Rank)];
+                    return [.. candidate.OrderBy(p => p.Rank)];
                 }
             }
         }
@@ -667,7 +667,7 @@ public static class SpecRules
     {
         ConfigurationStrategy.At => region.Contains(Configuration.At),
         ConfigurationStrategy.Case => !region.Contains(Configuration.At) && (earlier.Of(Settings.MorphologyStage) is not { } morphology
-            || earlier.Of(Settings.CaseStage) is not { } system || Generator.SpatialCasesAllowed(morphology, system.Regions, system.Cases)),
+            || earlier.Of(Settings.CaseStage) is not { } system || ConfigurationPlan.CasesAllowedIn(morphology, system.Regions, system.Cases)),
         _ => !region.Contains(Configuration.At),
     };
 
