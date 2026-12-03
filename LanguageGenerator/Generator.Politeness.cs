@@ -121,7 +121,7 @@ public static partial class Generator
         bool Has(double odds) => rand.NextDouble() < (addressing ? odds : 0.03);
         Lexeme Coined(IReadOnlyList<Phoneme> form, PronounForm meaning, Respect respect) =>
             new(CoinRoot(rand, phonology, form, $"{meaning.Gloss}.{respect.Gloss}"), PartOfSpeech.Pronoun);
-        Bound Affix() => new(CoinAffix(rand, phonology, markers.Draw(() => MarkerForm(rand, true, phonology)), [Respect.Honorific]),
+        Bound Affix(Respect respect) => new(CoinAffix(rand, phonology, markers.Draw(() => MarkerForm(rand, true, phonology)), [respect]),
             rand.NextDouble() < PrefixChance(morphology) ? Side.Before : Side.After);
         HonoredThird Honored()
         {
@@ -137,17 +137,34 @@ public static partial class Generator
         //an affix as often as the plural, and the plural where words take no affixes
         SubjectHonorific verb = !Has(0.25) ? new NoSubjectHonorific()
             : morphology.Fusion == Fusion.Isolating || rand.NextDouble() < 0.5 ? new HonorificPlural()
-            : Affix();
+            : Affix(Respect.Honorific);
         //a title in an isolating language, and otherwise now and then, as a register's particle is, mostly first
         NounHonorific noun = !Has(0.25) ? new NoNounHonorific()
             : morphology.Fusion == Fusion.Isolating || rand.NextDouble() < 0.3
                 ? new HonorificTitle(new Particle(markers.Draw(() => MarkerForm(rand, false, phonology)), [Respect.Honorific]), rand.NextDouble() < 0.7 ? Side.Before : Side.After)
-                : Affix();
+                : Affix(Respect.Honorific);
         //a word of its own as often as one from a noun
         HumbleIs humble = !Has(1.0 / 3) ? new PlainI()
             : new HumbleI(rand.NextDouble() < 0.5 ? HumbleSource.OwnForm : HumbleSource.Noun,
                 Coined(Own(), new(Person.First, Number.Singular), Respect.Humble), Coined(Own(), new(Person.First, Number.Plural), Respect.Humble));
-        return new Politeness(rule, yous, byMeaning, verbs, new Honoring(honored, verb, noun), humble);
+
+        /*
+          honorific and humble verbs, words of their own for the first few of each list of meanings,
+          three to all of them, from Korean's handful to Japanese's dozen. Nobody counts these either.
+          Every language known to have them honors whoever it speaks of some other way too, so
+          honorific words are likelier where it does, and humble words where it has honorific ones,
+          as Korean, Japanese, Javanese, Tibetan and Pohnpeian have both. An affix for an act toward
+          someone honored, as Middle Korean -zop- was, sits beside one for an honored subject, and
+          Japanese is the clear case of humble words that defer to the hearer too. The words
+          themselves are roots, coined as the lexicon needs them
+         */
+        var honoring = honored.Value is not PlainThird || verb.Value is not NoSubjectHonorific || noun.Value is not NoNounHonorific;
+        IReadOnlyList<string> First(IReadOnlyList<string> meanings) => [.. meanings.Take(rand.Next(3, meanings.Count + 1))];
+        IReadOnlyList<string> honorificWords = rand.NextDouble() < (honoring ? 0.3 : 0.03) ? First(Politeness.HonorificMeanings) : [];
+        IReadOnlyList<string> humbleWords = rand.NextDouble() < (honorificWords.Count > 0 ? 0.6 : 0.03) ? First(Politeness.HumbleMeanings) : [];
+        TargetHonorific target = verb.Value is Bound && rand.NextDouble() < 0.1 ? Affix(Respect.Humble) : new NoTargetHonorific();
+        var reach = rand.NextDouble() < 0.25 ? HumbleReach.TargetOrHearer : HumbleReach.Target;
+        return new Politeness(rule, yous, byMeaning, verbs, new Honoring(honored, verb, noun, honorificWords), new Humbling(humble, target, humbleWords, reach));
     }
 
     /*

@@ -844,7 +844,7 @@ public static class Syntax
       outside any negation, as in 'let's not go'. Only the prohibitive negator says 'don't', if
       there is one, as Latin nē goes with the jussive too
      */
-    private static VerbComplex Commanded(Speech speech, Lexeme verb, Argument subject, bool negative)
+    private static VerbComplex Commanded(Speech speech, Respectful verb, Argument subject, bool negative)
     {
         var commands = speech.Language.Commands;
         var (person, number) = AgreementOf(speech, subject);
@@ -859,12 +859,12 @@ public static class Syntax
             };
         if (marker.HasValue)
         {
-            return new VerbComplex(verb, [.. HonorLayers(speech, subject), .. negation, .. RegisterLayers(speech)], new Imperative(marker.GetValueOrDefault()));
+            return new VerbComplex(verb.Verb, [.. verb.Layers, .. negation, .. RegisterLayers(speech)], new Imperative(marker.GetValueOrDefault()));
         }
         Finiteness present = new Finite(Tense.Present, Viewpoint.Imperfective, subject);
         return !told && commands.Hortatives.Value is HortativeParticle particle
-            ? new VerbComplex(verb, [.. HonorLayers(speech, subject), .. negation, new VerbMarker(new Free(person == Person.First ? particle.Hortative : particle.Jussive, particle.Side), Reach.Edge), .. RegisterLayers(speech)], present)
-            : new VerbComplex(verb, [.. HonorLayers(speech, subject), .. negation, .. RegisterLayers(speech)], present);
+            ? new VerbComplex(verb.Verb, [.. verb.Layers, .. negation, new VerbMarker(new Free(person == Person.First ? particle.Hortative : particle.Jussive, particle.Side), Reach.Edge), .. RegisterLayers(speech)], present)
+            : new VerbComplex(verb.Verb, [.. verb.Layers, .. negation, .. RegisterLayers(speech)], present);
     }
 
     //a clause that states something, with what's folded into its verb, and with words said where its obliques go, before them
@@ -900,9 +900,9 @@ public static class Syntax
         }
         return spine.Event.Predicate switch
         {
-            Doing doing => Verbal(speech, spine, speech.Language.Lexicon.Verb(doing.Verb), doing.Object, null, null, rank),
+            Doing doing => Verbal(speech, spine, Respected(speech, doing.Verb, spine.Event, false), doing.Object, null, null, rank),
             Done when spine.Tense is null => throw new ArgumentException("A command can't be passive yet.", nameof(spine)),
-            Done done => Verbal(speech, spine, speech.Language.Lexicon.Verb(done.Verb), null, done.Agent,
+            Done done => Verbal(speech, spine, Respected(speech, done.Verb, spine.Event, true), null, done.Agent,
                 speech.Language.Passive ?? throw new ArgumentException("A language without a passive says it as the active.", nameof(spine)), rank),
             Being { Attribute.Value: Adjective { Grade.Value: Comparative compared } } being => ComparativeWords(speech, spine, being, compared, rank),
             Being being => Copular(speech, spine, being, rank, []),
@@ -928,12 +928,12 @@ public static class Syntax
       has no auxiliary to take its place, so it's the clause's verb, without its aspects, which it
       loses with its tense. A command's is said to its subject's person and number
      */
-    private static VerbComplex Complex(Speech speech, Lexeme verb, Spine spine, Rank rank, Passive? passive) => rank switch
+    private static VerbComplex Complex(Speech speech, Respectful verb, Spine spine, Rank rank, Passive? passive) => rank switch
     {
         Balanced => spine.Tense is { } tense
             ? Complex(speech, verb, tense, spine.Operators, spine.Event.Subject, passive)
             : Commanded(speech, verb, spine.Event.Subject, spine.IsNegated),
-        Deranked deranked => new VerbComplex(verb, Layers(speech, [.. spine.Operators.Where(o => AspectualOf(o) is null)], passive, spine.Event.Subject).Layers,
+        Deranked deranked => new VerbComplex(verb.Verb, Layers(speech, [.. spine.Operators.Where(o => AspectualOf(o) is null)], passive, verb.Layers).Layers,
             deranked.Marker is { Case: { } @case, Adposition: null } ? new Nominalized(@case) : new Bare()),
     };
 
@@ -945,7 +945,7 @@ public static class Syntax
       without a passive says the active instead, as real ones do, with the agent as its subject, or
       'they' where nobody says who
      */
-    private static ClauseWords Verbal(Speech speech, Spine spine, Lexeme verb, Argument? @object, Argument? agent, Passive? passive, Rank rank)
+    private static ClauseWords Verbal(Speech speech, Spine spine, Respectful verb, Argument? @object, Argument? agent, Passive? passive, Rank rank)
     {
         var @event = spine.Event;
         var subject = @event.Subject;
@@ -1132,7 +1132,7 @@ public static class Syntax
         IReadOnlyList<(Closeness Rank, IReadOnlyList<Word> Words)> modifiers =
             [(Closeness.Reason, balanced.Adverbs), .. Adverbials(speech, @event.Adverbs, @event.Obliques), (Closeness.Complement, beforeAdjective ? [] : standard)];
         IReadOnlyList<Word> Standing(IReadOnlyList<Word> adjective) => beforeAdjective ? [.. standard, .. adjective] : adjective;
-        VerbComplex Be(Lexeme copula) => Complex(speech, copula, concorded, rank, null);
+        VerbComplex Be(Lexeme copula) => Complex(speech, new Respectful(copula, [.. HonorLayers(speech, subject)]), concorded, rank, null);
         bool Drops(bool locational) => spine.Tense is { } tense && DropsCopula(speech, concorded, tense, locational);
         if (PredicateAdjectives(speech, being.Attribute) is var (adjectives, between) && predication.Adjectives == PredicativeAdjectives.Verbal)
         {
@@ -1555,11 +1555,11 @@ public static class Syntax
       Aspects.Inflection has them. An aspect's auxiliary says a state, having done or being at it,
       so it's an imperfective to what's outside it
      */
-    private static VerbComplex Complex(Speech speech, Lexeme verb, Tense tense, ValueList<Operator> operators, Argument subject, Passive? passive)
+    private static VerbComplex Complex(Speech speech, Respectful verb, Tense tense, ValueList<Operator> operators, Argument subject, Passive? passive)
     {
-        var (layers, outermost) = Layers(speech, operators, passive, subject);
+        var (layers, outermost) = Layers(speech, operators, passive, verb.Layers);
         var (said, inflected) = speech.Language.Aspects.Inflection(tense, outermost);
-        return new VerbComplex(verb, [.. layers, .. RegisterLayers(speech)], new Finite(said, inflected, subject));
+        return new VerbComplex(verb.Verb, [.. layers, .. RegisterLayers(speech)], new Finite(said, inflected, subject));
     }
 
     /*
@@ -1579,10 +1579,56 @@ public static class Syntax
     private static IEnumerable<VerbLayer> HonorLayers(Speech speech, Argument subject) =>
         speech.Language.Politeness.Honoring.Verb.Value is Bound bound && Honored(speech, subject) ? [new VerbMarker(bound, Reach.Root)] : [];
 
-    //a verb's layers, in scope order, and the aspects said on its outermost verb, which each auxiliary starts again
-    private static (IReadOnlyList<VerbLayer> Layers, IReadOnlyList<Aspectual> Outermost) Layers(Speech speech, ValueList<Operator> operators, Passive? passive, Argument subject)
+    //a verb, and the affix it takes for respect, if any, which goes next to its root
+    private record Respectful(Lexeme Verb, IReadOnlyList<VerbLayer> Layers);
+
+    /*
+      the verb a clause says for its meaning, and its affix for respect. An honored subject's act
+      takes the language's honorific word, as Korean jumusida is 'sleep' for someone honored, in
+      place of the affix it would otherwise take, since the word carries the honor, as gyesida has
+      -si- inside it. An act toward someone honored by a subject who isn't takes the humble word, as
+      Korean deurida is 'give' to someone honored, or otherwise the affix for it, as Middle Korean
+      -zop- was. Humble words that defer to the hearer go on the speaker's own acts said to an honored
+      hearer too, as Japanese mairu 'come' does, but an affix needs a target. A passive keeps its
+      plain verb, since nothing honors an act by who it was done to
+     */
+    private static Respectful Respected(Speech speech, string meaning, Event @event, bool passive)
     {
-        List<VerbLayer> layers = [.. PassiveLayers(passive), .. HonorLayers(speech, subject)];
+        var politeness = speech.Language.Politeness;
+        var lexicon = speech.Language.Lexicon;
+        var subject = @event.Subject;
+        if (passive || Honored(speech, subject))
+        {
+            return !passive && politeness.Honoring.Words.Contains(meaning)
+                ? new(lexicon.Verb(meaning, Respect.Honorific), [])
+                : new(lexicon.Verb(meaning), [.. HonorLayers(speech, subject)]);
+        }
+        var toward = TowardHonored(speech, @event);
+        if (politeness.Humbling.Words.Contains(meaning) && (toward || DefersBefore(speech, subject)))
+        {
+            return new(lexicon.Verb(meaning, Respect.Humble), []);
+        }
+        return new(lexicon.Verb(meaning), politeness.Humbling.Verb.Value is Bound bound && toward ? [new VerbMarker(bound, Reach.Root)] : []);
+    }
+
+    //whether an act is toward someone honored: its object, its recipient, or a person it goes to, as in 'I visited the king'
+    private static bool TowardHonored(Speech speech, Event @event)
+    {
+        IEnumerable<Argument> targets = [.. @event.Predicate.Value is Doing { Object: { } target } ? [target] : Array.Empty<Argument>(),
+            .. @event.Obliques.Where(o => o.Role is Role.Recipient or Role.Goal).Select(o => o.Argument)];
+        return targets.Any(t => Honored(speech, t));
+    }
+
+    //whether a humble word goes on this subject's act for the hearer's sake: the speaker's own, 'I' or an exclusive 'we', said to a hearer they defer to
+    private static bool DefersBefore(Speech speech, Argument subject) =>
+        speech.Language.Politeness.Humbling.Reach == HumbleReach.TargetOrHearer
+        && subject.Value is Pronoun { Value: FirstPerson first } && first.Clusivity != Clusivity.Inclusive
+        && speech.Language.Politeness.DefersTo(speech.Hearer);
+
+    //a verb's layers, in scope order, and the aspects said on its outermost verb, which each auxiliary starts again
+    private static (IReadOnlyList<VerbLayer> Layers, IReadOnlyList<Aspectual> Outermost) Layers(Speech speech, ValueList<Operator> operators, Passive? passive, IReadOnlyList<VerbLayer> respect)
+    {
+        List<VerbLayer> layers = [.. PassiveLayers(passive), .. respect];
         List<Aspectual> outermost = [];
         void Add(VerbLayer layer)
         {

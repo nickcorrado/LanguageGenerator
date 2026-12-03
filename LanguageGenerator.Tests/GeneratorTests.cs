@@ -82,8 +82,13 @@ public class GeneratorTests
             //with the verb an aspect's auxiliary is, where it's 'have', 'finish' or 'sit'
             var basic = l.Lexicon.Where(x => x.PartOfSpeech == PartOfSpeech.Verb).Select(x => x.Root.Meaning).ToList();
             var auxiliaries = ((AspectMarking?[])[l.Aspects.Perfect, l.Aspects.Progressive]).Select(m => m?.Value is AspectAuxiliary a ? Language.AuxiliaryMeaning(a.Verb) : null).OfType<string>().Distinct().ToList();
-            Assert.Equal(8 + auxiliaries.Count, basic.Count);
+            //and the honorific and humble words for the 8 basic ones that have them, glossed with a dot
+            var plain = basic.Where(m => !m.Contains('.')).ToList();
+            Assert.Equal(8 + auxiliaries.Count, plain.Count);
             Assert.All(auxiliaries, a => Assert.Contains(a, basic));
+            var eight = plain.Except(auxiliaries).ToList();
+            IEnumerable<string> respected = [.. l.Politeness.Honoring.Words.Intersect(eight).Select(m => $"{m}.HON"), .. l.Politeness.Humbling.Words.Intersect(eight).Select(m => $"{m}.HUMB")];
+            Assert.Equal(respected.Order(), basic.Where(m => m.Contains('.')).Order());
             //every role but the similative, which has a marker of its own
             Assert.Equal(Enum.GetValues<Role>().Length - 1, l.RoleMarkers.Count);
         });

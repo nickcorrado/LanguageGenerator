@@ -41,7 +41,7 @@ How a language honors the people a line speaks of, by the standing the clause gi
 - **A mark on an honored person's noun:** an affix, as Korean *-nim* and Nahuatl *-tzin* are, or a title beside it, as Thai *khun* is.
 - **A humble 'I':** said to a hearer the rule honors, a word of its own, as Korean *jeo* is, or one from a noun that agrees as a third person, as Spanish *su servidor* does.
 
-Respect is an agreement feature, so the verb's mark goes in every clause whose subject is honored, not only the line's own, as a register's does; the hearer is honored as they stand, and the speaker never. [referent-honorifics.md](referent-honorifics.md) has the whole of it.
+Respect is an agreement feature, so the verb's mark goes in every clause whose subject is honored, not only the line's own, as a register's does; the hearer is honored as they stand, and the speaker never. [referent-honorifics.md](referent-honorifics.md) has the whole of it, and [honorific and humble verbs](#honorific-and-humble-verbs) do the same with words.
 
 ### Numerals
 
@@ -90,6 +90,16 @@ A command can have someone besides 'you' do something: 'let's go' and 'let me go
 ### Registers
 
 A marker on the verb saying how the speaker stands to the hearer, whoever the sentence is about, as Japanese *tabemasu* is a polite *taberu* 'eats', in about one language in ten, as a guess, since nobody counts them. A language has two registers, plain and polite, or three, as Korean's levels come to when grouped, and gives them by the same rule as its polite 'you', with text said to no one in particular plain. The marker is an affix on the finite verb of each clause of the line's own, outermost, as Korean's endings are, keeping a copula that would otherwise drop, or a particle at the edge of the sentence, as Thai *khrap* and Tagalog *po* are. A clause inside another takes none, and a quote takes its own. [addressee-honorifics.md](addressee-honorifics.md) has the whole of it, and [honorifics for whoever's spoken of](#honorifics-for-whoevers-spoken-of) go on the verb too.
+
+### Honorific and humble verbs
+
+Words of their own for a few everyday verbs, by the same rule as the polite 'you', each the language's own choice:
+
+- **Honorific words,** for an honored subject's act, as Korean *jumusida* is 'sleep' and Japanese *meshiagaru* 'eat'. One takes the place of the honorific affix, never goes beside it, so a verb is honored once. They're likelier where the language honors whoever it speaks of some other way.
+- **Humble words,** for an act toward someone honored by a subject who isn't, as Korean *deurida* is 'give' to them: an act whose object, recipient or goal is honored. Some languages also use them for the speaker's own acts said to an honored hearer, as Japanese *mairu* 'come' is. They're likelier where the language has honorific words.
+- **An affix for an act toward someone honored,** as Middle Korean *-zop-* was, on a verb with no humble word, beside an affix for an honored subject.
+
+Each language has words for the first three to all of a list of everyday meanings, eating, sleeping, saying, going and coming among them, and they're roots, glossed `sleep.HON` and `give.HUMB`. They go wherever the verb's honor does, in every clause, but not in a passive, which keeps its plain verb. [honorific-verbs.md](honorific-verbs.md) has the whole of it.
 
 ### Passives
 

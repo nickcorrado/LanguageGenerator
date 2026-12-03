@@ -177,13 +177,13 @@ public sealed class PhonemeList<T>(IReadOnlyList<T> all, bool mayBeEmpty) : ISet
 }
 
 /// <summary>
-/// A whole number from one up to a most, as how many sounds an inventory has. A spec gives one, an
+/// A whole number from a least up to a most, as how many sounds an inventory has. A spec gives one, an
 /// array of those it allows, or a range, as { "min": 5, "max": 7 }.
 /// </summary>
-public sealed class Count(int most) : ISettingValues<int>
+public sealed class Count(int least, int most) : ISettingValues<int>
 {
-    public IReadOnlyList<string> Names { get; } = [.. Enumerable.Range(1, most).Select(n => n.ToString())];
-    public IReadOnlyList<int> All { get; } = [.. Enumerable.Range(1, most)];
+    public IReadOnlyList<string> Names { get; } = [.. Enumerable.Range(least, most - least + 1).Select(n => n.ToString())];
+    public IReadOnlyList<int> All { get; } = [.. Enumerable.Range(least, most - least + 1)];
 
     public IReadOnlyList<int> Parse(JsonElement json, string setting)
     {
@@ -201,12 +201,12 @@ public sealed class Count(int most) : ISettingValues<int>
     //a range keeps to the numbers there are, so a max past the most just means any number from the min
     private List<int> Range(JsonElement json, string setting, Func<JsonElement, int> one)
     {
-        var (min, max) = (1, most);
+        var (min, max) = (least, most);
         foreach (var bound in json.EnumerateObject())
         {
             _ = bound.Name switch
             {
-                "min" => min = Math.Max(1, one(bound.Value)),
+                "min" => min = Math.Max(least, one(bound.Value)),
                 "max" => max = Math.Min(most, one(bound.Value)),
                 _ => throw new SpecException($"{setting} takes \"min\" and \"max\", not \"{bound.Name}\"."),
             };
@@ -220,7 +220,7 @@ public sealed class Count(int most) : ISettingValues<int>
         : allowed.Count > 2 && allowed.Order().SequenceEqual(Enumerable.Range(allowed.Min(), allowed.Count)) ? new Dictionary<string, int> { ["min"] = allowed.Min(), ["max"] = allowed.Max() }
         : allowed.ToList();
 
-    public string? Problem(int value) => value >= 1 && value <= most ? null : $"{value} isn't from 1 to {most}.";
+    public string? Problem(int value) => value >= least && value <= most ? null : $"{value} isn't from {least} to {most}.";
 
     public bool Same(int a, int b) => a == b;
 }

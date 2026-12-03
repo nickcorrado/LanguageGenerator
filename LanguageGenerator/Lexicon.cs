@@ -93,6 +93,9 @@ public class Lexicon : IEnumerable<Lexeme>
 
     public Lexeme Noun(string meaning) => this[meaning, PartOfSpeech.Noun];
     public Lexeme Verb(string meaning) => this[meaning, PartOfSpeech.Verb];
+    //a verb's word of its own for a respect, as Korean jumusida is 'sleep' for someone honored, glossed sleep.HON
+    //as a portmanteau root is. A clause's verb has no dot in it, so this never takes a plain one's place
+    public Lexeme Verb(string meaning, Respect respect) => this[$"{meaning}.{respect.Gloss}", PartOfSpeech.Verb];
     public Lexeme Adjective(string meaning) => this[meaning, PartOfSpeech.Adjective];
     public Lexeme Adverb(string meaning) => this[meaning, PartOfSpeech.Adverb];
     public Lexeme Interjection(string meaning) => this[meaning, PartOfSpeech.Interjection];

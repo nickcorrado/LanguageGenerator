@@ -7,7 +7,7 @@ How a language marks the standing of whoever it speaks of, and lowers the speake
 - Nahuatl puts *-tzin* on a respected person's name.
 - Korean *jeo* 'I' is said to someone the speaker defers to, and *na* to anyone else.
 
-[politeness.md](politeness.md) and [addressee-honorifics.md](addressee-honorifics.md) cover how the hearer's standing is said. Comrie divides honorifics by whose relation to the speaker they mark: the hearer's, the relation of someone spoken of, or a bystander's. This doc covers the second, and the speaker's own side of the first.
+[politeness.md](politeness.md) and [addressee-honorifics.md](addressee-honorifics.md) cover how the hearer's standing is said. Comrie divides honorifics by whose relation to the speaker they mark: the hearer's, the relation of someone spoken of, or a bystander's. This doc covers the second, and the speaker's own side of the first. [honorific-verbs.md](honorific-verbs.md) covers the verbs that do the same with words of their own.
 
 ## Principles
 

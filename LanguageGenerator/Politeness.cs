@@ -128,8 +128,12 @@ public enum RegisterMarking
   Respect is an agreement feature, as Corbett counts it, so the verb's mark goes in every clause
   whose subject is honored, not only the line's own. Nobody counts these, and WALS has no chapter
  */
-/// <summary>How a language honors someone it speaks of: by their pronoun, by their verb and by their noun, each if at all.</summary>
-public record Honoring(HonoredThirds Pronoun, SubjectHonorific Verb, NounHonorific Noun);
+/// <summary>
+/// How a language honors someone it speaks of: by their pronoun, by their verb and by their noun,
+/// each if at all, and the verbs with a word of their own for an honored subject's act, the first
+/// few of <see cref="Politeness.HonorificMeanings"/>.
+/// </summary>
+public record Honoring(HonoredThirds Pronoun, SubjectHonorific Verb, NounHonorific Noun, IReadOnlyList<string> Words);
 
 /// <summary>Whether a language has a third person for someone honored.</summary>
 public union HonoredThirds(PlainThird, HonoredThird);
@@ -240,11 +244,45 @@ public record HumbleI(HumbleSource Source, Lexeme Singular, Lexeme Plural)
     public Lexeme For(Number number) => number == Number.Singular ? Singular : Plural;
 }
 
+/*
+  the speaker's side: the humble 'I', and lowering an act toward someone honored, as Korean deurida
+  is 'give' to someone honored, by a word of its own for the first few of the humble meanings, or by
+  an affix on any other verb, as Middle Korean -zop- was. Comrie places these on the speaker-to-
+  referent axis, with the referent the act's target, not its subject
+ */
+/// <summary>How a language lowers the speaker: its humble 'I', its affix and words for an act toward someone honored, and whether those words also defer to an honored hearer.</summary>
+public record Humbling(HumbleIs Pronoun, TargetHonorific Verb, IReadOnlyList<string> Words, HumbleReach Reach);
+
+/// <summary>Whether a language's verb takes an affix for an act toward someone honored.</summary>
+public union TargetHonorific(NoTargetHonorific, Bound);
+
+/// <summary>A verb said the same whoever its act is toward.</summary>
+public record NoTargetHonorific;
+
+/// <summary>How a language marks an act toward someone honored, as a spec names it.</summary>
+public enum TargetHonorificMarking
+{
+    None,
+    Affix,
+}
+
+/*
+  whom humble words answer to: only the act's target, as Korean's do, or also an honored hearer, so
+  that the speaker's own acts said to them are humble whoever they're toward, as Japanese mairu
+  'go, come' and itasu 'do' are, Kikuchi's kenjōgo II
+ */
+/// <summary>Whether a language's humble words go only on acts toward someone honored, or also on the speaker's own acts said to an honored hearer.</summary>
+public enum HumbleReach
+{
+    Target,
+    TargetOrHearer,
+}
+
 /// <summary>
 /// How a language says how a hearer stands to the speaker: the rule it weighs a standing by, which
 /// 'you' each hearer gets, whether a predicate adjective agrees with a polite one by its form or by
 /// who's meant, which register its verb says to each hearer, how it honors whoever it speaks of,
-/// and whether the speaker says a humble 'I' to a hearer they defer to.
+/// and how the speaker lowers themselves, with a humble 'I' and humble verbs.
 /// </summary>
 /*
   Comrie finds the finite verb agreeing with a polite 'you' as its form, and predicate adjectives
@@ -252,8 +290,16 @@ public record HumbleI(HumbleSource Source, Lexeme Singular, Lexeme Plural)
   Russian short adjective in vy dobry plural, by form. Corbett's agreement hierarchy has a predicate
   agree by meaning more readily than an attributive adjective and less than a pronoun
  */
-public record Politeness(AddressRule Rule, PoliteYous Pronouns, bool PredicatesByMeaning, PoliteVerbs Verbs, Honoring Honoring, HumbleIs Humble)
+public record Politeness(AddressRule Rule, PoliteYous Pronouns, bool PredicatesByMeaning, PoliteVerbs Verbs, Honoring Honoring, Humbling Humbling)
 {
+    /*
+      the verbs a language may have honorific and humble words for, in the order it takes them,
+      everyday acts all of them, as Korean, Japanese, Javanese, Tibetan, Thai and Samoan share them.
+      Nobody ranks them across languages, so the order is a guess from which they share most
+     */
+    public static IReadOnlyList<string> HonorificMeanings { get; } = ["eat", "sleep", "say", "go", "come", "exist", "die", "give", "see", "drink", "know", "do", "sit", "tell"];
+    public static IReadOnlyList<string> HumbleMeanings { get; } = ["give", "say", "ask", "see", "meet", "go", "come", "exist", "do", "know", "tell", "receive"];
+
     public HonoredSource HonoredSource => Honoring.Pronoun switch
     {
         PlainThird => HonoredSource.None,
@@ -274,23 +320,36 @@ public record Politeness(AddressRule Rule, PoliteYous Pronouns, bool PredicatesB
         HonorificTitle => NounHonorificMarking.Title,
     };
 
-    public HumbleSource HumbleSource => Humble switch
+    public HumbleSource HumbleSource => Humbling.Pronoun switch
     {
         PlainI => HumbleSource.None,
         HumbleI humble => humble.Source,
+    };
+
+    public TargetHonorificMarking TargetMarking => Humbling.Verb switch
+    {
+        NoTargetHonorific => TargetHonorificMarking.None,
+        Bound => TargetHonorificMarking.Affix,
     };
 
     //whether someone who stands this way to the speaker is honored, as the rule says for two degrees
     public bool Honors(Standing standing) => Level(standing, PoliteDegrees.Two) == 1;
 
     /*
-      the humble 'I' a speaker says to this hearer, or null for the plain one: to a hearer the rule
-      honors, and never to no one in particular, as Korean books say na in their plain style
+      whether the speaker lowers themselves before this hearer: one the rule honors, and never no one
+      in particular, as Korean books say na in their plain style
      */
-    public HumbleI? HumbleFor(Hearer hearer) => (Humble.Value, hearer.Value) switch
+    public bool DefersTo(Hearer hearer) => hearer.Value switch
     {
-        (HumbleI humble, Particular particular) when Honors(particular.Standing) => humble,
-        _ => null,
+        Particular particular => Honors(particular.Standing),
+        General => false,
+    };
+
+    //the humble 'I' a speaker says to this hearer, or null for the plain one
+    public HumbleI? HumbleFor(Hearer hearer) => Humbling.Pronoun.Value switch
+    {
+        HumbleI humble when DefersTo(hearer) => humble,
+        HumbleI or PlainI => null,
     };
 
     public PoliteDegrees VerbDegrees => Verbs switch
@@ -407,7 +466,7 @@ public record Politeness(AddressRule Rule, PoliteYous Pronouns, bool PredicatesB
             PlainThird => [],
             HonoredThird third => (IEnumerable<Lexeme>)[third.Singular, third.Plural],
         },
-        .. Humble switch
+        .. Humbling.Pronoun switch
         {
             PlainI => [],
             HumbleI humble => (IEnumerable<Lexeme>)[humble.Singular, humble.Plural],
