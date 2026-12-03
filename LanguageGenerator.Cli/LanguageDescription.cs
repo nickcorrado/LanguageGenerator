@@ -194,7 +194,7 @@ public static class LanguageDescription
             };
             output.WriteLine("  " + string.Join(", ", yous.Select(Pronoun)));
         }
-        if (politeness.Humble.Value is HumbleI humble)
+        if (politeness.Humbling.Pronoun.Value is HumbleI humble)
         {
             output.WriteLine($"Humble 'I' ({politeness.Rule}, from {humble.Source}): {Pronoun(humble.Singular)}, {Pronoun(humble.Plural)}");
         }
@@ -252,6 +252,26 @@ public static class LanguageDescription
         if (honors.Any(h => h is not null))
         {
             output.WriteLine($"Honorifics for whoever's spoken of ({politeness.Rule}): {string.Join(", ", honors.OfType<string>())}");
+        }
+        string Verbs(IReadOnlyList<string> meanings, Respect respect) =>
+            string.Join(", ", meanings.Select(m => $"{m} {phonology.Realize(new Word([lang.Lexicon.Verb(m, respect).Root])).Spell(orthography)}"));
+        if (honoring.Words.Count > 0)
+        {
+            output.WriteLine($"Honorific verbs ({politeness.Rule}): {Verbs(honoring.Words, Respect.Honorific)}");
+        }
+        var humbling = politeness.Humbling;
+        if (humbling.Words.Count > 0 || humbling.Verb.Value is Bound)
+        {
+            string?[] humbles =
+            [
+                humbling.Words.Count > 0 ? Verbs(humbling.Words, Respect.Humble) : null,
+                humbling.Verb.Value switch
+                {
+                    Bound bound => $"verb {Spelled(((Exponent)bound).Position, bound.Affix)}",
+                    NoTargetHonorific => null,
+                },
+            ];
+            output.WriteLine($"Humble verbs ({politeness.Rule}, toward {(humbling.Reach == HumbleReach.TargetOrHearer ? "a target or the hearer" : "a target")}): {string.Join(", ", humbles.OfType<string>())}");
         }
         var predication = lang.Predication;
         var copula = phonology.Realize(new Word([predication.Copula.Root])).Spell(orthography);

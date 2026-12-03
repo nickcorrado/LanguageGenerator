@@ -179,6 +179,11 @@ public static class SpecRules
             "A subject-honorific can only be an Affix where words take affixes, so fusion can't be Isolating."),
         SpecRule.Together(Settings.Fusion, Settings.NounHonorific, (fusion, marking) => fusion != Fusion.Isolating || marking != NounHonorificMarking.Affix,
             "A noun-honorific can only be an Affix where words take affixes, so fusion can't be Isolating."),
+        //an act toward someone honored takes an affix only beside one for an honored subject, as Middle Korean's did
+        SpecRule.Together(Settings.Fusion, Settings.TargetHonorific, (fusion, marking) => fusion != Fusion.Isolating || marking != TargetHonorificMarking.Affix,
+            "A target-honorific can only be an Affix where words take affixes, so fusion can't be Isolating."),
+        SpecRule.Together(Settings.SubjectHonorific, Settings.TargetHonorific, (subject, target) => subject == SubjectHonorificMarking.Affix || target != TargetHonorificMarking.Affix,
+            "A target-honorific can only be an Affix beside one for an honored subject, so subject-honorific has to be Affix."),
         //hortatives like the imperative are like it in both numbers, which needs an imperative for both
         SpecRule.Together(Settings.Imperatives, Settings.Hortatives,
             (imperatives, hortatives) => hortatives != HortativeForms.LikeImperative || imperatives is ImperativeForms.SingularAndPlural or ImperativeForms.OneForBoth,

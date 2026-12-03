@@ -43,9 +43,9 @@ public static class Settings
 
     /// <summary>How many vowels and consonants the language has.</summary>
     public static Setting<IReadOnlyList<Vowel>, int> VowelCount { get; } =
-        VowelStage.Declare("vowel-count", Sounds, l => l.Count, (l, n) => SettingWrites.WithCount(l, Vowel.All, n), new Count(Vowel.All.Count));
+        VowelStage.Declare("vowel-count", Sounds, l => l.Count, (l, n) => SettingWrites.WithCount(l, Vowel.All, n), new Count(1, Vowel.All.Count));
     public static Setting<IReadOnlyList<Consonant>, int> ConsonantCount { get; } =
-        ConsonantStage.Declare("consonant-count", Sounds, l => l.Count, (l, n) => SettingWrites.WithCount(l, Consonant.All, n), new Count(Consonant.All.Count));
+        ConsonantStage.Declare("consonant-count", Sounds, l => l.Count, (l, n) => SettingWrites.WithCount(l, Consonant.All, n), new Count(1, Consonant.All.Count));
 
     public static InventorySettings<Vowel> VowelInventory { get; } = new("vowel", VowelStage, Vowels, [.. Vowel.All.Zip(VowelSounds)], VowelCount);
     public static InventorySettings<Consonant> ConsonantInventory { get; } = new("consonant", ConsonantStage, Consonants, [.. Consonant.All.Zip(ConsonantSounds)], ConsonantCount);
@@ -365,6 +365,18 @@ public static class Settings
     /// <summary>The humble 'I' a speaker says to a hearer they defer to, if there's one: a word of its own, or one from a noun.</summary>
     public static Setting<Politeness, HumbleSource> HumblePronoun { get; } = PolitenessStage.Declare("humble-pronoun", Nouns,
         p => p.HumbleSource, SettingWrites.WithHumblePronoun, Choice<HumbleSource>.Of(Enum.GetValues<HumbleSource>()));
+    /// <summary>How many verbs have a word of their own for an honored subject's act, the first of the honorific meanings, as Korean jumusida is 'sleep'.</summary>
+    public static Setting<Politeness, int> HonorificVerbs { get; } = PolitenessStage.Declare("honorific-verbs", Clauses,
+        p => p.Honoring.Words.Count, SettingWrites.WithHonorificVerbs, new Count(0, Politeness.HonorificMeanings.Count));
+    /// <summary>How many verbs have a word of their own for an act toward someone honored, the first of the humble meanings, as Korean deurida is 'give'.</summary>
+    public static Setting<Politeness, int> HumbleVerbs { get; } = PolitenessStage.Declare("humble-verbs", Clauses,
+        p => p.Humbling.Words.Count, SettingWrites.WithHumbleVerbs, new Count(0, Politeness.HumbleMeanings.Count));
+    /// <summary>Whether humble words go only on acts toward someone honored, or also on the speaker's own acts said to an honored hearer.</summary>
+    public static Setting<Politeness, HumbleReach> HumbleReach { get; } = PolitenessStage.Declare("humble-reach", Clauses,
+        p => p.Humbling.Reach, (p, reach) => p with { Humbling = p.Humbling with { Reach = reach } }, Choice<HumbleReach>.Of(Enum.GetValues<HumbleReach>()));
+    /// <summary>Whether a verb takes an affix for an act toward someone honored, as Middle Korean -zop- was.</summary>
+    public static Setting<Politeness, TargetHonorificMarking> TargetHonorific { get; } = PolitenessStage.Declare("target-honorific", Clauses,
+        p => p.TargetMarking, SettingWrites.WithTargetHonorific, Choice<TargetHonorificMarking>.Of(Enum.GetValues<TargetHonorificMarking>()));
 
     //predication
 

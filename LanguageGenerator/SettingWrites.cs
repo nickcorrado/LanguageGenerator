@@ -243,8 +243,21 @@ internal static class SettingWrites
     //a humble 'I' written in: none from any, but not one the draw has no forms for
     public static Politeness WithHumblePronoun(Politeness drawn, HumbleSource source) =>
         drawn.HumbleSource == source ? drawn
-        : source == HumbleSource.None ? drawn with { Humble = new PlainI() }
+        : source == HumbleSource.None ? drawn with { Humbling = drawn.Humbling with { Pronoun = new PlainI() } }
         : throw NoForm($"A humble 'I' from {source}");
+
+    //honorific and humble verbs written in, from any draw, since their words are coined as the lexicon needs them
+    public static Politeness WithHonorificVerbs(Politeness drawn, int count) =>
+        drawn with { Honoring = drawn.Honoring with { Words = [.. Politeness.HonorificMeanings.Take(count)] } };
+
+    public static Politeness WithHumbleVerbs(Politeness drawn, int count) =>
+        drawn with { Humbling = drawn.Humbling with { Words = [.. Politeness.HumbleMeanings.Take(count)] } };
+
+    //an affix for an act toward someone honored written in: none from any, but not one the draw has no form for
+    public static Politeness WithTargetHonorific(Politeness drawn, TargetHonorificMarking marking) =>
+        drawn.TargetMarking == marking ? drawn
+        : marking == TargetHonorificMarking.None ? drawn with { Humbling = drawn.Humbling with { Verb = new NoTargetHonorific() } }
+        : throw NoForm("An affix for an act toward someone honored");
 
     public static HortativeForms HortativesOf(Commands commands) => commands.Hortatives switch
     {

@@ -143,6 +143,15 @@ public static partial class Generator
                 lexicon.Verb(meaning);
             }
         }
+        //and so are the honorific and humble words for the basic verbs, so there are words to show
+        foreach (var meaning in VerbMeanings.Where(politeness.Honoring.Words.Contains))
+        {
+            lexicon.Verb(meaning, Respect.Honorific);
+        }
+        foreach (var meaning in VerbMeanings.Where(politeness.Humbling.Words.Contains))
+        {
+            lexicon.Verb(meaning, Respect.Humble);
+        }
 
         return new Language
         {

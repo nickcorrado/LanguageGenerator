@@ -177,7 +177,7 @@ public class ReferentHonorificTests
         Assert.IsType<PlainThird>(Settings.HonoredPronoun.Write(all, [HonoredSource.None]).Honoring.Pronoun.Value);
         Assert.IsType<NoSubjectHonorific>(Settings.SubjectHonorific.Write(all, [SubjectHonorificMarking.None]).Honoring.Verb.Value);
         Assert.IsType<NoNounHonorific>(Settings.NounHonorific.Write(all, [NounHonorificMarking.None]).Honoring.Noun.Value);
-        Assert.IsType<PlainI>(Settings.HumblePronoun.Write(all, [HumbleSource.None]).Humble.Value);
+        Assert.IsType<PlainI>(Settings.HumblePronoun.Write(all, [HumbleSource.None]).Humbling.Pronoun.Value);
         //the plural needs no form, so it can be written into anything
         Assert.IsType<HonorificPlural>(Settings.SubjectHonorific.Write(none, [SubjectHonorificMarking.Plural]).Honoring.Verb.Value);
         Assert.Throws<NoFormException>(() => Settings.HonoredPronoun.Write(none, [HonoredSource.ThirdPlural]));
