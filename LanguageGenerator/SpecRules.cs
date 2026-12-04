@@ -136,6 +136,13 @@ public static class SpecRules
                 system => system with { Cases = CaseSystem.Ordered([.. system.Cases, LocationCase(system.Regions)]) })]
             : []),
 
+        //'have' says that something is or makes a perfect only where it says what someone has
+        SpecRule.Together(Settings.PredicativePossession, Settings.ExistentialVerb,
+            (possession, verb) => verb != ExistentialVerbKind.Have || possession == PredicativePossession.Have,
+            "An existential with 'have' needs a language that says what someone has with 'have', so predicative-possession has to be Have."),
+        SpecRule.Together(Settings.PredicativePossession, Settings.Perfect,
+            (possession, perfect) => perfect != AspectKind.Have || possession == PredicativePossession.Have,
+            "A perfect with 'have' needs a language that says what someone has with 'have', so predicative-possession has to be Have."),
         //'have' takes what's said to be as its object, so it isn't in the subject's place and isn't agreed with
         SpecRule.Together(Settings.ExistentialVerb, Settings.ExistentialSubject,
             (verb, subject) => verb != ExistentialVerbKind.Have || subject != ExistentialSubject.Pivot,

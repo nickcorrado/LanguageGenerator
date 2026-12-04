@@ -312,7 +312,9 @@ public static class Syntax
         {
             var layered = Enumerable.Reverse(over).Aggregate(conjunct, Over);
             var spine = Collected(layered, tense);
-            var drop = previous is { } said && said.Equals(spine.Event.Subject);
+            //the subject as the clause is said, as 'at you is a purse' has none to share
+            var subject = (tense is null ? spine : Recast(speech, spine)).Event.Subject;
+            var drop = previous is { } said && said.Equals(subject);
             if (before is { } conjunction && speech.Language.Conjunctions.BetweenClauses(conjunction) is { } between)
             {
                 words.Add(new Word([between.Root]));
@@ -320,7 +322,7 @@ public static class Syntax
             words.AddRange(tense is null
                 ? Words(speech, spine, new Balanced([], drop)).Words
                 : Words(speech, spine, [], drop).Words);
-            previous = spine.Event.Subject;
+            previous = subject;
         }
         //each has a finite verb of its own, so a suffix marking them together goes on the last word
         return new(words, null);
@@ -487,8 +489,11 @@ public static class Syntax
         return clause.Value is Clause c ? Rebuilt(c, e => e.Refilled(Fill)) : clause;
     }
 
-    //a relative pronoun: the question word for 'where' in a role saying where, and otherwise for
-    //'who' or 'what', as its noun names a person or not, or the language's word of its own
+    /*
+      a relative pronoun: the question word for 'who' where its noun names a person, as an owner
+      said as a place does, as Russian u kotorogo 'at whom' has it, for 'where' in another role
+      saying where, and otherwise for 'what', or the language's word of its own
+     */
     private static Lexeme RelativePronounFor(Speech speech, Nominal head, Role role)
     {
         if (speech.Language.Relativization.Pronoun.Value is OwnRelativePronoun own)
@@ -496,9 +501,9 @@ public static class Syntax
             return own.Word;
         }
         var words = speech.Language.Questions.Words;
-        return role is Role.Location or Role.Goal or Role.Source ? words[InterrogativeWord.Where]
-            : head.Value is IndefinitePronoun { Kind: Ontology.Person } || speech.Language.Lexicon.ClassOf(head.Meaning) is SemanticClass.Male or SemanticClass.Female or SemanticClass.Human
+        return head.Value is IndefinitePronoun { Kind: Ontology.Person } || speech.Language.Lexicon.ClassOf(head.Meaning) is SemanticClass.Male or SemanticClass.Female or SemanticClass.Human
                 ? words[InterrogativeWord.Who]
+            : role is Role.Location or Role.Goal or Role.Source ? words[InterrogativeWord.Where]
             : words[InterrogativeWord.What];
     }
 
@@ -672,22 +677,64 @@ public static class Syntax
             return null;
         }
         var folded = Fold(speech, spine);
-        var voiced = Voiced(speech, folded);
+        var recast = Recast(speech, folded);
         //a clause that compares its manner with two clauses says both, and keeps its verb
-        if (voiced is not { Event.Predicate.Value: Doing or Done }
-            || voiced.Event.Adverbs.Any(a => InTwoClauses(speech, a)))
+        if (recast is not { Event.Predicate.Value: Doing or Done }
+            || recast.Event.Adverbs.Any(a => InTwoClauses(speech, a)))
         {
             return null;
         }
         //a passive said as the active has the agent as its subject, which isn't the main clause's
-        var dropped = dropSubject && voiced == folded;
+        var dropped = dropSubject && recast.Event.Subject.Equals(folded.Event.Subject);
         var marker = markedAs is { } role ? speech.Language.RoleMarkers[role] : null;
-        return Words(speech, voiced, new Deranked(dropped, marker));
+        return Words(speech, recast, new Deranked(dropped, marker));
     }
 
-    //a passive in a language without one is said as the active
-    private static Spine Voiced(Speech speech, Spine spine) =>
-        spine is { Event.Predicate.Value: Done done, Tense: not null } && speech.Language.Passive is null ? Active(spine, done) : spine;
+    /*
+      a statement recast as the language says it, before anything reads its roles, so that what a
+      relative clause or a question takes out of it is in the role it has there: a passive in a
+      language without one as the active, and what someone has as the language says it
+     */
+    private static Spine Recast(Speech speech, Spine spine) => spine switch
+    {
+        { Event.Predicate.Value: Done done, Tense: not null } when speech.Language.Passive is null => Active(spine, done),
+        { Event.Predicate.Value: Having having, Tense: not null } => Possessed(speech, spine, having),
+        _ => spine,
+    };
+
+    /*
+      what someone has, said as the language says it: with 'have', which takes what's had as its
+      object; as a place, with what's had said to be at the owner, marked as a place is, as Russian
+      u menja kniga 'at me book' has it, or as a recipient is, as Latin mihi est liber 'to me is a
+      book' does; with what's had said to be and the owner as its possessor, as Turkish kitab-ım
+      var 'book-my is' has it; or as the owner's companion, said with the copula that says where,
+      as Swahili ni-na kitabu 'I-with book' has it, though which copula is a guess. A topic is said
+      as it's written, since nothing else has a place for one. What can't take the owner as its
+      possessor, a pronoun, things joined, a noun that has a possessor already or an owner a
+      relative clause or a question takes out, is said as a place, as Turkish says kitap sen-de
+      'the book is at you' beside kitab-ın var 'you have a book'
+     */
+    private static Spine Possessed(Speech speech, Spine spine, Having having)
+    {
+        var @event = spine.Event;
+        var owner = @event.Subject;
+        var had = having.Possessed;
+        Spine Existing(Argument pivot, Oblique? at) => spine with { Event = @event with { Predicate = new Existing(at), Subject = pivot } };
+        Spine AtOwner(Role role) => Existing(had, new Oblique(role, owner, Configuration.At));
+        return speech.Language.PredicativePossession switch
+        {
+            PredicativePossession.Have => spine with { Event = @event with { Predicate = new Doing(Language.HaveMeaning, had) } },
+            PredicativePossession.At => AtOwner(Role.Location),
+            PredicativePossession.To => AtOwner(Role.Recipient),
+            PredicativePossession.Genitive => owner.Value is not (Gap or RelativeWord or QuestionWord)
+                && had.Value is NounPhrase { Head.Value: Noun { Possessor: null } noun } phrase
+                    ? Existing(phrase with { Head = noun with { Possessor = owner } }, null)
+                    : AtOwner(Role.Location),
+            PredicativePossession.Topic => spine,
+            PredicativePossession.With => spine with { Event = @event with { Predicate = new Being(new Oblique(Role.Companion, had, Configuration.At)) } },
+            _ => throw new ArgumentOutOfRangeException(nameof(speech), speech.Language.PredicativePossession, null),
+        };
+    }
 
     //a verb inflected as a singular noun in a case, as a nominalized verb is, with its zero markers
     //unglossed, as an agreeing adjective's are
@@ -800,7 +847,7 @@ public static class Syntax
 
     //a clause that states something, with what's folded into its verb, and with words said where its obliques go, before them
     private static ClauseWords Words(Speech speech, Spine spine, IReadOnlyList<Word> adverbs, bool dropSubject) => spine.Tense is not null
-        ? Words(speech, Voiced(speech, Fold(speech, spine)), new Balanced(adverbs, dropSubject))
+        ? Words(speech, Recast(speech, Fold(speech, spine)), new Balanced(adverbs, dropSubject))
         : throw new ArgumentException("A command folds nothing into its verb.", nameof(spine));
 
     /*
@@ -837,8 +884,29 @@ public static class Syntax
                 speech.Language.Passive ?? throw new ArgumentException("A language without a passive says it as the active.", nameof(spine)), rank),
             Being { Attribute.Value: Adjective { Grade.Value: Comparative compared } } being => ComparativeWords(speech, spine, being, compared, rank),
             Being being => Copular(speech, spine, being, rank, []),
-            Existing existing => Existential(speech, spine, existing, rank),
+            Existing existing => Existential(speech, spine, existing, null, rank),
+            Having when spine.Tense is null => throw new ArgumentException("A command can't say what someone has yet.", nameof(spine)),
+            Having having => Topical(speech, spine, having, rank),
         };
+    }
+
+    /*
+      what someone has said with the owner as its topic, 'as for me, a book is': the owner first,
+      in the case a subject takes, as there's no topic marker yet, then a clause saying that what's
+      had is. A pronoun is said even where subjects are dropped, since the verb agrees with what's
+      had and not with it, and only a topic the clause before has said is left out. Only a
+      language whose possession is a topic says it so, since the others' are recast as a clause
+      they say
+     */
+    private static ClauseWords Topical(Speech speech, Spine spine, Having having, Rank rank)
+    {
+        if (rank.Value is not Balanced balanced || speech.Language.PredicativePossession != PredicativePossession.Topic)
+        {
+            throw new ArgumentException("Only a balanced clause in a language whose possession is a topic says what someone has with its owner as a topic.", nameof(rank));
+        }
+        IReadOnlyList<Word> topic = balanced.DropSubject ? [] : Inflect(speech, spine.Event.Subject, Role.IntransitiveSubject);
+        var said = Existential(speech, spine with { Event = spine.Event with { Predicate = new Existing(null), Subject = having.Possessed } }, new Existing(null), spine.Event.Subject, balanced with { DropSubject = false });
+        return new([.. topic, .. said.Words], said.Finite);
     }
 
     /*
@@ -1075,12 +1143,16 @@ public static class Syntax
             return new(Flat(Order(speech.Language.WordOrder, subjectWords, Standing(predicate), null, WhereObliquesGo(speech, modifiers))), verbs[^1].Outermost.Root);
         }
 
-        //a location is an oblique, and goes where obliques go, with the language's locational copula
+        /*
+          a location is an oblique, and goes where obliques go, with the language's locational copula,
+          and so does a companion, which says what its subject has where the language says it so, as
+          Swahili ni-na kitabu 'I-with book' does
+         */
         if (being.Attribute.Value is Oblique location)
         {
-            if (location.Role != Role.Location)
+            if (location.Role is not (Role.Location or Role.Companion))
             {
-                throw new ArgumentException($"A copular clause can say where its subject is, but not its {location.Role}.", nameof(being));
+                throw new ArgumentException($"A copular clause can say where its subject is or what it has, but not its {location.Role}.", nameof(being));
             }
             if (standard.Count > 0)
             {
@@ -1119,7 +1191,7 @@ public static class Syntax
       where is left out as it is in a clause saying where something is, as Russian v dome sobaka has
       none, and its other words never are
      */
-    private static ClauseWords Existential(Speech speech, Spine spine, Existing existing, Rank rank)
+    private static ClauseWords Existential(Speech speech, Spine spine, Existing existing, Argument? topic, Rank rank)
     {
         if (rank.Value is not Balanced balanced || spine.HasPhase)
         {
@@ -1129,9 +1201,10 @@ public static class Syntax
         {
             throw new ArgumentException("A command can't say that something is yet.", nameof(spine));
         }
-        if (existing.Location is { Role: not Role.Location } other)
+        //a recipient is who has it, as in Latin mihi est liber 'to me is a book'
+        if (existing.Location is { Role: not (Role.Location or Role.Recipient) } other)
         {
-            throw new ArgumentException($"A clause saying that something is can say where it is, but not its {other.Role}.", nameof(existing));
+            throw new ArgumentException($"A clause saying that something is can say where it is or who has it, but not its {other.Role}.", nameof(existing));
         }
         var language = speech.Language;
         var existential = language.Existential;
@@ -1158,14 +1231,16 @@ public static class Syntax
         };
         var @object = existential.Subject == ExistentialSubject.Pivot ? null : (Argument?)pivot;
         var placed = existential.Subject == ExistentialSubject.Location ? null : location;
-        var concorded = Concord(speech, spine, subject, @object, [.. placed is { } at ? [at.Argument] : Array.Empty<Argument>(), .. ObliqueArguments(@event.Obliques)]);
+        //a topic said before it, as an owner is, brings its negation too, as 'nobody has bread' does
+        var concorded = Concord(speech, spine, subject, @object,
+            [.. topic is { } owner ? [owner] : Array.Empty<Argument>(), .. placed is { } at ? [at.Argument] : Array.Empty<Argument>(), .. ObliqueArguments(@event.Obliques)]);
 
         var negated = respectful is null && existential.Negative is not null && concorded.Operators is [{ Value: Polarity }, ..];
         var said = negated ? concorded with { Operators = [.. concorded.Operators.Skip(1)] } : concorded;
         var verb = negated ? existential.Negative! : respectful ?? existential.Verb switch
         {
             LocationalExistential => language.Predication.CopulaFor(locational: true),
-            HaveExistential => language.Lexicon.Verb(LanguageGenerator.Existential.HaveMeaning),
+            HaveExistential => language.Lexicon.Verb(Language.HaveMeaning),
             OwnExistential own => own.Word,
         };
         var drops = !negated && respectful is null && existential.Verb.Value is LocationalExistential && DropsCopula(speech, said, tense, locational: true);
@@ -1542,7 +1617,7 @@ public static class Syntax
     //says it, with the role's case and adposition
     private static (Root Root, IReadOnlyList<Word> Phrase)? Asked(Speech speech, Proposition proposition)
     {
-        foreach (var (argument, role, oblique) in Voiced(speech, Collected(proposition.StateOfAffairs, proposition.Tense)).Event.Fillers)
+        foreach (var (argument, role, oblique) in Recast(speech, Collected(proposition.StateOfAffairs, proposition.Tense)).Event.Fillers)
         {
             if (argument.Value is QuestionWord question)
             {
@@ -1553,11 +1628,10 @@ public static class Syntax
         return null;
     }
 
-    //what fills each of a clause's roles, as the language says it: a passive in a language without
-    //one is said as the active
+    //what fills each of a clause's roles, as the language says it once it's recast
     private static IEnumerable<Filler> Roles(Speech speech, Sentence statement) => statement.Value switch
     {
-        Clause { Value: Declarative stated } => Voiced(speech, Collected(stated.Propositional.Proposition.StateOfAffairs, stated.Propositional.Proposition.Tense)).Event.Fillers,
+        Clause { Value: Declarative stated } => Recast(speech, Collected(stated.Propositional.Proposition.StateOfAffairs, stated.Propositional.Proposition.Tense)).Event.Fillers,
         _ => [],
     };
 

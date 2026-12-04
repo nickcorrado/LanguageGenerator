@@ -587,9 +587,9 @@ public static class ClauseFile
         {
             throw new ClauseFormatException($"Only a passive verb takes an agent:, as in {verb}.PASS subject:light agent:figure for 'the light is {verb}ed by a figure'.", number);
         }
-        if (features.Passive && (features.Imperative || verb is "be" or "exist"))
+        if (features.Passive && (features.Imperative || verb is "be" or "exist" or "have"))
         {
-            throw new ClauseFormatException(verb is "be" or "exist" ? $"{verb} can't be passive." : "A command can't be passive yet.", number);
+            throw new ClauseFormatException(verb is "be" or "exist" or "have" ? $"{verb} can't be passive." : "A command can't be passive yet.", number);
         }
         /*
           a standard: goes with the clause's one comparative, be's adjective: or a manner:. A comparison
@@ -641,7 +641,7 @@ public static class ClauseFile
             //the one comparative manner, which the checks above make sure of
             adverbs = [.. adverbs.Select((a, i) => i == manners[0] ? new Manner(Compared(((Manner)a.Value!).Adjective, standard.GetValueOrDefault())) : a)];
         }
-        var @event = new Event(predicate, subject, verb is "be" or "exist" ? CopularObliques(roles) : roles.AllObliques,
+        var @event = new Event(predicate, subject, verb is "be" or "exist" or "have" ? CopularObliques(roles) : roles.AllObliques,
             [.. adverbs, .. adverb is { } why ? [new QuestionAdverbial(why)] : Array.Empty<Adverbial>()]);
         //a negative indefinite says the clause is negated, and a language whose verb takes negation
         //beside one adds it itself
@@ -1173,8 +1173,8 @@ public static class ClauseFile
 
     /*
       what a clause says of its subject: with be, what or where it is, or told, what or where to be;
-      with exist, that it is, and where, if anywhere; a passive's subject is its patient, so it has
-      no object
+      with exist, that it is, and where, if anywhere; with have, what it has; a passive's subject is
+      its patient, so it has no object
      */
     private static Predicate ToPredicate(string verb, VerbFeatures features, ClauseRoles roles, int number)
     {
@@ -1187,6 +1187,12 @@ public static class ClauseFile
             return features.Imperative
                 ? throw new ClauseFormatException("A command can't say that something is yet, as in 'let there be light'.", number)
                 : new Existing(ExistentialLocation(roles, number));
+        }
+        if (verb == "have")
+        {
+            return features.Imperative
+                ? throw new ClauseFormatException("A command can't say what someone has yet, as in 'have some bread'.", number)
+                : new Having(Possessed(roles, number));
         }
         RejectAttribute(verb, roles, number);
         if (!features.Passive)
@@ -1245,6 +1251,21 @@ public static class ClauseFile
             throw new ClauseFormatException($"exist can't take {A(other)} yet, only a location: saying where its subject is, and time: or duration:.", number);
         }
         return roles.Obliques.Find(o => o.Role == "location") is { Oblique: { } location } ? location : null;
+    }
+
+    //what have says its subject has, which is its object
+    private static Argument Possessed(ClauseRoles roles, int number)
+    {
+        RejectAttribute("have", roles, number);
+        if (roles.Object is not { } possessed || possessed.Value is Complement or Quotation)
+        {
+            throw new ClauseFormatException("have says what its subject has, as its object:, as in have  subject:1SG  object:boat.NDF for 'I have a boat'.", number);
+        }
+        if (roles.Obliques.Find(o => !CopularRoles.Contains(o.Role)) is { Role: { } other })
+        {
+            throw new ClauseFormatException($"have can't take {A(other)} yet, only time: or duration:, since a language may say what's had as being somewhere.", number);
+        }
+        return possessed;
     }
 
     private static void RejectAttribute(string verb, ClauseRoles roles, int number)

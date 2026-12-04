@@ -55,6 +55,18 @@ public class PredicationSettingTests
         });
     }
 
+    [Theory]
+    [InlineData(PredicativePossession.Have)]
+    [InlineData(PredicativePossession.Genitive)]
+    public void Generate_PredicativePossessionFixed_HasIt_AndHaveOnlyWithIt(PredicativePossession possession)
+    {
+        Assert.All(Enumerable.Range(0, 10).Select(seed => Generator.Generate(seed, LanguageSpec.Free.Fix(Settings.PredicativePossession, possession))), l =>
+        {
+            Assert.Equal(possession, l.PredicativePossession);
+            Assert.Equal(possession == PredicativePossession.Have, l.Lexicon.Any(x => x.Root.Meaning == Language.HaveMeaning));
+        });
+    }
+
     [Fact]
     public void Write_Existential_KeepsHaveFromWhatsSaidToBeAsItsSubject()
     {

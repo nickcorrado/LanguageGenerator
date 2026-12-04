@@ -143,7 +143,17 @@ In the subject's place goes what's said to be, so the clause is ordered as one s
 
 Many languages have a word of their own for 'there isn't', glossed NEG.EXIST, as Turkish *yok*, Hebrew *eyn* and Mandarin *méiyǒu* are, which Croft finds languages gaining and losing in a cycle. Where there's one, a negation right over the verb takes it in place of both, which then takes the tense and agreement the verb would, as Turkish *yok-tu* 'there wasn't' takes the past, and so does the negation a negative indefinite brings, as in Turkish *kimse yok* 'nobody is there'. An honored subject takes the honorific word for 'exist', where the language has one, as Korean *gyesida* and Japanese *irassharu* are, in place of any of these, and the humble speaker the humble one, as Japanese *orimasu* is.
 
-Nobody counts these, so the odds are guesses: the verb that says where half the time, a word of its own three times in ten and 'have', which is mostly areal, twice; the place in the subject's place most often, and an expletive least; and a word for 'there isn't' in two languages in five.
+Nobody counts these, so the odds are guesses: the verb that says where most often, then a word of its own, and 'have', which is mostly areal, only in a language that says what someone has with 'have', half of those; the place in the subject's place most often, and an expletive least; and a word for 'there isn't' in two languages in five.
+
+### Predicative possession
+
+'I have a book' is said in one of the five ways Stassen finds, in WALS 117A's proportions: with a verb for owning, as English *have* and Mandarin *yǒu* are, in 63 of 240 languages; with what's had as the owner's companion, 'I am with a book', as Swahili *ni-na kitabu* has it, said with the copula that says where, in 59; with the owner as a topic, 'as for me, a book is', in 48; as a place, 'at me is a book', in 48; and with a genitive, 'my book is', as Turkish *kitab-ım var* has it, in 22. Of those that say it as a place, some mark the owner as a place is marked, as Russian *u menja kniga* and Finnish *minulla on kirja* do, and some as a recipient is, as Latin *mihi est liber* and Hungarian *nekem van* do; WALS doesn't split them, so how many do which is a guess.
+
+A place, a genitive and a topic are each said with the language's [existential](#existentials), with what's had as what's said to be, so they take its verb, its order and its word for 'there isn't', as Turkish *param yok* 'money-1SG NEG.EXIST' says 'I have no money'. The topic goes first, in the case a subject takes, and is said even where pronouns are dropped, since the verb agrees with what's had. What can't take the owner as its possessor, a pronoun, things joined, or a noun with a possessor already, and an owner a relative clause or a question takes out, are said as a place where the language would use a genitive, as Turkish says a definite thing had as *kitap sen-de* 'the book is at you'.
+
+Each is a clause of the kind it's said as, before anything reads its roles, so a relative clause on the owner relativizes a place where the language says it as one, as Russian *u kotorogo* 'at whom' does, and a relative pronoun for a person is 'who' in any role.
+
+A language says that something is with 'have', or makes a perfect with it, only where 'have' says what someone has, as Spanish *hay* comes from *haber* and the European 'have' perfects from the verb for owning.
 
 ### Questions
 

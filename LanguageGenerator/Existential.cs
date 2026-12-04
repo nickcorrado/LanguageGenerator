@@ -58,9 +58,6 @@ public enum ExistentialSubject
  */
 public record Existential(ExistentialVerb Verb, ExistentialSubject Subject, bool Agrees, Lexeme? Negative)
 {
-    /// <summary>The meaning of the lexicon's verb 'have', which says that something is where the language says it so.</summary>
-    public const string HaveMeaning = "have";
-
     /// <summary>The meaning whose honorific and humble words say that someone honored, or the humble speaker, is somewhere.</summary>
     public const string Meaning = "exist";
 

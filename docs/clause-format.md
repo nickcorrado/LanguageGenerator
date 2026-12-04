@@ -123,6 +123,15 @@ The verb `exist` says that its subject is, as 'there is' and 'exists' do, and wh
 | `exist.PST.NEG  subject:boat.PL` | 'there were no boats' |
 | `exist  subject:village.PROX` | 'this village exists' |
 
+### `have`
+
+The verb `have` says what its subject has, as its `object:`, which each language says its own way, as 'at me is a book' or 'my book is' as often as with a verb for owning (see [Predicative possession](grammar.md#predicative-possession)). It's for owning, having on you and having as a part, as in 'his hand has two fingers', and not for the perfect, which is `PRF`, or 'have to', which is `OBLIG`. Like `be`, it takes nothing else but `time:` and `duration:`, since a language may say what's had as being somewhere. It can't be passive, or a command, as in 'have some bread', yet.
+
+| Written | Means |
+| --- | --- |
+| `have  subject:1SG  object:boat.NDF` | 'I have a boat' |
+| `have.PST.NEG  subject:woman.DEF  object:bread` | 'the woman had no bread' |
+
 ### Comparison
 
 `CMPR` on an adjective says 'more', wherever it is: what `be` says of its subject, an adjective in a noun phrase, a manner, or one of adjectives joined. `standard:` says what it's compared with, if anything is: a noun phrase, or a clause in brackets with `_` as its `adjective:` or `manner:`, standing for what's compared, as comparative deletion leaves it out. `standard:` goes with a clause's one comparative, `be`'s adjective or a manner, and inside a noun phrase's parentheses with its comparative adjective. `INTS` with `CMPR` is 'much', as `small.CMPR.INTS` is 'much smaller'. See the [degree model](degree-model.md).
