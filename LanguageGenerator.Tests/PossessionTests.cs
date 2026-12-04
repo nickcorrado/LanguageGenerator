@@ -1,153 +1,117 @@
-﻿using static LanguageGenerator.Tests.Sentences;
+﻿using static LanguageGenerator.Tests.Clauses;
+using static LanguageGenerator.Tests.Phrases;
+using static LanguageGenerator.Tests.Sentences;
 
 namespace LanguageGenerator.Tests;
 
-//saying that someone has something, as in 'I have a book', in each of Stassen's types
 public class PossessionTests
 {
-    private static Language With(PredicativePossession possession, Func<LanguageSpec, LanguageSpec>? more = null) =>
-        GeneratedLanguages.With(s => (more ?? (x => x))(s.Fix(Settings.PredicativePossession, possession)));
+    //only the basic meanings, since coining new ones would add to the shared sample's lexicons
+    private static Rendering Slept(Language l, Argument possessor, Number? number = null) =>
+        Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("dog", number ?? Number.Singular, [], null, null, null, null, possessor), null, new Unregarded()), [], []), Tense.Past, Viewpoint.Perfective, false), "x");
 
-    private static Rendering Say(Language language, string gloss) => Syntax.Realize(language, Assert.Single(ClauseFile.Parse($"x\n  {gloss}")).Utterance, "x");
+    private static readonly NounPhrase ThePerson = BareNoun("person", Number.Singular);
+    private static readonly Pronoun Me = new FirstPerson(Number.Singular, null, null);
 
-    private static IReadOnlyList<string> Glosses(Rendering sentence) => [.. sentence.Words.Select(w => w.Gloss)];
-
-    private static IReadOnlyList<string> Roots(Rendering sentence) => [.. sentence.Words.Select(w => w.Word.Root?.Meaning).OfType<string>()];
-
-    private static string GlossOf(Rendering sentence, string meaning) => sentence.Words[IndexOf(sentence, meaning)].Gloss;
-
-    private const string WomanHasADog = "have.PST  subject:woman.DEF  object:dog  hearer:below.close";
+    private static IEnumerable<string> Glosses(Rendering sentence) => sentence.Words.SelectMany(w => w.Gloss.Split('-', '.', '[', ']'));
 
     [Fact]
-    public void Realize_Have_SaysItWithTheVerbForOwning_WhatsHadItsObject()
+    public void GeneratePossession_MarkingThePossessed_HasAnAffixForEachPersonAndNumber()
     {
-        var language = With(PredicativePossession.Have, s => s.Inflecting().Fix(Settings.Alignment, MorphosyntacticAlignment.NominativeAccusative));
-        var sentence = Say(language, WomanHasADog);
+        var language = GeneratedLanguages.With(s => s.Fix(Settings.Fusion, Fusion.Concatenative));
+        var rand = new Random(1);
 
-        Assert.Contains(Language.HaveMeaning, Roots(sentence));
-        Assert.Equal(GlossOf(Say(language, "see.PST  subject:woman.DEF  object:dog  hearer:below.close"), "dog"), GlossOf(sentence, "dog"));
+        var drawn = Enumerable.Range(0, 1000).Select(_ => Generator.GeneratePossession(rand, language.MorphologicalProfile, language.WordOrder, language.Phonology)).ToList();
+
+        Assert.Contains(drawn, p => p.MarksPossessed);
+        Assert.All(drawn.Select(p => p.Agreement).OfType<PossessedAgreement>(), a => Assert.Equal(6, a.Affixes.Count));
     }
 
     [Fact]
-    public void Realize_At_SaysWhatsHadIsAtTheOwner()
+    public void Generate_AnyLanguage_PutsPossessorsWhereItsAdpositionsPutTheirObjects()
     {
-        var language = With(PredicativePossession.At);
-
-        Assert.Equal(Glosses(Say(language, "exist.PST  subject:dog  location:woman.DEF  hearer:below.close")), Glosses(Say(language, WomanHasADog)));
+        Assert.All(GeneratedLanguages.Sample, l =>
+            Assert.Equal(l.WordOrder.AdpositionalPhraseDirectionality == HeadDirectionality.Final, l.Possession.PossessorFirst));
+        Assert.All(GeneratedLanguages.Sample.Where(l => l.MorphologicalProfile.Fusion == Fusion.Isolating), l =>
+            Assert.False(l.Possession.MarksPossessed));
     }
 
     [Fact]
-    public void Realize_To_MarksTheOwnerAsARecipient()
+    public void Realize_NounPossessor_GoesAndIsMarkedAsTheLanguageSays()
     {
-        var language = With(PredicativePossession.To, s => s.Inflecting());
-        var sentence = Say(language, WomanHasADog);
+        foreach (var language in GeneratedLanguages.Sample)
+        {
+            var possession = language.Possession;
+            var sentence = Slept(language, ThePerson);
+            var (person, dog) = (IndexOf(sentence, "person"), IndexOf(sentence, "dog"));
 
-        Assert.DoesNotContain(Language.HaveMeaning, Roots(sentence));
-        Assert.Equal(GlossOf(Say(language, "give.PST  subject:cat  object:fish  recipient:woman.DEF  hearer:below.close"), "woman"), GlossOf(sentence, "woman"));
+            Assert.Equal(possession.PossessorFirst, person < dog);
+            Assert.Equal(possession.MarksPossessed, sentence.Words[dog].Gloss.Contains("-3SG.POSS") || sentence.Words[dog].Gloss.StartsWith("3SG.POSS-"));
+            var marker = language.RoleMarkers[Role.Possessor];
+            var marked = marker switch
+            {
+                { Adposition: { } a } => IndexOf(sentence, a.Lexeme.Root) >= 0,
+                { Case: { } c } => Glosses(sentence).Contains(c.Gloss),
+                _ => false,
+            };
+            Assert.Equal(possession.MarksPossessor, marked);
+        }
     }
 
     [Fact]
-    public void Realize_Genitive_SaysTheOwnersThingIs()
+    public void Realize_PossessorOfAPossessor_NestsOnTheSameSide()
     {
-        var language = With(PredicativePossession.Genitive);
+        Assert.All(GeneratedLanguages.Sample, l =>
+        {
+            //'the person's cat's dog', with the cat's owner inside the cat's phrase
+            var sentence = Slept(l, new NounPhrase(new Noun("cat", Number.Singular, [], null, null, null, null, ThePerson), null, new Unregarded()));
+            var (person, cat, dog) = (IndexOf(sentence, "person"), IndexOf(sentence, "cat"), IndexOf(sentence, "dog"));
 
-        Assert.Equal(Glosses(Say(language, "exist.PST  subject:(dog possessor:woman.DEF)  hearer:below.close")), Glosses(Say(language, WomanHasADog)));
-    }
-
-    //a pronoun can't take a possessor, so it's said as a place, as Turkish says a definite thing had
-    [Fact]
-    public void Realize_GenitiveWithAPronounHad_SaysItIsAtTheOwner()
-    {
-        var language = With(PredicativePossession.Genitive);
-
-        Assert.Equal(Glosses(Say(language, "exist.PST  subject:3SG.N  location:woman.DEF  hearer:below.close")),
-            Glosses(Say(language, "have.PST  subject:woman.DEF  object:3SG.N  hearer:below.close")));
+            Assert.True(l.Possession.PossessorFirst ? person < cat && cat < dog : dog < cat && cat < person);
+        });
     }
 
     [Fact]
-    public void Realize_Topic_SaysTheOwnerFirst_ThenThatWhatsHadIs()
+    public void Realize_PronounPossessor_IsJustTheAffixWhereOnlyTheNounIsMarked()
     {
-        var language = With(PredicativePossession.Topic, s => s.Inflecting());
-        var said = Glosses(Say(language, WomanHasADog));
-        var exists = Glosses(Say(language, "exist.PST  subject:dog  hearer:below.close"));
-        var sentence = Say(language, WomanHasADog);
+        foreach (var language in GeneratedLanguages.Sample)
+        {
+            var sentence = Slept(language, Me);
+            var pronoun = IndexOf(sentence, language.Pronouns.For(Me.Form).Root);
 
-        Assert.Equal(exists, said.Skip(said.Count - exists.Count));
-        Assert.True(IndexOf(sentence, "woman") < said.Count - exists.Count);
-        Assert.Equal(GlossOf(Say(language, "sleep.PST  subject:woman.DEF  hearer:below.close"), "woman"), GlossOf(sentence, "woman"));
-    }
-
-    //the verb agrees with what's had, so nothing else says who has it
-    [Fact]
-    public void Realize_TopicPronoun_IsSaidWhereSubjectsAreDropped()
-    {
-        var language = With(PredicativePossession.Topic, s => s.Fix(Settings.DropsSubjects, true));
-        var said = Glosses(Say(language, "have.PST  subject:1SG  object:dog  hearer:below.close"));
-
-        Assert.Equal(Glosses(Say(language, "exist.PST  subject:dog  hearer:below.close")).Count + 1, said.Count);
-        Assert.StartsWith("1SG", said[0]);
+            Assert.Equal(language.Possession is not { MarksPossessor: false, MarksPossessed: true }, pronoun >= 0);
+            Assert.Equal(language.Possession.MarksPossessed, sentence.Words[IndexOf(sentence, "dog")].Gloss.Contains("1SG"));
+        }
     }
 
     [Fact]
-    public void Realize_With_SaysWhatsHadIsTheOwnersCompanion()
+    public void Realize_PluralPossessor_TakesThePluralAffixAndADualFallsBackOnIt()
     {
-        var language = With(PredicativePossession.With, s => s.Inflecting());
-        var sentence = Say(language, WomanHasADog);
-
-        Assert.Contains(Roots(sentence), r => r is "be.at" or "COP");
-        Assert.Equal(GlossOf(Say(language, "walk.PST  subject:cat  companion:dog  hearer:below.close"), "dog"), GlossOf(sentence, "dog"));
+        Assert.All(GeneratedLanguages.Sample.Where(l => l.Possession.MarksPossessed), l =>
+        {
+            foreach (var number in new[] { Number.Plural, Number.Dual })
+            {
+                var sentence = Slept(l, BareNoun("person", number));
+                Assert.Contains("3PL", sentence.Words[IndexOf(sentence, "dog")].Gloss);
+            }
+        });
     }
 
     [Fact]
-    public void Realize_NegatedPossessionSaidAsAPlace_TakesTheNegativeExistential()
+    public void Realize_PossessiveAffix_GoesOutsideTheNounsNumber()
     {
-        var language = With(PredicativePossession.At, s => s.Fix(Settings.NegativeExistential, true));
+        Assert.All(GeneratedLanguages.Sample.Where(l => l.Possession.MarksPossessed), l =>
+        {
+            var word = Slept(l, Me, Number.Plural).Words.Select(w => w.Word).First(w => w.Root?.Meaning == "dog");
+            var morphemes = word.Morphemes.ToList();
+            var root = morphemes.FindIndex(m => m.Value is Root);
+            var possessive = morphemes.FindIndex(m => m.Value is Affix { Grammemes: [Person, Number, Possessive] });
+            var plural = morphemes.FindIndex(m => m.Value is Affix { Grammemes: [Number] });
 
-        Assert.Contains("NEG.EXIST", Roots(Say(language, "have.PST.NEG  subject:woman.DEF  object:bread  hearer:below.close")));
-    }
-
-    //'nobody, bread isn't': the topic said before the clause brings its negation all the same
-    [Fact]
-    public void Realize_NegativeIndefiniteTopic_TakesTheNegativeExistential()
-    {
-        var language = With(PredicativePossession.Topic, s => s.Fix(Settings.NegativeExistential, true)
-            .Fix(Settings.NegativeIndefiniteNegation, NegativeIndefiniteNegation.Always).Fix(Settings.IndefinitePronouns, IndefinitePronouns.Special));
-
-        Assert.Contains("NEG.EXIST", Roots(Say(language, "have  subject:nobody  object:bread  hearer:below.close")));
-    }
-
-    //'you arrive and at you is a purse': the owner isn't the second clause's subject, so it's said
-    [Fact]
-    public void Realize_JoinedEventsSharingAnOwnerSaidAsAPlace_SayTheOwner()
-    {
-        var language = With(PredicativePossession.At);
-        var joined = Glosses(Say(language, "and.PST  subject:woman.DEF  [arrive]  [have  object:purse]  hearer:below.close"));
-        var alone = Glosses(Say(language, "have.PST  subject:woman.DEF  object:purse  hearer:below.close"));
-
-        Assert.Equal(alone, joined.Skip(joined.Count - alone.Count));
-    }
-
-    [Fact]
-    public void Realize_RelativizedOwnerSaidAsAPlace_IsWho()
-    {
-        var language = Enumerable.Range(1, 20)
-            .Select(seed => Generator.Generate(seed, LanguageSpec.Free.Fix(Settings.PredicativePossession, PredicativePossession.At)
-                .Fix(Settings.ObliqueRelativization, RelativeStrategy.Pronoun).Fix(Settings.Relativizer, RelativizerKind.None)))
-            .First(l => l.Relativization.Pronoun.Value is RelativeFromQuestionWords);
-        var sentence = Say(language, "noun:(someone relative:[have  subject:_  object:boat])  hearer:general");
-
-        Assert.True(IndexOf(sentence, language.Questions.Words[InterrogativeWord.Who].Root) >= 0);
-    }
-
-    [Fact]
-    public void Generate_HaveExistential_HasHaveForWhatSomeoneHas()
-    {
-        Assert.Equal(PredicativePossession.Have, GeneratedLanguages.With(s => s.Fix(Settings.ExistentialVerb, ExistentialVerbKind.Have)).PredicativePossession);
-    }
-
-    [Fact]
-    public void Generate_HavePerfect_HasHaveForWhatSomeoneHas()
-    {
-        Assert.Equal(PredicativePossession.Have, GeneratedLanguages.With(s => s.Fix(Settings.Perfect, AspectKind.Have)).PredicativePossession);
+            if (plural >= 0 && (plural < root) == (possessive < root))
+            {
+                Assert.True(Math.Abs(possessive - root) > Math.Abs(plural - root));
+            }
+        });
     }
 }
