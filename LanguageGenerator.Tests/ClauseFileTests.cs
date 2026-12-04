@@ -297,6 +297,28 @@ public class ClauseFileTests
     }
 
     [Fact]
+    public void Parse_Have_SaysWhatItsSubjectHas_KeepingWhen()
+    {
+        var clause = Verbal(Single("the woman had no bread at night\n  have.PST.NEG  subject:woman  object:bread  time:night  hearer:below.close"));
+
+        Assert.Equal(BareNoun("woman", Number.Singular), clause.Event.Subject.Value);
+        Assert.Equal(BareNoun("bread", Number.Singular), PredicateOf<Having>(clause).Possessed.Value);
+        Assert.Equal(Role.Time, Assert.Single(clause.Event.Obliques).Role);
+    }
+
+    [Theory]
+    [InlineData("x\n  have subject:dog  hearer:below.close", "have says what its subject has")]
+    [InlineData("x\n  have subject:dog object:[that  sleep  subject:cat]  hearer:below.close", "have says what its subject has")]
+    [InlineData("x\n  have subject:dog noun:cat  hearer:below.close", "Only be takes a noun:")]
+    [InlineData("x\n  have subject:dog object:cat location:house  hearer:below.close", "have can't take a location yet")]
+    [InlineData("x\n  have.PASS subject:dog  hearer:below.close", "have can't be passive")]
+    [InlineData("x\n  have.IMP object:bread  hearer:below.close", "A command can't say what someone has yet")]
+    public void Parse_HaveMistakes_SayWhat(string text, string message)
+    {
+        Assert.Contains(message, Error(text).Message);
+    }
+
+    [Fact]
     public void Parse_NounWithAdjectives_KeepsThemInOrder()
     {
         var clause = Verbal(Single("the big old dogs saw the cat\n  see.PST  subject:(dog.PL big old)  object:(cat)  hearer:below.close"));

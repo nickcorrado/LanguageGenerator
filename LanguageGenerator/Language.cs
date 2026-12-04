@@ -30,6 +30,8 @@ public class Language
     public required Predication Predication { get; init; }
     /// <summary>How the language says that something is, as in 'there is a map in the watchtower'.</summary>
     public required Existential Existential { get; init; }
+    /// <summary>How the language says that someone has something, as in 'I have a book'.</summary>
+    public required PredicativePossession PredicativePossession { get; init; }
     public required AdjectiveAgreement AdjectiveAgreement { get; init; }
     public required GenderSystem Genders { get; init; }
     public required NumeralSystem Numerals { get; init; }
@@ -73,10 +75,16 @@ public class Language
         _ => throw new ArgumentOutOfRangeException(nameof(auxiliary), auxiliary.Verb, null),
     };
 
+    /// <summary>
+    /// The meaning of the lexicon's verb for owning, which a language has where it says possession
+    /// with one, and which only then says that something is or makes a perfect.
+    /// </summary>
+    public const string HaveMeaning = "have";
+
     /// <summary>The meaning of the lexicon's verb an auxiliary is, or null for the copula.</summary>
     public static string? AuxiliaryMeaning(AspectVerb verb) => verb switch
     {
-        AspectVerb.Have => "have",
+        AspectVerb.Have => HaveMeaning,
         AspectVerb.Finish => "finish",
         AspectVerb.Sit => "sit",
         AspectVerb.Be => null,

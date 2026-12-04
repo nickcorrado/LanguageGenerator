@@ -139,6 +139,8 @@ public class SpecTests
         { """{ "vowel-dropoff": 1.5 }""", "isn't between" },
         { """{ "existential": "Have", "existential-subject": "Pivot" }""", "can't be Pivot" },
         { """{ "existential-subject": "Pivot", "existential-agreement": false }""", "existential-agreement can't be false" },
+        { """{ "existential": "Have", "predicative-possession": "At" }""", "predicative-possession has to be Have" },
+        { """{ "perfect": "Have", "predicative-possession": ["Topic", "With"] }""", "predicative-possession has to be Have" },
     };
 
     [Theory]

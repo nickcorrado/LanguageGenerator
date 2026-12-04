@@ -193,7 +193,7 @@ The model has to take these without another redesign, so each has a place in it.
 | Existentials, as in 'there is a fallen tree upstream' | `Existing`, a predicate of its own beside be's, with its place, if it has one, and what's said to be as its subject, built |
 | Insubordination, as in 'If you come back.' | A `Sentence` case holding an `AdverbialClause` with no main clause |
 | Experiencers, as in 'I like it' or Spanish *me gusta* | An event's participant, in a role of its own |
-| Predicative possession, as in 'I have a book' | A predicate of its own, having, which a language says as 'have', 'at me is' or the others WALS 117A counts |
+| Predicative possession, as in 'I have a book' | `Having`, a predicate of its own, with the owner as its subject, which Syntax recasts as the clause each language says it as, 'have', 'at me is' or the others WALS 117A counts, before reading its roles, built |
 | Comparison with a clause as its standard, as in 'warmer than it should be', of a manner and inside a noun phrase | A comparative's standard as a clause, and a grade on any adjective, built: see the [degree model](degree-model.md) |
 | Dropping a repeated subject, as in 'she turns and walks away' | A joined `StateOfAffairs`, built: each event said at the shared tense, a shared subject once |
 | A negated comparison, or one with a modal | `Negated` and `Modalized` over it, already |

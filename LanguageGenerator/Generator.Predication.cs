@@ -41,12 +41,35 @@ public static partial class Generator
     }
 
     /*
+      https://wals.info/feature/117A: of 240 languages, 63 say what someone has with a verb for
+      owning, 59 with a companion, 48 as a topic, 48 as a place and 22 with a genitive. How the 48
+      that say it as a place mark the owner, as a place, as Russian u and Finnish -lla do, or as a
+      recipient, as the Latin and Hungarian datives do, WALS doesn't say, so that split is a guess
+     */
+    private static readonly (PredicativePossession Value, int Languages)[] PredicativePossessionCounts =
+    [
+        (PredicativePossession.Have, 63),
+        (PredicativePossession.With, 59),
+        (PredicativePossession.Topic, 48),
+        (PredicativePossession.At, 26),
+        (PredicativePossession.To, 22),
+        (PredicativePossession.Genitive, 22),
+    ];
+
+    public static PredicativePossession GeneratePredicativePossession(Random rand) => Sampling.Categorical(rand, PredicativePossessionCounts);
+
+    /*
       guesses, since nobody counts these, after Creissels' types: most often the verb that says
       where, as across much of Africa and Eurasia; a word of its own, as Turkish var and Hebrew yesh;
-      and 'have', mostly in a few areas, as Romance, the Balkans and Southeast Asia
+      and 'have', mostly in a few areas, as Romance, the Balkans and Southeast Asia, and only where
+      'have' says what someone has, as Spanish hay comes from haber, which once did. Half the
+      languages that say it with 'have' is a guess that leaves about one language in eight saying
+      that something is with 'have'
      */
     private static readonly (ExistentialVerbKind Value, int Weight)[] ExistentialVerbWeights =
-        [(ExistentialVerbKind.Locational, 50), (ExistentialVerbKind.Own, 30), (ExistentialVerbKind.Have, 20)];
+        [(ExistentialVerbKind.Locational, 60), (ExistentialVerbKind.Own, 40)];
+    private static readonly (ExistentialVerbKind Value, int Weight)[] HaveLanguageExistentialVerbWeights =
+        [(ExistentialVerbKind.Locational, 30), (ExistentialVerbKind.Own, 20), (ExistentialVerbKind.Have, 50)];
 
     /*
       guesses too: the place first, as Russian v dome sobaka and Japanese tsukue ni hon ga aru have
@@ -68,9 +91,9 @@ public static partial class Generator
       own words are one syllable, as frequent words are, and redrawn a few times to keep them from
       sounding like the copulas or each other
      */
-    public static Existential GenerateExistential(Random rand, Predication predication, Phonology phonology)
+    public static Existential GenerateExistential(Random rand, Predication predication, PredicativePossession possession, Phonology phonology)
     {
-        var kind = Sampling.Categorical(rand, ExistentialVerbWeights);
+        var kind = Sampling.Categorical(rand, possession == PredicativePossession.Have ? HaveLanguageExistentialVerbWeights : ExistentialVerbWeights);
         var subject = Sampling.Categorical(rand, kind == ExistentialVerbKind.Have ? HaveExistentialSubjectWeights : ExistentialSubjectWeights);
         var agrees = kind != ExistentialVerbKind.Have && (subject == ExistentialSubject.Pivot || rand.NextDouble() < 0.5);
         var forms = new DistinctForms(draws: 11);

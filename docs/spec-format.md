@@ -151,7 +151,7 @@ Words without a root, particles, are clitics. Each leans on the word with a root
 | `ability-modal`, `permission-modal`, `obligation-modal`, `advisability-modal` | `Affix`, `Verb` or `Particle`, how 'can', 'may', 'must' and 'should' are marked |
 | `modalities-permission-dubitative`, `modalities-obligation-presumptive` | `true` if an epistemic modal shares the marker of the situational one it grew from, as English may and must are both |
 | `dubitative-modal`, `presumptive-modal` | `Affix`, `Verb`, said impersonally with the clause as its complement, or `Particle`, how an epistemic 'might' and 'must' are marked |
-| `perfect` | `None`, `Affix`, `Particle`, or an auxiliary verb: `Have`, `Be` or `Finish`, how a perfect like 'has gone' is marked |
+| `perfect` | `None`, `Affix`, `Particle`, or an auxiliary verb: `Have`, `Be` or `Finish`, how a perfect like 'has gone' is marked. `Have` needs `predicative-possession` to be `Have` |
 | `progressive` | `None`, `Affix`, `Particle`, or an auxiliary verb: `Be`, the copula that says where, or `Sit`, how a progressive like 'is waiting' is marked |
 | `habitual` | `None`, `Affix`, `Particle`, or the auxiliary `Be`, how a habitual like 'used to go' is marked |
 | `inceptive` | `None`, where it's said with a verb for 'begin', `Affix` or `Particle`, how beginning to do something is marked on the verb |
@@ -180,7 +180,8 @@ Words without a root, particles, are clitics. Each leans on the word with a root
 | `predicative-adjectives` | `Verbal`, if an adjective said of something acts like a verb, or `Nonverbal`, if it needs a copula |
 | `zero-copula` | `true` if the copula is left out in the present, as in Russian |
 | `locational-copula` | `true` if the language has a verb of its own for where something is, like Spanish estar |
-| `existential` | `Locational`, `Have` or `Own`, what says 'there is': the verb that says where, 'have', as Spanish *hay* is, or a word of its own, as Turkish *var* is. `Own` can be written only into a language drawn with a word of its own |
+| `predicative-possession` | `At`, `To`, `Genitive`, `Topic`, `With` or `Have`, how 'I have a book' is said: 'at me is a book', 'to me is a book', 'my book is', 'as for me, a book is', 'I am with a book', or with a verb for owning |
+| `existential` | `Locational`, `Have` or `Own`, what says 'there is': the verb that says where, 'have', as Spanish *hay* is, or a word of its own, as Turkish *var* is. `Own` can be written only into a language drawn with a word of its own, and `Have` needs `predicative-possession` to be `Have` |
 | `existential-subject` | `Pivot`, `Location`, `None`, `There` or `It`, what goes in the subject's place in 'there is a map in the watchtower': the map, the watchtower, nothing, the language's 'there' or a dummy 'it'. Not `Pivot` with `Have` |
 | `existential-agreement` | `true` if the existential agrees with what's said to be, as English *there are* does, or `false` if it stays third person singular, as French *il y a* does. Always `false` with `Have` and `true` with `Pivot` |
 | `negative-existential` | `true` if the language has a word of its own for 'there isn't', as Turkish *yok* is. `true` can be written only into a language drawn with one |

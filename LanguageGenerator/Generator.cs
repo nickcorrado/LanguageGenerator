@@ -87,7 +87,8 @@ public static partial class Generator
         var negation = stages.Draw(Settings.NegationStage, rand => GenerateNegation(rand, morphology, phonology));
         var copula = stages.Draw(Settings.PredicationStage, rand => GeneratePredication(rand, phonology));
         var predication = stages.Draw(Settings.LocationalCopulaStage, rand => GenerateLocationalPredication(rand, copula, phonology));
-        var existential = stages.Draw(Settings.ExistentialStage, rand => GenerateExistential(rand, predication, phonology));
+        var predicativePossession = stages.Draw(Settings.PredicativePossessionStage, GeneratePredicativePossession);
+        var existential = stages.Draw(Settings.ExistentialStage, rand => GenerateExistential(rand, predication, predicativePossession, phonology));
         var adjectiveAgreement = stages.Draw(Settings.AdjectiveAgreementStage, rand => SelectAdjectiveAgreement(rand, predication));
         var genders = stages.Draw(Settings.GenderStage, rand => GenerateGenders(rand, morphology, paradigms, phonology));
         var adpositions = GenerateAdpositions(stages.For("adpositions"), regions, cases, phonology);
@@ -111,7 +112,7 @@ public static partial class Generator
         var complementation = stages.Draw(Settings.ComplementationStage, rand => GenerateComplementation(rand, morphology, wordOrder, phonology));
         var relativization = stages.Draw(Settings.RelativizationStage, rand => GenerateRelativization(rand, morphology, wordOrder, phonology));
         var modals = stages.Draw(Settings.ModalStage, rand => GenerateModals(rand, morphology, wordOrder, predication, phonology));
-        var aspects = stages.Draw(Settings.AspectStage, rand => GenerateAspects(rand, morphology, wordOrder, phonology));
+        var aspects = stages.Draw(Settings.AspectStage, rand => GenerateAspects(rand, morphology, wordOrder, predicativePossession, phonology));
         var questions = stages.Draw(Settings.QuestionStage, rand => GenerateQuestions(rand, morphology, wordOrder, phonology));
 
         //the lexicon comes last, once there are closed classes for it to avoid
@@ -145,10 +146,10 @@ public static partial class Generator
                 lexicon.Verb(meaning);
             }
         }
-        //and so is 'have' where it says that something is, as Spanish hay does
-        if (existential.Verb.Value is HaveExistential)
+        //and so is 'have' where it says what someone has, which is the only place it says that something is or makes a perfect
+        if (predicativePossession == PredicativePossession.Have)
         {
-            lexicon.Verb(Existential.HaveMeaning);
+            lexicon.Verb(Language.HaveMeaning);
         }
         //and so are the honorific and humble words for the basic verbs, so there are words to show
         foreach (var meaning in VerbMeanings.Where(politeness.Honoring.Words.Contains))
@@ -181,6 +182,7 @@ public static partial class Generator
             Negation = negation,
             Predication = predication,
             Existential = existential,
+            PredicativePossession = predicativePossession,
             AdjectiveAgreement = adjectiveAgreement,
             Genders = genders,
             Numerals = numerals,

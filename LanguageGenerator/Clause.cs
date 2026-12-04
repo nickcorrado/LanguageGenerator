@@ -21,7 +21,7 @@ public record Event(Predicate Predicate, Argument Subject, ValueList<Oblique> Ob
     /// </summary>
     public IEnumerable<Filler> Fillers =>
     [
-        new Filler(Subject, Predicate.Value is Doing { Object: not null } ? Role.TransitiveSubject : Role.IntransitiveSubject, null),
+        new Filler(Subject, Predicate.Value is Doing { Object: not null } or Having ? Role.TransitiveSubject : Role.IntransitiveSubject, null),
         .. Predicate.Fillers,
         .. Obliques.Select(o => new Filler(o.Argument, o.Role, o)),
     ];
@@ -45,7 +45,7 @@ public record Event(Predicate Predicate, Argument Subject, ValueList<Oblique> Ob
     {
         Being { Attribute.Value: Adjective adjective } => [adjective],
         Being { Attribute.Value: AdjectiveCoordination together } => together.Adjectives,
-        Doing or Done or Being or Existing => [],
+        Doing or Done or Being or Existing or Having => [],
     };
 
     /// <summary>The event with each of its roles filled with what this makes of what fills it now, and its manners' standards.</summary>
@@ -209,10 +209,10 @@ public record Interrogative(Propositional Propositional);
 /// </summary>
 public record Directive(StateOfAffairs StateOfAffairs);
 
-/// <summary>What a clause says of its subject: what it does, what's done to it, what or where it is, or that it is at all.</summary>
-public union Predicate(Doing, Done, Being, Existing)
+/// <summary>What a clause says of its subject: what it does, what's done to it, what or where it is, that it is at all, or what it has.</summary>
+public union Predicate(Doing, Done, Being, Existing, Having)
 {
-    /// <summary>What fills the roles it has besides the subject: an object, an agent, or where be or existing says the subject is.</summary>
+    /// <summary>What fills the roles it has besides the subject: an object, an agent, where be or existing says the subject is, or what it has.</summary>
     public IEnumerable<Filler> Fillers => this switch
     {
         Doing { Object: { } o } => [new Filler(o, Role.DirectObject, null)],
@@ -223,6 +223,8 @@ public union Predicate(Doing, Done, Being, Existing)
         Being => [],
         Existing { Location: { } location } => [new Filler(location.Argument, location.Role, location)],
         Existing => [],
+        //what's had is had as an object is, as 'have' has it, until a language says it otherwise
+        Having having => [new Filler(having.Possessed, Role.DirectObject, null)],
     };
 
     /// <summary>The arguments it says: its fillers', what be says its subject is, or what its comparisons' standards are.</summary>
@@ -231,7 +233,7 @@ public union Predicate(Doing, Done, Being, Existing)
         Being { Attribute.Value: NounPhrase noun } => [noun],
         Being { Attribute.Value: Adjective adjective } => adjective.Arguments,
         Being { Attribute.Value: AdjectiveCoordination together } => together.Adjectives.SelectMany(a => a.Arguments),
-        Doing or Done or Being or Existing => Fillers.Select(f => f.Argument),
+        Doing or Done or Being or Existing or Having => Fillers.Select(f => f.Argument),
     };
 
     /// <summary>It with each of its fillers what this makes of it.</summary>
@@ -245,6 +247,7 @@ public union Predicate(Doing, Done, Being, Existing)
         Being being => being,
         Existing { Location: { } location } existing => existing with { Location = location with { Argument = fill(location.Argument) } },
         Existing existing => existing,
+        Having having => having with { Possessed = fill(having.Possessed) },
     };
 }
 
@@ -291,6 +294,16 @@ public record Being(Attribute Attribute);
 /// </summary>
 //a clause with one has obliques saying only when and for how long, as be's does
 public record Existing(Oblique? Location);
+
+/// <summary>
+/// That a clause's subject has something, as in 'I have a book', which most languages say with no
+/// verb for owning, as WALS 117A counts them: as a place, as Russian u menja kniga 'at me book'
+/// does, with what's had as its possessor's, as Turkish kitab-ım var 'book-my is' does, as a
+/// topic, 'as for me, a book is', or as a companion, as Swahili ni-na kitabu 'I-with book' does.
+/// The subject is the owner.
+/// </summary>
+//a clause with one has obliques saying only when and for how long, as be's does
+public record Having(Argument Possessed);
 
 /// <summary>A clause, or clauses joined or one under another, as a line says them.</summary>
 public union Sentence(Clause, Coordinated<Sentence>, Subordinated);

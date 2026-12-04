@@ -26,12 +26,15 @@ public static partial class Generator
       possessive construction, as English 'have' does, 21 from 'finish' or 'already', and 80 some other
       way. WALS doesn't say how those 80 mark it, so the split of them between an affix, a particle
       and the copula, as French est venu has it, is a guess. The 21 are split between an auxiliary
-      'finish' and a particle, as 'already' is one, and as Mandarin le, from 'finish', became one
+      'finish' and a particle, as 'already' is one, and as Mandarin le, from 'finish', became one.
+      The 7 are all in Europe, where 'have' says what someone has, so only a language whose
+      possession is 'have' makes a perfect from it, about 7 of the 58 such languages 117A's share of
+      'have' gives 222
      */
-    private static readonly (AspectMarker Value, int Languages)[] PerfectCounts =
+    private static (AspectMarker Value, int Languages)[] PerfectCounts(PredicativePossession possession) =>
     [
         (Unmarked, 114),
-        (AspectAuxiliaryOf(AspectVerb.Have), 7),
+        .. possession == PredicativePossession.Have ? [(AspectAuxiliaryOf(AspectVerb.Have), 7 * 222 / 58)] : Array.Empty<(AspectMarker, int)>(),
         (AspectAuxiliaryOf(AspectVerb.Finish), 11),
         (AspectParticle, 10 + 20),
         (AspectAffix, 35),
@@ -94,11 +97,11 @@ public static partial class Generator
       after it in an OV one, as auxiliaries do per Dryer. The markers' forms are kept apart, so
       that a perfect and a progressive that are both particles don't sound alike
      */
-    public static Aspects GenerateAspects(Random rand, MorphologicalProfile morphology, WordOrder wordOrder, Phonology phonology)
+    public static Aspects GenerateAspects(Random rand, MorphologicalProfile morphology, WordOrder wordOrder, PredicativePossession possession, Phonology phonology)
     {
         var coining = new AspectCoining(rand, phonology, morphology, new DistinctForms(), wordOrder.VerbPhraseDirectionality == HeadDirectionality.Initial);
         AspectMarking? Marker((AspectMarker Value, int Languages)[] counts, Grammeme meaning) => Sampling.Categorical(rand, counts)(coining, meaning);
-        var perfect = Marker(PerfectCounts, RelativeTense.Perfect);
+        var perfect = Marker(PerfectCounts(possession), RelativeTense.Perfect);
         var progressive = Marker(ProgressiveCounts, Viewpoint.Progressive);
         var habitual = Marker(HabitualCounts, Recurrence.Habitual);
         var inceptive = Marker(InceptiveCounts, Phase.Inceptive);
