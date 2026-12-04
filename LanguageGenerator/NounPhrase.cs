@@ -54,10 +54,17 @@ public union Determiner(Definiteness, Distance);
 /// joined by 'and' or 'or', a question word asking what fills it, 'here' or 'there' saying a
 /// place, or, as an object, a clause or a quotation. In a relative clause, a gap is the role its
 /// noun fills, and a relative word what Syntax says in its place; in a dependent clause, a shared
-/// subject is the subject of the clause it depends on.
+/// subject is the subject of the clause it depends on. An impersonal one is nobody, the subject of
+/// a clause that has none, as Syntax says one where nothing else can be.
 /// </summary>
 //what agrees with one depends on the language, so that's Syntax.AgreementOf's to say
-public union Argument(NounPhrase, Pronoun, DemonstrativePronoun, Coordination, QuestionWord, DemonstrativePlace, Complement, Quotation, Gap, RelativeWord, Shared);
+public union Argument(NounPhrase, Pronoun, DemonstrativePronoun, Coordination, QuestionWord, DemonstrativePlace, Complement, Quotation, Gap, RelativeWord, Shared, Impersonal);
+/// <summary>
+/// Nobody: the subject of a clause with none, as Russian mne strašno 'to me fearful' has, whose verb
+/// agrees as a third person singular. Nothing is said in its place.
+/// </summary>
+public record Impersonal;
+
 /// <summary>
 /// A phrase saying where, to where, from where, which way, to whom, with whom or with what something
 /// happened, what it was like, when it happened or for how long. A spatial one says where relative
@@ -66,7 +73,7 @@ public union Argument(NounPhrase, Pronoun, DemonstrativePronoun, Coordination, Q
 public record Oblique(Role Role, Argument Argument, Configuration Configuration)
 {
     public static IReadOnlyList<Role> Roles { get; } =
-        [Role.Recipient, Role.Location, Role.Goal, Role.Source, Role.Route, Role.Companion, Role.Instrument, Role.Beneficiary, Role.Similative, Role.Time, Role.Duration];
+        [Role.Recipient, Role.Experiencer, Role.Location, Role.Goal, Role.Source, Role.Route, Role.Companion, Role.Instrument, Role.Beneficiary, Role.Similative, Role.Time, Role.Duration];
 
     /// <summary>The roles that say where, which can take a configuration.</summary>
     public static IReadOnlyList<Role> Spatial { get; } = [Role.Location, Role.Goal, Role.Source, Role.Route];

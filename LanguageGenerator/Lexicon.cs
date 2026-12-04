@@ -20,6 +20,7 @@ public class Lexicon : IEnumerable<Lexeme>
     private readonly Dictionary<(string Meaning, PartOfSpeech PartOfSpeech), Lexeme> lexemes = [];
     private readonly List<Lexeme> inOrder = [];
     private readonly Dictionary<string, SemanticClass> classes = [];
+    private readonly Dictionary<string, VerbClass> verbClasses = [];
     //languages are shared between threads, as in the tests, and asking for a word can add one
     private readonly Lock gate = new();
     private bool frozen;
@@ -88,6 +89,34 @@ public class Lexicon : IEnumerable<Lexeme>
         lock (gate)
         {
             return classes.GetValueOrDefault(meaning, SemanticClass.Thing);
+        }
+    }
+
+    //what these verbs mean, as a verb file says, which like a noun file's classes never touches a root
+    public void ClassifyVerbs(IReadOnlyDictionary<string, VerbClass> verbs)
+    {
+        lock (gate)
+        {
+            foreach (var (verb, meaning) in verbs)
+            {
+                if (verbClasses.TryGetValue(verb, out var earlier) && earlier != meaning)
+                {
+                    throw new ArgumentException($"'{verb}' is already {earlier}, so it can't be {meaning} too.", nameof(verbs));
+                }
+            }
+            foreach (var (verb, meaning) in verbs)
+            {
+                verbClasses[verb] = meaning;
+            }
+        }
+    }
+
+    //what a verb means as far as its grammar cares, or null for one with no class, as most have none
+    public VerbClass? VerbClassOf(string meaning)
+    {
+        lock (gate)
+        {
+            return verbClasses.GetValueOrDefault(meaning);
         }
     }
 

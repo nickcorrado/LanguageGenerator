@@ -20,9 +20,9 @@ public class CopulaLikeVerbTests
     {
         { "become  subject:moss.DEF  adjective:thick.CMPR", new Becoming(), typeof(Adjective) },
         { "remain.FUT  subject:2SG  location.in:circle.DEF", new Remaining(), typeof(Oblique) },
-        { "seem  subject:3SG.N  noun:fool", new Appearing(null), typeof(NounPhrase) },
-        { "look  subject:2SG  adjective:terrible", new Appearing(Sense.Sight), typeof(Adjective) },
-        { "taste  subject:3SG.N  like:(boot.NDF wet)", new Appearing(Sense.Taste), typeof(Oblique) },
+        { "seem  subject:3SG.N  noun:fool", new Appearing(null, null), typeof(NounPhrase) },
+        { "look  subject:2SG  adjective:terrible", new Appearing(Sense.Sight, null), typeof(Adjective) },
+        { "taste  subject:3SG.N  like:(boot.NDF wet)", new Appearing(Sense.Taste, null), typeof(Oblique) },
         { "be  subject:3SG.F  like:(mother possessor:3SG.F)", new Plain(), typeof(Oblique) },
     };
 

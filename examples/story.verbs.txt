@@ -1,0 +1,12 @@
+# What each verb means, as far as its grammar cares: EMO, DESID, COG or PERC for a verb of feeling,
+# which a language may say with who feels marked as other than the subject, and nothing for any
+# other verb. Edit freely: glossing again keeps every line here.
+
+fear EMO
+give
+go
+like EMO
+see PERC
+sleep
+walk
+want DESID

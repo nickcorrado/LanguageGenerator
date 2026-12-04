@@ -31,9 +31,10 @@ like EMO
 need DESID
 turn ALT.MID
 open ALT.LOW
+walk
 ```
 
-One verb to a line, with its tags, written by the glosser by asking once for every verb the clauses use, and edited freely, as the noun file is, and parsed as the noun file is, refusing a verb listed two ways. Only a verb with a class has a line, since most have none. The tags are each change's: the experiencer's kind (see [Experiencers](#experiencers)) and where a verb sits on Haspelmath's scale (see [The causative alternation](#the-causative-alternation)). Nothing else needs a class: whether a verb is transitive is what its clause says, with an unsaid object written as one (see [The antipassive](#the-antipassive)).
+One verb to a line, with its tags, written by the glosser by asking once for every verb the clauses use, and edited freely, as the noun file is, and parsed as the noun file is, refusing a verb listed two ways. A verb with no class, as most are, has a line of its own with no tag, as the noun file lists things, so glossing again asks only about new verbs. The tags are each change's: the experiencer's kind (see [Experiencers](#experiencers)) and where a verb sits on Haspelmath's scale (see [The causative alternation](#the-causative-alternation)). Nothing else needs a class: whether a verb is transitive is what its clause says, with an unsaid object written as one (see [The antipassive](#the-antipassive)).
 
 The lexicon keeps each meaning's class beside its root, as it keeps a noun's, and a language's choices for a verb are drawn from a `Random` seeded by the language and the meaning, so they don't depend on which other verbs were asked for first, as roots don't.
 
@@ -54,7 +55,7 @@ enum Sense { Sight, Hearing, Touch, Smell, Taste }
 - **Becoming and remaining** are the change into a state and its staying, *grow* and *become*, *stay* and *remain*. Each takes what be takes, a noun, an adjective or a place, as *he became a miller*, *it grows thicker* and *you will remain in the circle* do.
 - **Appearing** is Viberg's source-based perception, where the subject is what's perceived, as in *it looks*, against the experiencer-based *I see it*. 'Seem' has no sense. Its attribute can be a likeness too, as *it tastes like a wet boot* and *he smells of beer* are, which `Attribute`'s oblique already holds as the similative.
 - **The sense is a field of `Appearing`,** not beside the copula, since only appearing has one.
-- **Appearing's experiencer,** as in *it seems to me*, comes with experiencers, as a field of `Appearing` (see [Experiencers](#experiencers)).
+- **Appearing's experiencer,** as in *it seems to me*, is a field of `Appearing` (see [Experiencers](#experiencers)).
 - **Grade is the adjective's,** as everywhere, so *grows thicker* is becoming with `thick.CMPR`, and *it feels warmer than it should* is appearing with a comparative and a clausal standard, which may be a copula-like verb's clause too.
 
 ### How it's read and said
@@ -63,7 +64,8 @@ enum Sense { Sight, Hearing, Touch, Smell, Taste }
 - **Becoming** is a verb of its own, as German *werden* and Japanese *naru* are, or an inchoative affix on the adjective, glossed INCH, as Turkish *kalın-laş* 'thick-INCH' is, which makes a verb of it, so it takes the tense. A noun or a place can't take the affix, so a language with one says them with its verb for becoming, as Turkish says *doktor ol-* 'become a doctor'.
 - **Remaining** is a verb of its own, as nearly every language has.
 - **Appearing** is a verb for each sense the language tells apart, and one for 'seem'. Viberg's hierarchy, sight, hearing, touch, then smell and taste, says which: a language that has a verb for a sense has one for each sense above it, and the senses below share the lowest one's, as Swahili *-sikia* is both 'hear' and 'feel'. A language with none has 'seem' for all of them. These are words of the closed class, coined as the copula is, so sharing one isn't the colexification the lexicon doesn't have yet.
-- **In a language whose adjectives are verbs,** the adjective under a copula-like verb is said bare beside it, as Mandarin *biàn dà* 'become big' has it, and an inchoative affix goes on it as on any adjective.- **None is ever dropped,** as a copula is in the present in some languages, since each says something be doesn't. An honored subject puts the honorific affix on them as on the copula.
+- **In a language whose adjectives are verbs,** the adjective under a copula-like verb is said bare beside it, as Mandarin *biàn dà* 'become big' has it, and an inchoative affix goes on it as on any adjective.
+- **None is ever dropped,** as a copula is in the present in some languages, since each says something be doesn't. An honored subject puts the honorific affix on them as on the copula.
 
 Nobody counts these, so the odds are guesses: a verb for becoming more often than an affix, and how far down Viberg's hierarchy a language's verbs go, mostly sight alone or sight and hearing. Each is a setting.
 
@@ -74,8 +76,10 @@ Who feels or perceives something, as in *I like it*, *I need a rope* or *I know*
 - **The experiencer is the subject in the model,** whatever the language says, as an owner is `Having`'s, and Syntax recasts the clause where the language inverts it before anything reads its roles. What's felt is the object, or a complement, as *I want to go home* has it. So *it pleases me* is written `like  subject:1SG  object:3SG.N`.
 - **Whether a verb is one of feeling is its meaning's,** a tag in the verbs file: `EMO` for emotion, as *like* and *fear*, `DESID` for wanting and needing, `COG` for knowing and thinking, and `PERC` for perceiving, as *see* and *hear*.
 - **Each language inverts each verb or not,** drawn for the meaning from its kind, as Spanish *gustar* is inverted and *amar* isn't. How likely a language is to invert at all is its own, from English, which inverts nothing, to Icelandic and the Celtic languages, which invert many. Haspelmath finds 'like' marked so most often in Europe, and 'see' and 'know' least, so the kinds are ranked that way. WALS doesn't count them, so the odds are guesses.
-- **An inverted experiencer is the recipient's node** on Haspelmath's semantic map of datives, `Role.Experiencer`, which a language marks as it marks the recipient, the possessor or a place, as the map has it. What's felt takes the subject's case and agreement.
-- **Appearing's experiencer** is a field, `Appearing(Sense? Sense, Argument? Experiencer)`, since its subject is what's perceived, and is in the same role, as Russian *mne kažetsja* 'to me it seems' and French *il me semble* have it.
+- **An inverted experiencer is in a role of its own,** `Role.Experiencer`, which a language marks as it marks one other role: a recipient, as Spanish *me gusta* and Hindi *mujhe* do; a place, as Irish *tá eagla orm* 'fear is on me' does; a possessor, as Bengali *amar bhalo lage* 'my good feels' does; or an object, as Latin *me pudet* 'me shames' and Icelandic *mig langar* 'me longs' do. It has no node on the semantic map of roles, since alone there it would need a marker of its own, which no language has. What's felt takes the subject's case and agreement.
+- **Where what's felt is a clause or nothing,** as in *I want to go home* and *I'm afraid*, the verb has no subject, `Impersonal`, and agrees as a third person singular, as Russian *mne nužno idti* 'to me needed to go' and *mne strašno* 'to me fearful' do, and the clause stays its object. A clause it takes shares its subject with the experiencer.
+- **Syntax recasts the clause** where the language inverts the verb, before anything reads its roles, as it recasts possession, so a relative clause or a question on the experiencer takes it out of the role it's said in. The experiencer goes where a subject would, as it does in Spanish *a mí me gusta el pan* and Hindi *mujhe roṭī pasand hai* 'to me bread pleasing is', and is honored as a subject is, as Korean honors a dative experiencer, and what's felt where an object would.
+- **Appearing's experiencer** is a field, `Appearing(Sense? Sense, Argument? Experiencer)`, since its subject is what's perceived, written `experiencer:` and marked as the language marks an experiencer, as Russian *mne kažetsja* 'to me it seems' and French *il me semble* have it.
 
 Bodily sensations, as in *I'm cold*, which German says *mir ist kalt* 'to me is cold' and Spanish *tengo frío* 'I have cold', are written as be with the same *cold* as the soup's, so every language says them as it says a property for now. Telling the two apart is colexification's, which divides meanings as each language does.
 
@@ -148,7 +152,7 @@ Predicate = Doing(Verb, Object?) | Done(Voiced, Agent?) | Being(Attribute, Copul
           | Causing(Event, Causation)
   Voiced = Doing | Causing
   Copula = Plain | Becoming | Remaining | Appearing(Sense?, Experiencer?)
-in an argument's place:  Promoted, in a passive's Voiced | Itself | EachOther | Unspecified, in an object's
+in an argument's place:  Promoted, in a passive's Voiced | Itself | EachOther | Unspecified, in an object's | Impersonal, Syntax's
 in the verbs file:       EMO | DESID | COG | PERC, an experiencer's kind; ALT.HIGH | ALT.MID | ALT.LOW, a paired verb's band
 ```
 
@@ -167,16 +171,18 @@ in the verbs file:       EMO | DESID | COG | PERC, an experiencer's kind; ALT.HI
 Each lands with what it says, so no type is in the code with nothing to build it, and each adds to [examples/story.txt](../examples/story.txt) the sentences that test it, since Hollow has few of them and the story is quick to gloss again.
 
 1. **Copula-like verbs,** with this document. `Copula` on `Being`, without appearing's experiencer, and a stage deciding becoming's form and the senses' verbs. Hollow's sentences above gloss again.
-2. **Experiencers.** The verbs file with the experiencer's kinds, `Role.Experiencer`, each language's inverted verbs, and appearing's experiencer.
+2. **Experiencers.** The verbs file with the experiencer's kinds, `Role.Experiencer` and how each language marks it, each language's inverted verbs, and appearing's experiencer.
 3. **Causatives and the alternation.** `Causing`, `CAUS` and `causee:`, the verbs file's bands, each meaning's form, the middle as the anticausative, and `Done` over `Voiced` with `Promoted`. Hollow's *the key turns*, *the road washed out* and *open your bag* gloss again.
 4. **Reflexives, reciprocals and the antipassive.** `Itself`, `EachOther` and `Unspecified`, the middle as a reflexive, and the antipassive of an unsaid object.
 
 ## What's built
 
-Copula-like verbs, without appearing's experiencer: `Copula` on `Being`, the clause file's `become`, `remain`, `seem` and the senses' verbs, `like:` as what be or one of them says, and a stage deciding becoming's form and how far down Viberg's hierarchy the senses' verbs go, with the `becoming` and `sense-verbs` settings.
+Copula-like verbs: `Copula` on `Being`, the clause file's `become`, `remain`, `seem` and the senses' verbs, `like:` as what be or one of them says, and a stage deciding becoming's form and how far down Viberg's hierarchy the senses' verbs go, with the `becoming` and `sense-verbs` settings.
+
+Experiencers: the verbs file with `EMO`, `DESID`, `COG` and `PERC`, `Role.Experiencer`, each language's marking for it and how many verbs it inverts, with the `experiencer-marking` and `inversion` settings, the recast with `Impersonal` where nothing but a clause is felt, and appearing's experiencer, written `experiencer:`.
 
 ## Names
 
 - **`Copula`** is also `Predication.Copula`, the language's word for be, which could become `Predication.Be` once the union has the name.
-- **`Plain`,** for be among the copulas, and **`Promoted`**, **`Itself`** and **`Unspecified`** are stand-ins.
+- **`Plain`,** for be among the copulas, and **`Promoted`**, **`Itself`**, **`Unspecified`** and **`Impersonal`** are stand-ins.
 - **`Done`** was open already, and could be settled with this: `Passive`, if the language's passive marker takes another name.

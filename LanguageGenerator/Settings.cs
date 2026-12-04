@@ -420,6 +420,14 @@ public static class Settings
     public static Setting<CopulaLikeVerbs, int> SenseVerbs { get; } = CopulaLikeVerbStage.Declare("sense-verbs", Clauses,
         c => c.Senses.Count, SettingWrites.WithSenseVerbs, new Count(0, Enum.GetValues<Sense>().Length));
 
+    public static Stage<Experiencers> ExperiencerStage { get; } = new("experiencers", l => l.Experiencers, null);
+    /// <summary>How an experiencer that isn't the subject is marked, as in Spanish me gusta 'to me pleases': as a recipient, a place, a possessor or an object.</summary>
+    public static Setting<Experiencers, ExperiencerMarking> ExperiencerMarking { get; } = ExperiencerStage.Declare("experiencer-marking", Clauses,
+        e => e.Marking, (drawn, marking) => drawn with { Marking = marking }, Choice<ExperiencerMarking>.Of(Enum.GetValues<ExperiencerMarking>()));
+    /// <summary>How many verbs of feeling are said with the experiencer marked and what's felt as the subject: none, as in English, some, as in Spanish, or many, as in Icelandic.</summary>
+    public static Setting<Experiencers, Inversion> Inversion { get; } = ExperiencerStage.Declare("inversion", Clauses,
+        e => e.Inversion, (drawn, inversion) => drawn with { Inversion = inversion }, Choice<Inversion>.Of(Enum.GetValues<Inversion>()));
+
     public static Stage<AdjectiveAgreement> AdjectiveAgreementStage { get; } = new("adjective agreement", l => l.AdjectiveAgreement, null);
     /// <summary>Whether an adjective agrees with its noun, or the phrase is marked once at its edge.</summary>
     public static Setting<AdjectiveAgreement, AdjectiveAgreement> AdjectiveAgreement { get; } = AdjectiveAgreementStage.Declare("adjective-agreement", Nouns,
@@ -686,7 +694,7 @@ public static class Settings
     public static IReadOnlyList<IStage> Stages { get; } =
     [
         VowelStage, ConsonantStage, AllophoneStage, SyllableStage, StressStage, ClusterRepairStage, SyllableContactStage, DropoffStage, SoundChangeStage, SyllableChangeStage, SandhiStage, WordOrderStage, MorphologyStage, AlignmentStage,
-        RoleRegionStage, CaseStage, ConfigurationRegionStage, ConfigurationPlanStage, NounParadigmStage, VerbParadigmStage, PronounStage, PolitenessStage, PredicationStage, LocationalCopulaStage, PredicativePossessionStage, ExistentialStage, CopulaLikeVerbStage, AdjectiveAgreementStage,
+        RoleRegionStage, CaseStage, ConfigurationRegionStage, ConfigurationPlanStage, NounParadigmStage, VerbParadigmStage, PronounStage, PolitenessStage, PredicationStage, LocationalCopulaStage, PredicativePossessionStage, ExistentialStage, CopulaLikeVerbStage, ExperiencerStage, AdjectiveAgreementStage,
         CommandStage, NegationStage, QuestionStage, PassiveStage, ModalStage, AspectStage, PossessionStage, GenderStage, NumeralStage, DemonstrativeStage, ArticleStage, IndefiniteStage, ConjunctionStage, SubordinationStage, ComplementationStage, RelativizationStage, ComparisonStage, DegreeStage, SimilativeStage,
     ];
 
@@ -696,7 +704,7 @@ public static class Settings
         .. VowelStage.Settings, .. ConsonantStage.Settings, .. AllophoneStage.Settings, .. SyllableStage.Settings, .. StressStage.Settings, .. ClusterRepairStage.Settings,
         .. SyllableContactStage.Settings, .. DropoffStage.Settings, .. SoundChangeStage.Settings, .. SyllableChangeStage.Settings, .. SandhiStage.Settings, .. WordOrderStage.Settings, .. MorphologyStage.Settings, .. AlignmentStage.Settings, .. RoleRegionStage.Settings,
         .. CaseStage.Settings, .. ConfigurationRegionStage.Settings, .. ConfigurationPlanStage.Settings, .. NounParadigmStage.Settings,
-        .. VerbParadigmStage.Settings, .. PronounStage.Settings, .. PolitenessStage.Settings, .. PredicationStage.Settings, .. LocationalCopulaStage.Settings, .. PredicativePossessionStage.Settings, .. ExistentialStage.Settings, .. CopulaLikeVerbStage.Settings, .. AdjectiveAgreementStage.Settings,
+        .. VerbParadigmStage.Settings, .. PronounStage.Settings, .. PolitenessStage.Settings, .. PredicationStage.Settings, .. LocationalCopulaStage.Settings, .. PredicativePossessionStage.Settings, .. ExistentialStage.Settings, .. CopulaLikeVerbStage.Settings, .. ExperiencerStage.Settings, .. AdjectiveAgreementStage.Settings,
         .. CommandStage.Settings, .. NegationStage.Settings, .. QuestionStage.Settings, .. PassiveStage.Settings, .. ModalStage.Settings, .. AspectStage.Settings, .. PossessionStage.Settings, .. GenderStage.Settings,
         .. NumeralStage.Settings, .. DemonstrativeStage.Settings, .. ArticleStage.Settings, .. IndefiniteStage.Settings, .. ConjunctionStage.Settings, .. SubordinationStage.Settings, .. ComplementationStage.Settings, .. RelativizationStage.Settings, .. ComparisonStage.Settings,
         .. DegreeStage.Settings, .. SimilativeStage.Settings,

@@ -113,7 +113,9 @@ The verb `be` says what its subject is, with `noun:fool` or `adjective:big` in p
 
 `be.IMP` says what or where to be, as in `be.IMP  adjective:careful`.
 
-Dixon's copula-like verbs say what their subject is as `be` does, with a meaning of their own, and take what `be` takes, and nothing else but `time:` and `duration:`: `become`, for 'grow' and 'get' too, and `remain`, for 'stay' too, with `noun:`, `adjective:` or `location:`; and `seem`, `look`, `sound`, `feel`, `smell` and `taste`, said of what seems so, with `noun:`, `adjective:` or `like:` (see [Copula-like verbs](grammar.md#copula-like-verbs)). Each is a verb like any other where it has none of these, as `look` has an object in 'look at the map' or nothing in 'you look down'.
+Dixon's copula-like verbs say what their subject is as `be` does, with a meaning of their own, and take what `be` takes, and nothing else but `time:` and `duration:`: `become`, for 'grow' and 'get' too, and `remain`, for 'stay' too, with `noun:`, `adjective:` or `location:`; and `seem`, `look`, `sound`, `feel`, `smell` and `taste`, said of what seems so, with `noun:`, `adjective:` or `like:` (see [Copula-like verbs](grammar.md#copula-like-verbs)). Each is a verb like any other where it has none of these, as `look` has an object in 'look at the map' or nothing in 'you look down'. Who something seems so to is `experiencer:`, as in `seem  subject:3SG.N  adjective:strange  experiencer:1SG` for 'it seems strange to me', which no other verb takes.
+
+Whoever feels, wants, knows or perceives something is the subject of its verb, and what's felt its object, however English puts it, so 'the song pleases her' is `like  subject:3SG.F  object:song.DEF`. A language may say the verb with who feels marked otherwise, as Spanish *me gusta* does, which a [verb file](#verb-files) says the verb is one of (see [Experiencers](grammar.md#experiencers)).
 
 | Clause | Means |
 | --- | --- |
@@ -479,3 +481,19 @@ river THING
 This says what a word means, not what gender it has, since one clause file can go into any language, and each language decides what to make of it. It never changes a root.
 
 The file is optional, but a noun that isn't in it counts as a thing, so a text without one gets gender only from form. `translate` reads `hollow.nouns.txt` for `hollow.clauses.txt` without being told.
+
+## Verb files
+
+A verb file sits beside the clause file too, or wherever `--verbs` says, and tells the language what its verbs mean, as far as their grammar cares. It has one verb to a line, with its tag if it has one:
+
+```
+like EMO
+want DESID
+know COG
+see PERC
+walk
+```
+
+`EMO` is for an emotion, as 'like' and 'fear' are, `DESID` for wanting and needing, `COG` for knowing and thinking, and `PERC` for perceiving, as 'see' and 'hear' are, each a verb whose subject feels something, which a language may say with that subject marked as other than one (see [Experiencers](grammar.md#experiencers)). A verb with no tag is none of these, and is listed so the glosser knows it's asked about it.
+
+This says what a verb means, not what any language does with it, and never changes a root. The file is optional, and a verb that isn't in it has no class. `translate` reads `hollow.verbs.txt` for `hollow.clauses.txt` without being told.

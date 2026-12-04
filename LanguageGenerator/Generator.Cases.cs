@@ -131,10 +131,10 @@ public static partial class Generator
     /*
       a role gets its region's case if the language has one, and otherwise its region's adposition,
       with the case that adposition governs. A duration is marked like the role it's like, or with
-      its own word
+      its own word, and an experiencer like the role the language marks it as
      */
     public static Dictionary<Role, RoleMarker> SelectRoleMarkers(Random rand, MorphosyntacticAlignment alignment, IReadOnlyList<Case> cases, IReadOnlyList<RoleRegion> regions,
-        WordOrder wordOrder, IReadOnlyDictionary<Role, Lexeme> adpositions, (Role? Like, Lexeme? Word) duration)
+        WordOrder wordOrder, IReadOnlyDictionary<Role, Lexeme> adpositions, (Role? Like, Lexeme? Word) duration, Experiencers experiencers)
     {
         var type = wordOrder.AdpositionalPhraseDirectionality == HeadDirectionality.Initial ? AdpositionType.Preposition : AdpositionType.Postposition;
         //one draw for each word, so the roles in a region share its case as they share the word
@@ -163,6 +163,7 @@ public static partial class Generator
             Role.Addressee => new(cases.Contains(Case.Vocative) ? Case.Vocative : null, null),
             Role.Duration => duration.Like is { } like ? MarkerFor(like)
                 : Adpositional(duration.Word ?? throw new ArgumentException("A duration is like another role or has a word of its own.", nameof(duration))),
+            Role.Experiencer => MarkerFor(experiencers.Like),
             _ => Oblique(role),
         };
 

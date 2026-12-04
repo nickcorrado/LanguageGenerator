@@ -187,6 +187,8 @@ Words without a root, particles, are clitics. Each leans on the word with a root
 | `negative-existential` | `true` if the language has a word of its own for 'there isn't', as Turkish *yok* is. `true` can be written only into a language drawn with one |
 | `becoming` | `Verb` or `Affix`, how 'it grows thicker' is said: with a verb of its own, as German *werden*, or an affix that makes a verb of the adjective, as Turkish *-laş*. Not `Affix` with `Isolating` |
 | `sense-verbs` | `0` to `5`, how many senses, down from sight, hearing, touch, smell and taste, have a verb of their own for how something seems, as English *look* and *sound* are |
+| `experiencer-marking` | `Recipient`, `Location`, `Possessor` or `Object`, how an experiencer that isn't the subject is marked, as in Spanish *me gusta* 'to me pleases': as the language marks that role |
+| `inversion` | `None`, `Some` or `Many`, how many verbs of feeling say who feels as other than the subject: none, as English, some, as Spanish, or many, as Icelandic |
 | `adjective-agreement` | `None`, `Agreement`, if adjectives take their noun's markers, or `Phrasal`, if the phrase is marked once at its edge |
 | `numeral-base` | `Decimal`, `Vigesimal`, or `Restricted`, with words for only the first few numbers |
 | `numerals-before-noun` | `true` if a numeral goes before its noun |
