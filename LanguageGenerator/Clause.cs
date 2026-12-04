@@ -275,16 +275,49 @@ public record Adjective(string Meaning, Grade? Grade)
 /// <summary>
 /// What be says of its subject: a noun phrase, as in 'you are a fool', an adjective, as in 'the
 /// gate is locked' or 'Marta is taller than the men', adjectives together, as in 'the inn is warm
-/// and crowded', or a location, as in 'the dog is in the house'.
+/// and crowded', a location, as in 'the dog is in the house', or a likeness, as in 'it tastes like
+/// a wet boot'.
 /// </summary>
 public union Attribute(NounPhrase, Adjective, AdjectiveCoordination, Oblique);
 
 /// <summary>
 /// What or where a clause's subject is, as English says with be, or told, what or where to be, as
-/// in 'be careful', 'don't be a fool' or 'be in the house'.
+/// in 'be careful', 'don't be a fool' or 'be in the house', with the copula that says how: be
+/// itself, or a copula-like verb, as in 'the moss grows thicker' or 'you look terrible'.
 /// </summary>
 //a clause with one has obliques saying only when and for how long
-public record Being(Attribute Attribute);
+public record Being(Attribute Attribute, Copula Copula);
+
+/// <summary>
+/// Which of Dixon's copulas says what or where something is: be, or a copula-like verb with a
+/// meaning of its own, the change into it, its staying, or how it seems.
+/// </summary>
+public union Copula(Plain, Becoming, Remaining, Appearing);
+
+/// <summary>Be itself, as in 'the gate is locked'.</summary>
+public record Plain;
+
+/// <summary>The change into what's said, as in 'the moss grows thicker' or 'he became a miller'.</summary>
+public record Becoming;
+
+/// <summary>What's said staying so, as in 'you will remain in the circle'.</summary>
+public record Remaining;
+
+/// <summary>
+/// How something seems, as in 'it seems strange', or how it seems to a sense, with the subject
+/// what's perceived, as in 'you look terrible', which Viberg calls source-based perception.
+/// </summary>
+public record Appearing(Sense? Sense);
+
+/// <summary>The senses, in the order of Viberg's hierarchy, which says which a language gives verbs of their own.</summary>
+public enum Sense
+{
+    Sight,
+    Hearing,
+    Touch,
+    Smell,
+    Taste,
+}
 
 /// <summary>
 /// That a clause's subject is at all, or is somewhere, as in 'there is a map in the watchtower' or

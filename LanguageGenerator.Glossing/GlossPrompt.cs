@@ -223,6 +223,29 @@ public static class GlossPrompt
               the queen is in the house
                 be  subject:queen.DEF  location.in:house.DEF
 
+            Some verbs say what their subject is as be does, with a meaning of their own, and take
+            what be takes: become, for 'grow', 'get' and 'turn' too, and remain, for 'stay' too, with
+            noun:, adjective: or location:; and seem, look, sound, feel, smell and taste, said of what
+            seems so, with noun:, adjective: or like:. Write these with them, never with be or a
+            manner:, which would lose what they say. Write them only where the sentence has one of
+            these words: a verb of its own stays that verb, so 'disappear' and 'vanish' are never
+            become with an adjective like missing or gone. Each is a verb like any other where it says
+            what someone does, as with an object:, so 'she looked at the map' is look, not this.
+            Where the feeler is the subject, as in 'I feel cold', write be:
+
+              the moss grows thicker
+                become  subject:moss.DEF  adjective:thick.CMPR
+              you will remain in the circle
+                remain.FUT  subject:2SG  location.in:circle.DEF
+              you look terrible
+                look  subject:2SG  adjective:terrible
+              it tastes like a wet boot
+                taste  subject:3SG.N  like:(boot.NDF wet)
+              it seems strange
+                seem  subject:3SG.N  adjective:strange
+              I feel cold
+                be  subject:1SG  adjective:cold
+
             The verb exist says that its subject is, as 'there is', 'there are' and 'exists' do, and
             where, if the sentence says, with location:, and nothing else but time: and duration:.
             What's there is its subject, whatever English puts first, since many languages say
@@ -257,10 +280,12 @@ public static class GlossPrompt
               they sing louder than before
                 sing  subject:3PL  manner:loud.CMPR  standard:[sing.PST  subject:3PL  manner:_]
 
-            What something is or does something like goes in like:, with any verb but be:
+            What something is or does something like goes in like:, with any verb:
 
               it shines like water
                 shine  subject:3SG.N  like:water
+              she is like her mother
+                be  subject:3SG.F  like:(mother possessor:3SG.F)
 
             A clause can say when, how often, how and for how long, with any number of each, in the
             order they're said, and be takes them too:

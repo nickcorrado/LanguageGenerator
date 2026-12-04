@@ -182,7 +182,7 @@ What the model has to take without another redesign, beyond what's built, and wh
 Comparatives, wherever an adjective is:
 
 - **The model:** `Grade` on `Adjective`, with `Intensified`, `Comparative` with its standard and the `Much` differential, `Standard` and `DegreeGap`. `Compared` and `Adjective.Intensified` are gone. The other grades, `Direction`, `Little` and `Measure` wait for the change that says them, as [what the model provides for](#what-the-model-provides-for) lists, so no type is in the code with nothing to build it.
-- **Lifted refusals:** comparatives in a noun phrase, of a manner and joined, and clauses as standards, as in *stronger arms than yours*, *slower than before* and *warmer than it should*, the last said with be until copula-like verbs are built, as Hollow says *you look terrible*.
+- **Lifted refusals:** comparatives in a noun phrase, of a manner and joined, and clauses as standards, as in *stronger arms than yours*, *slower than before* and *warmer than it should*.
 - **What stays refused:** a standard shared by joined adjectives, as in 'older and wiser than his brother'; two comparatives in one clause or noun phrase with one standard; and a comparison of the clause with a standard, be's or a manner's, negated, with a modal or as a command, since a language that compares with two clauses would have to say each.
 
 Equatives, superlatives and the clause-taking grades each need a stage of their own and a typology of their own, so each is a change of its own, on [the roadmap](roadmap.md).

@@ -199,11 +199,11 @@ public class QuestionTests
             Asked(Declared(new Event(new Doing("eat", Fish), who, [], []), Tense.Past, Viewpoint.Perfective, false), null),
             Asked(Declared(new Event(new Done("eat", who), Fish, [], []), Tense.Past, Viewpoint.Perfective, false), null),
             Asked(Declared(new Event(new Done("eat", null), Fish, [], []), Tense.Past, Viewpoint.Perfective, false), QuestionAdverb.Why),
-            Asked(Declared(new Event(new Being(new Adjective("big", null)), Dog, [], []), Tense.Present, null, false), null),
-            Asked(Declared(new Event(new Being(new Oblique(Role.Location, new QuestionWord(InterrogativeWord.Where), Configuration.At)), Dog, [], []), Tense.Present, null, false), null),
-            Asked(Declared(new Event(new Being(new Oblique(Role.Location, house, Configuration.At)), who, [], []), Tense.Present, null, false), null),
-            Asked(Comparing(Declared(new Event(new Being(new Adjective("big", null)), Dog, [], []), Tense.Present, null, false), Fish), null),
-            Asked(Comparing(Declared(new Event(new Being(new Adjective("big", null)), Dog, [], []), Tense.Present, null, false), Fish), QuestionAdverb.Why),
+            Asked(Declared(new Event(new Being(new Adjective("big", null), new Plain()), Dog, [], []), Tense.Present, null, false), null),
+            Asked(Declared(new Event(new Being(new Oblique(Role.Location, new QuestionWord(InterrogativeWord.Where), Configuration.At), new Plain()), Dog, [], []), Tense.Present, null, false), null),
+            Asked(Declared(new Event(new Being(new Oblique(Role.Location, house, Configuration.At), new Plain()), who, [], []), Tense.Present, null, false), null),
+            Asked(Comparing(Declared(new Event(new Being(new Adjective("big", null), new Plain()), Dog, [], []), Tense.Present, null, false), Fish), null),
+            Asked(Comparing(Declared(new Event(new Being(new Adjective("big", null), new Plain()), Dog, [], []), Tense.Present, null, false), Fish), QuestionAdverb.Why),
             Asked(WithModal(DogEatsFish, SituationalModality.Obligation, true), QuestionAdverb.Why),
         };
         Assert.All(GeneratedLanguages.Sample, l =>

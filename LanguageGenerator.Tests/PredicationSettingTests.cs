@@ -55,6 +55,20 @@ public class PredicationSettingTests
         });
     }
 
+    [Fact]
+    public void Generate_CopulaLikeVerbSettingsFixed_HaveThem()
+    {
+        var spec = SpecFile.Parse("""{ "becoming": "Affix", "sense-verbs": 3 }""");
+
+        Assert.All(Enumerable.Range(0, 10).Select(seed => Generator.Generate(seed, spec)), l =>
+        {
+            Assert.NotNull(l.CopulaLikeVerbs.Inchoative);
+            Assert.Equal(3, l.CopulaLikeVerbs.Senses.Count);
+            static string Sounds(Lexeme word) => string.Join(" ", word.Root.Form.Select(p => p.IpaSymbol));
+            Assert.DoesNotContain(Sounds(l.Predication.Copula), l.CopulaLikeVerbs.Words.Select(Sounds));
+        });
+    }
+
     [Theory]
     [InlineData(PredicativePossession.Have)]
     [InlineData(PredicativePossession.Genitive)]

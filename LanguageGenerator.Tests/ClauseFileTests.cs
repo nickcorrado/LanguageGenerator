@@ -51,9 +51,9 @@ public class ClauseFileTests
     [InlineData("go.IMP.PST  hearer:below.close", "no tense or aspect")]
     [InlineData("go.IMP.PFV  hearer:below.close", "no tense or aspect")]
     [InlineData("go.IMP.IMP  hearer:below.close", "more than one mood")]
-    [InlineData("be.IMP  hearer:below.close", "be needs a noun, adjective or location")]
+    [InlineData("be.IMP  hearer:below.close", "be needs a noun:, an adjective:, a location: or a like:")]
     [InlineData("be.IMP  object:fool  hearer:below.close", "be has no object")]
-    [InlineData("go.IMP  noun:fool  hearer:below.close", "Only be takes")]
+    [InlineData("go.IMP  noun:fool  hearer:below.close", "Only be and the verbs like it")]
     [InlineData("go.PROH  hearer:below.close", "go.IMP.NEG")]
     [InlineData("go.SBJV  subject:dog  hearer:below.close", "can't take SBJV")]
     public void Parse_BadCommand_SaysWhatsWrong(string gloss, string message)
@@ -238,28 +238,28 @@ public class ClauseFileTests
     [Fact]
     public void Parse_Be_IsACopularClause()
     {
-        Assert.Equal(Declared(new Event(new Being(new Adjective("locked", null)), BareNoun("gate", Number.Singular), [], []), Tense.Past, null, false),
+        Assert.Equal(Declared(new Event(new Being(new Adjective("locked", null), new Plain()), BareNoun("gate", Number.Singular), [], []), Tense.Past, null, false),
             Stated(Single("the gate was locked\n  be.PST subject:gate adjective:locked  hearer:below.close").Utterance).Value);
-        Assert.Equal(Declared(new Event(new Being(BareNoun("fool", Number.Plural)), (Pronoun)new SecondPerson(Number.Plural, null), [], []), Tense.Present, null, true),
+        Assert.Equal(Declared(new Event(new Being(BareNoun("fool", Number.Plural), new Plain()), (Pronoun)new SecondPerson(Number.Plural, null), [], []), Tense.Present, null, true),
             Stated(Single("you aren't fools\n  be.NEG subject:2PL noun:fool.PL  hearer:below.close").Utterance).Value);
     }
 
     [Fact]
     public void Parse_BeWithALocation_SaysWhereItsSubjectIs()
     {
-        Assert.Equal(Declared(new Event(new Being(new Oblique(Role.Location, new NounPhrase(new Noun("house", Number.Singular, [new("big", null)], null, null, null, null, null), null, new Unregarded()), Configuration.At)), BareNoun("dog", Number.Singular), [], []), Tense.Past, null, true),
+        Assert.Equal(Declared(new Event(new Being(new Oblique(Role.Location, new NounPhrase(new Noun("house", Number.Singular, [new("big", null)], null, null, null, null, null), null, new Unregarded()), Configuration.At), new Plain()), BareNoun("dog", Number.Singular), [], []), Tense.Past, null, true),
             Stated(Single("the dog wasn't in the big house\n  be.PST.NEG location:(house big) subject:dog  hearer:below.close").Utterance).Value);
     }
 
     [Theory]
-    [InlineData("x\n  be subject:dog  hearer:below.close","be needs a noun, adjective or location")]
+    [InlineData("x\n  be subject:dog  hearer:below.close","be needs a noun:, an adjective:, a location: or a like:")]
     [InlineData("x\n  be subject:dog noun:cat location:house  hearer:below.close", "be says one thing of its subject")]
     [InlineData("x\n  be subject:dog location:house adjective:big  hearer:below.close", "be says one thing of its subject")]
     [InlineData("x\n  be subject:dog object:cat  hearer:below.close", "be has no object")]
     [InlineData("x\n  be subject:dog noun:cat adjective:big  hearer:below.close", "more than one noun or adjective")]
     [InlineData("x\n  be subject:dog noun:1SG  hearer:below.close", "has to be a noun, not a pronoun")]
     [InlineData("x\n  be subject:dog adjective:big.PL  hearer:below.close", "adjectives have no features but CMPR and INTS yet")]
-    [InlineData("x\n  sleep subject:dog adjective:big  hearer:below.close", "Only be takes a noun: or adjective:")]
+    [InlineData("x\n  sleep subject:dog adjective:big  hearer:below.close", "Only be and the verbs like it")]
     public void Parse_CopulaMistakes_SayWhat(string text, string message)
     {
         Assert.Contains(message, Error(text).Message);
@@ -309,7 +309,7 @@ public class ClauseFileTests
     [Theory]
     [InlineData("x\n  have subject:dog  hearer:below.close", "have says what its subject has")]
     [InlineData("x\n  have subject:dog object:[that  sleep  subject:cat]  hearer:below.close", "have says what its subject has")]
-    [InlineData("x\n  have subject:dog noun:cat  hearer:below.close", "Only be takes a noun:")]
+    [InlineData("x\n  have subject:dog noun:cat  hearer:below.close", "Only be and the verbs like it")]
     [InlineData("x\n  have subject:dog object:cat location:house  hearer:below.close", "have can't take a location yet")]
     [InlineData("x\n  have.PASS subject:dog  hearer:below.close", "have can't be passive")]
     [InlineData("x\n  have.IMP object:bread  hearer:below.close", "A command can't say what someone has yet")]

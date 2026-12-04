@@ -109,9 +109,18 @@ How a language marks a yes-no question follows WALS 116A: a particle, which goes
 
 ### `be`
 
-The verb `be` says what its subject is, with `noun:fool` or `adjective:big` in place of an object, or where it is, with `location:house`, or a configuration, as in `location.under:house` (see [Places](#places)).
+The verb `be` says what its subject is, with `noun:fool` or `adjective:big` in place of an object, where it is, with `location:house`, or a configuration, as in `location.under:house` (see [Places](#places)), or what it's like, with `like:`, as in `be  subject:3SG.F  like:(mother possessor:3SG.F)`.
 
 `be.IMP` says what or where to be, as in `be.IMP  adjective:careful`.
+
+Dixon's copula-like verbs say what their subject is as `be` does, with a meaning of their own, and take what `be` takes, and nothing else but `time:` and `duration:`: `become`, for 'grow' and 'get' too, and `remain`, for 'stay' too, with `noun:`, `adjective:` or `location:`; and `seem`, `look`, `sound`, `feel`, `smell` and `taste`, said of what seems so, with `noun:`, `adjective:` or `like:` (see [Copula-like verbs](grammar.md#copula-like-verbs)). Each is a verb like any other where it has none of these, as `look` has an object in 'look at the map' or nothing in 'you look down'.
+
+| Clause | Means |
+| --- | --- |
+| `become  subject:moss.DEF  adjective:thick.CMPR` | 'the moss grows thicker' |
+| `remain.FUT  subject:2SG  location.in:circle.DEF` | 'you will remain in the circle' |
+| `look  subject:2SG  adjective:terrible` | 'you look terrible' |
+| `taste  subject:3SG.N  like:(boot.NDF wet)` | 'it tastes like a wet boot' |
 
 ### `exist`
 

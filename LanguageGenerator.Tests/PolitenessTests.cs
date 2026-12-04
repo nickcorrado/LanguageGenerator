@@ -12,7 +12,7 @@ public class PolitenessTests
 
     private static readonly Pronoun You = new SecondPerson(Number.Singular, null);
     private static readonly Clause YouSleep = Declared(new Event(new Doing("sleep", null), You, [], []), Tense.Present, null, false);
-    private static readonly Clause YouAreBig = Declared(new Event(new Being(new Adjective("big", null)), You, [], []), Tense.Present, null, false);
+    private static readonly Clause YouAreBig = Declared(new Event(new Being(new Adjective("big", null), new Plain()), You, [], []), Tense.Present, null, false);
     private static readonly Clause Sleep = Told(new Event(new Doing("sleep", null), You, [], []), false);
 
     private static Language With(AddressRule rule, PoliteDegrees degrees, PoliteSource source, Func<LanguageSpec, LanguageSpec>? more = null) =>

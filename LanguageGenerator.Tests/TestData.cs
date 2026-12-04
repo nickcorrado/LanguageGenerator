@@ -56,7 +56,7 @@ internal static class Clauses
 {
     public static Clause DogWalks { get; } = Stating(Phrases.Dog, new Doing("walk", null));
     public static Clause DogSleeps { get; } = Stating(Phrases.Dog, new Doing("sleep", null));
-    public static Clause DogIsBig { get; } = Stating(Phrases.Dog, new Being(new Adjective("big", null)));
+    public static Clause DogIsBig { get; } = Stating(Phrases.Dog, new Being(new Adjective("big", null), new Plain()));
     public static Clause DogEatsFish { get; } = Stating(Phrases.Dog, new Doing("eat", Phrases.Fish));
     public static Clause CatEatsFish { get; } = Stating(Phrases.Cat, new Doing("eat", Phrases.Fish));
 

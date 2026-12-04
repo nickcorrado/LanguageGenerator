@@ -89,6 +89,7 @@ public static partial class Generator
         var predication = stages.Draw(Settings.LocationalCopulaStage, rand => GenerateLocationalPredication(rand, copula, phonology));
         var predicativePossession = stages.Draw(Settings.PredicativePossessionStage, GeneratePredicativePossession);
         var existential = stages.Draw(Settings.ExistentialStage, rand => GenerateExistential(rand, predication, predicativePossession, phonology));
+        var copulaLikeVerbs = stages.Draw(Settings.CopulaLikeVerbStage, rand => GenerateCopulaLikeVerbs(rand, predication, existential, morphology, phonology));
         var adjectiveAgreement = stages.Draw(Settings.AdjectiveAgreementStage, rand => SelectAdjectiveAgreement(rand, predication));
         var genders = stages.Draw(Settings.GenderStage, rand => GenerateGenders(rand, morphology, paradigms, phonology));
         var adpositions = GenerateAdpositions(stages.For("adpositions"), regions, cases, phonology);
@@ -124,6 +125,7 @@ public static partial class Generator
             [PartOfSpeech.Adjective] = [.. numerals.Words.Values, .. indefinites.Quantifiers.Values, .. new[] { numerals.Many, numerals.Ordinals.First, numerals.Ordinals.Second }.OfType<Lexeme>()],
             [PartOfSpeech.Verb] = [predication.Copula, .. predication.LocationalCopula is { } locational ? [locational] : Array.Empty<Lexeme>(),
                 .. existential.Verb.Value is OwnExistential own ? [own.Word] : Array.Empty<Lexeme>(), .. existential.Negative is { } negative ? [negative] : Array.Empty<Lexeme>(),
+                .. copulaLikeVerbs.Words,
                 .. modals.Markers.Values.Select(m => m.Value).OfType<ModalVerb>().Select(m => m.Verb),
                 .. comparison.Value is ExceedComparison exceed ? [exceed.Exceed] : Array.Empty<Lexeme>()],
         });
@@ -182,6 +184,7 @@ public static partial class Generator
             Negation = negation,
             Predication = predication,
             Existential = existential,
+            CopulaLikeVerbs = copulaLikeVerbs,
             PredicativePossession = predicativePossession,
             AdjectiveAgreement = adjectiveAgreement,
             Genders = genders,

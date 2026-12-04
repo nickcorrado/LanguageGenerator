@@ -583,13 +583,15 @@ public static class ClauseFile
         var addressee = roles.Arguments.TryGetValue("addressee", out var called) ? ToAddressee(called, number) : null;
         said = new Spoken(roles.Hearer, addressee);
         var standard = roles.Standard;
+        var copula = CopulaOf(verb, roles);
+        var copular = copula is not null || verb is "exist" or "have";
         if (roles.Arguments.ContainsKey("agent") && !features.Passive)
         {
             throw new ClauseFormatException($"Only a passive verb takes an agent:, as in {verb}.PASS subject:light agent:figure for 'the light is {verb}ed by a figure'.", number);
         }
-        if (features.Passive && (features.Imperative || verb is "be" or "exist" or "have"))
+        if (features.Passive && (features.Imperative || copular))
         {
-            throw new ClauseFormatException(verb is "be" or "exist" or "have" ? $"{verb} can't be passive." : "A command can't be passive yet.", number);
+            throw new ClauseFormatException(copular ? $"{verb} can't be passive{(copula is { Value: not Plain } ? " where it says what its subject is" : "")}." : "A command can't be passive yet.", number);
         }
         /*
           a standard: goes with the clause's one comparative, be's adjective: or a manner:. A comparison
@@ -608,7 +610,7 @@ public static class ClauseFile
             {
                 { Value: Adjective adjective } => $"A standard: compares a comparative adjective:, as in adjective:{adjective.Meaning}.CMPR for 'more {adjective.Meaning} than'.",
                 { Value: AdjectiveCoordination } when roles.Compared => "Adjectives joined can't share a standard: yet, as in 'older and wiser than his brother'.",
-                _ when verb == "be" => "A standard: compares an adjective:, as in adjective:tall.CMPR standard:(man.PL) for 'taller than the men'.",
+                _ when copula is not null => "A standard: compares an adjective:, as in adjective:tall.CMPR standard:(man.PL) for 'taller than the men'.",
                 _ => "A standard: compares a comparative adjective: or manner:, as in manner:slow.CMPR standard:cat for 'more slowly than the cat'.",
             }, number);
         }
@@ -629,7 +631,7 @@ public static class ClauseFile
         var asked = CheckQuestion(features, roles, adverb, number);
 
         var subject = features.Imperative ? ToDirectiveSubject(verb, features, roles, addressee, number) : ToSubject(roles, impliedSubject, number);
-        var predicate = ToPredicate(verb, features, roles, number);
+        var predicate = ToPredicate(verb, copula, features, roles, number);
         IReadOnlyList<Adverbial> adverbs = roles.Adverbs;
         if (beCompared)
         {
@@ -641,7 +643,7 @@ public static class ClauseFile
             //the one comparative manner, which the checks above make sure of
             adverbs = [.. adverbs.Select((a, i) => i == manners[0] ? new Manner(Compared(((Manner)a.Value!).Adjective, standard.GetValueOrDefault())) : a)];
         }
-        var @event = new Event(predicate, subject, verb is "be" or "exist" or "have" ? CopularObliques(roles) : roles.AllObliques,
+        var @event = new Event(predicate, subject, copular ? CopularObliques(roles) : roles.AllObliques,
             [.. adverbs, .. adverb is { } why ? [new QuestionAdverbial(why)] : Array.Empty<Adverbial>()]);
         //a negative indefinite says the clause is negated, and a language whose verb takes negation
         //beside one adds it itself
@@ -1015,9 +1017,9 @@ public static class ClauseFile
                 standard = value.Value is SyntaxClause than ? ParseStandard(than, number) : StandardArgument(value, number);
                 continue;
             }
-            if (verb == "be" && role is "noun" or "adjective" or "location" && (attribute.HasValue || obliques.Any(o => o.Role == "location")))
+            if (AttributeRoles(verb) is { Count: > 0 } said && said.Contains(role) && (attribute.HasValue || obliques.Any(o => said.Contains(o.Role))))
             {
-                throw new ClauseFormatException("be says one thing of its subject: a noun:, an adjective: or a location:.", number);
+                throw new ClauseFormatException($"{verb} says one thing of its subject: {Listed(said)}.", number);
             }
             if (role is "object" or "quote" && (quoted || role == "quote" && arguments.ContainsKey("object")))
             {
@@ -1172,15 +1174,57 @@ public static class ClauseFile
     }
 
     /*
-      what a clause says of its subject: with be, what or where it is, or told, what or where to be;
-      with exist, that it is, and where, if anywhere; with have, what it has; a passive's subject is
-      its patient, so it has no object
+      the verbs that say what their subject is, as be does, each with its copula: be, and Dixon's
+      copula-like verbs, the change into it, its staying, and how it seems, to no sense or to one.
+      Grow and get are written become, and stay remain
      */
-    private static Predicate ToPredicate(string verb, VerbFeatures features, ClauseRoles roles, int number)
+    private static readonly Dictionary<string, Copula> CopularVerbs = new()
     {
-        if (verb == "be")
+        ["be"] = new Plain(),
+        ["become"] = new Becoming(),
+        ["remain"] = new Remaining(),
+        ["seem"] = new Appearing(null),
+        ["look"] = new Appearing(Sense.Sight),
+        ["sound"] = new Appearing(Sense.Hearing),
+        ["feel"] = new Appearing(Sense.Touch),
+        ["smell"] = new Appearing(Sense.Smell),
+        ["taste"] = new Appearing(Sense.Taste),
+    };
+
+    //the verbs a location can be what they say of their subject, as in 'you will remain in the circle'
+    private static readonly string[] LocatingVerbs = ["be", "become", "remain"];
+
+    //the roles that say what one of these verbs says its subject is
+    private static List<string> AttributeRoles(string verb) => !CopularVerbs.ContainsKey(verb) ? []
+        : ["noun", "adjective", .. LocatingVerbs.Contains(verb) ? ["location"] : Array.Empty<string>(), "like"];
+
+    private static string Listed(List<string> roles) => string.Join(", ", roles.SkipLast(1).Select(r => $"{A(r)}:")) + $" or {A(roles[^1])}:";
+
+    /*
+      the copula a clause's verb says what its subject is with, if it says one: be always, and a
+      copula-like verb where it says what its subject is, so look with an object, as in 'look at the
+      map', or with nothing, as in 'you look down', is a verb like any other
+     */
+    private static Copula? CopulaOf(string verb, ClauseRoles roles)
+    {
+        if (!CopularVerbs.TryGetValue(verb, out var copula))
         {
-            return new Being(CopularAttribute(roles, number));
+            return null;
+        }
+        var said = AttributeRoles(verb);
+        return verb == "be" || roles.Attribute.HasValue || roles.Obliques.Any(o => said.Contains(o.Role)) ? copula : (Copula?)null;
+    }
+
+    /*
+      what a clause says of its subject: with be or a copula-like verb, what or where it is, or told,
+      what or where to be; with exist, that it is, and where, if anywhere; with have, what it has; a
+      passive's subject is its patient, so it has no object
+     */
+    private static Predicate ToPredicate(string verb, Copula? copula, VerbFeatures features, ClauseRoles roles, int number)
+    {
+        if (copula is { } said)
+        {
+            return new Being(CopularAttribute(verb, roles, number), said);
         }
         if (verb == "exist")
         {
@@ -1206,35 +1250,32 @@ public static class ClauseFile
         return new Done(verb, roles.Arguments.TryGetValue("agent", out var by) ? by : (Argument?)null);
     }
 
-    //the only obliques be takes besides a location: when, and for how long
+    //the only obliques be takes besides what it says its subject is: when, and for how long
     private static readonly string[] CopularRoles = ["time", "duration"];
 
     private static ValueList<Oblique> CopularObliques(ClauseRoles roles) => [.. roles.Obliques.Where(o => CopularRoles.Contains(o.Role)).Select(o => o.Oblique)];
 
-    //what be says its subject is, or where it is
-    private static Attribute CopularAttribute(ClauseRoles roles, int number)
+    //what be or a copula-like verb says its subject is, where it is, or what it's like
+    private static Attribute CopularAttribute(string verb, ClauseRoles roles, int number)
     {
+        var said = AttributeRoles(verb);
         if (roles.Arguments.ContainsKey("object"))
         {
-            throw new ClauseFormatException("be has no object. Say what its subject is with noun: or adjective:, as in noun:fool.", number);
+            throw new ClauseFormatException($"{verb} has no object where it says what its subject is. Say that with {Listed(said)}, as in noun:fool.", number);
         }
-        //where its subject is, as in location:house
+        //where its subject is, as in location:house, or what it's like, as in like:water
         var attribute = roles.Attribute;
-        if (roles.Obliques.Find(o => o.Role == "location") is { Oblique: { } location })
+        if (roles.Obliques.Find(o => said.Contains(o.Role)) is { Oblique: { } oblique })
         {
-            attribute = location;
+            attribute = oblique;
         }
-        if (roles.Obliques.Any(o => o.Role == "like"))
+        if (roles.Obliques.Find(o => !said.Contains(o.Role) && !CopularRoles.Contains(o.Role)) is { Role: { } other })
         {
-            throw new ClauseFormatException("be can't say what its subject is like yet: like: goes with other verbs, as in shine subject:3SG.N like:water.", number);
-        }
-        if (roles.Obliques.Find(o => o.Role != "location" && !CopularRoles.Contains(o.Role)) is { Role: { } other })
-        {
-            throw new ClauseFormatException($"be can't take {A(other)} yet, only a noun:, adjective: or location: saying what or where its subject is, and time: or duration:.", number);
+            throw new ClauseFormatException($"{verb} can't take {A(other)} yet where it says what its subject is, only {Listed(said)} saying it, and time: or duration:.", number);
         }
         if (!attribute.HasValue)
         {
-            throw new ClauseFormatException("be needs a noun, adjective or location saying what or where its subject is, as in noun:fool, adjective:big or location:house.", number);
+            throw new ClauseFormatException($"{verb} needs {Listed(said)} saying what its subject is, as in noun:fool, adjective:big or like:water.", number);
         }
         return attribute.GetValueOrDefault();
     }
@@ -1272,7 +1313,7 @@ public static class ClauseFile
     {
         if (roles.Attribute.HasValue)
         {
-            throw new ClauseFormatException($"Only be takes a noun: or adjective:. '{verb}' takes an object:.", number);
+            throw new ClauseFormatException($"Only be and the verbs like it, {string.Join(", ", CopularVerbs.Keys.Skip(1))}, take a noun: or adjective:. '{verb}' takes an object:.", number);
         }
     }
 

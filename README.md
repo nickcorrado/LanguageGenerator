@@ -44,7 +44,7 @@ So nothing should depend on hand-curating the vocabulary: the lexicon has to be 
 - **[Alignment and cases](docs/grammar.md#alignment-and-cases):** nominative–accusative, ergative–absolutive or neither, and roles marked by cases or adpositions that divide a semantic map of roles among them.
 - **[Noun phrases](docs/grammar.md#noun-phrases):** gender, pronouns with a polite 'you' and a humble 'I', honorifics for whoever's spoken of, numerals and ordinals, possessors, articles, demonstratives, quantifiers and indefinites, and adjectives.
 - **[Verbs](docs/grammar.md#verbs):** negation, commands, hortatives and jussives, and prohibitives, registers for the hearer, honorific and humble verbs, passives, the perfect, progressive and habitual, and modals, situational and epistemic, stacked in their scope order.
-- **[Clauses](docs/grammar.md#clauses):** copular clauses, existentials, possession, questions, coordination, subordinate, relative and complement clauses, comparison and adverbs.
+- **[Clauses](docs/grammar.md#clauses):** copular clauses, copula-like verbs, existentials, possession, questions, coordination, subordinate, relative and complement clauses, comparison and adverbs.
 
 `Syntax.Realize` then turns a clause into words, and `Phonology.RealizePhrase` turns them into the sentence as it's said: each word with the clitics leaning on it, through sound changes, cluster repair and syllabification, and then what happens where words meet.
 

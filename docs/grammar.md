@@ -133,7 +133,15 @@ Any number of negations, modals and aspects, each said where its scope puts it, 
 
 ### Copular clauses
 
-A short copula, glossed COP, which some languages leave out in the present, and adjectives that either take it or inflect like verbs themselves, as in Mandarin *māo dà* 'the cat is big', each in WALS's proportions. Most languages say where something is with a verb of their own, glossed be.at, like Spanish *estar* beside *ser*, and the rest with the copula.
+A short copula, glossed COP, which some languages leave out in the present, and adjectives that either take it or inflect like verbs themselves, as in Mandarin *māo dà* 'the cat is big', each in WALS's proportions. Most languages say where something is with a verb of their own, glossed be.at, like Spanish *estar* beside *ser*, and the rest with the copula. What something is like, as in *she is like her mother*, takes the copula, with the similative's marker on the likeness.
+
+### Copula-like verbs
+
+Dixon's copula-like verbs say what their subject is as the copula does, with a meaning of their own, as the [predicate model](predicate-model.md#copula-like-verbs) lays out: becoming, as in *the moss grows thicker*; remaining, as in *you will remain in the circle*; and appearing, as in *it seems strange*, or to a sense, with the subject what's perceived, as in *you look terrible*, which Viberg calls source-based perception. Each is a verb in the copula's place, never dropped as the copula can be, which takes the honorific affix as the copula does.
+
+Becoming with an adjective is a verb of its own, as German *werden* and Japanese *naru* are, or an affix, glossed INCH, that makes a verb of the adjective, as Turkish *kalın-laş* 'thick-INCH' does, and a noun or a place takes the verb either way. Remaining is a verb of its own. Appearing has a verb for 'seem', and one for each sense the language tells apart, which Viberg's hierarchy, sight, hearing, touch, then smell and taste, says goes from the top: a language with a verb for a sense has one for each sense above it, and the senses below share the lowest one's, as Swahili *-sikia* is both 'hear' and 'feel', but for sight's, which Viberg finds rarely stretched to the others, so where only sight has a verb, 'seem' says the rest. In a language whose adjectives are verbs, the adjective after any of these but an inchoative is said bare beside it, as Mandarin *biàn dà* 'become big' has it.
+
+Nobody counts these, so the odds are guesses: an affix for becoming in three languages in ten that have affixes, and verbs for the senses most often for sight alone or sight and hearing, and for all five in one language in ten.
 
 ### Existentials
 

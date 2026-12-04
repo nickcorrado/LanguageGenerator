@@ -60,11 +60,10 @@ enum Sense { Sight, Hearing, Touch, Smell, Taste }
 ### How it's read and said
 
 - **The clause file** writes each with a verb of its own, `become`, `remain`, `seem`, `look`, `sound`, `feel`, `smell` and `taste`, taking be's `noun:`, `adjective:` and `location:`, and `like:` as an attribute, and nothing else but `time:` and `duration:`, as be does. *Grow* and *get* are written `become`, and *stay* `remain`. Each of the perception verbs is a plain verb where it has an object, as in `look  object:...` or `smell  object:bread.DEF`, and a copula-like verb where it has an attribute, so `look` with neither is a plain verb too, as in *you look down*.
-- **Becoming** is a verb of its own, as German *werden* and Japanese *naru* are, or an inchoative affix on the adjective, glossed INCH, as Turkish *kalın-laş* 'thick-INCH' is, which makes a verb of it, so it takes the tense. A noun or a place can't take the affix, so a language with one says them with a verb, which is mostly its copula, as Turkish *ol-* is.
+- **Becoming** is a verb of its own, as German *werden* and Japanese *naru* are, or an inchoative affix on the adjective, glossed INCH, as Turkish *kalın-laş* 'thick-INCH' is, which makes a verb of it, so it takes the tense. A noun or a place can't take the affix, so a language with one says them with its verb for becoming, as Turkish says *doktor ol-* 'become a doctor'.
 - **Remaining** is a verb of its own, as nearly every language has.
 - **Appearing** is a verb for each sense the language tells apart, and one for 'seem'. Viberg's hierarchy, sight, hearing, touch, then smell and taste, says which: a language that has a verb for a sense has one for each sense above it, and the senses below share the lowest one's, as Swahili *-sikia* is both 'hear' and 'feel'. A language with none has 'seem' for all of them. These are words of the closed class, coined as the copula is, so sharing one isn't the colexification the lexicon doesn't have yet.
-- **In a language whose adjectives are verbs,** the adjective under a copula-like verb is said as an event under another verb is, at the rank the language gives the event under 'begin', as Japanese *samu-ku naru* 'cold-ADV become' and Korean *chuw-eo boinda* 'cold-CONN look' are, and an inchoative affix goes on it as on any adjective.
-- **None is ever dropped,** as a copula is in the present in some languages, since each says something be doesn't. An honored subject puts the honorific affix on them as on the copula.
+- **In a language whose adjectives are verbs,** the adjective under a copula-like verb is said bare beside it, as Mandarin *biàn dà* 'become big' has it, and an inchoative affix goes on it as on any adjective.- **None is ever dropped,** as a copula is in the present in some languages, since each says something be doesn't. An honored subject puts the honorific affix on them as on the copula.
 
 Nobody counts these, so the odds are guesses: a verb for becoming more often than an affix, and how far down Viberg's hierarchy a language's verbs go, mostly sight alone or sight and hearing. Each is a setting.
 
@@ -174,7 +173,7 @@ Each lands with what it says, so no type is in the code with nothing to build it
 
 ## What's built
 
-Nothing yet. Copula-like verbs land with this document.
+Copula-like verbs, without appearing's experiencer: `Copula` on `Being`, the clause file's `become`, `remain`, `seem` and the senses' verbs, `like:` as what be or one of them says, and a stage deciding becoming's form and how far down Viberg's hierarchy the senses' verbs go, with the `becoming` and `sense-verbs` settings.
 
 ## Names
 

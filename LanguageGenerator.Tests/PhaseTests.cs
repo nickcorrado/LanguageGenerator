@@ -67,7 +67,7 @@ public class PhaseTests
             Complementing(ComplementKind.Event, Declared(new Event(new Doing("sleep", null), BareNoun("cat", Number.Singular), [], []), Tense.Present, null, false), false)),
             Dog, [], []), Tense.Past, Viewpoint.Perfective, false) },
         { "what's begun is said with be", Phased("begin", Tense.Past, Viewpoint.Perfective,
-            Declared(new Event(new Being(new Adjective("big", null)), Dog, [], []), Tense.Present, null, false), negative: false) },
+            Declared(new Event(new Being(new Adjective("big", null), new Plain()), Dog, [], []), Tense.Present, null, false), negative: false) },
         { "nothing is begun", Declared(new Event(new Doing("begin", null), Dog, [], []), Tense.Past, Viewpoint.Perfective, false) },
         { "what's begun is a thing", Declared(new Event(new Doing("begin", Fish), Dog, [], []), Tense.Past, Viewpoint.Perfective, false) },
     };

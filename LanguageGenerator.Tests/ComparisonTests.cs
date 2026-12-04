@@ -276,7 +276,7 @@ public class ComparisonTests
     [InlineData("be.ABIL  subject:dog  adjective:big.CMPR  hearer:below.close", "A comparison can't take ABIL")]
     [InlineData("be  subject:dog  adjective:big.CMPR.CMPR  hearer:below.close", "more than one CMPR")]
     [InlineData("be  subject:dog  adjective:big.PL  hearer:below.close", "adjectives have no features but CMPR")]
-    [InlineData("be  subject:dog  adjective:big  like:cat  hearer:below.close", "be can't say what its subject is like yet")]
+    [InlineData("be  subject:dog  adjective:big  like:cat  hearer:below.close", "be says one thing of its subject")]
     [InlineData("walk  subject:dog  like:what  hearer:below.close", "can't ask what something is like")]
     [InlineData("walk  subject:dog  like:cat  like:fish  hearer:below.close", "more than one like")]
     public void Parse_BadComparativesAndSimiles_SayWhy(string gloss, string message) =>
@@ -291,7 +291,7 @@ public class ComparisonTests
         Assert.Equal(new Event(new Doing("walk", null), DogThat(new Adjective("big", new Comparative((Argument)Cat, null))), [], []), EventOf(Parsed("walk  subject:(dog big.CMPR  standard:cat)  hearer:below.close")));
         Assert.Equal(new Event(new Doing("walk", null), Dog, [], [new Manner(new Adjective("slow", new Comparative((Argument)Cat, new Much())))]),
             EventOf(Parsed("walk  subject:dog  manner:slow.CMPR.INTS  standard:cat  hearer:below.close")));
-        Assert.Equal(new Event(new Being(new AdjectiveCoordination(Conjunction.And, [new("big", new Comparative(null, null)), new("old", null)])), Dog, [], []),
+        Assert.Equal(new Event(new Being(new AdjectiveCoordination(Conjunction.And, [new("big", new Comparative(null, null)), new("old", null)]), new Plain()), Dog, [], []),
             EventOf(Parsed("be  subject:dog  adjective:(and big.CMPR old)  hearer:below.close")));
     }
 
@@ -320,7 +320,7 @@ public class ComparisonTests
         Assert.All(GeneratedLanguages.Sample, l =>
         {
             var joined = new AdjectiveCoordination(Conjunction.And, [new("big", new Comparative(null, null)), new("old", new Comparative(null, null))]);
-            var sentence = Syntax.Realize(l, Hearers.Familiar, DogIsBig.WithEvent(e => e with { Predicate = new Being(joined) }), "x");
+            var sentence = Syntax.Realize(l, Hearers.Familiar, DogIsBig.WithEvent(e => e with { Predicate = new Being(joined, new Plain()) }), "x");
 
             Assert.Equal(2, sentence.Words.Sum(w => w.Gloss.Split('-', '.', '[', ']').Count(g => g == "CMPR")));
         });
@@ -349,7 +349,7 @@ public class ComparisonTests
     //'the dog that is big' as a relative clause, compared or said plainly
     private static Sentence DogThatIs(Adjective adjective) => DogWalks.WithEvent(e => e with
     {
-        Subject = new NounPhrase(new Noun("dog", Number.Singular, [], null, null, null, null, null), new Proposition(new Event(new Being(adjective), new Gap(null), [], []), Tense.Present), new Unregarded()),
+        Subject = new NounPhrase(new Noun("dog", Number.Singular, [], null, null, null, null, null), new Proposition(new Event(new Being(adjective, new Plain()), new Gap(null), [], []), Tense.Present), new Unregarded()),
     });
 
     [Fact]
@@ -426,11 +426,11 @@ public class ComparisonTests
         Assert.Contains(message, Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse($"x\n  {gloss}")).Message);
 
     //'than the cat should be', which can't be deranked yet, and 'than the cat walked', which can
-    private static Propositional CatShouldBe { get; } = new Proposition(new Modalized(SituationalModality.Advisability, new Event(new Being(new Adjective("big", new DegreeGap())), Cat, [], [])), Tense.Present);
+    private static Propositional CatShouldBe { get; } = new Proposition(new Modalized(SituationalModality.Advisability, new Event(new Being(new Adjective("big", new DegreeGap()), new Plain()), Cat, [], [])), Tense.Present);
     private static Propositional CatWalked { get; } = new Proposition(new Event(new Doing("walk", null), Cat, [], [new Manner(new Adjective("big", new DegreeGap()))]), Tense.Past);
 
     private static Rendering BiggerThan(Language l, Propositional standard) =>
-        Syntax.Realize(l, Hearers.Familiar, DogIsBig.WithEvent(e => e with { Predicate = new Being(new Adjective("big", new Comparative(standard, null))) }), "x");
+        Syntax.Realize(l, Hearers.Familiar, DogIsBig.WithEvent(e => e with { Predicate = new Being(new Adjective("big", new Comparative(standard, null)), new Plain()) }), "x");
 
     private static Rendering WalksBiggerThan(Language l, Propositional standard) =>
         Syntax.Realize(l, Hearers.Familiar, DogWalks.WithEvent(e => e with { Adverbs = [new Manner(new Adjective("big", new Comparative(standard, null)))] }), "x");
@@ -438,7 +438,7 @@ public class ComparisonTests
     [Fact]
     public void Parse_ClauseStandard_HasItsComparisonsWordAsItsGap()
     {
-        Propositional catIs = new Proposition(new Event(new Being(new Adjective("big", new DegreeGap())), Cat, [], []), Tense.Present);
+        Propositional catIs = new Proposition(new Event(new Being(new Adjective("big", new DegreeGap()), new Plain()), Cat, [], []), Tense.Present);
         Propositional catWalked = new Proposition(new Event(new Doing("walk", null), Cat, [], [new Manner(new Adjective("slow", new DegreeGap()))]), Tense.Past);
 
         Assert.Equal(new Adjective("big", new Comparative(catIs, null)), PredicateOf<Being>(Parsed("be  subject:dog  adjective:big.CMPR  standard:[be  subject:cat  adjective:_]  hearer:below.close")).Attribute.Value);
@@ -492,7 +492,7 @@ public class ComparisonTests
         Assert.All(GeneratedLanguages.Sample.Where(l => l.Comparison.Value is not ParticleComparison), l =>
         {
             var first = Syntax.Realize(l, Hearers.Familiar, DogIsBig, "x");
-            var denial = new Proposition(new Negated(new Modalized(SituationalModality.Advisability, new Event(new Being(new Adjective("big", null)), Cat, [], []))), Tense.Present);
+            var denial = new Proposition(new Negated(new Modalized(SituationalModality.Advisability, new Event(new Being(new Adjective("big", null), new Plain()), Cat, [], []))), Tense.Present);
             var second = Syntax.Realize(l, Hearers.Familiar, (Clause)new Declarative(denial), "x");
 
             Assert.Equal(first.Words.Concat(second.Words).Select(w => w.Gloss), BiggerThan(l, CatShouldBe).Words.Select(w => w.Gloss));
