@@ -837,6 +837,7 @@ public static class Syntax
                 speech.Language.Passive ?? throw new ArgumentException("A language without a passive says it as the active.", nameof(spine)), rank),
             Being { Attribute.Value: Adjective { Grade.Value: Comparative compared } } being => ComparativeWords(speech, spine, being, compared, rank),
             Being being => Copular(speech, spine, being, rank, []),
+            Existing existing => Existential(speech, spine, existing, rank),
         };
     }
 
@@ -1100,6 +1101,93 @@ public static class Syntax
             : PredicateComplement(speech, being.Attribute, subject);
         var copula = Drops(locational: false) ? null : Be(predication.Copula);
         return new(Flat(Order(speech.Language.WordOrder, subjectWords, copula is null ? [] : Linearized(speech, copula), complement, WhereObliquesGo(speech, modifiers))), copula?.Outermost.Root);
+    }
+
+    /*
+      a clause saying that something is, with the language's existential: the verb that says where,
+      'have' or a word of its own, which an honored pivot's honorific word for 'exist' takes the
+      place of, as Korean gyesida does, and the speaker's humble one, as Japanese orimasu does.
+      What goes in the subject's place is the pivot, as a clause saying where it is has it; the
+      place, with the pivot in the object's place, as Russian v dome sobaka 'in house dog' and
+      Japanese tsukue ni hon ga aru 'desk at book is' have it; nothing, with the pivot there too, as
+      Spanish hay un mapa does; or 'there' or 'it', with the place among the obliques. The pivot is
+      the object of 'have', in the object's case, and otherwise the subject in whichever place, so
+      it takes the subject's case and, where the language's existential agrees, the verb's
+      agreement; a verb that doesn't agrees as with 'it'. A negation right over the verb, the
+      negation a negative indefinite brings included, takes the negative existential, where there is
+      one, in place of both, as Turkish yok-tu 'there wasn't' takes the past. The verb that says
+      where is left out as it is in a clause saying where something is, as Russian v dome sobaka has
+      none, and its other words never are
+     */
+    private static ClauseWords Existential(Speech speech, Spine spine, Existing existing, Rank rank)
+    {
+        if (rank.Value is not Balanced balanced || spine.HasPhase)
+        {
+            throw new ArgumentException("Only a clause with a verb is deranked or said with a phase.", nameof(rank));
+        }
+        if (spine.Tense is not { } tense)
+        {
+            throw new ArgumentException("A command can't say that something is yet.", nameof(spine));
+        }
+        if (existing.Location is { Role: not Role.Location } other)
+        {
+            throw new ArgumentException($"A clause saying that something is can say where it is, but not its {other.Role}.", nameof(existing));
+        }
+        var language = speech.Language;
+        var existential = language.Existential;
+        var @event = spine.Event;
+        var pivot = @event.Subject;
+        var location = existing.Location;
+        Pronoun it = new ThirdPerson(Number.Singular, null, new Unregarded());
+
+        var politeness = language.Politeness;
+        var honored = Honored(speech, pivot);
+        var respectful = honored && politeness.Honoring.Words.Contains(LanguageGenerator.Existential.Meaning) ? language.Lexicon.Verb(LanguageGenerator.Existential.Meaning, Respect.Honorific)
+            : !honored && politeness.Humbling.Words.Contains(LanguageGenerator.Existential.Meaning) && DefersBefore(speech, pivot) ? language.Lexicon.Verb(LanguageGenerator.Existential.Meaning, Respect.Humble)
+            : null;
+        //an honorific or humble word says that something is as a word of its own does, with the pivot its subject
+        var pivotIsObject = respectful is null && existential.PivotIsObject;
+
+        Argument? subject = existential.Subject switch
+        {
+            ExistentialSubject.Pivot => pivot,
+            ExistentialSubject.Location => location?.Argument,
+            ExistentialSubject.It => it,
+            ExistentialSubject.None or ExistentialSubject.There => null,
+            _ => throw new ArgumentOutOfRangeException(nameof(existing), existential.Subject, null),
+        };
+        var @object = existential.Subject == ExistentialSubject.Pivot ? null : (Argument?)pivot;
+        var placed = existential.Subject == ExistentialSubject.Location ? null : location;
+        var concorded = Concord(speech, spine, subject, @object, [.. placed is { } at ? [at.Argument] : Array.Empty<Argument>(), .. ObliqueArguments(@event.Obliques)]);
+
+        var negated = respectful is null && existential.Negative is not null && concorded.Operators is [{ Value: Polarity }, ..];
+        var said = negated ? concorded with { Operators = [.. concorded.Operators.Skip(1)] } : concorded;
+        var verb = negated ? existential.Negative! : respectful ?? existential.Verb switch
+        {
+            LocationalExistential => language.Predication.CopulaFor(locational: true),
+            HaveExistential => language.Lexicon.Verb(LanguageGenerator.Existential.HaveMeaning),
+            OwnExistential own => own.Word,
+        };
+        var drops = !negated && respectful is null && existential.Verb.Value is LocationalExistential && DropsCopula(speech, said, tense, locational: true);
+        IReadOnlyList<VerbLayer> honor = respectful is null && !pivotIsObject ? [.. HonorLayers(speech, pivot)] : [];
+        var agreesWith = !pivotIsObject && existential.Agrees ? pivot : it;
+        var complex = drops ? null : Complex(speech, new Respectful(verb, honor), said with { Event = said.Event with { Subject = agreesWith } }, rank, null);
+
+        var pivotWords = pivotIsObject ? Inflect(speech, pivot, Role.DirectObject) : SubjectWords(speech, spine, rank, Role.IntransitiveSubject);
+        var subjectWords = existential.Subject switch
+        {
+            ExistentialSubject.Pivot => pivotWords,
+            ExistentialSubject.Location => location is { } where ? Oblique(speech, where) : [],
+            ExistentialSubject.None => [],
+            ExistentialSubject.There => Oblique(speech, new Oblique(Role.Location, new DemonstrativePlace(Distance.Distal), Configuration.At)),
+            ExistentialSubject.It => Subject(speech, it, Role.IntransitiveSubject),
+            _ => throw new ArgumentOutOfRangeException(nameof(existing), existential.Subject, null),
+        };
+        IReadOnlyList<(Closeness Rank, IReadOnlyList<Word> Words)> modifiers =
+            [(Closeness.Reason, balanced.Adverbs), .. placed is { } there ? [(Closeness.Place, Oblique(speech, there))] : Array.Empty<(Closeness, IReadOnlyList<Word>)>(),
+                .. Adverbials(speech, @event.Adverbs, @event.Obliques)];
+        return new(Flat(Order(language.WordOrder, subjectWords, complex is null ? [] : Linearized(speech, complex),
+            existential.Subject == ExistentialSubject.Pivot ? null : pivotWords, WhereObliquesGo(speech, modifiers))), complex?.Outermost.Root);
     }
 
     /*

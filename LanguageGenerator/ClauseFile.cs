@@ -587,9 +587,9 @@ public static class ClauseFile
         {
             throw new ClauseFormatException($"Only a passive verb takes an agent:, as in {verb}.PASS subject:light agent:figure for 'the light is {verb}ed by a figure'.", number);
         }
-        if (features.Passive && (features.Imperative || verb == "be"))
+        if (features.Passive && (features.Imperative || verb is "be" or "exist"))
         {
-            throw new ClauseFormatException(verb == "be" ? "be can't be passive." : "A command can't be passive yet.", number);
+            throw new ClauseFormatException(verb is "be" or "exist" ? $"{verb} can't be passive." : "A command can't be passive yet.", number);
         }
         /*
           a standard: goes with the clause's one comparative, be's adjective: or a manner:. A comparison
@@ -641,7 +641,7 @@ public static class ClauseFile
             //the one comparative manner, which the checks above make sure of
             adverbs = [.. adverbs.Select((a, i) => i == manners[0] ? new Manner(Compared(((Manner)a.Value!).Adjective, standard.GetValueOrDefault())) : a)];
         }
-        var @event = new Event(predicate, subject, verb == "be" ? CopularObliques(roles) : roles.AllObliques,
+        var @event = new Event(predicate, subject, verb is "be" or "exist" ? CopularObliques(roles) : roles.AllObliques,
             [.. adverbs, .. adverb is { } why ? [new QuestionAdverbial(why)] : Array.Empty<Adverbial>()]);
         //a negative indefinite says the clause is negated, and a language whose verb takes negation
         //beside one adds it itself
@@ -1173,13 +1173,20 @@ public static class ClauseFile
 
     /*
       what a clause says of its subject: with be, what or where it is, or told, what or where to be;
-      a passive's subject is its patient, so it has no object
+      with exist, that it is, and where, if anywhere; a passive's subject is its patient, so it has
+      no object
      */
     private static Predicate ToPredicate(string verb, VerbFeatures features, ClauseRoles roles, int number)
     {
         if (verb == "be")
         {
             return new Being(CopularAttribute(roles, number));
+        }
+        if (verb == "exist")
+        {
+            return features.Imperative
+                ? throw new ClauseFormatException("A command can't say that something is yet, as in 'let there be light'.", number)
+                : new Existing(ExistentialLocation(roles, number));
         }
         RejectAttribute(verb, roles, number);
         if (!features.Passive)
@@ -1224,6 +1231,20 @@ public static class ClauseFile
             throw new ClauseFormatException("be needs a noun, adjective or location saying what or where its subject is, as in noun:fool, adjective:big or location:house.", number);
         }
         return attribute.GetValueOrDefault();
+    }
+
+    //where exist says its subject is, if anywhere, as in location.in:watchtower
+    private static Oblique? ExistentialLocation(ClauseRoles roles, int number)
+    {
+        if (roles.Arguments.ContainsKey("object") || roles.Attribute.HasValue)
+        {
+            throw new ClauseFormatException("exist says that its subject is, and where: what's there is its subject, as in exist  subject:map.NDF  location.in:watchtower.DEF for 'there is a map in the watchtower'.", number);
+        }
+        if (roles.Obliques.Find(o => o.Role != "location" && !CopularRoles.Contains(o.Role)) is { Role: { } other })
+        {
+            throw new ClauseFormatException($"exist can't take {A(other)} yet, only a location: saying where its subject is, and time: or duration:.", number);
+        }
+        return roles.Obliques.Find(o => o.Role == "location") is { Oblique: { } location } ? location : null;
     }
 
     private static void RejectAttribute(string verb, ClauseRoles roles, int number)

@@ -137,6 +137,8 @@ public class SpecTests
         { """{ "consonants": [] }""", "at least one sound" },
         { """{ "vowels": ["a", "i", "a"] }""", "more than once" },
         { """{ "vowel-dropoff": 1.5 }""", "isn't between" },
+        { """{ "existential": "Have", "existential-subject": "Pivot" }""", "can't be Pivot" },
+        { """{ "existential-subject": "Pivot", "existential-agreement": false }""", "existential-agreement can't be false" },
     };
 
     [Theory]

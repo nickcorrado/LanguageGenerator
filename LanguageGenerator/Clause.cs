@@ -45,7 +45,7 @@ public record Event(Predicate Predicate, Argument Subject, ValueList<Oblique> Ob
     {
         Being { Attribute.Value: Adjective adjective } => [adjective],
         Being { Attribute.Value: AdjectiveCoordination together } => together.Adjectives,
-        Doing or Done or Being => [],
+        Doing or Done or Being or Existing => [],
     };
 
     /// <summary>The event with each of its roles filled with what this makes of what fills it now, and its manners' standards.</summary>
@@ -209,10 +209,10 @@ public record Interrogative(Propositional Propositional);
 /// </summary>
 public record Directive(StateOfAffairs StateOfAffairs);
 
-/// <summary>What a clause says of its subject: what it does, what's done to it, or what or where it is.</summary>
-public union Predicate(Doing, Done, Being)
+/// <summary>What a clause says of its subject: what it does, what's done to it, what or where it is, or that it is at all.</summary>
+public union Predicate(Doing, Done, Being, Existing)
 {
-    /// <summary>What fills the roles it has besides the subject: an object, an agent, or where be says the subject is.</summary>
+    /// <summary>What fills the roles it has besides the subject: an object, an agent, or where be or existing says the subject is.</summary>
     public IEnumerable<Filler> Fillers => this switch
     {
         Doing { Object: { } o } => [new Filler(o, Role.DirectObject, null)],
@@ -221,6 +221,8 @@ public union Predicate(Doing, Done, Being)
         Done => [],
         Being { Attribute.Value: Oblique location } => [new Filler(location.Argument, location.Role, location)],
         Being => [],
+        Existing { Location: { } location } => [new Filler(location.Argument, location.Role, location)],
+        Existing => [],
     };
 
     /// <summary>The arguments it says: its fillers', what be says its subject is, or what its comparisons' standards are.</summary>
@@ -229,7 +231,7 @@ public union Predicate(Doing, Done, Being)
         Being { Attribute.Value: NounPhrase noun } => [noun],
         Being { Attribute.Value: Adjective adjective } => adjective.Arguments,
         Being { Attribute.Value: AdjectiveCoordination together } => together.Adjectives.SelectMany(a => a.Arguments),
-        Doing or Done or Being => Fillers.Select(f => f.Argument),
+        Doing or Done or Being or Existing => Fillers.Select(f => f.Argument),
     };
 
     /// <summary>It with each of its fillers what this makes of it.</summary>
@@ -241,6 +243,8 @@ public union Predicate(Doing, Done, Being)
         Being { Attribute.Value: Adjective adjective } being => being with { Attribute = adjective.Refilled(fill) },
         Being { Attribute.Value: AdjectiveCoordination together } being => being with { Attribute = together with { Adjectives = [.. together.Adjectives.Select(a => a.Refilled(fill))] } },
         Being being => being,
+        Existing { Location: { } location } existing => existing with { Location = location with { Argument = fill(location.Argument) } },
+        Existing existing => existing,
     };
 }
 
@@ -278,6 +282,15 @@ public union Attribute(NounPhrase, Adjective, AdjectiveCoordination, Oblique);
 /// </summary>
 //a clause with one has obliques saying only when and for how long
 public record Being(Attribute Attribute);
+
+/// <summary>
+/// That a clause's subject is at all, or is somewhere, as in 'there is a map in the watchtower' or
+/// 'this village exists', which many languages say unlike where a thing is, as Russian v dome
+/// sobaka 'in house dog' puts the place first and Spanish hay un mapa says it with 'have'. The
+/// subject is what's said to be, the pivot, which a language may say as its verb's object.
+/// </summary>
+//a clause with one has obliques saying only when and for how long, as be's does
+public record Existing(Oblique? Location);
 
 /// <summary>A clause, or clauses joined or one under another, as a line says them.</summary>
 public union Sentence(Clause, Coordinated<Sentence>, Subordinated);

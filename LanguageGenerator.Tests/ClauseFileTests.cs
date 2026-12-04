@@ -266,6 +266,37 @@ public class ClauseFileTests
     }
 
     [Fact]
+    public void Parse_Exist_SaysThatItsSubjectIs_AndWhere()
+    {
+        Assert.Equal(Declared(new Event(new Existing(new Oblique(Role.Location, BareNoun("house", Number.Singular), Configuration.In)), BareNoun("dog", Number.Singular), [], []), Tense.Past, null, true),
+            Stated(Single("there wasn't a dog in the house\n  exist.PST.NEG  subject:dog  location.in:house  hearer:below.close").Utterance).Value);
+        Assert.Equal(Declared(new Event(new Existing(null), BareNoun("village", Number.Singular), [], []), Tense.Present, null, false),
+            Stated(Single("the village exists\n  exist  subject:village  hearer:below.close").Utterance).Value);
+    }
+
+    [Fact]
+    public void Parse_Exist_KeepsWhenButNotOtherObliques()
+    {
+        var clause = Verbal(Single("there was a dog in the house at night\n  exist.PST  subject:dog  location:house  time:night  hearer:below.close"));
+
+        Assert.Equal(Role.Time, Assert.Single(clause.Event.Obliques).Role);
+        Assert.Equal(Role.Location, PredicateOf<Existing>(clause).Location!.Role);
+    }
+
+    [Theory]
+    [InlineData("x\n  exist subject:dog object:cat  hearer:below.close", "what's there is its subject")]
+    [InlineData("x\n  exist subject:dog noun:cat  hearer:below.close", "what's there is its subject")]
+    [InlineData("x\n  exist subject:dog adjective:big  hearer:below.close", "what's there is its subject")]
+    [InlineData("x\n  exist subject:dog goal:house  hearer:below.close", "exist can't take a goal yet")]
+    [InlineData("x\n  exist subject:dog like:cat  hearer:below.close", "exist can't take")]
+    [InlineData("x\n  exist.PASS subject:dog  hearer:below.close", "exist can't be passive")]
+    [InlineData("x\n  exist.IMP subject:dog  hearer:below.close", "let there be light")]
+    public void Parse_ExistMistakes_SayWhat(string text, string message)
+    {
+        Assert.Contains(message, Error(text).Message);
+    }
+
+    [Fact]
     public void Parse_NounWithAdjectives_KeepsThemInOrder()
     {
         var clause = Verbal(Single("the big old dogs saw the cat\n  see.PST  subject:(dog.PL big old)  object:(cat)  hearer:below.close"));

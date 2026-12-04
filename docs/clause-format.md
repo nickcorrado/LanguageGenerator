@@ -113,6 +113,16 @@ The verb `be` says what its subject is, with `noun:fool` or `adjective:big` in p
 
 `be.IMP` says what or where to be, as in `be.IMP  adjective:careful`.
 
+### `exist`
+
+The verb `exist` says that its subject is, as 'there is' and 'exists' do, and where, with `location:` and a configuration, if the sentence says. Like `be`, it takes nothing else but `time:` and `duration:`. What's said to be is its subject, whatever English puts first, and each language says it its own way (see [Existentials](grammar.md#existentials)). It can't be passive, or a command, as in 'let there be light', yet.
+
+| Written | Means |
+| --- | --- |
+| `exist  subject:map.NDF  location.in:watchtower.DEF` | 'there is a map in the watchtower' |
+| `exist.PST.NEG  subject:boat.PL` | 'there were no boats' |
+| `exist  subject:village.PROX` | 'this village exists' |
+
 ### Comparison
 
 `CMPR` on an adjective says 'more', wherever it is: what `be` says of its subject, an adjective in a noun phrase, a manner, or one of adjectives joined. `standard:` says what it's compared with, if anything is: a noun phrase, or a clause in brackets with `_` as its `adjective:` or `manner:`, standing for what's compared, as comparative deletion leaves it out. `standard:` goes with a clause's one comparative, `be`'s adjective or a manner, and inside a noun phrase's parentheses with its comparative adjective. `INTS` with `CMPR` is 'much', as `small.CMPR.INTS` is 'much smaller'. See the [degree model](degree-model.md).

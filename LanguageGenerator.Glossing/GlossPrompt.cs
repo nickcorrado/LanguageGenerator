@@ -223,6 +223,19 @@ public static class GlossPrompt
               the queen is in the house
                 be  subject:queen.DEF  location.in:house.DEF
 
+            The verb exist says that its subject is, as 'there is', 'there are' and 'exists' do, and
+            where, if the sentence says, with location:, and nothing else but time: and duration:.
+            What's there is its subject, whatever English puts first, since many languages say
+            'there is a map' unlike 'the map is there'. Use be for where a thing already known is,
+            and exist for a thing said to be somewhere, as 'there is' says:
+
+              there is a map in the watchtower
+                exist  subject:map.NDF  location.in:watchtower.DEF
+              there were no boats
+                exist.PST  subject:(boat.PL no)
+              the village exists
+                exist  subject:village.DEF
+
             CMPR on an adjective, in its plain form, says 'more', as tall.CMPR for 'taller' or 'more
             tall', wherever the adjective is: what be says, one in a noun phrase, or a manner. standard:
             says what it's compared with, if the sentence says, as a noun phrase or as a clause. One in

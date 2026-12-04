@@ -41,6 +41,46 @@ public class PredicationSettingTests
     }
 
     [Fact]
+    public void Generate_ExistentialSettingsFixed_HaveThem()
+    {
+        var spec = SpecFile.Parse("""{ "existential": "Own", "existential-subject": "Location", "existential-agreement": false, "negative-existential": true }""");
+
+        Assert.All(Enumerable.Range(0, 10).Select(seed => Generator.Generate(seed, spec)), l =>
+        {
+            var word = Assert.IsType<OwnExistential>(l.Existential.Verb.Value).Word;
+            Assert.Equal(ExistentialSubject.Location, l.Existential.Subject);
+            Assert.False(l.Existential.Agrees);
+            Assert.NotNull(l.Existential.Negative);
+            Assert.NotEqual(l.Predication.Copula.Root.Form, word.Root.Form);
+        });
+    }
+
+    [Fact]
+    public void Write_Existential_KeepsHaveFromWhatsSaidToBeAsItsSubject()
+    {
+        var have = new Existential(new HaveExistential(), ExistentialSubject.None, false, null);
+        var pivot = new Existential(new LocationalExistential(), ExistentialSubject.Pivot, true, null);
+
+        Assert.Throws<NoFormException>(() => Settings.ExistentialVerb.Write(pivot, [ExistentialVerbKind.Have]));
+        Assert.Throws<NoFormException>(() => Settings.ExistentialSubject.Write(have, [ExistentialSubject.Pivot]));
+        Assert.Throws<NoFormException>(() => Settings.ExistentialAgreement.Write(have, [true]));
+        Assert.Throws<NoFormException>(() => Settings.ExistentialAgreement.Write(pivot, [false]));
+        Assert.Equal(ExistentialVerbKind.Have, Settings.ExistentialVerb.Write(pivot with { Subject = ExistentialSubject.Location, Agrees = false }, [ExistentialVerbKind.Have]).Kind);
+    }
+
+    [Fact]
+    public void Write_ExistentialWords_AreTakenAwayButNeverMade()
+    {
+        var with = GeneratedLanguages.Sample.Select(l => l.Existential).First(e => e.Verb.Value is OwnExistential && e.Negative is not null);
+        var without = with with { Verb = new LocationalExistential(), Negative = null };
+
+        Assert.Equal(ExistentialVerbKind.Locational, Settings.ExistentialVerb.Write(with, [ExistentialVerbKind.Locational]).Kind);
+        Assert.Null(Settings.NegativeExistential.Write(with, [false]).Negative);
+        Assert.Throws<NoFormException>(() => Settings.ExistentialVerb.Write(without, [ExistentialVerbKind.Own]));
+        Assert.Throws<NoFormException>(() => Settings.NegativeExistential.Write(without, [true]));
+    }
+
+    [Fact]
     public void Write_LocationalCopula_IsTakenAwayButNeverMade()
     {
         var with = GeneratedLanguages.Sample.Select(l => l.Predication).First(p => p.LocationalCopula is not null);

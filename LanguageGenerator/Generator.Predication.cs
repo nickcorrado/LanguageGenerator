@@ -39,4 +39,55 @@ public static partial class Generator
         var form = forms.Draw(() => GenerateForm(rand, phonology, 0, maxSyllables: 1));
         return predication with { LocationalCopula = new Lexeme(CoinRoot(rand, phonology, form, "be.at"), PartOfSpeech.Verb) };
     }
+
+    /*
+      guesses, since nobody counts these, after Creissels' types: most often the verb that says
+      where, as across much of Africa and Eurasia; a word of its own, as Turkish var and Hebrew yesh;
+      and 'have', mostly in a few areas, as Romance, the Balkans and Southeast Asia
+     */
+    private static readonly (ExistentialVerbKind Value, int Weight)[] ExistentialVerbWeights =
+        [(ExistentialVerbKind.Locational, 50), (ExistentialVerbKind.Own, 30), (ExistentialVerbKind.Have, 20)];
+
+    /*
+      guesses too: the place first, as Russian v dome sobaka and Japanese tsukue ni hon ga aru have
+      it, most often; an expletive mostly in Europe, where pronouns aren't dropped; and with 'have',
+      never what's said to be, since it's the object
+     */
+    private static readonly (ExistentialSubject Value, int Weight)[] ExistentialSubjectWeights =
+        [(ExistentialSubject.Location, 40), (ExistentialSubject.Pivot, 25), (ExistentialSubject.None, 20), (ExistentialSubject.There, 10), (ExistentialSubject.It, 5)];
+    private static readonly (ExistentialSubject Value, int Weight)[] HaveExistentialSubjectWeights =
+        [(ExistentialSubject.Location, 40), (ExistentialSubject.None, 45), (ExistentialSubject.There, 10), (ExistentialSubject.It, 5)];
+
+    //a guess at how many languages have a word of their own for 'there isn't', which Veselinova finds common
+    private const double NegativeExistentialShare = 0.4;
+
+    /*
+      how the language says that something is: its verb, what goes in the subject's place, whether
+      the verb agrees with what's said to be, as 'have' never does and a verb whose subject it is
+      always does, and a word for 'there isn't'. Its
+      own words are one syllable, as frequent words are, and redrawn a few times to keep them from
+      sounding like the copulas or each other
+     */
+    public static Existential GenerateExistential(Random rand, Predication predication, Phonology phonology)
+    {
+        var kind = Sampling.Categorical(rand, ExistentialVerbWeights);
+        var subject = Sampling.Categorical(rand, kind == ExistentialVerbKind.Have ? HaveExistentialSubjectWeights : ExistentialSubjectWeights);
+        var agrees = kind != ExistentialVerbKind.Have && (subject == ExistentialSubject.Pivot || rand.NextDouble() < 0.5);
+        var forms = new DistinctForms(draws: 11);
+        forms.Take(predication.Copula.Root.Form);
+        if (predication.LocationalCopula is { } locational)
+        {
+            forms.Take(locational.Root.Form);
+        }
+        Lexeme Coin(string gloss) => new(CoinRoot(rand, phonology, forms.Draw(() => GenerateForm(rand, phonology, 0, maxSyllables: 1)), gloss), PartOfSpeech.Verb);
+        ExistentialVerb verb = kind switch
+        {
+            ExistentialVerbKind.Locational => new LocationalExistential(),
+            ExistentialVerbKind.Have => new HaveExistential(),
+            ExistentialVerbKind.Own => new OwnExistential(Coin("EXIST")),
+            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
+        };
+        var negative = rand.NextDouble() < NegativeExistentialShare ? Coin("NEG.EXIST") : null;
+        return new Existential(verb, subject, agrees, negative);
+    }
 }

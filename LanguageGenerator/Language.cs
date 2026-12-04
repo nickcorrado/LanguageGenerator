@@ -28,6 +28,8 @@ public class Language
     public required Politeness Politeness { get; init; }
     public required Negation Negation { get; init; }
     public required Predication Predication { get; init; }
+    /// <summary>How the language says that something is, as in 'there is a map in the watchtower'.</summary>
+    public required Existential Existential { get; init; }
     public required AdjectiveAgreement AdjectiveAgreement { get; init; }
     public required GenderSystem Genders { get; init; }
     public required NumeralSystem Numerals { get; init; }

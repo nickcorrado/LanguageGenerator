@@ -135,6 +135,16 @@ Any number of negations, modals and aspects, each said where its scope puts it, 
 
 A short copula, glossed COP, which some languages leave out in the present, and adjectives that either take it or inflect like verbs themselves, as in Mandarin *māo dà* 'the cat is big', each in WALS's proportions. Most languages say where something is with a verb of their own, glossed be.at, like Spanish *estar* beside *ser*, and the rest with the copula.
 
+### Existentials
+
+'There is a map in the watchtower' says that something is, and where, which many languages say unlike 'the map is in the watchtower', as Creissels' survey of inverse-locational predication finds. Its verb is the one that says where, as Japanese *aru* and Finnish *olla* are, 'have', as Mandarin *yǒu* and Spanish *hay* are, or a word of its own, glossed EXIST, as Turkish *var* and Hebrew *yesh* are.
+
+In the subject's place goes what's said to be, so the clause is ordered as one saying where it is; the place, with what's said to be in the object's place, as Russian *v dome sobaka* 'in house dog' and Japanese *tsukue ni hon ga aru* 'desk at book is' have it; nothing, with it in the object's place too, as Spanish *hay un mapa* has it; or a word standing in, the language's 'there', as English *there*, French *y* and Italian *ci* are, or a dummy 'it', as French *il* and German *es* are, left unsaid where pronouns are dropped. What's said to be is the object of 'have', in the object's case, and the subject otherwise, wherever it goes. In the subject's place it's agreed with as any subject is, and elsewhere the verb agrees with it, as Russian and English do, or stays third person singular, as Finnish *on* and French *il y a* do, as 'have' always does. The verb that says where is left out where the copula that says where would be, as Russian *v dome sobaka* has none; a word of its own and 'have' are always said.
+
+Many languages have a word of their own for 'there isn't', glossed NEG.EXIST, as Turkish *yok*, Hebrew *eyn* and Mandarin *méiyǒu* are, which Croft finds languages gaining and losing in a cycle. Where there's one, a negation right over the verb takes it in place of both, which then takes the tense and agreement the verb would, as Turkish *yok-tu* 'there wasn't' takes the past, and so does the negation a negative indefinite brings, as in Turkish *kimse yok* 'nobody is there'. An honored subject takes the honorific word for 'exist', where the language has one, as Korean *gyesida* and Japanese *irassharu* are, in place of any of these, and the humble speaker the humble one, as Japanese *orimasu* is.
+
+Nobody counts these, so the odds are guesses: the verb that says where half the time, a word of its own three times in ten and 'have', which is mostly areal, twice; the place in the subject's place most often, and an expletive least; and a word for 'there isn't' in two languages in five.
+
 ### Questions
 
 Yes-no questions by a particle, first, last or after the first word, as Mandarin *ma* and Russian *li* go, by an affix on the verb, by putting the verb first, as German does, or by intonation alone, in WALS 116A's and 92A's proportions.
