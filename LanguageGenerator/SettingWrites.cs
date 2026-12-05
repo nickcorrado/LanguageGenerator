@@ -641,6 +641,23 @@ internal static class SettingWrites
 
     public static Passive? WithPassive(Passive? drawn, bool has) => has ? drawn ?? throw NoForm("A passive") : null;
 
+    //a language can't lose the marker of the side it leans toward marking
+    public static Causatives WithCausative(Causatives drawn, CausativeMarking marking) => marking switch
+    {
+        CausativeMarking.Affix => drawn.Causative is not null ? drawn : throw NoForm("A causative affix"),
+        CausativeMarking.Periphrastic => Causatives.CanLean(drawn.Lean, null, drawn.Middle) ? drawn with { Causative = null }
+            : throw Unfit("A causative said with 'make'", "the language leans toward marking the caused side"),
+        _ => throw new ArgumentOutOfRangeException(nameof(marking), marking, null),
+    };
+
+    public static Causatives WithMiddle(Causatives drawn, bool has) =>
+        has ? (drawn.Middle is not null ? drawn : throw NoForm("A middle"))
+        : Causatives.CanLean(drawn.Lean, drawn.Causative, null) ? drawn with { Middle = null }
+        : throw Unfit("No middle", "the language leans toward marking the uncaused side");
+
+    public static Causatives WithAlternation(Causatives drawn, AlternationLean lean) =>
+        Causatives.CanLean(lean, drawn.Causative, drawn.Middle) ? drawn with { Lean = lean } : throw NoForm($"A lean toward {lean}");
+
     //a marker as an affix, keeping the form and side of the word it was, if it was one
     private static Bound AsAffix(Exponent? drawn, IReadOnlyList<Grammeme> grammemes, string value) => drawn?.Value switch
     {

@@ -27,7 +27,7 @@ public static class GlossCommand
 
     private const string DefaultAnthropicModel = "claude-sonnet-5-5";
     private const string NounHeader = "# What each noun names: M, F, HUM, ANIM or THING. Gender follows from this in languages that\n# have it. Edit freely: glossing again keeps every line here.\n\n";
-    private const string VerbHeader = "# What each verb means, as far as its grammar cares: EMO, DESID, COG or PERC for a verb of feeling,\n# which a language may say with who feels marked as other than the subject, and nothing for any\n# other verb. Edit freely: glossing again keeps every line here.\n\n";
+    private const string VerbHeader = "# What each verb means, as far as its grammar cares: EMO, DESID, COG or PERC for a verb of feeling,\n# which a language may say with who feels marked as other than the subject; ALT.HIGH, ALT.MID or\n# ALT.LOW for one that pairs a change with its causing, by how likely the change is to happen on its\n# own; and nothing for any other verb. Edit freely: glossing again keeps every line here.\n\n";
 
     public static async Task<int> Run(IReadOnlyList<string> args)
     {

@@ -217,7 +217,7 @@ she puts a small iron key on the table
 
 # > "This opens the old watchtower.
 this opens the old watchtower
-  open  subject:PROX  object:(watchtower.DEF old)  hearer:equal.distant
+  open.CAUS  subject:PROX  causee:(watchtower.DEF old)  hearer:equal.distant
 
 # > My husband kept it before he died.
 my husband kept it before he died
@@ -297,13 +297,13 @@ search the room in order to look for hidden objects
   purpose  seek  object:(object.PL hidden)
 
 # > Press the left button to open your bag.
-press the left button in order to open your bag
+press the left button to open your bag
   press.IMP  object:(button.DEF left)  hearer:equal.distant
-  purpose  open  object:(bag possessor:2SG)
+  purpose  open.CAUS  causee:(bag possessor:2SG)
 
 # > The map is rolled inside a leather tube.
-the map is rolled in a leather tube
-  roll.PASS  subject:map.DEF  location.in:(tube.NDF leather)  hearer:equal.distant
+the map is rolled inside a leather tube
+  roll.CAUS.PASS  subject:map.DEF  location.in:(tube.NDF leather)  hearer:equal.distant
 
 # > Someone has drawn a red circle around the old stone circle in the deep woods.
 someone has drawn a red circle around the old stone circle that is in the deep woods
@@ -347,8 +347,8 @@ the thing does not move
   move.NEG  subject:(thing.DEF standing:below.distant)  hearer:equal.distant
 
 # > Slowly, it raises one finger and points at the map.
-slowly it raises one finger and points at the map
-  and  subject:(3SG.N standing:below.distant)  [raise  manner:slow  object:(finger 1)]  [point  goal:map.DEF]  hearer:equal.distant
+slowly, it raises one finger and points at the map
+  and  subject:(3SG.N standing:below.distant)  [rise.CAUS  causee:(finger 1)  manner:slow]  [point  goal:map.DEF]  hearer:equal.distant
 
 # > Then it turns and walks down the stairs, and the humming fades.
 then it turns and walks down the stairs, and the humming fades
@@ -378,7 +378,7 @@ an old iron key
 
 # > It opens a door somewhere in the north.
 it opens a door that is in the north
-  open  subject:3SG.N  object:(door.NDF relative:[be  subject:_  location.in:north.DEF])  hearer:equal.distant
+  open.CAUS  subject:3SG.N  causee:(door.NDF relative:[be  subject:_  location.in:north.DEF])  hearer:equal.distant
 
 # > Item: Healing Moss.
 item: healing moss
@@ -779,7 +779,7 @@ choose your answer
 
 # > Your decision will change the ending of the story.
 your decision will change the ending of the story
-  change.FUT  subject:(decision possessor:2SG)  object:(ending.DEF possessor:story.DEF)  hearer:equal.distant
+  change.CAUS.FUT  subject:(decision possessor:2SG)  causee:(ending possessor:story.DEF)  hearer:equal.distant
 
 # > If you take the net, the children will go home, and you will remain in the circle forever.
 if you take the net, the children will go home, and you will remain in the circle forever

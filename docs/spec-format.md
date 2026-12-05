@@ -147,6 +147,9 @@ Words without a root, particles, are clitics. Each leans on the word with a root
 | `polar-questions` | `InitialParticle`, `FinalParticle`, `SecondParticle`, `Prefix`, `Suffix`, `Inversion`, `Intonation` |
 | `fronts-question-words` | `true` if a question word goes first in its clause, as English who does |
 | `passive` | `true` if the language has a passive |
+| `causative` | `Affix` or `Periphrastic`, how a direct causing is said, as in 'he fed the dogs': with an affix on the verb, as Turkish *ye-dir* 'eat-CAUS', or with 'make'. `Affix` needs words that take affixes |
+| `middle` | `true` if the language has a middle, an affix on a change with no cause given, as Russian *dver' otkryla-s'* 'the door opened-MID'. It needs words that take affixes |
+| `alternation` | `Causative`, `Anticausative`, `Labile` or `Mixed`, which side of pairs like 'the key turns' and 'she turns the key' the language leans toward marking: the caused, the uncaused, neither, or no side much more than another. `Causative` needs a causative affix and `Anticausative` a middle |
 | `modalities-ability-permission`, `modalities-permission-obligation`, `modalities-obligation-advisability` | `true` if the edge of the modality map joins its two modalities, so they share a marker, as English can is both 'able to' and 'allowed to' |
 | `ability-modal`, `permission-modal`, `obligation-modal`, `advisability-modal` | `Affix`, `Verb` or `Particle`, how 'can', 'may', 'must' and 'should' are marked |
 | `modalities-permission-dubitative`, `modalities-obligation-presumptive` | `true` if an epistemic modal shares the marker of the situational one it grew from, as English may and must are both |

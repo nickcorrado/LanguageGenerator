@@ -137,7 +137,7 @@ public static class Syntax
         Interrogative asked => Words(speech, asked),
         Directive told => JoinedUnder(told.StateOfAffairs) is var (aspects, joined)
             ? Joined(speech, joined, aspects, null)
-            : Words(speech, Collected(told.StateOfAffairs, null), new Balanced([], false)),
+            : Words(speech, Recast(speech, Collected(told.StateOfAffairs, null)), new Balanced([], false)),
     };
 
     /// <summary>Who or what a statement is about: its first clause's subject, which is 'you' for most commands.</summary>
@@ -151,9 +151,11 @@ public static class Syntax
     /*
       a clause as its verb says it: its event, its tense, where it states something, and the
       operators the layers around it have the verb say, innermost first, as glosses write them. A
-      directive has no tense, and its subject is who's told
+      directive has no tense, and its subject is who's told. Once it's recast, a causing has the
+      markers its verb is derived with, innermost of all, as a change marked with the middle has,
+      and says it's a causing
      */
-    private record Spine(Event Event, Tense? Tense, ValueList<Operator> Operators)
+    private record Spine(Event Event, Tense? Tense, ValueList<Operator> Operators, ValueList<VerbLayer> Derived, bool Caused)
     {
         //its aspects, innermost first
         public IReadOnlyList<Aspectual> Aspects => [.. Operators.Select(AspectualOf).OfType<Aspectual>()];
@@ -234,7 +236,7 @@ public static class Syntax
         }
         operators.Reverse();
         var @event = (Event)at.Value!;
-        var spine = new Spine(@event, tense, [.. operators]);
+        var spine = new Spine(@event, tense, [.. operators], [], false);
         if (tense is null && (spine.HasModal || spine.HasPhase || spine.Aspects.Count > 0 || operators.Count(o => o.Value is Polarity) > 1))
         {
             throw new ArgumentException("A directive can't take a modal, an aspect or a negation over a negation yet.", nameof(layers));
@@ -313,14 +315,14 @@ public static class Syntax
             var layered = Enumerable.Reverse(over).Aggregate(conjunct, Over);
             var spine = Collected(layered, tense);
             //the subject as the clause is said, as 'at you is a purse' has none to share
-            var subject = (tense is null ? spine : Recast(speech, spine)).Event.Subject;
+            var subject = Recast(speech, spine).Event.Subject;
             var drop = previous is { } said && said.Equals(subject);
             if (before is { } conjunction && speech.Language.Conjunctions.BetweenClauses(conjunction) is { } between)
             {
                 words.Add(new Word([between.Root]));
             }
             words.AddRange(tense is null
-                ? Words(speech, spine, new Balanced([], drop)).Words
+                ? Words(speech, Recast(speech, spine), new Balanced([], drop)).Words
                 : Words(speech, spine, [], drop).Words);
             previous = subject;
         }
@@ -694,16 +696,129 @@ public static class Syntax
     /*
       a statement recast as the language says it, before anything reads its roles, so that what a
       relative clause or a question takes out of it is in the role it has there: a passive in a
-      language without one as the active, what someone has as the language says it, and a verb of
-      feeling the language says with its experiencer marked, with what's felt as its subject
+      language without one as the active, a causing, or its passive, as the language says it, what
+      someone has as the language says it, a verb of feeling the language says with its experiencer
+      marked, with what's felt as its subject, and a change with no cause given with the middle,
+      where the language marks it. A command is recast only for a causing or a change, since it
+      can't say the rest yet
      */
     private static Spine Recast(Speech speech, Spine spine) => spine switch
     {
-        { Event.Predicate.Value: Done done, Tense: not null } when speech.Language.Passive is null => Active(spine, done),
+        { Event.Predicate.Value: Done done, Tense: not null } when speech.Language.Passive is null => Recast(speech, Active(spine, done)),
+        { Event.Predicate.Value: Done { Active.Value: Causing causing } done } => CausedPassive(speech, spine, done, causing),
+        { Event.Predicate.Value: Causing causing } => Caused(speech, spine, causing),
         { Event.Predicate.Value: Having having, Tense: not null } => Possessed(speech, spine, having),
-        { Event.Predicate.Value: Doing doing, Tense: not null } when Inverts(speech, doing.Verb) => Inverted(spine, doing),
+        { Event.Predicate.Value: Doing doing, Tense: not null, Caused: false } when Inverts(speech, doing.Verb) => Inverted(spine, doing),
+        { Event.Predicate.Value: Doing { Object: null } doing, Derived.Count: 0, Caused: false } when Uncaused(speech, doing.Verb) is { } middle => spine with { Derived = [middle] },
         _ => spine,
     };
+
+    //the middle on a verb whose uncaused sense the language marks, as Russian dver' otkryla-s' 'the door opened-MID', or null where it doesn't
+    private static VerbLayer? Uncaused(Speech speech, string verb)
+    {
+        var causatives = speech.Language.Causatives;
+        return causatives.FormOf(verb, speech.Language.Lexicon.VerbClassOf(verb)) is AlternationForm.Anticausative or AlternationForm.Equipollent && causatives.Middle is { } middle
+            ? (VerbLayer)new VerbMarker(middle, Reach.Root)
+            : (VerbLayer?)null;
+    }
+
+    //a causing as the language says it: compactly, as one verb, where it can, and otherwise with 'make'
+    private static Spine Caused(Speech speech, Spine spine, Causing causing) =>
+        Compact(speech, causing) is { } compact ? Flattened(spine, causing.Caused, compact.Verb, compact.Derived) : Periphrastic(spine, causing);
+
+    /*
+      the verb and the markers a causing is said with as one verb, or null where it isn't. Only a
+      direct causing of a verb is, as Haiman and Dixon find indirect causation said with a verb like
+      'make'. A verb whose caused and uncaused senses pair takes the form the language gives it:
+      the causative affix, nothing, as a labile verb or one whose uncaused sense is marked has, or a
+      root of its own, glossed as what it causes, as die.CAUS is 'kill'. Any other verb takes the
+      causative affix, where there is one. A causing of anything but a verb, as in 'make it
+      thicker', or of a causing, is said with 'make'
+     */
+    private static (string Verb, ValueList<VerbLayer> Derived)? Compact(Speech speech, Causing causing)
+    {
+        if (causing.Causation == Causation.Indirect || causing.Caused.Predicate.Value is not Doing doing)
+        {
+            return null;
+        }
+        var causatives = speech.Language.Causatives;
+        ValueList<VerbLayer> affix = causatives.Causative is { } causative ? [new VerbMarker(causative, Reach.Root)] : [];
+        return causatives.FormOf(doing.Verb, speech.Language.Lexicon.VerbClassOf(doing.Verb)) switch
+        {
+            AlternationForm.Causative or AlternationForm.Equipollent => (doing.Verb, affix),
+            AlternationForm.Anticausative or AlternationForm.Labile => (doing.Verb, []),
+            AlternationForm.Suppletive => ($"{doing.Verb}.{Voice.Causative.Gloss}", []),
+            null => causatives.Causative is null ? null : (doing.Verb, affix),
+            var form => throw new ArgumentOutOfRangeException(nameof(causing), form, null),
+        };
+    }
+
+    /*
+      a causing said as one verb, the causer its subject. The causee is its object where what's
+      caused has none, as Turkish köpek-ler-i ye-dir-di 'fed the dogs' has it, a recipient where it
+      has one, as French il a fait manger la soupe aux enfants 'he made the children eat the soup'
+      marks it, and marked as an agent where a recipient is taken too, as Comrie's hierarchy has it.
+      What's caused keeps its object, obliques and adverbs, with the causing's after
+     */
+    private static Spine Flattened(Spine spine, Event caused, string verb, ValueList<VerbLayer> derived)
+    {
+        var doing = (Doing)caused.Predicate.Value!;
+        ValueList<Oblique> obliques = [.. caused.Obliques, .. spine.Event.Obliques];
+        var causee = caused.Subject;
+        var (@object, marked) = doing.Object is { } kept
+            ? (kept, new Oblique(obliques.Any(o => o.Role == Role.Recipient) ? Role.Agent : Role.Recipient, causee, Configuration.At))
+            : (causee, (Oblique?)null);
+        return spine with
+        {
+            Event = spine.Event with
+            {
+                Predicate = new Doing(verb, @object),
+                Obliques = [.. marked is { } said ? [said] : Array.Empty<Oblique>(), .. obliques],
+                Adverbs = [.. caused.Adverbs, .. spine.Event.Adverbs],
+            },
+            Derived = derived,
+            Caused = true,
+        };
+    }
+
+    //a causing said with 'make', whose complement is what's caused, with the causee as its own subject
+    private static Spine Periphrastic(Spine spine, Causing causing) => spine with
+    {
+        Event = spine.Event with { Predicate = new Doing(Language.MakeMeaning, (Argument)(Complement)new Wanted(causing.Caused)) },
+        Caused = true,
+    };
+
+    /*
+      a passive of a causing, in a language with a passive. Said as one verb, it's that verb's
+      passive, its subject what was promoted, so the causee stays a recipient or an agent where what
+      was caused had an object that was promoted, as in 'the fish was fed to the dogs', and the object
+      stays where the causee was, as in 'the dogs were fed the fish'. Said with 'make', a promoted
+      causee is the subject of the passive 'make', sharing it with what's caused, as in 'he was made
+      to wait', and an object promoted out of what's caused is said in the active, as a language
+      without a passive says it
+     */
+    private static Spine CausedPassive(Speech speech, Spine spine, Done done, Causing causing)
+    {
+        if (Compact(speech, causing) is { } compact)
+        {
+            var flat = Flattened(spine, causing.Caused, compact.Verb, compact.Derived);
+            return flat with
+            {
+                Event = flat.Event with
+                {
+                    Predicate = new Done((Doing)flat.Event.Predicate.Value!, done.Agent),
+                    Obliques = [.. flat.Event.Obliques.Where(o => o.Argument.Value is not Promoted)],
+                },
+            };
+        }
+        return causing.Caused.Subject.Value is Promoted
+            ? spine with
+            {
+                Event = spine.Event with { Predicate = new Done(new Doing(Language.MakeMeaning, (Argument)(Complement)new Wanted(causing.Caused with { Subject = new Shared() })), done.Agent) },
+                Caused = true,
+            }
+            : Recast(speech, Active(spine, done));
+    }
 
     //whether the language says this verb with its experiencer marked, as Spanish says gustar 'please'
     private static bool Inverts(Speech speech, string verb) => speech.Language.Experiencers.Inverts(verb, speech.Language.Lexicon.VerbClassOf(verb));
@@ -911,11 +1026,15 @@ public static class Syntax
         return spine.Event.Predicate switch
         {
             //an inverted verb honors its experiencer, as Korean honors a dative experiencer as it does a subject
-            Doing doing => Verbal(speech, spine, Respected(speech, doing.Verb, Experiencer(spine) is { } felt ? spine.Event with { Subject = felt.Argument } : spine.Event, false),
-                doing.Object, null, null, rank),
+            Doing doing => Verbal(speech, spine, Said(speech, spine, doing.Verb, Experiencer(spine) is { } felt ? spine.Event with { Subject = felt.Argument } : spine.Event, null),
+                doing.Object, null, rank),
             Done when spine.Tense is null => throw new ArgumentException("A command can't be passive yet.", nameof(spine)),
-            Done done => Verbal(speech, spine, Respected(speech, done.Verb, spine.Event, true), null, done.Agent,
-                speech.Language.Passive ?? throw new ArgumentException("A language without a passive says it as the active.", nameof(spine)), rank),
+            //a passive of a causing keeps the object or the causee that wasn't promoted
+            Done { Active.Value: Doing doing } done => Verbal(speech, spine, Said(speech, spine, doing.Verb, spine.Event,
+                speech.Language.Passive ?? throw new ArgumentException("A language without a passive says it as the active.", nameof(spine))),
+                doing.Object is { Value: not Promoted } kept ? kept : (Argument?)null, done.Agent, rank),
+            Done => throw new ArgumentException("A passive of a causing is recast as one verb's or 'make''s before it's said.", nameof(spine)),
+            Causing => throw new ArgumentException("A causing is recast before it's said.", nameof(spine)),
             Being { Attribute.Value: Adjective { Grade.Value: Comparative compared } } being => ComparativeWords(speech, spine, being, compared, rank),
             Being being => Copular(speech, spine, being, rank, []),
             Existing existing => Existential(speech, spine, existing, null, rank),
@@ -962,12 +1081,12 @@ public static class Syntax
       has no auxiliary to take its place, so it's the clause's verb, without its aspects, which it
       loses with its tense. A command's is said to its subject's person and number
      */
-    private static VerbComplex Complex(Speech speech, Respectful verb, Spine spine, Rank rank, Passive? passive) => rank switch
+    private static VerbComplex Complex(Speech speech, Respectful verb, Spine spine, Rank rank) => rank switch
     {
         Balanced => spine.Tense is { } tense
-            ? Complex(speech, verb, tense, spine.Operators, spine.Event.Subject, passive)
+            ? Complex(speech, verb, tense, spine.Operators, spine.Event.Subject)
             : Commanded(speech, verb, spine.Event.Subject, spine.IsNegated),
-        Deranked deranked => new VerbComplex(verb.Verb, Layers(speech, [.. spine.Operators.Where(o => AspectualOf(o) is null)], passive, verb.Layers).Layers,
+        Deranked deranked => new VerbComplex(verb.Verb, Layers(speech, [.. spine.Operators.Where(o => AspectualOf(o) is null)], verb.Layers).Layers,
             deranked.Marker is { Case: { } @case, Adposition: null } ? new Nominalized(@case) : new Bare()),
     };
 
@@ -983,13 +1102,13 @@ public static class Syntax
       subject would be, and shares its subject with a clause it takes, as Russian mne nužno idti
       'to me needed to go' does. What's felt goes where an object would, in a subject's case
      */
-    private static ClauseWords Verbal(Speech speech, Spine spine, Respectful verb, Argument? @object, Argument? agent, Passive? passive, Rank rank)
+    private static ClauseWords Verbal(Speech speech, Spine spine, Respectful verb, Argument? @object, Argument? agent, Rank rank)
     {
         var @event = spine.Event;
         var subject = @event.Subject;
         var experiencer = Experiencer(spine);
         var concorded = Concord(speech, spine, subject, @object, [.. Given(agent), .. ObliqueArguments(@event.Obliques)]);
-        var complex = Complex(speech, verb, concorded, rank, passive);
+        var complex = Complex(speech, verb, concorded, rank);
         var (inPlace, last) = Object(speech, @object, experiencer?.Argument ?? subject);
         var role = @object is null ? Role.IntransitiveSubject : Role.TransitiveSubject;
         var (first, second) = experiencer is null
@@ -1003,12 +1122,12 @@ public static class Syntax
         return new(rank.Value is Deranked { Marker: { } marker } ? WithAdposition(words, marker.Adposition) : words, complex.Outermost.Root);
     }
 
-    //a passive said as the active, with its agent as the subject, or 'they' where nobody says who
+    //a passive said as the active, with its subject where it was promoted from and its agent as the subject, or 'they' where nobody says who
     private static Spine Active(Spine spine, Done done) => spine with
     {
         Event = spine.Event with
         {
-            Predicate = new Doing(done.Verb, spine.Event.Subject),
+            Predicate = done.Active.Refilled(a => a.Value is Promoted ? spine.Event.Subject : a).AsPredicate,
             Subject = done.Agent.HasValue ? done.Agent.GetValueOrDefault() : (Pronoun)new ThirdPerson(Number.Plural, null, new Unregarded()),
         },
     };
@@ -1184,7 +1303,7 @@ public static class Syntax
             [(Closeness.Reason, balanced.Adverbs), .. Adverbials(speech, @event.Adverbs, @event.Obliques), (Closeness.Complement, beforeAdjective ? [] : standard),
                 .. experiencer is null ? [] : new[] { (ModifierOrder.Of(Role.Experiencer), Oblique(speech, experiencer)) }];
         IReadOnlyList<Word> Standing(IReadOnlyList<Word> adjective) => beforeAdjective ? [.. standard, .. adjective] : adjective;
-        VerbComplex Be(Lexeme copula, IReadOnlyList<VerbLayer> derived) => Complex(speech, new Respectful(copula, [.. derived, .. HonorLayers(speech, subject)]), concorded, rank, null);
+        VerbComplex Be(Lexeme copula, IReadOnlyList<VerbLayer> derived) => Complex(speech, new Respectful(copula, [.. derived, .. HonorLayers(speech, subject)]), concorded, rank);
         //the copula-like verb, which is null for be itself
         var verb = being.Copula.Value switch
         {
@@ -1316,7 +1435,7 @@ public static class Syntax
         var drops = !negated && respectful is null && existential.Verb.Value is LocationalExistential && DropsCopula(speech, said, tense, locational: true);
         IReadOnlyList<VerbLayer> honor = respectful is null && !pivotIsObject ? [.. HonorLayers(speech, pivot)] : [];
         var agreesWith = !pivotIsObject && existential.Agrees ? pivot : it;
-        var complex = drops ? null : Complex(speech, new Respectful(verb, honor), said with { Event = said.Event with { Subject = agreesWith } }, rank, null);
+        var complex = drops ? null : Complex(speech, new Respectful(verb, honor), said with { Event = said.Event with { Subject = agreesWith } }, rank);
 
         var pivotWords = pivotIsObject ? Inflect(speech, pivot, Role.DirectObject) : SubjectWords(speech, spine, rank, Role.IntransitiveSubject);
         var subjectWords = existential.Subject switch
@@ -1687,7 +1806,7 @@ public static class Syntax
     //says it, with the role's case and adposition
     private static (Root Root, IReadOnlyList<Word> Phrase)? Asked(Speech speech, Proposition proposition)
     {
-        foreach (var (argument, role, oblique) in Recast(speech, Collected(proposition.StateOfAffairs, proposition.Tense)).Event.Fillers)
+        foreach (var (argument, role, oblique) in FillersOf(speech, Recast(speech, Collected(proposition.StateOfAffairs, proposition.Tense))))
         {
             if (argument.Value is QuestionWord question)
             {
@@ -1701,9 +1820,18 @@ public static class Syntax
     //what fills each of a clause's roles, as the language says it once it's recast
     private static IEnumerable<Filler> Roles(Speech speech, Sentence statement) => statement.Value switch
     {
-        Clause { Value: Declarative stated } => Recast(speech, Collected(stated.Propositional.Proposition.StateOfAffairs, stated.Propositional.Proposition.Tense)).Event.Fillers,
+        Clause { Value: Declarative stated } => FillersOf(speech, Recast(speech, Collected(stated.Propositional.Proposition.StateOfAffairs, stated.Propositional.Proposition.Tense))),
         _ => [],
     };
+
+    //what fills each of a recast clause's roles, and where it says a causing with 'make', those of what's caused too, which 'make' takes as a clause
+    private static IEnumerable<Filler> FillersOf(Speech speech, Spine spine)
+    {
+        var made = spine.Event.Predicate.Value is Done { Active.Value: Doing passive } ? passive : spine.Event.Predicate.Value as Doing;
+        return spine.Caused && made is { Object: { Value: Complement { Value: Wanted wanted } } }
+            ? [.. spine.Event.Fillers, .. FillersOf(speech, Recast(speech, Collected(wanted.StateOfAffairs, spine.Tense ?? Tense.Present)))]
+            : spine.Event.Fillers;
+    }
 
     /*
       a verb with its passive and the operators over its event in their scope order, innermost first,
@@ -1718,9 +1846,9 @@ public static class Syntax
       Aspects.Inflection has them. An aspect's auxiliary says a state, having done or being at it,
       so it's an imperfective to what's outside it
      */
-    private static VerbComplex Complex(Speech speech, Respectful verb, Tense tense, ValueList<Operator> operators, Argument subject, Passive? passive)
+    private static VerbComplex Complex(Speech speech, Respectful verb, Tense tense, ValueList<Operator> operators, Argument subject)
     {
-        var (layers, outermost) = Layers(speech, operators, passive, verb.Layers);
+        var (layers, outermost) = Layers(speech, operators, verb.Layers);
         var (said, inflected) = speech.Language.Aspects.Inflection(tense, outermost);
         return new VerbComplex(verb.Verb, [.. layers, .. RegisterLayers(speech)], new Finite(said, inflected, subject));
     }
@@ -1742,8 +1870,19 @@ public static class Syntax
     private static IEnumerable<VerbLayer> HonorLayers(Speech speech, Argument subject) =>
         speech.Language.Politeness.Honoring.Verb.Value is Bound bound && Honored(speech, subject) ? [new VerbMarker(bound, Reach.Root)] : [];
 
-    //a verb, and the affix it takes for respect, if any, which goes next to its root
+    //a verb, and the markers next to its root: those it's derived with, its passive and its affix for respect, if any
     private record Respectful(Lexeme Verb, IReadOnlyList<VerbLayer> Layers);
+
+    /*
+      the verb a clause says, with the markers it's derived with innermost, then its passive, as
+      Turkish öl-dür-ül-dü 'die-CAUS-PASS-PST' has it after Baker's Mirror Principle, then its
+      affix for respect
+     */
+    private static Respectful Said(Speech speech, Spine spine, string meaning, Event @event, Passive? passive)
+    {
+        var respected = Respected(speech, meaning, @event, passive is not null || spine.Caused);
+        return respected with { Layers = [.. spine.Derived, .. PassiveLayers(passive), .. respected.Layers] };
+    }
 
     /*
       the verb a clause says for its meaning, and its affix for respect. An honored subject's act
@@ -1753,16 +1892,17 @@ public static class Syntax
       Korean deurida is 'give' to someone honored, or otherwise the affix for it, as Middle Korean
       -zop- was. Humble words that defer to the hearer go on the speaker's own acts said to an honored
       hearer too, as Japanese mairu 'come' does, but an affix needs a target. A passive keeps its
-      plain verb, since nothing honors an act by who it was done to
+      plain verb, since nothing honors an act by who it was done to, and so does a causing, whose
+      verb says what the causee does
      */
-    private static Respectful Respected(Speech speech, string meaning, Event @event, bool passive)
+    private static Respectful Respected(Speech speech, string meaning, Event @event, bool plain)
     {
         var politeness = speech.Language.Politeness;
         var lexicon = speech.Language.Lexicon;
         var subject = @event.Subject;
-        if (passive || Honored(speech, subject))
+        if (plain || Honored(speech, subject))
         {
-            return !passive && politeness.Honoring.Words.Contains(meaning)
+            return !plain && politeness.Honoring.Words.Contains(meaning)
                 ? new(lexicon.Verb(meaning, Respect.Honorific), [])
                 : new(lexicon.Verb(meaning), [.. HonorLayers(speech, subject)]);
         }
@@ -1789,9 +1929,9 @@ public static class Syntax
         && speech.Language.Politeness.DefersTo(speech.Hearer);
 
     //a verb's layers, in scope order, and the aspects said on its outermost verb, which each auxiliary starts again
-    private static (IReadOnlyList<VerbLayer> Layers, IReadOnlyList<Aspectual> Outermost) Layers(Speech speech, ValueList<Operator> operators, Passive? passive, IReadOnlyList<VerbLayer> respect)
+    private static (IReadOnlyList<VerbLayer> Layers, IReadOnlyList<Aspectual> Outermost) Layers(Speech speech, ValueList<Operator> operators, IReadOnlyList<VerbLayer> own)
     {
-        List<VerbLayer> layers = [.. PassiveLayers(passive), .. respect];
+        List<VerbLayer> layers = [.. own];
         List<Aspectual> outermost = [];
         void Add(VerbLayer layer)
         {
@@ -2017,6 +2157,7 @@ public static class Syntax
         //a clause is agreed with as a third person singular, as English 'that he came is strange' is
         Complement or Quotation or Impersonal => (Person.Third, Number.Singular),
         Shared _ => throw new ArgumentException("A shared subject is the main clause's, which is said in its place.", nameof(argument)),
+        Promoted _ => throw new ArgumentException("What a passive promotes is its subject, which is said in its place.", nameof(argument)),
         Coordination { Conjunction: Conjunction.Or } c => AgreementOf(speech, c.Items[^1]),
         Coordination c => (c.Items.Select(i => AgreementOf(speech, i).Person).MinBy(p => p == Person.First ? 0 : p == Person.Second ? 1 : 2)!,
             c.Items.Count == 2 ? Number.Dual : Number.Plural),
@@ -2156,6 +2297,7 @@ public static class Syntax
             QuestionWord question => nouns.Inflect(speech.Language.Questions.Words[question.Word], Features(nouns, [Number.Singular, @case, localization])),
             Complement or Quotation => throw new ArgumentException("A clause or a quotation can only be an object, which Object says.", nameof(argument)),
             Shared _ => throw new ArgumentException("A shared subject is the main clause's, which is said in its place.", nameof(argument)),
+            Promoted _ => throw new ArgumentException("What a passive promotes is its subject, which is said in its place.", nameof(argument)),
             //a gap and nobody say nothing; a relative pronoun inflects as a noun does, in its noun's number
             Gap or Impersonal => [],
             RelativeWord word => nouns.Inflect(word.Word, Features(nouns, [AgreementOf(speech, word.Head).Number, @case, localization])),
