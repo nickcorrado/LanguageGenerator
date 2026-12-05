@@ -185,6 +185,8 @@ Words without a root, particles, are clitics. Each leans on the word with a root
 | `existential-subject` | `Pivot`, `Location`, `None`, `There` or `It`, what goes in the subject's place in 'there is a map in the watchtower': the map, the watchtower, nothing, the language's 'there' or a dummy 'it'. Not `Pivot` with `Have` |
 | `existential-agreement` | `true` if the existential agrees with what's said to be, as English *there are* does, or `false` if it stays third person singular, as French *il y a* does. Always `false` with `Have` and `true` with `Pivot` |
 | `negative-existential` | `true` if the language has a word of its own for 'there isn't', as Turkish *yok* is. `true` can be written only into a language drawn with one |
+| `becoming` | `Verb` or `Affix`, how 'it grows thicker' is said: with a verb of its own, as German *werden*, or an affix that makes a verb of the adjective, as Turkish *-laş*. Not `Affix` with `Isolating` |
+| `sense-verbs` | `0` to `5`, how many senses, down from sight, hearing, touch, smell and taste, have a verb of their own for how something seems, as English *look* and *sound* are |
 | `adjective-agreement` | `None`, `Agreement`, if adjectives take their noun's markers, or `Phrasal`, if the phrase is marked once at its edge |
 | `numeral-base` | `Decimal`, `Vigesimal`, or `Restricted`, with words for only the first few numbers |
 | `numerals-before-noun` | `true` if a numeral goes before its noun |

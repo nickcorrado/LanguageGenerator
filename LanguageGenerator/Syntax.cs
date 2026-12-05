@@ -422,8 +422,8 @@ public static class Syntax
         var compared = noun.Adjectives[at];
         var standard = Standards(compared).Single();
         var conjoined = InTwoClauses(speech, standard);
-        var relative = new Proposition(new Event(new Being(conjoined ? Plain(compared) : compared), new Gap(null), [], []), Tense.Present);
-        Sentence? denial = conjoined ? Denial(Plain(compared), standard) : (Sentence?)null;
+        var relative = new Proposition(new Event(new Being(conjoined ? Uncompared(compared) : compared, new Plain()), new Gap(null), [], []), Tense.Present);
+        Sentence? denial = conjoined ? Denial(Uncompared(compared), standard) : (Sentence?)null;
         return (new NounPhrase(noun with { Adjectives = [.. noun.Adjectives.Where((_, i) => i != at)] }, relative, phrase.Regard), denial);
     }
 
@@ -731,7 +731,7 @@ public static class Syntax
                     ? Existing(phrase with { Head = noun with { Possessor = owner } }, null)
                     : AtOwner(Role.Location),
             PredicativePossession.Topic => spine,
-            PredicativePossession.With => spine with { Event = @event with { Predicate = new Being(new Oblique(Role.Companion, had, Configuration.At)) } },
+            PredicativePossession.With => spine with { Event = @event with { Predicate = new Being(new Oblique(Role.Companion, had, Configuration.At), new Plain()) } },
             _ => throw new ArgumentOutOfRangeException(nameof(speech), speech.Language.PredicativePossession, null),
         };
     }
@@ -1115,6 +1115,10 @@ public static class Syntax
       isn't a statement about the present: Russian has no copula in 'you are careful' but has one
       in bud' ostorozhen 'be careful'. Its verbal adjective takes the imperative itself, and its
       predicate noun or adjective is what it would be said of its subject
+      A copula-like verb is said in the copula's place, and never dropped, since it says something
+      be doesn't. Its adjective is its complement even where adjectives are verbs, said bare beside
+      it as Mandarin biàn dà 'become big' has it, but for becoming in a language that says it with
+      an affix, which makes a verb of the adjective, as Turkish kalın-laş 'thick-INCH' does
      */
     private static ClauseWords Copular(Speech speech, Spine spine, Being being, Rank rank, IReadOnlyList<Word> standard)
     {
@@ -1123,6 +1127,7 @@ public static class Syntax
             throw new ArgumentException("Only a clause with a verb is deranked or said with a phase.", nameof(rank));
         }
         var predication = speech.Language.Predication;
+        var copulaLike = speech.Language.CopulaLikeVerbs;
         var @event = spine.Event;
         var subject = @event.Subject;
         IEnumerable<Argument> placed = being.Attribute.Value is Oblique at ? [at.Argument] : [];
@@ -1132,13 +1137,28 @@ public static class Syntax
         IReadOnlyList<(Closeness Rank, IReadOnlyList<Word> Words)> modifiers =
             [(Closeness.Reason, balanced.Adverbs), .. Adverbials(speech, @event.Adverbs, @event.Obliques), (Closeness.Complement, beforeAdjective ? [] : standard)];
         IReadOnlyList<Word> Standing(IReadOnlyList<Word> adjective) => beforeAdjective ? [.. standard, .. adjective] : adjective;
-        VerbComplex Be(Lexeme copula) => Complex(speech, new Respectful(copula, [.. HonorLayers(speech, subject)]), concorded, rank, null);
-        bool Drops(bool locational) => spine.Tense is { } tense && DropsCopula(speech, concorded, tense, locational);
-        if (PredicateAdjectives(speech, being.Attribute) is var (adjectives, between) && predication.Adjectives == PredicativeAdjectives.Verbal)
+        VerbComplex Be(Lexeme copula, IReadOnlyList<VerbLayer> derived) => Complex(speech, new Respectful(copula, [.. derived, .. HonorLayers(speech, subject)]), concorded, rank, null);
+        //the copula-like verb, which is null for be itself
+        var verb = being.Copula.Value switch
         {
-            //a property word inflects as a verb in a language whose adjectives are verbs, and the last one's is the finite verb
+            Plain => null,
+            Becoming => copulaLike.Become,
+            Remaining => copulaLike.Remain,
+            Appearing appearing => copulaLike.Appear(appearing.Sense),
+        };
+        bool Drops(bool locational) => verb is null && spine.Tense is { } tense && DropsCopula(speech, concorded, tense, locational);
+        var inchoative = being.Copula.Value is Becoming ? copulaLike.Inchoative : null;
+        if (PredicateAdjectives(speech, being.Attribute) is var (adjectives, between)
+            && (inchoative is not null || verb is null && predication.Adjectives == PredicativeAdjectives.Verbal))
+        {
+            /*
+              a property word inflects as a verb in a language whose adjectives are verbs, or with the
+              inchoative's affix, which makes it one, next to its root, and the last one's is the
+              finite verb
+             */
+            IReadOnlyList<VerbLayer> derived = inchoative is { } affix ? [new VerbMarker(affix, Reach.Root)] : [];
             var lexemes = adjectives.Select(a => speech.Language.Lexicon.Adjective(a.Meaning)).ToList();
-            var verbs = lexemes.Select(lexeme => Be(lexeme with { PartOfSpeech = PartOfSpeech.Verb })).ToList();
+            var verbs = lexemes.Select(lexeme => Be(lexeme with { PartOfSpeech = PartOfSpeech.Verb }, derived)).ToList();
             var predicate = Join(adjectives.Select((a, i) => Graded(speech, Linearized(speech, verbs[i]), lexemes[i].Root, a)), between);
             return new(Flat(Order(speech.Language.WordOrder, subjectWords, Standing(predicate), null, WhereObliquesGo(speech, modifiers))), verbs[^1].Outermost.Root);
         }
@@ -1146,21 +1166,24 @@ public static class Syntax
         /*
           a location is an oblique, and goes where obliques go, with the language's locational copula,
           and so does a companion, which says what its subject has where the language says it so, as
-          Swahili ni-na kitabu 'I-with book' does
+          Swahili ni-na kitabu 'I-with book' does. A likeness, as in 'it tastes like a wet boot', goes
+          nearest the verb, as what the verb calls for, with the copula, since it says what something
+          is like rather than where
          */
-        if (being.Attribute.Value is Oblique location)
+        if (being.Attribute.Value is Oblique oblique)
         {
-            if (location.Role is not (Role.Location or Role.Companion))
+            if (oblique.Role is not (Role.Location or Role.Companion or Role.Similative))
             {
-                throw new ArgumentException($"A copular clause can say where its subject is or what it has, but not its {location.Role}.", nameof(being));
+                throw new ArgumentException($"A copular clause can say where its subject is, what it has or what it's like, but not its {oblique.Role}.", nameof(being));
             }
             if (standard.Count > 0)
             {
                 throw new ArgumentException("Only an adjective can be compared.", nameof(being));
             }
-            var be = Drops(locational: true) ? null : Be(predication.CopulaFor(locational: true));
+            var locational = oblique.Role != Role.Similative;
+            var be = Drops(locational) ? null : Be(verb ?? predication.CopulaFor(locational), []);
             return new(Flat(Order(speech.Language.WordOrder, subjectWords, be is null ? [] : Linearized(speech, be), null,
-                WhereObliquesGo(speech, [(Closeness.Place, Oblique(speech, location)), .. modifiers]))), be?.Outermost.Root);
+                WhereObliquesGo(speech, [(locational ? Closeness.Place : Closeness.Complement, Oblique(speech, oblique)), .. modifiers]))), be?.Outermost.Root);
         }
 
         /*
@@ -1171,7 +1194,7 @@ public static class Syntax
         var complement = being.Attribute.Value is Adjective adjective
             ? Standing(PredicateComplement(speech, adjective, subject))
             : PredicateComplement(speech, being.Attribute, subject);
-        var copula = Drops(locational: false) ? null : Be(predication.Copula);
+        var copula = Drops(locational: false) ? null : Be(verb ?? predication.Copula, []);
         return new(Flat(Order(speech.Language.WordOrder, subjectWords, copula is null ? [] : Linearized(speech, copula), complement, WhereObliquesGo(speech, modifiers))), copula?.Outermost.Root);
     }
 
@@ -1298,7 +1321,7 @@ public static class Syntax
         {
             return Copular(speech, spine, being, rank, StandardWords(speech, standard));
         }
-        var plain = Plain((Adjective)being.Attribute.Value!);
+        var plain = Uncompared((Adjective)being.Attribute.Value!);
         var first = Copular(speech, spine, being with { Attribute = plain }, rank, []);
         return Conjoined(first, standard switch
         {
@@ -1312,7 +1335,7 @@ public static class Syntax
     private static ClauseWords Conjoined(ClauseWords first, ClauseWords second) => new([.. first.Words, .. second.Words], first.Finite ?? second.Finite);
 
     //an adjective as each clause of a conjoined comparison says it, plainly, with the 'very' that says 'much' if it has one
-    private static Adjective Plain(Adjective adjective) =>
+    private static Adjective Uncompared(Adjective adjective) =>
         new(adjective.Meaning, adjective.Grade is { Value: Comparative { Differential.Value: Much } } ? new Intensified() : (Grade?)null);
 
     /*
@@ -1336,12 +1359,12 @@ public static class Syntax
         }
         var manner = ((Manner)adverbs[at].Value!).Adjective;
         var standard = Standards(manner).Single();
-        Adverbial plain = new Manner(Plain(manner));
+        Adverbial plain = new Manner(Uncompared(manner));
         var first = Words(speech, spine with { Event = spine.Event with { Adverbs = [.. adverbs.Select((a, i) => i == at ? plain : a)] } }, rank);
         var second = standard switch
         {
             Argument phrase => Words(speech, Denied(spine with { Event = spine.Event with { Subject = phrase, Obliques = [], Adverbs = [plain] } }), new Balanced([], false)),
-            Propositional => Words(speech, Denial(Plain(manner), standard)),
+            Propositional => Words(speech, Denial(Uncompared(manner), standard)),
         };
         return Conjoined(first, second);
     }
@@ -1436,7 +1459,7 @@ public static class Syntax
     //phrase's, said of it, or a clause's own, with its degree said plainly
     private static Sentence Denial(Adjective plain, Standard standard) => standard switch
     {
-        Argument phrase => (Clause)new Declarative(new Proposition(new Negated(new Event(new Being(plain), phrase, [], [])), Tense.Present)),
+        Argument phrase => (Clause)new Declarative(new Proposition(new Negated(new Event(new Being(plain, new Plain()), phrase, [], [])), Tense.Present)),
         Propositional clause => (Clause)new Declarative(clause.Rebuilt(p => p with { StateOfAffairs = new Negated(p.StateOfAffairs.Rebuilt(Ungapped)) })),
     };
 

@@ -386,6 +386,8 @@ public record Derivation(string Name, string Gloss) : Grammeme(Name, Gloss)
 {
     /// <summary>An adverb made from an adjective, as English -ly makes 'carefully'.</summary>
     public static Derivation Adverbial { get; } = new("Adverbial", "ADV");
+    /// <summary>A verb of becoming made from an adjective, as Turkish -laş makes kalın-laş 'thicken'.</summary>
+    public static Derivation Inchoative { get; } = new("Inchoative", "INCH");
 }
 
 /// <summary>

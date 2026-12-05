@@ -140,8 +140,8 @@ eat something first
   eat.IMP  object:something  when:first  hearer:equal.distant
 
 # > You look terrible."
-you are terrible
-  be  subject:2SG  adjective:terrible  hearer:equal.distant
+you look terrible
+  look  subject:2SG  adjective:terrible  hearer:equal.distant
 
 # > She brings you a bowl of stew and a cup of water.
 she brings you a bowl of stew and a cup of water
@@ -418,8 +418,8 @@ the old woman gave you this
   give.PST.PFV  subject:(woman.DEF old standing:equal.distant)  recipient:2SG  object:PROX  hearer:equal.distant
 
 # > It feels warmer than it should.
-it is warmer than it should be
-  be  subject:3SG.N  adjective:warm.CMPR  standard:[be.ADVS  subject:3SG.N  adjective:_]  hearer:equal.distant
+it feels warmer than it should be
+  feel  subject:3SG.N  adjective:warm.CMPR  standard:[be.ADVS  subject:3SG.N  adjective:_]  hearer:equal.distant
 
 # > The next morning, the miller finds you at the well.
 the next morning, the miller finds you at the well
@@ -525,8 +525,8 @@ birds do not sing here
   sing.NEG  subject:bird.PL  location:here  hearer:equal.distant
 
 # > Your footsteps sound very loud.
-your footsteps are very loud
-  be  subject:(footstep.PL possessor:2SG)  adjective:loud.INTS  hearer:equal.distant
+your footsteps sound very loud
+  sound  subject:(footstep.PL possessor:2SG)  adjective:loud.INTS  hearer:equal.distant
 
 # > You follow the map for most of the day.
 you follow the map for most of the day
@@ -537,9 +537,9 @@ the path splits
   split  subject:path.DEF  hearer:equal.distant
 
 # > At the first fork you go left, because the moss grows thicker on that side.
-at the first fork you go, because the moss grows thicker on that side
+you go at the first fork because the moss grows thicker
   go  subject:2SG  location:(fork.DEF 1st)  hearer:equal.distant
-  because  grow  subject:moss.DEF  manner:thick.CMPR  location:side.DIST
+  because  become  subject:moss.DEF  adjective:thick.CMPR
 
 # > At the second fork you find a child's shoe, and you stop for a while.
 you find a child's shoe at the second fork and stop for a while
@@ -806,8 +806,8 @@ the old woman's face changes first
   change  subject:(face possessor:(woman.DEF old standing:equal.distant))  when:first  hearer:equal.distant
 
 # > For a moment she looks young.
-for a moment she is young
-  be  subject:3SG.F  adjective:young  duration:moment.NDF  hearer:equal.distant
+for a moment she looks young
+  look  subject:3SG.F  adjective:young  duration:moment.NDF  hearer:equal.distant
 
 # > "Where did you get that?"
 where did you get that?

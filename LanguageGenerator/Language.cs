@@ -30,6 +30,8 @@ public class Language
     public required Predication Predication { get; init; }
     /// <summary>How the language says that something is, as in 'there is a map in the watchtower'.</summary>
     public required Existential Existential { get; init; }
+    /// <summary>How the language says the verbs like be, as in 'it grows thicker' or 'you look terrible'.</summary>
+    public required CopulaLikeVerbs CopulaLikeVerbs { get; init; }
     /// <summary>How the language says that someone has something, as in 'I have a book'.</summary>
     public required PredicativePossession PredicativePossession { get; init; }
     public required AdjectiveAgreement AdjectiveAgreement { get; init; }

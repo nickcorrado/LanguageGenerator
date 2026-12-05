@@ -91,6 +91,18 @@ internal static class SettingWrites
     public static Existential WithNegativeExistential(Existential drawn, bool has) =>
         has ? (drawn.Negative is not null ? drawn : throw NoForm("A negative existential")) : drawn with { Negative = null };
 
+    //the verb for becoming stays either way, since a noun or a place can't take the affix
+    public static CopulaLikeVerbs WithBecoming(CopulaLikeVerbs drawn, BecomingMarking marking) => marking switch
+    {
+        BecomingMarking.Verb => drawn with { Inchoative = null },
+        BecomingMarking.Affix => drawn.Inchoative is not null ? drawn : throw NoForm("An inchoative affix"),
+        _ => throw new ArgumentOutOfRangeException(nameof(marking), marking, null),
+    };
+
+    //fewer verbs for the senses keeps the first of those drawn; more need forms the draw didn't coin
+    public static CopulaLikeVerbs WithSenseVerbs(CopulaLikeVerbs drawn, int count) =>
+        count <= drawn.Senses.Count ? drawn with { Senses = [.. drawn.Senses.Take(count)] } : throw NoForm($"{count} verbs for the senses");
+
     private static bool IsAffix(Article article) => article.Position is ExponentPosition.Prefix or ExponentPosition.Suffix;
 
     public static DefiniteArticle DefiniteOf(Articles articles) => articles.Definite switch

@@ -229,10 +229,10 @@ public class CommandTests
     [Fact]
     public void Parse_CommandWithBe_SaysWhatOrWhereToBe()
     {
-        Assert.Equal(Told(new Event(new Being(new Adjective("careful", null)), (Pronoun)new SecondPerson(Number.Singular, null), [], []), false), Parsed("be.IMP  adjective:careful  hearer:below.close").Value);
-        Assert.Equal(Told(new Event(new Being(new NounPhrase(new Noun("fool", Number.Singular, [], null, null, null, Definiteness.Indefinite, null), null, new Unregarded())), (Pronoun)new SecondPerson(Number.Plural, null), [], []), true),
+        Assert.Equal(Told(new Event(new Being(new Adjective("careful", null), new Plain()), (Pronoun)new SecondPerson(Number.Singular, null), [], []), false), Parsed("be.IMP  adjective:careful  hearer:below.close").Value);
+        Assert.Equal(Told(new Event(new Being(new NounPhrase(new Noun("fool", Number.Singular, [], null, null, null, Definiteness.Indefinite, null), null, new Unregarded()), new Plain()), (Pronoun)new SecondPerson(Number.Plural, null), [], []), true),
             Parsed("be.IMP.NEG  subject:2PL  noun:fool.NDF  hearer:below.close").Value);
-        Assert.Equal(Told(new Event(new Being(new Oblique(Role.Location, new NounPhrase(new Noun("house", Number.Singular, [], null, null, null, Definiteness.Definite, null), null, new Unregarded()), Configuration.At)), (Pronoun)new SecondPerson(Number.Singular, null), [], []), false),
+        Assert.Equal(Told(new Event(new Being(new Oblique(Role.Location, new NounPhrase(new Noun("house", Number.Singular, [], null, null, null, Definiteness.Definite, null), null, new Unregarded()), Configuration.At), new Plain()), (Pronoun)new SecondPerson(Number.Singular, null), [], []), false),
             Parsed("be.IMP  location:house.DEF  hearer:below.close").Value);
     }
 
@@ -241,7 +241,7 @@ public class CommandTests
     {
         Assert.All(Sample, l =>
         {
-            var sentence = Syntax.Realize(l, Hearers.Familiar, Told(new Event(new Being(new Adjective("big", null)), (Pronoun)new SecondPerson(Number.Singular, null), [], []), false), "");
+            var sentence = Syntax.Realize(l, Hearers.Familiar, Told(new Event(new Being(new Adjective("big", null), new Plain()), (Pronoun)new SecondPerson(Number.Singular, null), [], []), false), "");
             var roots = sentence.Words.Select(w => w.Word.Root).ToList();
 
             Assert.Contains(l.Lexicon.Adjective("big").Root, roots);
@@ -258,7 +258,7 @@ public class CommandTests
             foreach (var negative in new[] { false, true })
             {
                 //leaving out the adjective, the copula's words are what any verb's command makes of it
-                var be = Syntax.Realize(l, Hearers.Familiar, Told(new Event(new Being(new Adjective("big", null)), (Pronoun)new SecondPerson(Number.Plural, null), [], []), negative), "");
+                var be = Syntax.Realize(l, Hearers.Familiar, Told(new Event(new Being(new Adjective("big", null), new Plain()), (Pronoun)new SecondPerson(Number.Plural, null), [], []), negative), "");
                 var copula = be.Words.Where(w => w.Word.Root != l.Lexicon.Adjective("big").Root).Select(w => w.Gloss);
                 var eat = Syntax.Realize(l, Hearers.Familiar, Told(new Event(new Doing("eat", null), (Pronoun)new SecondPerson(Number.Plural, null), [], []), negative), "").Words
                     .Select(w => w.Gloss.Replace("eat", l.Predication.Copula.Root.Meaning));
@@ -273,7 +273,7 @@ public class CommandTests
     {
         Assert.All(Sample, l =>
         {
-            var sentence = Syntax.Realize(l, Hearers.Familiar, Told(new Event(new Being(new Oblique(Role.Location, BareNoun("house", Number.Singular), Configuration.At)), (Pronoun)new SecondPerson(Number.Singular, null), [], []), false), "");
+            var sentence = Syntax.Realize(l, Hearers.Familiar, Told(new Event(new Being(new Oblique(Role.Location, BareNoun("house", Number.Singular), Configuration.At), new Plain()), (Pronoun)new SecondPerson(Number.Singular, null), [], []), false), "");
 
             Assert.Contains(l.Predication.CopulaFor(locational: true).Root, sentence.Words.Select(w => w.Word.Root));
         });

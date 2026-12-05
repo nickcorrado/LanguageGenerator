@@ -113,4 +113,44 @@ public static partial class Generator
         var negative = rand.NextDouble() < NegativeExistentialShare ? Coin("NEG.EXIST") : null;
         return new Existential(verb, subject, agrees, negative);
     }
+
+    /*
+      guesses, since nobody counts these: how far down Viberg's hierarchy of the senses a language's
+      verbs for how something seems go, sight, hearing, touch, smell, taste, from none, with 'seem'
+      for all, to all five, as English has. Viberg finds the lower senses most often sharing a verb,
+      so few have them all
+     */
+    private static readonly (int Value, int Weight)[] SenseVerbWeights = [(0, 15), (1, 25), (2, 25), (3, 15), (4, 10), (5, 10)];
+
+    //a guess at how many languages say becoming with an affix on the adjective, as Turkish -laş, rather than a verb, as German werden
+    private const double InchoativeShare = 0.3;
+
+    /*
+      how the language says the copula-like verbs: a verb for becoming, which an affix may say
+      instead with an adjective, as one can't go on a noun or a place, a verb for remaining, one for
+      'seem', and one for each sense its verbs reach. An isolating language has no affix. They're a
+      syllable or two, and redrawn a few times to keep them from sounding like the copulas, the
+      existential's words or each other
+     */
+    public static CopulaLikeVerbs GenerateCopulaLikeVerbs(Random rand, Predication predication, Existential existential, MorphologicalProfile morphology, Phonology phonology)
+    {
+        var forms = new DistinctForms(draws: 11);
+        IEnumerable<Lexeme?> taken = [predication.Copula, predication.LocationalCopula, existential.Verb.Value is OwnExistential own ? own.Word : null, existential.Negative];
+        foreach (var lexeme in taken.OfType<Lexeme>())
+        {
+            forms.Take(lexeme.Root.Form);
+        }
+        Lexeme Coin(string gloss) => new(CoinRoot(rand, phonology, forms.Draw(() => GenerateForm(rand, phonology, 0.3, maxSyllables: 2)), gloss), PartOfSpeech.Verb);
+        var become = Coin("become");
+        Bound? inchoative = morphology.Fusion != Fusion.Isolating && rand.NextDouble() < InchoativeShare
+            ? new Bound(CoinAffix(rand, phonology, MarkerForm(rand, true, phonology), [Derivation.Inchoative]), rand.NextDouble() < PrefixChance(morphology) ? Side.Before : Side.After)
+            : null;
+        var remain = Coin("remain");
+        var seem = Coin("seem");
+        var count = Sampling.Categorical(rand, SenseVerbWeights);
+        return new CopulaLikeVerbs(become, inchoative, remain, seem, [.. SenseGlosses.Take(count).Select(Coin)]);
+    }
+
+    //what each sense's verb is glossed, as English says it of what's perceived
+    private static readonly string[] SenseGlosses = ["look", "sound", "feel", "smell", "taste"];
 }

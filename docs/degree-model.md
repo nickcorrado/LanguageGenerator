@@ -16,7 +16,7 @@ A comparison was `Compared(Adjective Adjective, Argument? Standard)`, one of the
 The clause model's, which this follows:
 
 - **Meaning, not form.** How a language spreads a comparison over its clause, as a standard marked like a place, a verb 'exceed' or two clauses, is its choice, and Syntax's to say. The model says what's compared with what, on what scale.
-- **Each distinction once, at the level the literature puts it.** The parts of a comparison follow Dixon's and Haspelmath's, degree and standard follow the degree semantics of Kennedy and Heim, the standard's clause follows Bresnan's comparative deletion, and the copula-like verbs follow Dixon.
+- **Each distinction once, at the level the literature puts it.** The parts of a comparison follow Dixon's and Haspelmath's, degree and standard follow the degree semantics of Kennedy and Heim and the standard's clause follows Bresnan's comparative deletion.
 - **A dependency between fields is said by where the field is.**
 
 ## The parts of a comparison
@@ -135,20 +135,7 @@ By how much the comparee exceeds the standard, which the degree semantics calls 
 
 ## Copula-like verbs
 
-Not built yet. Dixon's copula-like verbs say an attribute of their subject as be does, with a meaning of their own: *the moss grows thicker*, *you look terrible*, *your footsteps sound very loud*, *it feels warmer than it should*. Hollow says each of these with be today, losing the verb, and says *tastes like a wet boot* and *smells of beer* with verbs of their own and a `like:`, which are the same verbs.
-
-```
-record Being(Attribute Attribute, Copula Copula)
-union Copula(Plain, Becoming, Remaining, Appearing)
-record Appearing(Sense? Sense)             // 'seem', or 'look', 'sound', 'feel', 'smell', 'taste'
-enum Sense { Sight, Hearing, Touch, Smell, Taste }
-```
-
-- **Becoming and remaining** are the change into a state and its staying, *grow* and *become*, *stay* and *remain*. Many languages say becoming with an inchoative on the adjective or the copula, as Turkish *kalın-laş* 'thick-become' does, which is form.
-- **Appearing** is Viberg's source-based perception, where the subject is what's perceived, as in *it looks*, against the experiencer-based *I see it*. Viberg's hierarchy of the senses, sight before hearing before touch before smell and taste, says which senses a language gives verbs of their own: a lower sense more often shares a higher one's verb. 'Seem' has no sense.
-- **The sense is a field of `Appearing`,** not beside the copula, since only appearing has one.
-
-This is a change to be's predicate, apart from grade, and only one of Hollow's comparisons needs it. The design puts it here because *it feels warmer than it should* needs both.
+Dixon's copula-like verbs say an attribute of their subject as be does, with a meaning of their own, as *the moss grows thicker* and *it feels warmer than it should* do. They're a change to be's predicate, apart from grade, so the [predicate model](predicate-model.md#copula-like-verbs) has them, as `Being`'s `Copula`. *It feels warmer than it should* needs both.
 
 ## The whole
 
@@ -162,8 +149,7 @@ Adjective(Meaning, Grade?)                in be's Attribute, a noun's adjectives
         | DegreeGap                        in a standard's clause only
     Standard = Argument | Propositional, with one DegreeGap
     Differential = Much | Little* | Measure(NounPhrase)*
-Being(Attribute, Copula*)
-  Copula = Plain | Becoming | Remaining | Appearing(Sense?)
+Being(Attribute, Copula)   see the predicate model
 
 * not built yet
 ```
@@ -183,7 +169,7 @@ What the model has to take without another redesign, beyond what's built, and wh
 | 'A little bigger', 'two years older' | `Differential`'s `Little` and `Measure` |
 | A language's own 'much' | `Much` |
 | 'Rather', 'a little', 'completely' on a plain adjective | Cases of `Grade` beside `Intensified` |
-| Copula-like verbs, 'grows thicker', 'looks terrible' | `Being`'s `Copula` |
+| Copula-like verbs, 'grows thicker', 'looks terrible' | `Being`'s `Copula`, in the [predicate model](predicate-model.md) |
 | Relative superlatives | A domain of the clause's participants |
 | Comparing amounts, 'more bread', 'eats more' | A quantifier and an adverbial, Bresnan's 'much' compared |
 | Comparing gradable adverbs, 'sooner', 'more often' | A grade on the adverb |
@@ -196,10 +182,10 @@ What the model has to take without another redesign, beyond what's built, and wh
 Comparatives, wherever an adjective is:
 
 - **The model:** `Grade` on `Adjective`, with `Intensified`, `Comparative` with its standard and the `Much` differential, `Standard` and `DegreeGap`. `Compared` and `Adjective.Intensified` are gone. The other grades, `Direction`, `Little` and `Measure` wait for the change that says them, as [what the model provides for](#what-the-model-provides-for) lists, so no type is in the code with nothing to build it.
-- **Lifted refusals:** comparatives in a noun phrase, of a manner and joined, and clauses as standards, as in *stronger arms than yours*, *slower than before* and *warmer than it should*, the last said with be until copula-like verbs are built, as Hollow says *you look terrible*.
+- **Lifted refusals:** comparatives in a noun phrase, of a manner and joined, and clauses as standards, as in *stronger arms than yours*, *slower than before* and *warmer than it should*.
 - **What stays refused:** a standard shared by joined adjectives, as in 'older and wiser than his brother'; two comparatives in one clause or noun phrase with one standard; and a comparison of the clause with a standard, be's or a manner's, negated, with a modal or as a command, since a language that compares with two clauses would have to say each.
 
-Equatives, superlatives, the clause-taking grades and copula-like verbs each need a stage of their own and a typology of their own, so each is a change of its own, on [the roadmap](roadmap.md).
+Equatives, superlatives and the clause-taking grades each need a stage of their own and a typology of their own, so each is a change of its own, on [the roadmap](roadmap.md).
 
 ## How it's read and said
 
@@ -229,4 +215,4 @@ Equatives, superlatives, the clause-taking grades and copula-like verbs each nee
 - **`Grade`**, after the grades of comparison of older grammars, since `Degree` is the grammeme whose values `CMPR` glosses. The grammeme could be renamed instead, though the other grammemes are named for their categories as `Degree` is.
 - **Syntax's methods** took names apart from the types, as `ComparativeWords` and `Graded`, so they don't shadow them in patterns, as `Complement` did.
 
-Open, for what isn't built: **`Consecutive`**, the traditional grammars' name for a 'so … that' clause; **`Prevented`** and **`Allowed`** for the clauses of 'too' and 'enough'; and **`Plain`** for be itself among the copulas.
+Open, for what isn't built: **`Consecutive`**, the traditional grammars' name for a 'so … that' clause; **`Prevented`** and **`Allowed`** for the clauses of 'too' and 'enough'.

@@ -125,10 +125,10 @@ public class AdverbTests
             var side = l.Intensifier.Side == Side.Before ? -1 : 1;
             Sentence[] statements =
             [
-                DogIsBig.WithEvent(e => e with { Predicate = new Being(new Adjective("big", new Intensified())) }),
+                DogIsBig.WithEvent(e => e with { Predicate = new Being(new Adjective("big", new Intensified()), new Plain()) }),
                 DogWalks.WithEvent(e => e with { Subject = new NounPhrase(new Noun("dog", Number.Singular, [new Adjective("big", new Intensified())], null, null, null, null, null), null, new Unregarded()) }),
                 DogWalks.WithEvent(e => e with { Adverbs = [new Manner(new Adjective("big", new Intensified()))] }),
-                Told(new Event(new Being(new Adjective("big", new Intensified())), (Pronoun)new SecondPerson(Number.Singular, null), [], []), false),
+                Told(new Event(new Being(new Adjective("big", new Intensified()), new Plain()), (Pronoun)new SecondPerson(Number.Singular, null), [], []), false),
             ];
             Assert.All(statements, s =>
             {
@@ -144,7 +144,7 @@ public class AdverbTests
     public void Realize_IntensifiedComparative_PutsTheComparativeNearer() =>
         Assert.All(GeneratedLanguages.Sample.Where(l => l.Degree.Marker.Value is Free), l =>
         {
-            var sentence = Realized(l, DogIsBig.WithEvent(e => e with { Predicate = new Being(new Adjective("big", new Comparative(null, new Much()))) }));
+            var sentence = Realized(l, DogIsBig.WithEvent(e => e with { Predicate = new Being(new Adjective("big", new Comparative(null, new Much())), new Plain()) }));
             var side = l.Intensifier.Side == Side.Before ? -1 : 1;
 
             Assert.Equal(2 * side, Intensifier(l, sentence, "big"));
@@ -214,8 +214,8 @@ public class AdverbTests
             Clause[] clauses =
             [
                 DogIsBig.WithEvent(e => e with { Adverbs = [Now], Obliques = [sunrise] }),
-                DogIsBig.WithEvent(e => e with { Predicate = new Being(AtTheHouse), Adverbs = [Now], Obliques = [sunrise] }),
-                DogIsBig.WithEvent(e => e with { Predicate = new Being(BareNoun("cat", Number.Singular)), Adverbs = [Now], Obliques = [sunrise] }),
+                DogIsBig.WithEvent(e => e with { Predicate = new Being(AtTheHouse, new Plain()), Adverbs = [Now], Obliques = [sunrise] }),
+                DogIsBig.WithEvent(e => e with { Predicate = new Being(BareNoun("cat", Number.Singular), new Plain()), Adverbs = [Now], Obliques = [sunrise] }),
             ];
             Assert.All(clauses, c =>
             {
@@ -232,7 +232,7 @@ public class AdverbTests
             Sentence[] statements =
             [
                 Told(new Event(new Doing("eat", BareNoun("fish", Number.Singular)), (Pronoun)new SecondPerson(Number.Singular, null), [], [Now]), false),
-                Told(new Event(new Being(AtTheHouse), (Pronoun)new SecondPerson(Number.Plural, null), [], [Now]), false),
+                Told(new Event(new Being(AtTheHouse, new Plain()), (Pronoun)new SecondPerson(Number.Plural, null), [], [Now]), false),
                 Declared(new Event(new Done("see", null), BareNoun("dog", Number.Singular), [], [Now]), Tense.Past, Viewpoint.Perfective, false),
                 Under(DogWalks, Subordinator.Purpose, Declared(new Event(new Doing("drink", null), BareNoun("dog", Number.Singular), [], [Now]), Tense.Present, null, false), true),
             ];
