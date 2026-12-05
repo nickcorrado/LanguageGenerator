@@ -160,7 +160,7 @@ public sealed partial class Glosser(IChatModel model, int batchSize = 20, int re
                 {
                     foreach (var (verb, _) in pending)
                     {
-                        verbs[verb] = classified.GetValueOrDefault(verb, new VerbClass(null, null));
+                        verbs[verb] = classified.GetValueOrDefault(verb, new VerbClass(null, null, false));
                     }
                     return new VerbResult(verbs, usage, pending.Count, null);
                 }
@@ -197,7 +197,7 @@ public sealed partial class Glosser(IChatModel model, int batchSize = 20, int re
             return e.Message;
         }
         return verbs.Keys.FirstOrDefault(v => !asked.Any(a => a.Verb == v)) is { } stray ? $"'{stray}' wasn't one of the verbs."
-            : verbs.FirstOrDefault(v => v.Value is { Experience: null, Spontaneity: null }).Key is { } untagged ? $"'{untagged}' has no tag: leave out a verb that has none."
+            : verbs.FirstOrDefault(v => v.Value is { Experience: null, Spontaneity: null, Bodily: false }).Key is { } untagged ? $"'{untagged}' has no tag: leave out a verb that has none."
             : null;
     }
 

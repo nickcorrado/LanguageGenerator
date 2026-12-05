@@ -476,6 +476,19 @@ public static class Settings
     public static Setting<Causatives, AlternationLean> Alternation { get; } = CausativeStage.Declare("alternation", Clauses,
         c => c.Lean, SettingWrites.WithAlternation, Choice<AlternationLean>.Of(Enum.GetValues<AlternationLean>()));
 
+    public static Stage<Reflexives> ReflexiveStage { get; } = new("reflexives", l => l.Reflexives, null);
+    /// <summary>How a reflexive, as 'himself' in 'he saw himself', is said as a word: one of its own, as Russian sebja; a noun with the subject as its possessor, as Basque bere burua 'his head'; or the subject's own pronoun.</summary>
+    public static Setting<Reflexives, ReflexiveForm> Reflexive { get; } = ReflexiveStage.Declare("reflexive", Clauses,
+        r => r.Reflexive.Form, SettingWrites.WithReflexive, Choice<ReflexiveForm>.Of(Enum.GetValues<ReflexiveForm>()));
+    /// <summary>How a reciprocal, as 'each other' in 'they saw each other', is said: as the reflexive is, with a word of its own, or with an affix on the verb, as Swahili pend-an-a 'love each other'.</summary>
+    public static Setting<Reflexives, ReciprocalForm> Reciprocal { get; } = ReflexiveStage.Declare("reciprocal", Clauses,
+        r => r.Reciprocal.Form, SettingWrites.WithReciprocal, Choice<ReciprocalForm>.Of(Enum.GetValues<ReciprocalForm>()));
+
+    public static Stage<Antipassive?> AntipassiveStage { get; } = new("antipassive", l => l.Antipassive, null);
+    /// <summary>Whether the language has an antipassive, an affix on a transitive verb whose object goes unsaid, as Chukchi ine- is.</summary>
+    public static Setting<Antipassive?, bool> HasAntipassive { get; } = AntipassiveStage.Declare("antipassive", Clauses,
+        a => a is not null, SettingWrites.WithAntipassive, YesNo);
+
     public static Stage<Modals> ModalStage { get; } = new("modals", l => l.Modals, null);
     /// <summary>Whether each edge of the modality map joins its two modalities, so they share a marker.</summary>
     public static IReadOnlyList<Setting<Modals, bool>> ModalityEdges { get; } =
@@ -706,7 +719,7 @@ public static class Settings
     [
         VowelStage, ConsonantStage, AllophoneStage, SyllableStage, StressStage, ClusterRepairStage, SyllableContactStage, DropoffStage, SoundChangeStage, SyllableChangeStage, SandhiStage, WordOrderStage, MorphologyStage, AlignmentStage,
         RoleRegionStage, CaseStage, ConfigurationRegionStage, ConfigurationPlanStage, NounParadigmStage, VerbParadigmStage, PronounStage, PolitenessStage, PredicationStage, LocationalCopulaStage, PredicativePossessionStage, ExistentialStage, CopulaLikeVerbStage, ExperiencerStage, AdjectiveAgreementStage,
-        CommandStage, NegationStage, QuestionStage, PassiveStage, CausativeStage, ModalStage, AspectStage, PossessionStage, GenderStage, NumeralStage, DemonstrativeStage, ArticleStage, IndefiniteStage, ConjunctionStage, SubordinationStage, ComplementationStage, RelativizationStage, ComparisonStage, DegreeStage, SimilativeStage,
+        CommandStage, NegationStage, QuestionStage, PassiveStage, CausativeStage, ReflexiveStage, AntipassiveStage, ModalStage, AspectStage, PossessionStage, GenderStage, NumeralStage, DemonstrativeStage, ArticleStage, IndefiniteStage, ConjunctionStage, SubordinationStage, ComplementationStage, RelativizationStage, ComparisonStage, DegreeStage, SimilativeStage,
     ];
 
     /// <summary>Every setting, in the order they're declared.</summary>
@@ -716,7 +729,7 @@ public static class Settings
         .. SyllableContactStage.Settings, .. DropoffStage.Settings, .. SoundChangeStage.Settings, .. SyllableChangeStage.Settings, .. SandhiStage.Settings, .. WordOrderStage.Settings, .. MorphologyStage.Settings, .. AlignmentStage.Settings, .. RoleRegionStage.Settings,
         .. CaseStage.Settings, .. ConfigurationRegionStage.Settings, .. ConfigurationPlanStage.Settings, .. NounParadigmStage.Settings,
         .. VerbParadigmStage.Settings, .. PronounStage.Settings, .. PolitenessStage.Settings, .. PredicationStage.Settings, .. LocationalCopulaStage.Settings, .. PredicativePossessionStage.Settings, .. ExistentialStage.Settings, .. CopulaLikeVerbStage.Settings, .. ExperiencerStage.Settings, .. AdjectiveAgreementStage.Settings,
-        .. CommandStage.Settings, .. NegationStage.Settings, .. QuestionStage.Settings, .. PassiveStage.Settings, .. CausativeStage.Settings, .. ModalStage.Settings, .. AspectStage.Settings, .. PossessionStage.Settings, .. GenderStage.Settings,
+        .. CommandStage.Settings, .. NegationStage.Settings, .. QuestionStage.Settings, .. PassiveStage.Settings, .. CausativeStage.Settings, .. ReflexiveStage.Settings, .. AntipassiveStage.Settings, .. ModalStage.Settings, .. AspectStage.Settings, .. PossessionStage.Settings, .. GenderStage.Settings,
         .. NumeralStage.Settings, .. DemonstrativeStage.Settings, .. ArticleStage.Settings, .. IndefiniteStage.Settings, .. ConjunctionStage.Settings, .. SubordinationStage.Settings, .. ComplementationStage.Settings, .. RelativizationStage.Settings, .. ComparisonStage.Settings,
         .. DegreeStage.Settings, .. SimilativeStage.Settings,
     ];

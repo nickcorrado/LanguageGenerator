@@ -77,7 +77,8 @@ public class GeneratorTests
             //with a noun for each configuration marked by one, and 'thing' and 'place' for indefinites
             //made from nouns, 'person' being among the 11 already
             var relational = l.Configurations.Markers.Values.Select(m => m.Value).OfType<RelationalNoun>().Select(n => n.Meaning).Distinct().ToList();
-            var kinds = Indefinites.Kinds.Select(Indefinites.NounFor).Except(["person"]).Except(relational).Count();
+            //and the nouns it says reflexives and reciprocals with
+            var kinds = Indefinites.Kinds.Select(Indefinites.NounFor).Concat(l.Reflexives.Nouns).Distinct().Except(["person"]).Except(relational).Count();
             Assert.Equal(11 + relational.Count + kinds, l.Lexicon.Count(x => x.PartOfSpeech == PartOfSpeech.Noun));
             //with the verb an aspect's auxiliary is, where it's 'have', 'finish' or 'sit'
             var basic = l.Lexicon.Where(x => x.PartOfSpeech == PartOfSpeech.Verb).Select(x => x.Root.Meaning).ToList();

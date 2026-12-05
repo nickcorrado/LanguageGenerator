@@ -1,7 +1,8 @@
 # What each verb means, as far as its grammar cares: EMO, DESID, COG or PERC for a verb of feeling,
 # which a language may say with who feels marked as other than the subject; ALT.HIGH, ALT.MID or
 # ALT.LOW for one that pairs a change with its causing, by how likely the change is to happen on its
-# own; and nothing for any other verb. Edit freely: glossing again keeps every line here.
+# own; BODY for an act on one's own body, which a language may say reflexively
+# with its middle; and nothing for any other verb. Edit freely: glossing again keeps every line here.
 
 answer
 argue

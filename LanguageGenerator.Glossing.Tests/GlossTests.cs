@@ -150,14 +150,14 @@ public partial class GlossTests
     public async Task ClassifyVerbs_TagsWhatTheModelListsAndTheRestHaveNoClass()
     {
         var model = new ScriptedModel("like EMO");
-        var known = new Dictionary<string, VerbClass> { ["know"] = new(Experience.Cognition, null) };
+        var known = new Dictionary<string, VerbClass> { ["know"] = new(Experience.Cognition, null, false) };
 
         var result = await new Glosser(model).ClassifyVerbs(VerbClauses("like", "walk", "know"), known);
 
         Assert.Null(result.Error);
-        Assert.Equal(new VerbClass(Experience.Emotion, null), result.Verbs["like"]);
-        Assert.Equal(new VerbClass(null, null), result.Verbs["walk"]);
-        Assert.Equal(new VerbClass(Experience.Cognition, null), result.Verbs["know"]);
+        Assert.Equal(new VerbClass(Experience.Emotion, null, false), result.Verbs["like"]);
+        Assert.Equal(new VerbClass(null, null, false), result.Verbs["walk"]);
+        Assert.Equal(new VerbClass(Experience.Cognition, null, false), result.Verbs["know"]);
         Assert.DoesNotContain("know", model.Requests[0]);
     }
 
@@ -173,7 +173,7 @@ public partial class GlossTests
 
         Assert.Equal(2, model.Requests.Count);
         Assert.Contains(bad, model.Requests[1]);
-        Assert.Equal(new VerbClass(Experience.Emotion, null), result.Verbs["like"]);
+        Assert.Equal(new VerbClass(Experience.Emotion, null, false), result.Verbs["like"]);
     }
 
     [Fact]

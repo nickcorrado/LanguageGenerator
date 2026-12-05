@@ -201,7 +201,7 @@ public static class ClauseFile
         Complement { Value: Said said } => VerbsOf(said.Propositional),
         Complement { Value: Wanted wanted } => [.. wanted.StateOfAffairs.Events.SelectMany(VerbsOf), .. ArgumentsOf(wanted.StateOfAffairs).SelectMany(VerbsIn)],
         Quotation q => VerbsOf(q.Utterance),
-        Pronoun or DemonstrativePronoun or QuestionWord or DemonstrativePlace or Gap or RelativeWord or Shared or Impersonal or Promoted => [],
+        Pronoun or DemonstrativePronoun or QuestionWord or DemonstrativePlace or Gap or RelativeWord or Shared or Impersonal or Promoted or Itself or EachOther or Unspecified => [],
     };
 
     //what an utterance says, then who it's said to
@@ -265,7 +265,7 @@ public static class ClauseFile
         Coordination c => c.Items.SelectMany(NounsIn),
         Complement c => ArgumentsOf(c).SelectMany(NounsIn),
         Quotation q => ArgumentsOf(q.Utterance).SelectMany(NounsIn),
-        Gap or RelativeWord or Shared or Impersonal or Promoted => [],
+        Gap or RelativeWord or Shared or Impersonal or Promoted or Itself or EachOther or Unspecified => [],
     };
 
     /*
@@ -283,7 +283,7 @@ public static class ClauseFile
         Coordination c => c.Items.Sum(Gaps),
         Complement c => ArgumentsOf(c).Sum(Gaps),
         Quotation q => ArgumentsOf(q.Utterance).Sum(Gaps),
-        Pronoun or DemonstrativePronoun or QuestionWord or DemonstrativePlace or RelativeWord or Shared or Impersonal or Promoted => 0,
+        Pronoun or DemonstrativePronoun or QuestionWord or DemonstrativePlace or RelativeWord or Shared or Impersonal or Promoted or Itself or EachOther or Unspecified => 0,
     };
 
     //a clause that isn't relative has no gap, which marks only where a relative clause's noun goes,
@@ -343,6 +343,7 @@ public static class ClauseFile
     //a standard that's an argument: anything but a question word, yet
     private static Argument StandardArgument(SyntaxValue value, int number) => ParseArgument(value, number) is var standard && standard.Value is QuestionWord
         ? throw new ClauseFormatException("A comparison can't ask about its standard yet.", number)
+        : Bound(standard).Cast<Argument?>().FirstOrDefault() is { } bound ? throw new ClauseFormatException($"A comparison can't compare with {Written(bound)} yet, as 'taller than himself' would.", number)
         : standard;
 
     /*
@@ -548,6 +549,7 @@ public static class ClauseFile
     private static Argument Alone(Argument argument, int number) => argument.Value switch
     {
         QuestionWord => throw new ClauseFormatException("A fragment can't ask anything yet, as 'where?' does.", number),
+        _ when Bound(argument).Cast<Argument?>().FirstOrDefault() is { } bound => throw new ClauseFormatException($"{Written(bound)} stands in a clause's role, so a fragment can't have one.", number),
         _ when Gaps(argument) > 0 => throw new ClauseFormatException("_ marks the role a relative clause's noun fills in it, so it goes only inside relative:[...].", number),
         _ => argument,
     };
@@ -631,6 +633,7 @@ public static class ClauseFile
             _ => throw new ClauseFormatException("A question can only ask one thing yet: one why or how.", number),
         };
         var roles = ParseRoles(verb, written.Items.Skip(1).Where(i => !IsAdverb(i)), features.Imperative, impliedSubject, number);
+        CheckBound(roles, features, number);
         var addressee = roles.Arguments.TryGetValue("addressee", out var called) ? ToAddressee(called, number) : null;
         said = new Spoken(roles.Hearer, addressee);
         var standard = roles.Standard;
@@ -1192,6 +1195,91 @@ public static class ClauseFile
             _ => throw new ClauseFormatException($"A role takes one configuration, as in goal.in: for 'into', not {written}.", number),
         };
     }
+
+    //what stands in a role for the subject again, each of the subject's to the others, or an object that's there but not said
+    private static readonly Dictionary<string, Argument> Placeholders = new()
+    {
+        ["REFL"] = new Itself(),
+        ["RECP"] = new EachOther(),
+        ["UNSP"] = new Unspecified(),
+    };
+
+    private static string Written(Argument placeholder) => Placeholders.First(p => p.Value.Equals(placeholder)).Key;
+
+    //the reflexives, reciprocals and unsaid objects in an argument, outside the clauses inside it, which are read on their own
+    private static IEnumerable<Argument> Bound(Argument argument) => argument.Value switch
+    {
+        Itself or EachOther or Unspecified => [argument],
+        NounPhrase { Head.Value: Noun noun } => [.. Given(noun.Possessor).SelectMany(Bound), .. noun.Adjectives.SelectMany(a => a.Arguments).SelectMany(Bound)],
+        NounPhrase => [],
+        Coordination c => c.Items.SelectMany(Bound),
+        Pronoun or DemonstrativePronoun or QuestionWord or DemonstrativePlace or Complement or Quotation or Gap or RelativeWord or Shared or Impersonal or Promoted => [],
+    };
+
+    /*
+      a reflexive or a reciprocal is bound to its clause's subject, so it's in any role but the
+      subject, a passive's agent, appearing's experiencer, who's addressed or what be says, and only
+      as the whole of its role or one of things joined there, since one in a noun phrase, as Russian
+      svoj 'one's own' is, is a form of its own. Its subject is the causee for a causing's object,
+      which is what's caused's, and a reciprocal's is more than one. An unsaid object is an object
+     */
+    private static void CheckBound(ClauseRoles roles, VerbFeatures features, int number)
+    {
+        IEnumerable<(string Role, Argument Argument)> filled =
+        [
+            .. roles.Arguments.Select(a => (a.Key, a.Value)),
+            .. roles.Obliques.Select(o => (o.Role, o.Oblique.Argument)),
+            .. roles.Attribute is { Value: NounPhrase said } ? [("noun", (Argument)said)] : Array.Empty<(string, Argument)>(),
+            .. roles.Attribute is { Value: Oblique like } ? [("like", like.Argument)] : Array.Empty<(string, Argument)>(),
+        ];
+        foreach (var (role, argument) in filled)
+        {
+            foreach (var bound in Bound(argument))
+            {
+                var whole = argument.Equals(bound) || argument.Value is Coordination c && c.Items.Contains(bound);
+                var oblique = roles.Obliques.Any(o => o.Role == role);
+                if (bound.Value is Unspecified)
+                {
+                    if (role != "object" || !argument.Equals(bound))
+                    {
+                        throw new ClauseFormatException("UNSP is an object that's there but not said, as what's eaten is in 'the hunter is eating', so it's object:UNSP on its own: eat  subject:hunter.DEF  object:UNSP.", number);
+                    }
+                    continue;
+                }
+                if (role == "subject")
+                {
+                    throw new ClauseFormatException($"{Written(bound)} is {Meant(bound)}, so it can't be the subject. Write the subject as it is, as in see  subject:3PL  object:{Written(bound)}.", number);
+                }
+                if (!(role is "object" or "causee" || oblique))
+                {
+                    throw new ClauseFormatException($"{Written(bound)} can be an object:, a causee: or a role like recipient:, not {role}:.", number);
+                }
+                if (!whole)
+                {
+                    throw new ClauseFormatException($"{Written(bound)} can't be inside a noun phrase yet, as a possessor or what an adjective says: a possessor that's the subject is the subject's pronoun, as in possessor:3SG.M.", number);
+                }
+                var bindsTo = role == "object" && features.Causative is not null && roles.Arguments.TryGetValue("causee", out var causee) ? causee
+                    : roles.Arguments.TryGetValue("subject", out var subject) ? subject : (Argument?)null;
+                if (bound.Value is EachOther && bindsTo is { } antecedent && Single(antecedent))
+                {
+                    throw new ClauseFormatException("RECP is each of the subject's to the others, so the subject is more than one, as in see  subject:3PL  object:RECP.", number);
+                }
+            }
+        }
+    }
+
+    private static string Meant(Argument placeholder) => placeholder.Value is EachOther ? "each of the subject's to the others" : "the subject again";
+
+    //whether something is one, as a reciprocal's subject can't be. What says no number is taken as more than one
+    private static bool Single(Argument argument) => argument.Value switch
+    {
+        Pronoun pronoun => pronoun.Number == Number.Singular,
+        NounPhrase { Head.Value: Noun noun } => noun.Number == Number.Singular && noun.Count is null or 1,
+        //'everyone' agrees as one but means many, and the rest say no number, or are joined
+        DemonstrativePronoun demonstrative => demonstrative.Number == Number.Singular,
+        NounPhrase or Coordination or QuestionWord or DemonstrativePlace or Complement or Quotation or Gap or RelativeWord or Shared or Impersonal or Promoted
+            or Itself or EachOther or Unspecified => false,
+    };
 
     private static Argument ToDirectiveSubject(string verb, VerbFeatures features, ClauseRoles roles, NounPhrase? addressee, int number)
     {
@@ -1979,6 +2067,10 @@ public static class ClauseFile
         if (token == "_")
         {
             return new Gap(null);
+        }
+        if (Placeholders.TryGetValue(token, out var placeholder))
+        {
+            return placeholder;
         }
         if (ParsePronoun(token, number) is { } pronoun)
         {

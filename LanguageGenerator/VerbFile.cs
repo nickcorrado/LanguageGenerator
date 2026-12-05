@@ -29,10 +29,13 @@ public enum Spontaneity
 
 /// <summary>
 /// What a verb's meaning is, as far as its grammar cares, as a verb file says: whether it's one of
-/// feeling, and which kind, and whether its caused and uncaused senses pair, and where on
-/// Haspelmath's scale, which most verbs are neither of.
+/// feeling, and which kind, whether its caused and uncaused senses pair, and where on Haspelmath's
+/// scale, and whether it's an act on one's own body, as 'wash', 'dress' and 'sit down' are, which
+/// Kemmer finds languages say reflexively with their middle, as Russian my-t'-sja 'wash oneself'
+/// does, where they say other reflexives with a word, as videt' sebja 'see oneself' is. Most verbs
+/// are none of these.
 /// </summary>
-public record VerbClass(Experience? Experience, Spontaneity? Spontaneity);
+public record VerbClass(Experience? Experience, Spontaneity? Spontaneity, bool Bodily);
 
 /// <summary>
 /// A list of what verbs mean, as far as their grammar cares, one verb to a line with its tags, if it
@@ -62,7 +65,9 @@ public static class VerbFile
         ["ALT.LOW"] = Spontaneity.Low,
     };
 
-    public static IReadOnlyCollection<string> TagNames => [.. Experiences.Keys, .. Bands.Keys];
+    private const string Body = "BODY";
+
+    public static IReadOnlyCollection<string> TagNames => [.. Experiences.Keys, .. Bands.Keys, Body];
 
     public static Dictionary<string, VerbClass> Parse(string text)
     {
@@ -80,6 +85,7 @@ public static class VerbFile
             var parts = line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
             Experience? experience = null;
             Spontaneity? spontaneity = null;
+            var bodily = false;
             foreach (var tag in parts.Skip(1))
             {
                 if (Experiences.TryGetValue(tag, out var felt))
@@ -90,6 +96,10 @@ public static class VerbFile
                 {
                     spontaneity = spontaneity is null ? band : throw TwoOfAKind(line, "places on Haspelmath's scale", number);
                 }
+                else if (tag == Body)
+                {
+                    bodily = !bodily ? true : throw new ClauseFormatException($"'{line}' gives BODY twice.", number);
+                }
                 else
                 {
                     throw new ClauseFormatException($"'{tag}' isn't a tag. The tags are {string.Join(", ", TagNames)}.", number);
@@ -97,7 +107,7 @@ public static class VerbFile
             }
             //as in a clause file, case doesn't matter
             var verb = parts[0].ToLowerInvariant();
-            var meaning = new VerbClass(experience, spontaneity);
+            var meaning = new VerbClass(experience, spontaneity, bodily);
             if (verbs.TryGetValue(verb, out var earlier) && earlier != meaning)
             {
                 throw new ClauseFormatException($"'{verb}' is listed as both {Tags(earlier)} and {Tags(meaning)}.", number);
@@ -118,6 +128,7 @@ public static class VerbFile
     [
         .. meaning.Experience is { } experience ? [Experiences.First(t => t.Value == experience).Key] : Array.Empty<string>(),
         .. meaning.Spontaneity is { } band ? [Bands.First(t => t.Value == band).Key] : Array.Empty<string>(),
+        .. meaning.Bodily ? [Body] : Array.Empty<string>(),
     ];
 
     private static string Tags(VerbClass meaning) => TagsOf(meaning) is [] ? "no tag" : string.Join(" ", TagsOf(meaning));
