@@ -684,8 +684,9 @@ public static class Syntax
         {
             return null;
         }
-        //a passive said as the active has the agent as its subject, which isn't the main clause's
-        var dropped = dropSubject && recast.Event.Subject.Equals(folded.Event.Subject);
+        //a passive said as the active has the agent as its subject, which isn't the main clause's, and
+        //an inverted verb's experiencer is what was
+        var dropped = dropSubject && (Experiencer(recast)?.Argument ?? recast.Event.Subject).Equals(folded.Event.Subject);
         var marker = markedAs is { } role ? speech.Language.RoleMarkers[role] : null;
         return Words(speech, recast, new Deranked(dropped, marker));
     }
@@ -693,14 +694,45 @@ public static class Syntax
     /*
       a statement recast as the language says it, before anything reads its roles, so that what a
       relative clause or a question takes out of it is in the role it has there: a passive in a
-      language without one as the active, and what someone has as the language says it
+      language without one as the active, what someone has as the language says it, and a verb of
+      feeling the language says with its experiencer marked, with what's felt as its subject
      */
     private static Spine Recast(Speech speech, Spine spine) => spine switch
     {
         { Event.Predicate.Value: Done done, Tense: not null } when speech.Language.Passive is null => Active(spine, done),
         { Event.Predicate.Value: Having having, Tense: not null } => Possessed(speech, spine, having),
+        { Event.Predicate.Value: Doing doing, Tense: not null } when Inverts(speech, doing.Verb) => Inverted(spine, doing),
         _ => spine,
     };
+
+    //whether the language says this verb with its experiencer marked, as Spanish says gustar 'please'
+    private static bool Inverts(Speech speech, string verb) => speech.Language.Experiencers.Inverts(verb, speech.Language.Lexicon.VerbClassOf(verb));
+
+    /*
+      a verb of feeling with its experiencer marked as the language marks one, and what's felt as
+      the subject, which the verb agrees with, as Spanish me gusta el pan 'to me pleases the bread'
+      has it. Where what's felt is a clause, or nothing, the verb has no subject and agrees as a
+      third person singular, as Russian mne nužno idti 'to me needed to go' and mne strašno 'to me
+      fearful' do, and the clause stays its object
+     */
+    private static Spine Inverted(Spine spine, Doing doing)
+    {
+        var @event = spine.Event;
+        var felt = doing.Object is { Value: not (Complement or Quotation) } phrase ? phrase : (Argument?)null;
+        return spine with
+        {
+            Event = @event with
+            {
+                Predicate = new Doing(doing.Verb, felt is null ? doing.Object : null),
+                Subject = felt ?? new Impersonal(),
+                Obliques = [new Oblique(Role.Experiencer, @event.Subject, Configuration.At), .. @event.Obliques],
+            },
+        };
+    }
+
+    //an inverted verb's experiencer, which only Inverted puts among a verb's obliques
+    private static Oblique? Experiencer(Spine spine) =>
+        spine.Event.Predicate.Value is Doing ? spine.Event.Obliques.FirstOrDefault(o => o.Role == Role.Experiencer) : null;
 
     /*
       what someone has, said as the language says it: with 'have', which takes what's had as its
@@ -878,7 +910,9 @@ public static class Syntax
         }
         return spine.Event.Predicate switch
         {
-            Doing doing => Verbal(speech, spine, Respected(speech, doing.Verb, spine.Event, false), doing.Object, null, null, rank),
+            //an inverted verb honors its experiencer, as Korean honors a dative experiencer as it does a subject
+            Doing doing => Verbal(speech, spine, Respected(speech, doing.Verb, Experiencer(spine) is { } felt ? spine.Event with { Subject = felt.Argument } : spine.Event, false),
+                doing.Object, null, null, rank),
             Done when spine.Tense is null => throw new ArgumentException("A command can't be passive yet.", nameof(spine)),
             Done done => Verbal(speech, spine, Respected(speech, done.Verb, spine.Event, true), null, done.Agent,
                 speech.Language.Passive ?? throw new ArgumentException("A language without a passive says it as the active.", nameof(spine)), rank),
@@ -943,19 +977,29 @@ public static class Syntax
       which in an ergative language is the one it had already, and the verb agrees with it; the
       agent, if there is one, goes before the other obliques, marked for its role. A language
       without a passive says the active instead, as real ones do, with the agent as its subject, or
-      'they' where nobody says who
+      'they' where nobody says who.
+      An inverted verb's experiencer goes where a subject would, as it does in Spanish a mí me
+      gusta el pan and Hindi mujhe roṭī pasand hai 'to me bread pleasing is', unsaid where a
+      subject would be, and shares its subject with a clause it takes, as Russian mne nužno idti
+      'to me needed to go' does. What's felt goes where an object would, in a subject's case
      */
     private static ClauseWords Verbal(Speech speech, Spine spine, Respectful verb, Argument? @object, Argument? agent, Passive? passive, Rank rank)
     {
         var @event = spine.Event;
         var subject = @event.Subject;
+        var experiencer = Experiencer(spine);
         var concorded = Concord(speech, spine, subject, @object, [.. Given(agent), .. ObliqueArguments(@event.Obliques)]);
         var complex = Complex(speech, verb, concorded, rank, passive);
-        var (inPlace, last) = Object(speech, @object, subject);
+        var (inPlace, last) = Object(speech, @object, experiencer?.Argument ?? subject);
+        var role = @object is null ? Role.IntransitiveSubject : Role.TransitiveSubject;
+        var (first, second) = experiencer is null
+            ? (SubjectWords(speech, spine, rank, role), inPlace)
+            : (rank.Value is Deranked { DropSubject: true } or Balanced { DropSubject: true } ? [] : Oblique(speech, experiencer),
+                Subject(speech, subject, role) is [_, ..] felt ? [.. felt, .. inPlace ?? []] : inPlace);
+        ValueList<Oblique> obliques = [.. @event.Obliques.Where(o => o != experiencer)];
         IReadOnlyList<Word> agentWords = agent.HasValue ? Marked(speech, agent.GetValueOrDefault(), Role.Agent) : [];
-        IReadOnlyList<Word> words = [.. Flat(Order(speech.Language.WordOrder, SubjectWords(speech, spine, rank, @object is null ? Role.IntransitiveSubject : Role.TransitiveSubject),
-            Linearized(speech, complex), inPlace,
-            WhereObliquesGo(speech, [(Closeness.Reason, AdverbsOf(rank)), (Closeness.Complement, agentWords), .. Adverbials(speech, @event.Adverbs, @event.Obliques)]))), .. last];
+        IReadOnlyList<Word> words = [.. Flat(Order(speech.Language.WordOrder, first, Linearized(speech, complex), second,
+            WhereObliquesGo(speech, [(Closeness.Reason, AdverbsOf(rank)), (Closeness.Complement, agentWords), .. Adverbials(speech, @event.Adverbs, obliques)]))), .. last];
         return new(rank.Value is Deranked { Marker: { } marker } ? WithAdposition(words, marker.Adposition) : words, complex.Outermost.Root);
     }
 
@@ -1131,11 +1175,14 @@ public static class Syntax
         var @event = spine.Event;
         var subject = @event.Subject;
         IEnumerable<Argument> placed = being.Attribute.Value is Oblique at ? [at.Argument] : [];
-        var concorded = Concord(speech, spine, subject, null, [.. placed, .. ObliqueArguments(@event.Obliques)]);
+        //who it seems so to, marked as the language marks an experiencer, as French il me semble 'it seems to me' has it
+        var experiencer = being.Copula.Value is Appearing { Experiencer: { } to } ? new Oblique(Role.Experiencer, to, Configuration.At) : null;
+        var concorded = Concord(speech, spine, subject, null, [.. placed, .. Given(experiencer?.Argument), .. ObliqueArguments(@event.Obliques)]);
         var subjectWords = SubjectWords(speech, spine, rank, Role.IntransitiveSubject);
         var beforeAdjective = StandardBeforeAdjective(speech);
         IReadOnlyList<(Closeness Rank, IReadOnlyList<Word> Words)> modifiers =
-            [(Closeness.Reason, balanced.Adverbs), .. Adverbials(speech, @event.Adverbs, @event.Obliques), (Closeness.Complement, beforeAdjective ? [] : standard)];
+            [(Closeness.Reason, balanced.Adverbs), .. Adverbials(speech, @event.Adverbs, @event.Obliques), (Closeness.Complement, beforeAdjective ? [] : standard),
+                .. experiencer is null ? [] : new[] { (ModifierOrder.Of(Role.Experiencer), Oblique(speech, experiencer)) }];
         IReadOnlyList<Word> Standing(IReadOnlyList<Word> adjective) => beforeAdjective ? [.. standard, .. adjective] : adjective;
         VerbComplex Be(Lexeme copula, IReadOnlyList<VerbLayer> derived) => Complex(speech, new Respectful(copula, [.. derived, .. HonorLayers(speech, subject)]), concorded, rank, null);
         //the copula-like verb, which is null for be itself
@@ -1526,7 +1573,7 @@ public static class Syntax
         }
         var marking = speech.Language.Modals.Markers[epistemic];
         return marking.Value is ModalVerb verb
-            ? Impersonal(speech, verb, proposition, denied, adverbs)
+            ? ImpersonalModal(speech, verb, proposition, denied, adverbs)
             : Words(speech, spine with { Operators = [.. spine.Operators, epistemic, .. denied ? [Polarity.Negative] : Array.Empty<Operator>()] }, adverbs, false);
     }
 
@@ -1549,7 +1596,7 @@ public static class Syntax
       and goes last or where the object goes, as one does; a language that deranks propositions
       loses the clause's tense, as it does in any complement
      */
-    private static ClauseWords Impersonal(Speech speech, ModalVerb modal, Proposition judged, bool denied, IReadOnlyList<Word> adverbs)
+    private static ClauseWords ImpersonalModal(Speech speech, ModalVerb modal, Proposition judged, bool denied, IReadOnlyList<Word> adverbs)
     {
         Pronoun it = new ThirdPerson(Number.Singular, null, new Unregarded());
         var subject = Subject(speech, it, Role.IntransitiveSubject);
@@ -1968,7 +2015,7 @@ public static class Syntax
         Gap => (Person.Third, Number.Singular),
         RelativeWord word => AgreementOf(speech, word.Head),
         //a clause is agreed with as a third person singular, as English 'that he came is strange' is
-        Complement or Quotation => (Person.Third, Number.Singular),
+        Complement or Quotation or Impersonal => (Person.Third, Number.Singular),
         Shared _ => throw new ArgumentException("A shared subject is the main clause's, which is said in its place.", nameof(argument)),
         Coordination { Conjunction: Conjunction.Or } c => AgreementOf(speech, c.Items[^1]),
         Coordination c => (c.Items.Select(i => AgreementOf(speech, i).Person).MinBy(p => p == Person.First ? 0 : p == Person.Second ? 1 : 2)!,
@@ -2034,7 +2081,7 @@ public static class Syntax
         RelativeWord word => Honored(speech, word.Head),
         Coordination { Conjunction: Conjunction.Or } c => Honored(speech, c.Items[^1]),
         Coordination c => c.Items.All(i => Honored(speech, i)),
-        DemonstrativePronoun or QuestionWord or DemonstrativePlace or Complement or Quotation or Shared => false,
+        DemonstrativePronoun or QuestionWord or DemonstrativePlace or Complement or Quotation or Shared or Impersonal => false,
     };
 
     private static bool Honors(Speech speech, Regard regard) => regard.Value is Standing standing && speech.Language.Politeness.Honors(standing);
@@ -2109,8 +2156,8 @@ public static class Syntax
             QuestionWord question => nouns.Inflect(speech.Language.Questions.Words[question.Word], Features(nouns, [Number.Singular, @case, localization])),
             Complement or Quotation => throw new ArgumentException("A clause or a quotation can only be an object, which Object says.", nameof(argument)),
             Shared _ => throw new ArgumentException("A shared subject is the main clause's, which is said in its place.", nameof(argument)),
-            //a gap says nothing; a relative pronoun inflects as a noun does, in its noun's number
-            Gap => [],
+            //a gap and nobody say nothing; a relative pronoun inflects as a noun does, in its noun's number
+            Gap or Impersonal => [],
             RelativeWord word => nouns.Inflect(word.Word, Features(nouns, [AgreementOf(speech, word.Head).Number, @case, localization])),
         };
     }

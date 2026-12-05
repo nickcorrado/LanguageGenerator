@@ -129,6 +129,78 @@ public sealed partial class Glosser(IChatModel model, int batchSize = 20, int re
         }
     }
 
+    //Error is what stopped it, and then Verbs is only what was already known
+    public record VerbResult(IReadOnlyDictionary<string, VerbClass> Verbs, TokenUsage Usage, int Asked, Exception? Error);
+
+    /*
+      a verb file for these clauses, as ClassifyNouns makes a noun file: everything in known, which is
+      kept, and the verbs it doesn't have yet. A verb the model leaves out has no class
+     */
+    public async Task<VerbResult> ClassifyVerbs(IEnumerable<ClauseFile.Entry> clauses, IReadOnlyDictionary<string, VerbClass> known,
+        Action<string>? progress = null, CancellationToken cancellationToken = default)
+    {
+        var verbs = new Dictionary<string, VerbClass>(known);
+        var usage = TokenUsage.None;
+        var pending = ClauseFile.Verbs(clauses).Where(v => !known.ContainsKey(v.Verb)).ToList();
+        if (pending.Count == 0)
+        {
+            return new VerbResult(verbs, usage, 0, null);
+        }
+
+        progress?.Invoke($"Sorting {pending.Count} verbs...");
+        try
+        {
+            var request = GlossPrompt.Verbs(pending);
+            for (int round = 0; ; round++)
+            {
+                var reply = await model.Complete(GlossPrompt.VerbSystem, request, cancellationToken);
+                usage += reply.Usage;
+                var error = ReadVerbs(reply.Text, pending, out var classified);
+                if (error is null)
+                {
+                    foreach (var (verb, _) in pending)
+                    {
+                        verbs[verb] = classified.GetValueOrDefault(verb, new VerbClass(null));
+                    }
+                    return new VerbResult(verbs, usage, pending.Count, null);
+                }
+                if (round >= retries)
+                {
+                    throw new ChatModelException($"The verbs couldn't be sorted: {error}");
+                }
+                progress?.Invoke("Retrying the verbs...");
+                request = GlossPrompt.VerbRetry(pending, reply.Text, error);
+            }
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            return new VerbResult(known, usage, pending.Count, e);
+        }
+    }
+
+    //what's wrong with a reply listing verbs, if anything
+    private static string? ReadVerbs(string reply, IReadOnlyList<(string Verb, string Translation)> asked, out Dictionary<string, VerbClass> verbs)
+    {
+        verbs = [];
+        var lines = reply.ReplaceLineEndings("\n").Split('\n').Where(l => !l.TrimStart().StartsWith("```"));
+        var text = string.Join("\n", lines);
+        if (text.Trim() == "NONE")
+        {
+            return null;
+        }
+        try
+        {
+            verbs = VerbFile.Parse(text);
+        }
+        catch (ClauseFormatException e)
+        {
+            return e.Message;
+        }
+        return verbs.Keys.FirstOrDefault(v => !asked.Any(a => a.Verb == v)) is { } stray ? $"'{stray}' wasn't one of the verbs."
+            : verbs.FirstOrDefault(v => v.Value.Experience is null).Key is { } untagged ? $"'{untagged}' has no tag: leave out a verb that isn't one of feeling."
+            : null;
+    }
+
     //what's wrong with a reply listing nouns, if anything
     private static string? ReadNouns(string reply, IReadOnlyList<(string Noun, string Translation)> asked, out Dictionary<string, SemanticClass> nouns)
     {

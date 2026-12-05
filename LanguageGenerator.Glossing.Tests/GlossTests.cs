@@ -143,6 +143,45 @@ public partial class GlossTests
         Assert.Equal(known, result.Nouns);
     }
 
+    private static IReadOnlyList<ClauseFile.Entry> VerbClauses(params string[] verbs) =>
+        ClauseFile.Parse(string.Join("\n", verbs.Select(v => $"marta did it\n  {v}.PST  subject:marta  hearer:equal.distant")));
+
+    [Fact]
+    public async Task ClassifyVerbs_TagsWhatTheModelListsAndTheRestHaveNoClass()
+    {
+        var model = new ScriptedModel("like EMO");
+        var known = new Dictionary<string, VerbClass> { ["know"] = new(Experience.Cognition) };
+
+        var result = await new Glosser(model).ClassifyVerbs(VerbClauses("like", "walk", "know"), known);
+
+        Assert.Null(result.Error);
+        Assert.Equal(new VerbClass(Experience.Emotion), result.Verbs["like"]);
+        Assert.Equal(new VerbClass(null), result.Verbs["walk"]);
+        Assert.Equal(new VerbClass(Experience.Cognition), result.Verbs["know"]);
+        Assert.DoesNotContain("know", model.Requests[0]);
+    }
+
+    [Theory]
+    [InlineData("like")]
+    [InlineData("like FEEL")]
+    [InlineData("run EMO")]
+    public async Task ClassifyVerbs_ABadReply_IsRetriedWithWhatsWrong(string bad)
+    {
+        var model = new ScriptedModel(bad, "like EMO");
+
+        var result = await new Glosser(model).ClassifyVerbs(VerbClauses("like", "walk"), new Dictionary<string, VerbClass>());
+
+        Assert.Equal(2, model.Requests.Count);
+        Assert.Contains(bad, model.Requests[1]);
+        Assert.Equal(new VerbClass(Experience.Emotion), result.Verbs["like"]);
+    }
+
+    [Fact]
+    public void VerbPrompt_ShowsEveryTag()
+    {
+        Assert.All(VerbFile.TagNames, tag => Assert.Contains(tag, GlossPrompt.VerbSystem));
+    }
+
     [Fact]
     public void NounPrompt_ShowsEveryTagButThing()
     {

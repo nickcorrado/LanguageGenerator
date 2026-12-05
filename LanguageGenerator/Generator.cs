@@ -90,11 +90,12 @@ public static partial class Generator
         var predicativePossession = stages.Draw(Settings.PredicativePossessionStage, GeneratePredicativePossession);
         var existential = stages.Draw(Settings.ExistentialStage, rand => GenerateExistential(rand, predication, predicativePossession, phonology));
         var copulaLikeVerbs = stages.Draw(Settings.CopulaLikeVerbStage, rand => GenerateCopulaLikeVerbs(rand, predication, existential, morphology, phonology));
+        var experiencers = stages.Draw(Settings.ExperiencerStage, GenerateExperiencers);
         var adjectiveAgreement = stages.Draw(Settings.AdjectiveAgreementStage, rand => SelectAdjectiveAgreement(rand, predication));
         var genders = stages.Draw(Settings.GenderStage, rand => GenerateGenders(rand, morphology, paradigms, phonology));
         var adpositions = GenerateAdpositions(stages.For("adpositions"), regions, cases, phonology);
         var duration = GenerateDuration(stages.For("duration"), adpositions, phonology);
-        var roleMarkers = SelectRoleMarkers(stages.For("adposition government"), alignment, cases, regions, wordOrder, adpositions, duration);
+        var roleMarkers = SelectRoleMarkers(stages.For("adposition government"), alignment, cases, regions, wordOrder, adpositions, duration, experiencers);
         var numerals = stages.Draw(Settings.NumeralStage, rand => GenerateNumerals(rand, morphology, phonology));
         var demonstratives = stages.Draw(Settings.DemonstrativeStage, rand => GenerateDemonstratives(rand, morphology, genders, phonology));
         var articles = stages.Draw(Settings.ArticleStage, rand => GenerateArticles(rand, morphology, genders, numerals, demonstratives, phonology));
@@ -185,6 +186,7 @@ public static partial class Generator
             Predication = predication,
             Existential = existential,
             CopulaLikeVerbs = copulaLikeVerbs,
+            Experiencers = experiencers,
             PredicativePossession = predicativePossession,
             AdjectiveAgreement = adjectiveAgreement,
             Genders = genders,

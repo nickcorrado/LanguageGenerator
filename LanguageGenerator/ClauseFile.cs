@@ -159,6 +159,51 @@ public static class ClauseFile
     public static IReadOnlyList<(string Noun, string Translation)> Nouns(IEnumerable<Entry> entries) =>
         [.. entries.SelectMany(e => ArgumentsOf(e.Utterance).SelectMany(NounsIn).Select(n => (Noun: n, e.Translation))).DistinctBy(n => n.Noun)];
 
+    //each verb these clauses use, with the English of the first clause to use it, as Nouns has each noun
+    public static IReadOnlyList<(string Verb, string Translation)> Verbs(IEnumerable<Entry> entries) =>
+        [.. entries.SelectMany(e => VerbsOf(e.Utterance).Select(v => (Verb: v, e.Translation))).DistinctBy(v => v.Verb)];
+
+    //the verbs an utterance says, in its own clauses and in the clauses inside what it says
+    private static IEnumerable<string> VerbsOf(Utterance utterance) =>
+        [.. utterance is Message { Content.Value: Sentence statement } ? EventsOf(statement).SelectMany(VerbsOf) : [], .. ArgumentsOf(utterance).SelectMany(VerbsIn)];
+
+    private static IEnumerable<Event> EventsOf(Sentence statement) => statement switch
+    {
+        Clause c => c.StateOfAffairs.Events,
+        Coordinated<Sentence> c => [.. EventsOf(c.First), .. EventsOf(c.Second)],
+        Subordinated s => [.. EventsOf(s.Main), .. s.Clause switch
+        {
+            Purpose purpose => purpose.StateOfAffairs.Events,
+            Circumstance circumstance => circumstance.Propositional.Proposition.StateOfAffairs.Events,
+        }],
+    };
+
+    //an event's verb, which only a verb's own clause has, and those of the clauses its adjectives are compared with
+    private static IEnumerable<string> VerbsOf(Event @event) =>
+    [
+        .. @event.Predicate.Value switch
+        {
+            Doing doing => [doing.Verb],
+            Done done => [done.Verb],
+            Being or Existing or Having => Array.Empty<string>(),
+        },
+        .. @event.Adjectives.SelectMany(a => a.Clauses).SelectMany(VerbsOf),
+    ];
+
+    private static IEnumerable<string> VerbsOf(Propositional propositional) =>
+        [.. propositional.Proposition.StateOfAffairs.Events.SelectMany(VerbsOf), .. ArgumentsOf(propositional).SelectMany(VerbsIn)];
+
+    private static IEnumerable<string> VerbsIn(Argument argument) => argument switch
+    {
+        NounPhrase n => [.. n.Head.Value is Noun noun ? [.. Given(noun.Possessor).SelectMany(VerbsIn), .. noun.Adjectives.SelectMany(a => a.Arguments).SelectMany(VerbsIn),
+            .. noun.Adjectives.SelectMany(a => a.Clauses).SelectMany(VerbsOf)] : Array.Empty<string>(), .. n.Relative is { } relative ? VerbsOf(relative) : []],
+        Coordination c => c.Items.SelectMany(VerbsIn),
+        Complement { Value: Said said } => VerbsOf(said.Propositional),
+        Complement { Value: Wanted wanted } => [.. wanted.StateOfAffairs.Events.SelectMany(VerbsOf), .. ArgumentsOf(wanted.StateOfAffairs).SelectMany(VerbsIn)],
+        Quotation q => VerbsOf(q.Utterance),
+        Pronoun or DemonstrativePronoun or QuestionWord or DemonstrativePlace or Gap or RelativeWord or Shared or Impersonal => [],
+    };
+
     //what an utterance says, then who it's said to
     private static IEnumerable<Argument> ArgumentsOf(Utterance utterance) => utterance switch
     {
@@ -220,7 +265,7 @@ public static class ClauseFile
         Coordination c => c.Items.SelectMany(NounsIn),
         Complement c => ArgumentsOf(c).SelectMany(NounsIn),
         Quotation q => ArgumentsOf(q.Utterance).SelectMany(NounsIn),
-        Gap or RelativeWord or Shared => [],
+        Gap or RelativeWord or Shared or Impersonal => [],
     };
 
     /*
@@ -238,7 +283,7 @@ public static class ClauseFile
         Coordination c => c.Items.Sum(Gaps),
         Complement c => ArgumentsOf(c).Sum(Gaps),
         Quotation q => ArgumentsOf(q.Utterance).Sum(Gaps),
-        Pronoun or DemonstrativePronoun or QuestionWord or DemonstrativePlace or RelativeWord or Shared => 0,
+        Pronoun or DemonstrativePronoun or QuestionWord or DemonstrativePlace or RelativeWord or Shared or Impersonal => 0,
     };
 
     //a clause that isn't relative has no gap, which marks only where a relative clause's noun goes,
@@ -320,6 +365,7 @@ public static class ClauseFile
             { Role: Role.IntransitiveSubject or Role.TransitiveSubject } => "subject",
             { Role: Role.DirectObject } => "object",
             { Role: Role.Agent } => "agent",
+            { Role: Role.Experiencer } => "experiencer",
             { Role: var role } => throw new ArgumentOutOfRangeException(nameof(filler), role, null),
         };
     }
@@ -541,9 +587,11 @@ public static class ClauseFile
       it's said to stands to the speaker. An adverb fills no role, but is written as one named for
       what it says, and a clause can have any number of them
      */
-    private static readonly Dictionary<string, Role> ObliqueRoles = Oblique.Roles.ToDictionary(r => r == Role.Similative ? "like" : r.ToString().ToLowerInvariant());
+    //an experiencer is no oblique a clause writes: it's who something seems so to, written experiencer:,
+    //and one a language marks in place of a subject is Syntax's
+    private static readonly Dictionary<string, Role> ObliqueRoles = Oblique.Roles.Where(r => r != Role.Experiencer).ToDictionary(r => r == Role.Similative ? "like" : r.ToString().ToLowerInvariant());
     private static readonly Dictionary<string, AdverbKind> AdverbRoles = Enum.GetValues<AdverbKind>().ToDictionary(k => k.ToString().ToLowerInvariant());
-    private static readonly string[] Roles = ["subject", "object", "quote", "noun", "adjective", "standard", .. ObliqueRoles.Keys, "agent", "addressee", "hearer", .. AdverbRoles.Keys, "manner"];
+    private static readonly string[] Roles = ["subject", "object", "quote", "noun", "adjective", "standard", .. ObliqueRoles.Keys, "agent", "experiencer", "addressee", "hearer", .. AdverbRoles.Keys, "manner"];
 
     //what the format can say, for describing it elsewhere, as the glosser's prompt does
     public static IReadOnlyList<string> RoleNames => Roles;
@@ -587,6 +635,10 @@ public static class ClauseFile
         if (roles.Arguments.ContainsKey("agent") && !features.Passive)
         {
             throw new ClauseFormatException($"Only a passive verb takes an agent:, as in {verb}.PASS subject:light agent:figure for 'the light is {verb}ed by a figure'.", number);
+        }
+        if (roles.Arguments.ContainsKey("experiencer") && copula is not { Value: Appearing })
+        {
+            throw new ClauseFormatException($"Only seem and the verbs for how something seems to a sense take an experiencer:, saying who it seems so to, as in seem  subject:3SG.N  adjective:strange  experiencer:1SG for 'it seems strange to me'. Whoever feels is the subject of any other verb, as in like  subject:1SG  object:3SG.N.", number);
         }
         if (features.Passive && features.Imperative)
         {
@@ -1182,12 +1234,12 @@ public static class ClauseFile
         ["be"] = new Plain(),
         ["become"] = new Becoming(),
         ["remain"] = new Remaining(),
-        ["seem"] = new Appearing(null),
-        ["look"] = new Appearing(Sense.Sight),
-        ["sound"] = new Appearing(Sense.Hearing),
-        ["feel"] = new Appearing(Sense.Touch),
-        ["smell"] = new Appearing(Sense.Smell),
-        ["taste"] = new Appearing(Sense.Taste),
+        ["seem"] = new Appearing(null, null),
+        ["look"] = new Appearing(Sense.Sight, null),
+        ["sound"] = new Appearing(Sense.Hearing, null),
+        ["feel"] = new Appearing(Sense.Touch, null),
+        ["smell"] = new Appearing(Sense.Smell, null),
+        ["taste"] = new Appearing(Sense.Taste, null),
     };
 
     //the verbs a location can be what they say of their subject, as in 'you will remain in the circle'
@@ -1226,7 +1278,8 @@ public static class ClauseFile
         {
             return features.Passive
                 ? throw new ClauseFormatException($"{verb} can't be passive{(said is { Value: not Plain } ? " where it says what its subject is" : "")}.", number)
-                : new Being(CopularAttribute(verb, roles, number), said);
+                : new Being(CopularAttribute(verb, roles, number),
+                    said.Value is Appearing appearing && roles.Arguments.TryGetValue("experiencer", out var to) ? appearing with { Experiencer = to } : said);
         }
         if (verb == "exist")
         {

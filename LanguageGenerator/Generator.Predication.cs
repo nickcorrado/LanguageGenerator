@@ -59,6 +59,22 @@ public static partial class Generator
     public static PredicativePossession GeneratePredicativePossession(Random rand) => Sampling.Categorical(rand, PredicativePossessionCounts);
 
     /*
+      guesses, since WALS counts neither. Haspelmath's map of datives has the experiencer beside the
+      recipient, and most languages that mark it so use their dative, as Spanish, German, Russian
+      and Hindi do; the Celtic languages say it as a place, Bengali and some other South Asian
+      languages as a possessor, and Latin, German and Icelandic say some as an object. Bossong finds
+      most of Europe's west inverting a few verbs and Icelandic, the Celtic languages and South Asia
+      many, and English none
+     */
+    private static readonly (ExperiencerMarking Value, int Weight)[] ExperiencerMarkingWeights =
+        [(ExperiencerMarking.Recipient, 70), (ExperiencerMarking.Location, 12), (ExperiencerMarking.Possessor, 8), (ExperiencerMarking.Object, 10)];
+    private static readonly (Inversion Value, int Weight)[] InversionWeights =
+        [(Inversion.None, 45), (Inversion.Some, 35), (Inversion.Many, 20)];
+
+    public static Experiencers GenerateExperiencers(Random rand) =>
+        new(Sampling.Categorical(rand, ExperiencerMarkingWeights), Sampling.Categorical(rand, InversionWeights), rand.Next());
+
+    /*
       guesses, since nobody counts these, after Creissels' types: most often the verb that says
       where, as across much of Africa and Eurasia; a word of its own, as Turkish var and Hebrew yesh;
       and 'have', mostly in a few areas, as Romance, the Balkans and Southeast Asia, and only where

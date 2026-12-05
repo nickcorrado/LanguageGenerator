@@ -95,8 +95,8 @@ public class ObliqueTests
                         var between = sentence.Words.Skip(Math.Min(at, stone) + 1).Take(Math.Abs(at - stone) - 1);
                         Assert.DoesNotContain(between, w => w.Word.Root is not null);
                         break;
-                    //a duration marked like the object, in a language that doesn't mark objects
-                    case { Case: null, Adposition: null } when role == Role.Duration:
+                    //a duration or an experiencer marked like the object, in a language that doesn't mark objects
+                    case { Case: null, Adposition: null } when role == Role.Duration || role == Role.Experiencer && language.Experiencers.Marking == ExperiencerMarking.Object:
                         break;
                     default:
                         Assert.Fail($"{role} has no marker.");
