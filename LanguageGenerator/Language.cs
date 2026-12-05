@@ -55,6 +55,8 @@ public class Language
     /// <summary>How the language marks a passive verb, or null where it has no passive.</summary>
     public required Passive? Passive { get; init; }
     public required Causatives Causatives { get; init; }
+    public required Reflexives Reflexives { get; init; }
+    public required Antipassive? Antipassive { get; init; }
     public required Conjunctions Conjunctions { get; init; }
     public required Subordination Subordination { get; init; }
     /// <summary>How clauses are marked as objects, and quotations as what was said.</summary>
@@ -87,6 +89,12 @@ public class Language
 
     /// <summary>The meaning of the lexicon's verb for causing, as in 'made him wait', which every language has for a causing it can't say compactly.</summary>
     public const string MakeMeaning = "make";
+
+    /// <summary>The meaning of the lexicon's reflexive noun, as Mandarin zìjǐ 'self' is, where the language has a reflexive word of its own.</summary>
+    public const string SelfMeaning = "self";
+
+    /// <summary>The meaning of the lexicon's reciprocal noun, as English 'each other' is, where the language has a reciprocal word of its own.</summary>
+    public const string EachOtherMeaning = "each.other";
 
     /// <summary>The meaning of the lexicon's verb an auxiliary is, or null for the copula.</summary>
     public static string? AuxiliaryMeaning(AspectVerb verb) => verb switch

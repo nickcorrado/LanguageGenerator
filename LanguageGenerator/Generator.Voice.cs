@@ -60,4 +60,66 @@ public static partial class Generator
         var lean = Sampling.Categorical(rand, [.. LeanWeights.Where(w => Causatives.CanLean(w.Value, causative, middle))]);
         return new Causatives(causative, middle, lean, rand.Next());
     }
+
+    /*
+      guesses after Faltz and Schladt, who find a word of its own and a possessed noun, most often
+      'body' or 'head', the commonest reflexives, and the subject's own pronoun rare. Nobody counts
+      them across a sample
+     */
+    private static readonly (ReflexiveForm Value, int Weight)[] ReflexiveWeights =
+        [(ReflexiveForm.Own, 50), (ReflexiveForm.Possessed, 40), (ReflexiveForm.Plain, 10)];
+
+    private static readonly string[] ReflexiveNouns = ["body", "head"];
+
+    /*
+      WALS 106A: of 175 languages, 44 say a reciprocal as their reflexive and 115 with a form of
+      their own, everywhere or in some uses, which is split evenly between a word and an affix, a
+      guess. Its 16 with no reciprocal say one as 'they saw him', which is left out
+     */
+    private static readonly (ReciprocalForm Value, int Weight)[] ReciprocalWeights =
+        [(ReciprocalForm.Reflexive, 44), (ReciprocalForm.Own, 58), (ReciprocalForm.Affix, 57)];
+
+    //how a language says reflexives and reciprocals, with no affix in an isolating language
+    public static Reflexives GenerateReflexives(Random rand, MorphologicalProfile morphology, Phonology phonology)
+    {
+        Reflexive reflexive = Sampling.Categorical(rand, ReflexiveWeights) switch
+        {
+            ReflexiveForm.Own => new OwnReflexive(),
+            ReflexiveForm.Possessed => new PossessedReflexive(ReflexiveNouns[rand.Next(ReflexiveNouns.Length)]),
+            ReflexiveForm.Plain => new PlainReflexive(),
+            var form => throw new ArgumentOutOfRangeException(nameof(rand), form, null),
+        };
+        var affixes = morphology.Fusion != Fusion.Isolating;
+        Reciprocal reciprocal = Sampling.Categorical(rand, [.. ReciprocalWeights.Where(w => affixes || w.Value != ReciprocalForm.Affix)]) switch
+        {
+            ReciprocalForm.Reflexive => new LikeReflexive(),
+            ReciprocalForm.Own => new OwnReciprocal(),
+            ReciprocalForm.Affix => new AffixReciprocal(new Bound(CoinAffix(rand, phonology, MarkerForm(rand, true, phonology), [Voice.Reciprocal]),
+                rand.NextDouble() < PrefixChance(morphology) ? Side.Before : Side.After)),
+            var form => throw new ArgumentOutOfRangeException(nameof(rand), form, null),
+        };
+        return new Reflexives(reflexive, reciprocal);
+    }
+
+    /*
+      WALS 108A finds an antipassive in 48 of 194 languages, mostly ergative ones, whose transitive
+      subjects it lets take the case an intransitive subject does. Its split by alignment isn't
+      given, so these are guesses that come to about its share
+     */
+    private static double AntipassiveChance(MorphosyntacticAlignment alignment) => alignment switch
+    {
+        MorphosyntacticAlignment.ErgativeAbsolutive => 0.6,
+        _ => 0.15,
+    };
+
+    //an antipassive is an affix on the side the language puts its others, and an isolating language has none
+    public static Antipassive? GenerateAntipassive(Random rand, MorphosyntacticAlignment alignment, MorphologicalProfile morphology, Phonology phonology)
+    {
+        if (morphology.Fusion == Fusion.Isolating || rand.NextDouble() >= AntipassiveChance(alignment))
+        {
+            return null;
+        }
+        var side = rand.NextDouble() < PrefixChance(morphology) ? Side.Before : Side.After;
+        return new Antipassive(new Bound(CoinAffix(rand, phonology, MarkerForm(rand, true, phonology), [Voice.Antipassive]), side));
+    }
 }

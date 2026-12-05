@@ -66,3 +66,16 @@ the queen turned the key, and the door of the house opened
 the water boiled on the fire, and the other wolves were killed
   boil.PST.PFV  subject:water.DEF  location.on:fire.DEF  hearer:equal.distant
   and  die.CAUS.PASS.PST.PFV  subject:(wolf.PL.DEF other)
+
+# > At the river the hunter washed himself, and the dogs were eating.
+at the river the hunter washed himself, and the dogs were eating
+  wash.PST.PFV  subject:(hunter.DEF standing:equal.distant)  object:REFL  location:river.DEF  hearer:equal.distant
+  and  eat.PST.PROG  subject:dog.PL.DEF  object:UNSP
+
+# > The queen saw herself in the water.
+the queen saw herself in the water
+  see.PST.PFV  subject:(queen.DEF standing:above.distant)  object:REFL  location.in:water.DEF  hearer:equal.distant
+
+# > The king and the queen looked at each other.
+the king and the queen looked at each other
+  look.PST.PFV  subject:(and (king.DEF standing:above.distant) (queen.DEF standing:above.distant))  object:RECP  hearer:equal.distant
