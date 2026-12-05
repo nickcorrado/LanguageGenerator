@@ -183,9 +183,9 @@ he says that they moved
   say  subject:(3SG.M standing:equal.close)  object:[that  move.PST  subject:3PL.N]  hearer:equal.distant
 
 # > Nobody believes him, because he drinks.
-nobody believes him, because he drinks
+nobody believes him because he drinks
   believe  subject:nobody  object:(3SG.M standing:equal.close)  hearer:equal.distant
-  because  drink.HAB  subject:(3SG.M standing:equal.close)
+  because  drink  subject:(3SG.M standing:equal.close)  object:UNSP
 
 # > But I believe him."
 I believe him
@@ -209,7 +209,7 @@ we sent a letter in the spring
 
 # > No one answered."
 nobody answered
-  answer.PST.PFV  subject:nobody  hearer:equal.distant
+  answer.PST.PFV  subject:nobody  object:UNSP  hearer:equal.distant
 
 # > She puts a small iron key on the table.
 she puts a small iron key on the table

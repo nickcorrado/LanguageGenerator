@@ -89,10 +89,10 @@ public class CausativeTests
     {
         var verbs = VerbFile.Parse("boil ALT.HIGH\nturn ALT.MID\nopen ALT.LOW\nlearn COG ALT.HIGH\nwalk\n");
 
-        Assert.Equal(new VerbClass(null, Spontaneity.High), verbs["boil"]);
-        Assert.Equal(new VerbClass(null, Spontaneity.Mid), verbs["turn"]);
-        Assert.Equal(new VerbClass(null, Spontaneity.Low), verbs["open"]);
-        Assert.Equal(new VerbClass(Experience.Cognition, Spontaneity.High), verbs["learn"]);
+        Assert.Equal(new VerbClass(null, Spontaneity.High, false), verbs["boil"]);
+        Assert.Equal(new VerbClass(null, Spontaneity.Mid, false), verbs["turn"]);
+        Assert.Equal(new VerbClass(null, Spontaneity.Low, false), verbs["open"]);
+        Assert.Equal(new VerbClass(Experience.Cognition, Spontaneity.High, false), verbs["learn"]);
         Assert.Equal(verbs, VerbFile.Parse(VerbFile.Write(verbs)));
     }
 
@@ -102,8 +102,8 @@ public class CausativeTests
         var verbs = Enumerable.Range(0, 100).Select(i => $"verb{i}").ToList();
         Assert.All(GeneratedLanguages.Sample, l => Assert.All(Enum.GetValues<Spontaneity>(), band =>
         {
-            Assert.All(verbs, v => Assert.True(l.Causatives.Has(l.Causatives.FormOf(v, new VerbClass(null, band)).GetValueOrDefault())));
-            Assert.All(verbs, v => Assert.Null(l.Causatives.FormOf(v, new VerbClass(Experience.Emotion, null))));
+            Assert.All(verbs, v => Assert.True(l.Causatives.Has(l.Causatives.FormOf(v, new VerbClass(null, band, false)).GetValueOrDefault())));
+            Assert.All(verbs, v => Assert.Null(l.Causatives.FormOf(v, new VerbClass(Experience.Emotion, null, false))));
         }));
     }
 
@@ -113,7 +113,7 @@ public class CausativeTests
         var bound = new Bound(new Affix([], [Voice.Causative], AffixAccent.None), Side.After);
         var verbs = Enumerable.Range(0, 300).Select(i => $"verb{i}").ToList();
         int Count(AlternationLean lean, AlternationForm form) =>
-            verbs.Count(v => new Causatives(bound, bound, lean, 3).FormOf(v, new VerbClass(null, Spontaneity.Mid)) == form);
+            verbs.Count(v => new Causatives(bound, bound, lean, 3).FormOf(v, new VerbClass(null, Spontaneity.Mid, false)) == form);
 
         Assert.True(Count(AlternationLean.Causative, AlternationForm.Causative) > Count(AlternationLean.Anticausative, AlternationForm.Causative));
         Assert.True(Count(AlternationLean.Anticausative, AlternationForm.Anticausative) > Count(AlternationLean.Causative, AlternationForm.Anticausative));
@@ -175,7 +175,7 @@ public class CausativeTests
         var verbs = new[] { "turn", "roll", "change", "fill", "spread", "gather", "improve", "connect" };
         Assert.All(Languages(s => s), l =>
         {
-            l.Lexicon.ClassifyVerbs(verbs.ToDictionary(v => v, _ => new VerbClass(null, Spontaneity.Mid)));
+            l.Lexicon.ClassifyVerbs(verbs.ToDictionary(v => v, _ => new VerbClass(null, Spontaneity.Mid, false)));
             Assert.All(verbs, verb =>
             {
                 var form = l.Causatives.FormOf(verb, l.Lexicon.VerbClassOf(verb));

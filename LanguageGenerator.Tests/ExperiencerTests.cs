@@ -30,9 +30,9 @@ public class ExperiencerTests
         foreach (var seed in Enumerable.Range(0, 10))
         {
             var language = Generator.Generate(seed, fix(LanguageSpec.Free.Fix(Settings.Inversion, Inversion.Many)));
-            language.Lexicon.ClassifyVerbs(Emotions.ToDictionary(v => v, _ => new VerbClass(Experience.Emotion, null)));
-            language.Lexicon.ClassifyVerbs(new Dictionary<string, VerbClass> { ["want"] = new(Experience.Desire, null) });
-            if (Emotions.FirstOrDefault(v => language.Experiencers.Inverts(v, new VerbClass(Experience.Emotion, null))) is { } verb)
+            language.Lexicon.ClassifyVerbs(Emotions.ToDictionary(v => v, _ => new VerbClass(Experience.Emotion, null, false)));
+            language.Lexicon.ClassifyVerbs(new Dictionary<string, VerbClass> { ["want"] = new(Experience.Desire, null, false) });
+            if (Emotions.FirstOrDefault(v => language.Experiencers.Inverts(v, new VerbClass(Experience.Emotion, null, false))) is { } verb)
             {
                 yield return (language, verb);
             }
@@ -69,10 +69,10 @@ public class ExperiencerTests
     public void ClassifyVerbs_AVerbAlreadyClassifiedOtherwise_IsRefused()
     {
         var lexicon = new Lexicon((meaning, _) => new Root([], meaning, null));
-        lexicon.ClassifyVerbs(new Dictionary<string, VerbClass> { ["like"] = new(Experience.Emotion, null) });
+        lexicon.ClassifyVerbs(new Dictionary<string, VerbClass> { ["like"] = new(Experience.Emotion, null, false) });
 
-        Assert.Throws<ArgumentException>(() => lexicon.ClassifyVerbs(new Dictionary<string, VerbClass> { ["like"] = new(Experience.Cognition, null) }));
-        Assert.Equal(new VerbClass(Experience.Emotion, null), lexicon.VerbClassOf("like"));
+        Assert.Throws<ArgumentException>(() => lexicon.ClassifyVerbs(new Dictionary<string, VerbClass> { ["like"] = new(Experience.Cognition, null, false) }));
+        Assert.Equal(new VerbClass(Experience.Emotion, null, false), lexicon.VerbClassOf("like"));
         Assert.Null(lexicon.VerbClassOf("walk"));
     }
 
@@ -82,11 +82,11 @@ public class ExperiencerTests
         var verbs = Enumerable.Range(0, 200).Select(i => $"verb{i}").ToList();
         foreach (var experience in Enum.GetValues<Experience>())
         {
-            var meaning = new VerbClass(experience, null);
+            var meaning = new VerbClass(experience, null, false);
             Experiencers With(Inversion inversion) => new(ExperiencerMarking.Recipient, inversion, 7);
 
             Assert.DoesNotContain(verbs, v => With(Inversion.None).Inverts(v, meaning));
-            Assert.DoesNotContain(verbs, v => With(Inversion.Many).Inverts(v, new VerbClass(null, null)) || With(Inversion.Many).Inverts(v, null));
+            Assert.DoesNotContain(verbs, v => With(Inversion.Many).Inverts(v, new VerbClass(null, null, false)) || With(Inversion.Many).Inverts(v, null));
             //a verb a language with some inverts, one with many does too
             Assert.All(verbs.Where(v => With(Inversion.Some).Inverts(v, meaning)), v => Assert.True(With(Inversion.Many).Inverts(v, meaning)));
         }
@@ -158,7 +158,7 @@ public class ExperiencerTests
     {
         Assert.All(Inverting(s => s), x =>
         {
-            x.Language.Lexicon.ClassifyVerbs(new Dictionary<string, VerbClass> { ["know"] = new(Experience.Cognition, null) });
+            x.Language.Lexicon.ClassifyVerbs(new Dictionary<string, VerbClass> { ["know"] = new(Experience.Cognition, null, false) });
             Assert.NotEmpty(Say(x.Language, string.Format(gloss, x.Verb)).Words);
         });
     }

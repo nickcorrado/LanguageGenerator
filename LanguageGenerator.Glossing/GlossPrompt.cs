@@ -159,6 +159,25 @@ public static class GlossPrompt
             Give 'he', 'she' and 'it' their gender, and give 'they' one when context shows what it
             refers to. 'You' is 2SG or 2PL, as context shows.
 
+            'Himself', 'herself', 'myself' and the like are REFL where they're the subject again, and
+            'each other' and 'one another' are RECP, in place of the pronoun: an object:, a causee: or
+            a role like recipient:, never the subject or inside a noun phrase. A verb English says of
+            its subject's own body with nothing after it, as 'he washed' and 'she dressed', has
+            object:REFL too. 'Himself' saying it was he and nobody else, as in 'he did it himself', is
+            no REFL: leave it out. A verb English says with its object left out, as 'the hunter is
+            eating' and 'she reads every night' do, has object:UNSP, since something is eaten or
+            read and nobody says what, but a verb that takes no object, as 'sleep' and 'walk', never
+            has one:
+
+                he washed himself
+                  wash.PST.PFV  subject:3SG.M  object:REFL
+                the wolves saw each other
+                  see.PST.PFV  subject:wolf.PL.DEF  object:RECP
+                she gave herself a rest
+                  give.PST.PFV  subject:3SG.F  object:rest.NDF  recipient:REFL
+                the hunter is eating
+                  eat.PROG  subject:hunter.DEF  object:UNSP
+
             Roles: {string.Join(", ", roles)}. A recipient is who something is given or said to, a
             goal where something goes, a source where it comes from, a route the way it goes, as in
             'through the forest' or 'along the river', a companion who it's done with, an
@@ -607,16 +626,17 @@ public static class GlossPrompt
     public const string VerbSystem = """
         You sort verbs by what they mean, for a language generator. Each verb comes with an English
         sentence that uses it. Reply with one line for each verb whose subject feels, wants, knows
-        or perceives something, or that says a change which can happen on its own or be brought
-        about, the verb and then its tags, and nothing else:
+        or perceives something, that says a change which can happen on its own or be brought
+        about, or that says an act on one's own body, the verb and then its tags, and nothing else:
 
           like EMO
           want DESID
           know COG
           hear PERC
           boil ALT.HIGH
-          turn ALT.MID
+          turn ALT.MID BODY
           open ALT.LOW
+          wash BODY
 
         EMO is for an emotion or an attitude: 'like', 'love', 'fear', 'hate', 'enjoy'.
         DESID is for wanting and needing: 'want', 'need', 'wish', 'long'.
@@ -637,8 +657,15 @@ public static class GlossPrompt
         'connect', 'change', 'gather'.
         ALT.LOW for what's mostly brought about by someone: 'open', 'break', 'close', 'split'.
         A verb that only says what someone does, as 'walk', 'eat' and 'see' do, is never ALT, even
-        where something makes them do it. A verb has at most one tag of each kind, as in
-        learn COG ALT.HIGH.
+        where something makes them do it.
+
+        BODY is for an act someone does to their own body, which many languages say with a
+        reflexive, as in 'he washed himself': grooming, as 'wash', 'shave', 'dress', 'comb' and
+        'bathe'; moving the body without going anywhere, as 'turn around', 'stretch' and 'bow'; and
+        taking a posture, as 'sit down', 'lie down', 'stand up' and 'kneel'. 'Hide' is one too.
+        Acts done to others as often, as 'see', 'hit' and 'help', are never BODY.
+
+        A verb has at most one tag of each kind, as in learn COG ALT.HIGH and turn ALT.MID BODY.
 
         Tag a verb for what it means, whatever the sentence does with it. Leave out every other
         verb, like 'walk', 'give' or 'say'. If that's all of them, reply with just NONE.

@@ -110,6 +110,8 @@ public static partial class Generator
         var similative = stages.Draw(Settings.SimilativeStage, rand => GenerateSimilative(rand, comparison, morphology, wordOrder, phonology));
         var passive = stages.Draw(Settings.PassiveStage, rand => GeneratePassive(rand, alignment, morphology, phonology));
         var causatives = stages.Draw(Settings.CausativeStage, rand => GenerateCausatives(rand, morphology, phonology));
+        var reflexives = stages.Draw(Settings.ReflexiveStage, rand => GenerateReflexives(rand, morphology, phonology));
+        var antipassive = stages.Draw(Settings.AntipassiveStage, rand => GenerateAntipassive(rand, alignment, morphology, phonology));
         var conjunctions = stages.Draw(Settings.ConjunctionStage, rand => GenerateConjunctions(rand, phonology));
         var subordination = stages.Draw(Settings.SubordinationStage, rand => GenerateSubordination(rand, morphology, wordOrder, phonology));
         var complementation = stages.Draw(Settings.ComplementationStage, rand => GenerateComplementation(rand, morphology, wordOrder, phonology));
@@ -152,6 +154,11 @@ public static partial class Generator
         }
         //and so is 'make', which says a causing the language can't say compactly
         lexicon.Verb(Language.MakeMeaning);
+        //and so are the nouns it says reflexives and reciprocals with
+        foreach (var noun in reflexives.Nouns)
+        {
+            lexicon.Noun(noun);
+        }
         //and so is 'have' where it says what someone has, which is the only place it says that something is or makes a perfect
         if (predicativePossession == PredicativePossession.Have)
         {
@@ -203,6 +210,8 @@ public static partial class Generator
             Manner = manner,
             Passive = passive,
             Causatives = causatives,
+            Reflexives = reflexives,
+            Antipassive = antipassive,
             Conjunctions = conjunctions,
             Subordination = subordination,
             Complementation = complementation,

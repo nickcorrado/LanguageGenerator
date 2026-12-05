@@ -55,10 +55,12 @@ public union Determiner(Definiteness, Distance);
 /// place, or, as an object, a clause or a quotation. In a relative clause, a gap is the role its
 /// noun fills, and a relative word what Syntax says in its place; in a dependent clause, a shared
 /// subject is the subject of the clause it depends on. An impersonal one is nobody, the subject of
-/// a clause that has none, as Syntax says one where nothing else can be.
+/// a clause that has none, as Syntax says one where nothing else can be. Beside the subject, a
+/// reflexive is the subject again and a reciprocal each of the subject's to the others, and an
+/// object can be unspecified, there but not said.
 /// </summary>
 //what agrees with one depends on the language, so that's Syntax.AgreementOf's to say
-public union Argument(NounPhrase, Pronoun, DemonstrativePronoun, Coordination, QuestionWord, DemonstrativePlace, Complement, Quotation, Gap, RelativeWord, Shared, Impersonal, Promoted);
+public union Argument(NounPhrase, Pronoun, DemonstrativePronoun, Coordination, QuestionWord, DemonstrativePlace, Complement, Quotation, Gap, RelativeWord, Shared, Impersonal, Promoted, Itself, EachOther, Unspecified);
 /// <summary>
 /// Nobody: the subject of a clause with none, as Russian mne strašno 'to me fearful' has, whose verb
 /// agrees as a third person singular. Nothing is said in its place.

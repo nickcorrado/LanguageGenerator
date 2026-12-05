@@ -31,10 +31,11 @@ like EMO
 need DESID
 turn ALT.MID
 open ALT.LOW
+wash BODY
 walk
 ```
 
-One verb to a line, with its tags, written by the glosser by asking once for every verb the clauses use, and edited freely, as the noun file is, and parsed as the noun file is, refusing a verb listed two ways. A verb with no class, as most are, has a line of its own with no tag, as the noun file lists things, so glossing again asks only about new verbs. The tags are each change's: the experiencer's kind (see [Experiencers](#experiencers)) and where a verb sits on Haspelmath's scale (see [The causative alternation](#the-causative-alternation)). Nothing else needs a class: whether a verb is transitive is what its clause says, with an unsaid object written as one (see [The antipassive](#the-antipassive)).
+One verb to a line, with its tags, written by the glosser by asking once for every verb the clauses use, and edited freely, as the noun file is, and parsed as the noun file is, refusing a verb listed two ways. A verb with no class, as most are, has a line of its own with no tag, as the noun file lists things, so glossing again asks only about new verbs. The tags are each change's: the experiencer's kind (see [Experiencers](#experiencers)), where a verb sits on Haspelmath's scale (see [The causative alternation](#the-causative-alternation)), and whether it's an act on one's own body (see [Reflexives and reciprocals](#reflexives-and-reciprocals)). Nothing else needs a class: whether a verb is transitive is what its clause says, with an unsaid object written as one (see [The antipassive](#the-antipassive)).
 
 The lexicon keeps each meaning's class beside its root, as it keeps a noun's, and a language's choices for a verb are drawn from a `Random` seeded by the language and the meaning, so they don't depend on which other verbs were asked for first, as roots don't.
 
@@ -138,13 +139,15 @@ record EachOther                           // an Argument: each of the subject's
 
 - **They're arguments, not voices,** since they say who's in a role, as *he washed himself* has him in both. A language says one with a pronoun, as English *himself* and Russian *sebja*, which WALS 47A counts as the intensifier's or not, as English *himself* is both and German *sich* and *selbst* aren't, or with the middle on the verb, as Russian *myt'-sja* 'wash-REFL' does.
 - **A reciprocal** is the reflexive's marker, a word of its own, or both, as WALS 106A counts them.
-- **They're bound to the clause's subject,** which needs nothing of the roadmap's reference, since the subject is in the same clause.
+- **They're bound to the clause's subject,** which needs nothing of the roadmap's reference, since the subject is in the same clause. A causee is bound to the causer, and what's caused to the causee, as in *she made him wash himself*.
+- **An act on one's own body takes the middle,** as Kemmer finds languages with a light reflexive and a heavy one use the light one for grooming, moving the body and changing posture, as Russian *my-t'-sja* 'wash-REFL' does beside *videt' sebja* 'see self'. So the verbs file tags those verbs `BODY`, and a language with a middle says their reflexive object with it and the rest with its word.
+- **The clause file writes them `REFL` and `RECP`,** in an object, a causee or an oblique, alone or joined with others, as in `see  subject:3PL  object:RECP`.
 
 ## The antipassive
 
 An antipassive takes away a transitive verb's object, or demotes it to an oblique, and ergative languages favor it, as WALS 108A finds. Cooreman and Polinsky find it used for two things:
 
-- **An object left unsaid,** as in *the hunter is eating*, which is an argument, `Unspecified`, written `object:_`, so the clause says the verb has an object and doesn't say what. A language says it with an antipassive, as Chukchi does, by leaving the object out, as English does, or with an object standing for anything of its kind, as Mandarin *chī fàn* 'eat rice' says 'eat'.
+- **An object left unsaid,** as in *the hunter is eating*, which is an argument, `Unspecified`, written `object:UNSP`, since `_` is a relative clause's gap, so the clause says the verb has an object and doesn't say what. A language says it with an antipassive, as Chukchi does, by leaving the object out, as English does, or with an object standing for anything of its kind, as Mandarin *chī fàn* 'eat rice' says 'eat'.
 - **Relativizing or joining on a transitive subject** in a language whose syntax is ergative, as Dyirbal turns a transitive verb antipassive so its subject is the pivot a relative clause or a coordination needs. That needs pivots, which nothing models, so it stays on the [roadmap](roadmap.md).
 
 ## The whole
@@ -155,7 +158,7 @@ Predicate = Doing(Verb, Object?) | Done(Voiced, Agent?) | Being(Attribute, Copul
   Voiced = Doing | Causing
   Copula = Plain | Becoming | Remaining | Appearing(Sense?, Experiencer?)
 in an argument's place:  Promoted, in a passive's Voiced | Itself | EachOther | Unspecified, in an object's | Impersonal, Syntax's
-in the verbs file:       EMO | DESID | COG | PERC, an experiencer's kind; ALT.HIGH | ALT.MID | ALT.LOW, a paired verb's band
+in the verbs file:       EMO | DESID | COG | PERC, an experiencer's kind; ALT.HIGH | ALT.MID | ALT.LOW, a paired verb's band; BODY, an act on one's own body
 ```
 
 ## What the model provides for
@@ -184,6 +187,8 @@ Copula-like verbs: `Copula` on `Being`, the clause file's `become`, `remain`, `s
 Experiencers: the verbs file with `EMO`, `DESID`, `COG` and `PERC`, `Role.Experiencer`, each language's marking for it and how many verbs it inverts, with the `experiencer-marking` and `inversion` settings, the recast with `Impersonal` where nothing but a clause is felt, and appearing's experiencer, written `experiencer:`.
 
 Causatives and the alternation: `Causing` with `Causation`, written `CAUS`, `CAUS.INDIR` and `causee:`; `Done` over `Voiced` with `Promoted`, written `CAUS.PASS` too; the verbs file's `ALT.HIGH`, `ALT.MID` and `ALT.LOW`, several tags to a line; and a stage deciding each language's causative affix, its middle and its lean, with the `causative`, `middle` and `alternation` settings, and each paired meaning's form. Syntax recasts a causing as one verb, with the causee where Comrie's hierarchy puts it, or as 'make' with a complement, and marks a paired verb's uncaused side with the middle, before anything reads its roles.
+
+Reflexives, reciprocals and the antipassive: `Itself`, `EachOther` and `Unspecified`, written `REFL`, `RECP` and `UNSP`; the verbs file's `BODY`; a stage deciding each language's reflexive word, its reciprocal and whether it has an antipassive, with the `reflexive`, `reciprocal` and `antipassive` settings. Syntax says a reflexive or a reciprocal first, while its subject is the one it was written with, with the middle on an act on one's own body, and an unsaid object last, with the antipassive or left out. An unsaid object said as one standing for anything of its kind, as Mandarin *chī fàn* is, waits on the [roadmap](roadmap.md), and so does a reflexive in a noun phrase, as Russian *svoj* 'one's own' is.
 
 ## Names
 
