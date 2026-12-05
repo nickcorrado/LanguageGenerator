@@ -54,6 +54,7 @@ public class Language
     public required Exponent? Manner { get; init; }
     /// <summary>How the language marks a passive verb, or null where it has no passive.</summary>
     public required Passive? Passive { get; init; }
+    public required Causatives Causatives { get; init; }
     public required Conjunctions Conjunctions { get; init; }
     public required Subordination Subordination { get; init; }
     /// <summary>How clauses are marked as objects, and quotations as what was said.</summary>
@@ -83,6 +84,9 @@ public class Language
     /// with one, and which only then says that something is or makes a perfect.
     /// </summary>
     public const string HaveMeaning = "have";
+
+    /// <summary>The meaning of the lexicon's verb for causing, as in 'made him wait', which every language has for a causing it can't say compactly.</summary>
+    public const string MakeMeaning = "make";
 
     /// <summary>The meaning of the lexicon's verb an auxiliary is, or null for the copula.</summary>
     public static string? AuxiliaryMeaning(AspectVerb verb) => verb switch

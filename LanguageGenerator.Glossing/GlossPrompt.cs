@@ -30,7 +30,7 @@ public static class GlossPrompt
 
             Words are English meanings in dictionary form, lowercase even for names: wolf, not wolves; see, not saw; marta, not Marta.
             Features follow a word after periods, in Leipzig glossing style.
-            - Verb features: {Values<Tense>()}; {Values<Viewpoint>()}, {Values<Recurrence>()}, {Values<RelativeTense>()}; {Values<Polarity>()}; PASS (passive);
+            - Verb features: {Values<Tense>()}; {Values<Viewpoint>()}, {Values<Recurrence>()}, {Values<RelativeTense>()}; {Values<Polarity>()}; PASS (passive); CAUS (causative), with INDIR right after it for an indirect one;
               {Values<Modality>()}; Q (yes-no question).
             - A modal is a feature of the verb: ABIL for 'can' or 'be able to', PERM for 'may' or 'can'
               meaning allowed, OBLIG for 'must' or 'have to', and ADVS for 'should' or 'ought to'.
@@ -73,6 +73,31 @@ public static class GlossPrompt
             - A passive verb has PASS, its subject is what's done to, and agent: is who does it, if the
               sentence says: 'each light is carried by a small figure' is
               carry.PASS  subject:(light every)  agent:(figure.NDF small). Keep a passive passive.
+            - A verb that says someone or something brings about another's act or change has CAUS
+              right after it: its subject is who brings it about, and causee: is who or what acts or
+              changes, and everything else, as object:, is said as it would be of that act. Write a
+              verb that means causing another's act as CAUS on that act: 'kill' is die.CAUS, 'feed'
+              eat.CAUS and 'show' see.CAUS. A verb that says a change, which happens on its own or is
+              brought about, as 'the key turns' and 'she turns the key' or 'the door opened' and 'he
+              opened the door' do, is plain where nothing brings it about and CAUS where something
+              does, never with object:. Where it's brought about through what the causee does, as
+              'make him wait' and 'have them carry it' are, it's CAUS.INDIR. A passive of one is
+              CAUS.PASS, whose subject is the causee, or what the causee acts on where causee: is
+              written:
+
+                the cold killed the crops
+                  die.CAUS.PST.PFV  subject:cold.DEF  causee:crop.PL.DEF
+                he fed the dogs the fish
+                  eat.CAUS.PST.PFV  subject:3SG.M  causee:dog.PL.DEF  object:fish.DEF
+                she turns the key
+                  turn.CAUS  subject:3SG.F  causee:key.DEF
+                the key turns
+                  turn  subject:key.DEF
+                she made him wait
+                  wait.CAUS.INDIR.PST.PFV  subject:3SG.F  causee:3SG.M
+                the wolf was killed
+                  die.CAUS.PASS.PST.PFV  subject:wolf.DEF
+
             - Noun features: {Values<Number>()}; {Values<Definiteness>()}; {Values<Distance>(d => d != Distance.Neutral)}.
             - A noun with 'the' is DEF, and with 'a' or 'an' NDF. A noun with neither is bare, as 'wolves',
               'water' or 'his dogs' are, and so is a possessed noun: 'the king's house' is
@@ -582,12 +607,16 @@ public static class GlossPrompt
     public const string VerbSystem = """
         You sort verbs by what they mean, for a language generator. Each verb comes with an English
         sentence that uses it. Reply with one line for each verb whose subject feels, wants, knows
-        or perceives something, the verb and then its tag, and nothing else:
+        or perceives something, or that says a change which can happen on its own or be brought
+        about, the verb and then its tags, and nothing else:
 
           like EMO
           want DESID
           know COG
           hear PERC
+          boil ALT.HIGH
+          turn ALT.MID
+          open ALT.LOW
 
         EMO is for an emotion or an attitude: 'like', 'love', 'fear', 'hate', 'enjoy'.
         DESID is for wanting and needing: 'want', 'need', 'wish', 'long'.
@@ -595,6 +624,21 @@ public static class GlossPrompt
         'forget', 'understand'.
         PERC is for perceiving: 'see', 'hear', 'notice'. Look, listen and watch are acts someone
         does, not perceiving, and get no tag.
+
+        ALT is for a change that can happen on its own or be brought about, which many languages
+        say as one verb, as English says 'the water boils' and 'she boils the water', 'the key
+        turns' and 'she turns the key', and 'the door opened' and 'he opened the door'. 'Die' is one
+        too, whose brought-about sense is 'kill'. After it comes how likely the change is to happen
+        without anyone bringing it about, as Haspelmath ranks such verbs:
+        ALT.HIGH for what mostly happens on its own: 'boil', 'freeze', 'dry', 'wake up', 'go out',
+        'sink', 'learn', 'melt', 'stop', 'die'.
+        ALT.MID for what happens either way: 'turn', 'dissolve', 'burn', 'destroy', 'fill',
+        'finish', 'begin', 'spread', 'roll', 'develop', 'get lost', 'rise', 'improve', 'rock',
+        'connect', 'change', 'gather'.
+        ALT.LOW for what's mostly brought about by someone: 'open', 'break', 'close', 'split'.
+        A verb that only says what someone does, as 'walk', 'eat' and 'see' do, is never ALT, even
+        where something makes them do it. A verb has at most one tag of each kind, as in
+        learn COG ALT.HIGH.
 
         Tag a verb for what it means, whatever the sentence does with it. Leave out every other
         verb, like 'walk', 'give' or 'say'. If that's all of them, reply with just NONE.

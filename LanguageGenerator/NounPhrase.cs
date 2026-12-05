@@ -58,7 +58,7 @@ public union Determiner(Definiteness, Distance);
 /// a clause that has none, as Syntax says one where nothing else can be.
 /// </summary>
 //what agrees with one depends on the language, so that's Syntax.AgreementOf's to say
-public union Argument(NounPhrase, Pronoun, DemonstrativePronoun, Coordination, QuestionWord, DemonstrativePlace, Complement, Quotation, Gap, RelativeWord, Shared, Impersonal);
+public union Argument(NounPhrase, Pronoun, DemonstrativePronoun, Coordination, QuestionWord, DemonstrativePlace, Complement, Quotation, Gap, RelativeWord, Shared, Impersonal, Promoted);
 /// <summary>
 /// Nobody: the subject of a clause with none, as Russian mne strašno 'to me fearful' has, whose verb
 /// agrees as a third person singular. Nothing is said in its place.
@@ -73,7 +73,7 @@ public record Impersonal;
 public record Oblique(Role Role, Argument Argument, Configuration Configuration)
 {
     public static IReadOnlyList<Role> Roles { get; } =
-        [Role.Recipient, Role.Experiencer, Role.Location, Role.Goal, Role.Source, Role.Route, Role.Companion, Role.Instrument, Role.Beneficiary, Role.Similative, Role.Time, Role.Duration];
+        [Role.Recipient, Role.Experiencer, Role.Location, Role.Goal, Role.Source, Role.Route, Role.Companion, Role.Instrument, Role.Beneficiary, Role.Similative, Role.Time, Role.Duration, Role.Agent];
 
     /// <summary>The roles that say where, which can take a configuration.</summary>
     public static IReadOnlyList<Role> Spatial { get; } = [Role.Location, Role.Goal, Role.Source, Role.Route];

@@ -465,6 +465,17 @@ public static class Settings
     public static Setting<Passive?, bool> HasPassive { get; } = PassiveStage.Declare("passive", Clauses,
         p => p is not null, SettingWrites.WithPassive, YesNo);
 
+    public static Stage<Causatives> CausativeStage { get; } = new("causatives", l => l.Causatives, null);
+    /// <summary>How a causing is said compactly where nothing else decides it, as in 'he fed the dogs': with an affix on the verb, as Turkish ye-dir 'eat-CAUS', or not at all, so with 'make'.</summary>
+    public static Setting<Causatives, CausativeMarking> Causative { get; } = CausativeStage.Declare("causative", Clauses,
+        c => c.Causative is null ? CausativeMarking.Periphrastic : CausativeMarking.Affix, SettingWrites.WithCausative, Choice<CausativeMarking>.Of(Enum.GetValues<CausativeMarking>()));
+    /// <summary>Whether the language has a middle, a marker on a change with no cause given, as Russian dver' otkryla-s' 'the door opened-MID'.</summary>
+    public static Setting<Causatives, bool> Middle { get; } = CausativeStage.Declare("middle", Clauses,
+        c => c.Middle is not null, SettingWrites.WithMiddle, YesNo);
+    /// <summary>Which side of pairs like 'the key turns' and 'she turns the key' the language leans toward marking: the caused, the uncaused, neither, or no side much more than another.</summary>
+    public static Setting<Causatives, AlternationLean> Alternation { get; } = CausativeStage.Declare("alternation", Clauses,
+        c => c.Lean, SettingWrites.WithAlternation, Choice<AlternationLean>.Of(Enum.GetValues<AlternationLean>()));
+
     public static Stage<Modals> ModalStage { get; } = new("modals", l => l.Modals, null);
     /// <summary>Whether each edge of the modality map joins its two modalities, so they share a marker.</summary>
     public static IReadOnlyList<Setting<Modals, bool>> ModalityEdges { get; } =
@@ -695,7 +706,7 @@ public static class Settings
     [
         VowelStage, ConsonantStage, AllophoneStage, SyllableStage, StressStage, ClusterRepairStage, SyllableContactStage, DropoffStage, SoundChangeStage, SyllableChangeStage, SandhiStage, WordOrderStage, MorphologyStage, AlignmentStage,
         RoleRegionStage, CaseStage, ConfigurationRegionStage, ConfigurationPlanStage, NounParadigmStage, VerbParadigmStage, PronounStage, PolitenessStage, PredicationStage, LocationalCopulaStage, PredicativePossessionStage, ExistentialStage, CopulaLikeVerbStage, ExperiencerStage, AdjectiveAgreementStage,
-        CommandStage, NegationStage, QuestionStage, PassiveStage, ModalStage, AspectStage, PossessionStage, GenderStage, NumeralStage, DemonstrativeStage, ArticleStage, IndefiniteStage, ConjunctionStage, SubordinationStage, ComplementationStage, RelativizationStage, ComparisonStage, DegreeStage, SimilativeStage,
+        CommandStage, NegationStage, QuestionStage, PassiveStage, CausativeStage, ModalStage, AspectStage, PossessionStage, GenderStage, NumeralStage, DemonstrativeStage, ArticleStage, IndefiniteStage, ConjunctionStage, SubordinationStage, ComplementationStage, RelativizationStage, ComparisonStage, DegreeStage, SimilativeStage,
     ];
 
     /// <summary>Every setting, in the order they're declared.</summary>
@@ -705,7 +716,7 @@ public static class Settings
         .. SyllableContactStage.Settings, .. DropoffStage.Settings, .. SoundChangeStage.Settings, .. SyllableChangeStage.Settings, .. SandhiStage.Settings, .. WordOrderStage.Settings, .. MorphologyStage.Settings, .. AlignmentStage.Settings, .. RoleRegionStage.Settings,
         .. CaseStage.Settings, .. ConfigurationRegionStage.Settings, .. ConfigurationPlanStage.Settings, .. NounParadigmStage.Settings,
         .. VerbParadigmStage.Settings, .. PronounStage.Settings, .. PolitenessStage.Settings, .. PredicationStage.Settings, .. LocationalCopulaStage.Settings, .. PredicativePossessionStage.Settings, .. ExistentialStage.Settings, .. CopulaLikeVerbStage.Settings, .. ExperiencerStage.Settings, .. AdjectiveAgreementStage.Settings,
-        .. CommandStage.Settings, .. NegationStage.Settings, .. QuestionStage.Settings, .. PassiveStage.Settings, .. ModalStage.Settings, .. AspectStage.Settings, .. PossessionStage.Settings, .. GenderStage.Settings,
+        .. CommandStage.Settings, .. NegationStage.Settings, .. QuestionStage.Settings, .. PassiveStage.Settings, .. CausativeStage.Settings, .. ModalStage.Settings, .. AspectStage.Settings, .. PossessionStage.Settings, .. GenderStage.Settings,
         .. NumeralStage.Settings, .. DemonstrativeStage.Settings, .. ArticleStage.Settings, .. IndefiniteStage.Settings, .. ConjunctionStage.Settings, .. SubordinationStage.Settings, .. ComplementationStage.Settings, .. RelativizationStage.Settings, .. ComparisonStage.Settings,
         .. DegreeStage.Settings, .. SimilativeStage.Settings,
     ];
