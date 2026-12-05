@@ -197,8 +197,8 @@ public class QuestionTests
         {
             Asked(DogEatsFish, null),
             Asked(Declared(new Event(new Doing("eat", Fish), who, [], []), Tense.Past, Viewpoint.Perfective, false), null),
-            Asked(Declared(new Event(new Done("eat", who), Fish, [], []), Tense.Past, Viewpoint.Perfective, false), null),
-            Asked(Declared(new Event(new Done("eat", null), Fish, [], []), Tense.Past, Viewpoint.Perfective, false), QuestionAdverb.Why),
+            Asked(Declared(new Event(new Done(new Doing("eat", (Argument)new Promoted()), who), Fish, [], []), Tense.Past, Viewpoint.Perfective, false), null),
+            Asked(Declared(new Event(new Done(new Doing("eat", (Argument)new Promoted()), null), Fish, [], []), Tense.Past, Viewpoint.Perfective, false), QuestionAdverb.Why),
             Asked(Declared(new Event(new Being(new Adjective("big", null), new Plain()), Dog, [], []), Tense.Present, null, false), null),
             Asked(Declared(new Event(new Being(new Oblique(Role.Location, new QuestionWord(InterrogativeWord.Where), Configuration.At), new Plain()), Dog, [], []), Tense.Present, null, false), null),
             Asked(Declared(new Event(new Being(new Oblique(Role.Location, house, Configuration.At), new Plain()), who, [], []), Tense.Present, null, false), null),

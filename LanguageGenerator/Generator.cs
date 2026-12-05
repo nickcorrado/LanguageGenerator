@@ -109,6 +109,7 @@ public static partial class Generator
         var manner = GenerateManner(stages.For("manner"), morphology, phonology);
         var similative = stages.Draw(Settings.SimilativeStage, rand => GenerateSimilative(rand, comparison, morphology, wordOrder, phonology));
         var passive = stages.Draw(Settings.PassiveStage, rand => GeneratePassive(rand, alignment, morphology, phonology));
+        var causatives = stages.Draw(Settings.CausativeStage, rand => GenerateCausatives(rand, morphology, phonology));
         var conjunctions = stages.Draw(Settings.ConjunctionStage, rand => GenerateConjunctions(rand, phonology));
         var subordination = stages.Draw(Settings.SubordinationStage, rand => GenerateSubordination(rand, morphology, wordOrder, phonology));
         var complementation = stages.Draw(Settings.ComplementationStage, rand => GenerateComplementation(rand, morphology, wordOrder, phonology));
@@ -149,6 +150,8 @@ public static partial class Generator
                 lexicon.Verb(meaning);
             }
         }
+        //and so is 'make', which says a causing the language can't say compactly
+        lexicon.Verb(Language.MakeMeaning);
         //and so is 'have' where it says what someone has, which is the only place it says that something is or makes a perfect
         if (predicativePossession == PredicativePossession.Have)
         {
@@ -199,6 +202,7 @@ public static partial class Generator
             Intensifier = intensifier,
             Manner = manner,
             Passive = passive,
+            Causatives = causatives,
             Conjunctions = conjunctions,
             Subordination = subordination,
             Complementation = complementation,

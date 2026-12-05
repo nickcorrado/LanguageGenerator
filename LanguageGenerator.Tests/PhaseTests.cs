@@ -123,7 +123,7 @@ public class PhaseTests
         Assert.NotEmpty(languages);
         Assert.All(languages, l =>
         {
-            var begun = Declared(new Event(new Done("eat", null), Dog, [], []), Tense.Present, null, false);
+            var begun = Declared(new Event(new Done(new Doing("eat", (Argument)new Promoted()), null), Dog, [], []), Tense.Present, null, false);
             var sentence = Realized(l, Phased("begin", Tense.Past, RelativeTense.Perfect, begun, negative: false));
             var morphemes = sentence.Words[IndexOf(sentence, l.Lexicon.Verb("eat").Root)].Word.Morphemes.Select(m => m.Value).ToList();
             int Distance(Grammeme grammeme) => Math.Abs(morphemes.FindIndex(m => m is Affix { Grammemes: var g } && g.Contains(grammeme)) - morphemes.FindIndex(m => m is Root));

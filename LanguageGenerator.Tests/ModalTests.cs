@@ -52,7 +52,7 @@ public class ModalTests
         var clauses = new Clause[]
         {
             DogEatsFish,
-            Declared(new Event(new Done("eat", Dog), Fish, [], []), Tense.Past, Viewpoint.Perfective, false),
+            Declared(new Event(new Done(new Doing("eat", (Argument)new Promoted()), Dog), Fish, [], []), Tense.Past, Viewpoint.Perfective, false),
             Declared(new Event(new Being(new Adjective("big", null), new Plain()), Dog, [], []), Tense.Present, null, false),
             Declared(new Event(new Being(new Oblique(Role.Location, BareNoun("house", Number.Singular), Configuration.At), new Plain()), Dog, [], []), Tense.Present, null, false),
         };
@@ -107,7 +107,7 @@ public class ModalTests
         Assert.NotEmpty(languages);
         Assert.All(languages, l =>
         {
-            var sentence = Realized(l, WithModal(Declared(new Event(new Done("eat", null), Fish, [], []), Tense.Past, Viewpoint.Perfective, false), SituationalModality.Ability, false));
+            var sentence = Realized(l, WithModal(Declared(new Event(new Done(new Doing("eat", (Argument)new Promoted()), null), Fish, [], []), Tense.Past, Viewpoint.Perfective, false), SituationalModality.Ability, false));
             var morphemes = sentence.Words[ModalAt(sentence)].Word.Morphemes.Select(m => m.Value).ToList();
             var root = morphemes.FindIndex(m => m is Root);
             var prefix = ((Bound)l.Modals.Markers[SituationalModality.Ability].Value!).Side == Side.Before;

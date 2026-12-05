@@ -424,7 +424,7 @@ public class ClauseFileTests
     [InlineData("x\n  sleep subject:dog location:house.ACC  hearer:below.close", 2, "case comes from its role")]
     [InlineData("x\n  sleep.PST.FUT subject:dog  hearer:below.close", 2, "more than one tense")]
     [InlineData("x\n  sleep.PL subject:dog  hearer:below.close", 2, "agrees with its subject")]
-    [InlineData("x\n  sleep.SBJV subject:dog  hearer:below.close", 2, "only tense, aspect, polarity, the imperative, Q for a question, the passive and the modals")]
+    [InlineData("x\n  sleep.SBJV subject:dog  hearer:below.close", 2, "only tense, aspect, polarity, the imperative, Q for a question, the passive, CAUS for a causing and the modals")]
     [InlineData("x\n  sleep.PST.FUT subject:dog  hearer:below.close", 2, "more than one tense")]
     [InlineData("x\n  sleep subject:dog.NEG  hearer:below.close", 2, "the verb that's negated")]
     [InlineData("x\n  sleep subject:dog.ACC  hearer:below.close", 2, "case comes from its role")]

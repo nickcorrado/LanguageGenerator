@@ -9,7 +9,7 @@ public class PassiveTests
     private static Sentence Parsed(string gloss) => Stated(Assert.Single(ClauseFile.Parse($"x\n  {gloss}")).Utterance);
 
     //only the basic meanings, since coining new ones would add to the shared sample's lexicons
-    private static Clause EatenBy(Argument? agent) => Declared(new Event(new Done("eat", agent), Fish, [], []), Tense.Past, Viewpoint.Perfective, false);
+    private static Clause EatenBy(Argument? agent) => Declared(new Event(new Done(new Doing("eat", (Argument)new Promoted()), agent), Fish, [], []), Tense.Past, Viewpoint.Perfective, false);
 
     private static IEnumerable<string> Glosses(Rendering sentence) => sentence.Words.Select(w => w.Gloss);
 

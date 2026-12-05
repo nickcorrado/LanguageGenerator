@@ -179,16 +179,16 @@ public static class ClauseFile
     };
 
     //an event's verb, which only a verb's own clause has, and those of the clauses its adjectives are compared with
-    private static IEnumerable<string> VerbsOf(Event @event) =>
-    [
-        .. @event.Predicate.Value switch
-        {
-            Doing doing => [doing.Verb],
-            Done done => [done.Verb],
-            Being or Existing or Having => Array.Empty<string>(),
-        },
-        .. @event.Adjectives.SelectMany(a => a.Clauses).SelectMany(VerbsOf),
-    ];
+    private static IEnumerable<string> VerbsOf(Event @event) => [.. VerbsOf(@event.Predicate), .. @event.Adjectives.SelectMany(a => a.Clauses).SelectMany(VerbsOf)];
+
+    //a passive's is what it's the passive of's, and a causing's what it causes'
+    private static IEnumerable<string> VerbsOf(Predicate predicate) => predicate.Value switch
+    {
+        Doing doing => [doing.Verb],
+        Done done => VerbsOf(done.Active.AsPredicate),
+        Causing causing => VerbsOf(causing.Caused),
+        Being or Existing or Having => [],
+    };
 
     private static IEnumerable<string> VerbsOf(Propositional propositional) =>
         [.. propositional.Proposition.StateOfAffairs.Events.SelectMany(VerbsOf), .. ArgumentsOf(propositional).SelectMany(VerbsIn)];
@@ -201,7 +201,7 @@ public static class ClauseFile
         Complement { Value: Said said } => VerbsOf(said.Propositional),
         Complement { Value: Wanted wanted } => [.. wanted.StateOfAffairs.Events.SelectMany(VerbsOf), .. ArgumentsOf(wanted.StateOfAffairs).SelectMany(VerbsIn)],
         Quotation q => VerbsOf(q.Utterance),
-        Pronoun or DemonstrativePronoun or QuestionWord or DemonstrativePlace or Gap or RelativeWord or Shared or Impersonal => [],
+        Pronoun or DemonstrativePronoun or QuestionWord or DemonstrativePlace or Gap or RelativeWord or Shared or Impersonal or Promoted => [],
     };
 
     //what an utterance says, then who it's said to
@@ -265,7 +265,7 @@ public static class ClauseFile
         Coordination c => c.Items.SelectMany(NounsIn),
         Complement c => ArgumentsOf(c).SelectMany(NounsIn),
         Quotation q => ArgumentsOf(q.Utterance).SelectMany(NounsIn),
-        Gap or RelativeWord or Shared or Impersonal => [],
+        Gap or RelativeWord or Shared or Impersonal or Promoted => [],
     };
 
     /*
@@ -283,7 +283,7 @@ public static class ClauseFile
         Coordination c => c.Items.Sum(Gaps),
         Complement c => ArgumentsOf(c).Sum(Gaps),
         Quotation q => ArgumentsOf(q.Utterance).Sum(Gaps),
-        Pronoun or DemonstrativePronoun or QuestionWord or DemonstrativePlace or RelativeWord or Shared or Impersonal => 0,
+        Pronoun or DemonstrativePronoun or QuestionWord or DemonstrativePlace or RelativeWord or Shared or Impersonal or Promoted => 0,
     };
 
     //a clause that isn't relative has no gap, which marks only where a relative clause's noun goes,
@@ -587,11 +587,14 @@ public static class ClauseFile
       it's said to stands to the speaker. An adverb fills no role, but is written as one named for
       what it says, and a clause can have any number of them
      */
-    //an experiencer is no oblique a clause writes: it's who something seems so to, written experiencer:,
-    //and one a language marks in place of a subject is Syntax's
-    private static readonly Dictionary<string, Role> ObliqueRoles = Oblique.Roles.Where(r => r != Role.Experiencer).ToDictionary(r => r == Role.Similative ? "like" : r.ToString().ToLowerInvariant());
+    /*
+      an experiencer is no oblique a clause writes: it's who something seems so to, written
+      experiencer:, and one a language marks in place of a subject is Syntax's. Nor is an agent,
+      which only a passive takes, written agent:, and a causee marked as one is Syntax's too
+     */
+    private static readonly Dictionary<string, Role> ObliqueRoles = Oblique.Roles.Where(r => r is not (Role.Experiencer or Role.Agent)).ToDictionary(r => r == Role.Similative ? "like" : r.ToString().ToLowerInvariant());
     private static readonly Dictionary<string, AdverbKind> AdverbRoles = Enum.GetValues<AdverbKind>().ToDictionary(k => k.ToString().ToLowerInvariant());
-    private static readonly string[] Roles = ["subject", "object", "quote", "noun", "adjective", "standard", .. ObliqueRoles.Keys, "agent", "experiencer", "addressee", "hearer", .. AdverbRoles.Keys, "manner"];
+    private static readonly string[] Roles = ["subject", "object", "quote", "noun", "adjective", "standard", .. ObliqueRoles.Keys, "agent", "causee", "experiencer", "addressee", "hearer", .. AdverbRoles.Keys, "manner"];
 
     //what the format can say, for describing it elsewhere, as the glosser's prompt does
     public static IReadOnlyList<string> RoleNames => Roles;
@@ -635,6 +638,10 @@ public static class ClauseFile
         if (roles.Arguments.ContainsKey("agent") && !features.Passive)
         {
             throw new ClauseFormatException($"Only a passive verb takes an agent:, as in {verb}.PASS subject:light agent:figure for 'the light is {verb}ed by a figure'.", number);
+        }
+        if (roles.Arguments.ContainsKey("causee") && features.Causative is null)
+        {
+            throw new ClauseFormatException($"Only a causative verb takes a causee:, who or what it causes to {verb}, as in {verb}.CAUS  subject:3SG.M  causee:dog.PL.DEF.", number);
         }
         if (roles.Arguments.ContainsKey("experiencer") && copula is not { Value: Appearing })
         {
@@ -682,12 +689,14 @@ public static class ClauseFile
         var asked = CheckQuestion(features, roles, adverb, number);
 
         var subject = features.Imperative ? ToDirectiveSubject(verb, features, roles, addressee, number) : ToSubject(roles, impliedSubject, number);
-        var predicate = ToPredicate(verb, copula, features, roles, number);
+        var predicate = features.Causative is { } causation ? ToCausing(verb, copula, features, roles, causation, number) : ToPredicate(verb, copula, features, roles, number);
         IReadOnlyList<Adverbial> adverbs = roles.Adverbs;
         if (beCompared)
         {
-            //not in a command, which the checks above make sure of
-            predicate = ToCompared((Being)predicate.Value!, standard, features, number);
+            //not in a command, which the checks above make sure of, and in a causative, of what's caused
+            predicate = predicate.Value is Causing causing
+                ? causing with { Caused = causing.Caused with { Predicate = ToCompared((Being)causing.Caused.Predicate.Value!, standard, features, number) } }
+                : ToCompared((Being)predicate.Value!, standard, features, number);
         }
         else if (standard.HasValue)
         {
@@ -757,9 +766,11 @@ public static class ClauseFile
             throw new ClauseFormatException("A negation, a modal or Q over joined events can't be said yet, since saying it on each changes what it says: "
                 + "write it on each event, or join whole clauses on lines of their own.", number);
         }
-        if (features.Imperative && features.Aspect is not null || features.Passive)
+        if (features.Imperative && features.Aspect is not null || features.Passive || features.Causative is not null)
         {
-            throw new ClauseFormatException(features.Passive ? "PASS goes on the event that's passive, not on the conjunction." : "A command has no aspect.", number);
+            throw new ClauseFormatException(features.Passive ? "PASS goes on the event that's passive, not on the conjunction."
+                : features.Causative is not null ? "CAUS goes on the event that's caused, not on the conjunction."
+                : "A command has no aspect.", number);
         }
         List<SyntaxClause> events = [];
         Argument? subject = impliedSubject;
@@ -927,7 +938,8 @@ public static class ClauseFile
       able to swim'. Its modal and aspect are the first written, if any, for what refuses one
      */
     //a negation after an epistemic modal denies the judgment, as leave.PRF.DUB.NEG is 'can't have left'
-    private record VerbFeatures(Tense? Tense, Grammeme? Aspect, bool Imperative, bool Question, bool Passive, Modality? Modality, EpistemicModality? Epistemic, IReadOnlyList<Grammeme> Operators, bool Denied)
+    //a causative's CAUS is its first gloss, and its INDIR right after, so everything else is over the causing
+    private record VerbFeatures(Tense? Tense, Grammeme? Aspect, bool Imperative, bool Question, bool Passive, Causation? Causative, Modality? Modality, EpistemicModality? Epistemic, IReadOnlyList<Grammeme> Operators, bool Denied)
     {
         public bool Negated => Operators.Contains(Polarity.Negative) || Denied;
     }
@@ -968,15 +980,20 @@ public static class ClauseFile
 
     private static VerbFeatures ParseVerbFeatures(string verb, IReadOnlyList<Grammeme> glosses, int number)
     {
-        if (glosses.FirstOrDefault(g => g is not (Tense or Viewpoint or Recurrence or RelativeTense or Polarity or Modality) && g != Mood.Imperative && g != Mood.Interrogative && g != Voice.Passive) is { } unsupported)
+        if (glosses.FirstOrDefault(g => g is not (Tense or Viewpoint or Recurrence or RelativeTense or Polarity or Modality or Directness) && g != Mood.Imperative && g != Mood.Interrogative && g != Voice.Passive && g != Voice.Causative) is { } unsupported)
         {
             throw Unsupported(verb, unsupported, number);
         }
-        //any number of negations, situational modals and aspects stack, in the order they're written, but a verb has one of anything else
-        if (glosses.Where(g => g is not (Polarity or SituationalModality) && !IsAspect(g)).GroupBy(g => g.GetType()).FirstOrDefault(g => g.Count() > 1) is { } repeated)
+        //any number of negations, situational modals and aspects stack, in the order they're written, but a verb has one of anything else, and a passive can be of a causative
+        if (glosses.Where(g => g is not (Polarity or SituationalModality or Voice) && !IsAspect(g)).GroupBy(g => g.GetType()).FirstOrDefault(g => g.Count() > 1) is { } repeated)
         {
             throw new ClauseFormatException($"'{verb}' has more than one {(repeated.Key == typeof(EpistemicModality) ? "epistemic modal" : repeated.Key.Name.ToLowerInvariant())}.", number);
         }
+        if (glosses.Count(g => g == Voice.Passive) > 1)
+        {
+            throw new ClauseFormatException($"'{verb}' has more than one {Voice.Passive.Gloss}.", number);
+        }
+        CheckCausative(verb, glosses, number);
         //an epistemic modal judges what's possible or necessary, as leave.OBLIG.DUB is 'he may have to leave', so a situational one goes before it
         var epistemic = glosses.OfType<EpistemicModality>().SingleOrDefault();
         var order = glosses.ToList();
@@ -997,18 +1014,47 @@ public static class ClauseFile
             glosses.Contains(Mood.Imperative),
             glosses.Contains(Mood.Interrogative),
             glosses.Contains(Voice.Passive),
+            glosses.Contains(Voice.Causative) ? (glosses.Contains(Directness.Indirect) ? Causation.Indirect : Causation.Direct) : null,
             glosses.OfType<Modality>().FirstOrDefault(),
             epistemic,
             [.. order.Where((g, i) => g == Polarity.Negative && i < judged || g is SituationalModality || IsAspect(g))],
             denials == 1);
     }
 
+    /*
+      CAUS makes a verb of its own, so it goes right after its verb, with everything else over the
+      causing, and INDIR, saying it's brought about through what the causee does, right after it. A
+      causing of a causing, or of a passive, can't be written with CAUS yet
+     */
+    private static void CheckCausative(string verb, IReadOnlyList<Grammeme> glosses, int number)
+    {
+        var at = glosses.ToList().IndexOf(Voice.Causative);
+        if (glosses.Count(g => g == Voice.Causative) > 1)
+        {
+            throw new ClauseFormatException($"'{verb}' has more than one {Voice.Causative.Gloss}: a causing of a causing, as Turkish öl-dür-t 'have killed', can't be written yet.", number);
+        }
+        if (at > 0 && glosses.Take(at).Contains(Voice.Passive))
+        {
+            throw new ClauseFormatException($"A causing of a passive, as in 'had the fish eaten', can't be written with {Voice.Causative.Gloss} yet: write it with make, as in make  subject:3SG.M  object:[{verb}.{Voice.Passive.Gloss}  subject:fish.DEF].", number);
+        }
+        if (at > 0)
+        {
+            throw new ClauseFormatException($"{Voice.Causative.Gloss} makes a verb of its own, so it goes right after its verb, before everything over the causing, as in {verb}.{Voice.Causative.Gloss}.{glosses[0].Gloss}.", number);
+        }
+        var indirect = glosses.ToList().IndexOf(Directness.Indirect);
+        if (indirect >= 0 && (at < 0 || indirect != at + 1))
+        {
+            throw new ClauseFormatException($"{Directness.Indirect.Gloss} says a causing is brought about through what the causee does, so it goes right after {Voice.Causative.Gloss}, as in {verb}.{Voice.Causative.Gloss}.{Directness.Indirect.Gloss}.", number);
+        }
+    }
+
     private static ClauseFormatException Unsupported(string verb, Grammeme feature, int number) => feature switch
     {
+        Voice v when v == Voice.Middle => new($"{v.Gloss} is a language's to say: write a change with no cause given as the plain verb, as in {verb}  subject:key.DEF, and the caused one with {Voice.Causative.Gloss}, as in {verb}.{Voice.Causative.Gloss}  subject:3SG.F  causee:key.DEF.", number),
         Mood m when m == Mood.Prohibitive => new($"Write a command not to do something as {verb}.IMP.NEG, not {verb}.{m.Gloss}.", number),
         Person or Number => new($"'{verb}' can't take {feature.Gloss}: a verb agrees with its subject.", number),
         Phase p => new($"Write {verb}.{p.Gloss} as {(p == Phase.Inceptive ? "begin" : "stop")} object:[to  {verb}], which a language with {(p == Phase.Inceptive ? "an" : "a")} {p.Name.ToLowerInvariant()} says with {p.Gloss} on its verb.", number),
-        _ => new($"'{verb}' can't take {feature.Gloss} ({feature.Name}) yet: verbs have only tense, aspect, polarity, the imperative, Q for a question, the passive and the modals {string.Join(", ", ValuesOf<Modality>().Select(m => m.Gloss))}.", number),
+        _ => new($"'{verb}' can't take {feature.Gloss} ({feature.Name}) yet: verbs have only tense, aspect, polarity, the imperative, Q for a question, the passive, CAUS for a causing and the modals {string.Join(", ", ValuesOf<Modality>().Select(m => m.Gloss))}.", number),
     };
 
     /*
@@ -1277,7 +1323,7 @@ public static class ClauseFile
         if (copula is { } said)
         {
             return features.Passive
-                ? throw new ClauseFormatException($"{verb} can't be passive{(said is { Value: not Plain } ? " where it says what its subject is" : "")}.", number)
+                ? throw Unpassivable(verb, copula, number)
                 : new Being(CopularAttribute(verb, roles, number),
                     said.Value is Appearing appearing && roles.Arguments.TryGetValue("experiencer", out var to) ? appearing with { Experiencer = to } : said);
         }
@@ -1286,7 +1332,7 @@ public static class ClauseFile
             return features switch
             {
                 { Imperative: true } => throw new ClauseFormatException("A command can't say that something is yet, as in 'let there be light'.", number),
-                { Passive: true } => throw new ClauseFormatException("exist can't be passive.", number),
+                { Passive: true } => throw Unpassivable(verb, copula, number),
                 _ => new Existing(ExistentialLocation(roles, number)),
             };
         }
@@ -1295,7 +1341,7 @@ public static class ClauseFile
             return features switch
             {
                 { Imperative: true } => throw new ClauseFormatException("A command can't say what someone has yet, as in 'have some bread'.", number),
-                { Passive: true } => throw new ClauseFormatException("have can't be passive.", number),
+                { Passive: true } => throw Unpassivable(verb, copula, number),
                 _ => new Having(Possessed(roles, number)),
             };
         }
@@ -1308,7 +1354,47 @@ public static class ClauseFile
         {
             throw new ClauseFormatException($"A passive has no object: what's done to is its subject, as in {verb}.PASS subject:light.", number);
         }
-        return new Done(verb, roles.Arguments.TryGetValue("agent", out var by) ? by : (Argument?)null);
+        return new Done(new Doing(verb, (Argument)new Promoted()), Agent(roles));
+    }
+
+    //a verb that does nothing has no patient a passive could make its subject
+    private static ClauseFormatException Unpassivable(string verb, Copula? copula, int number) =>
+        new($"{verb} can't be passive{(copula is { Value: not Plain } ? " where it says what its subject is" : "")}.", number);
+
+    private static Argument? Agent(ClauseRoles roles) => roles.Arguments.TryGetValue("agent", out var by) ? by : (Argument?)null;
+
+    /*
+      a causative's predicate: causing what its verb says, with its causee as that event's subject,
+      and everything else the clause writes but its subject in it, as eat.CAUS  subject:3SG.M
+      causee:dog.PL.DEF  object:fish.DEF is causing the dogs to eat the fish. Its obliques and
+      adverbs are the causing's, as the clause says them once. A passive one promotes what it
+      doesn't write, its object where it writes its causee, as 'the fish was fed to the dogs', and
+      otherwise its causee, as 'the dogs were fed' and 'the wolf was killed'
+     */
+    private static Predicate ToCausing(string verb, Copula? copula, VerbFeatures features, ClauseRoles roles, Causation causation, int number)
+    {
+        var causee = roles.Arguments.TryGetValue("causee", out var caused) ? caused : (Argument?)null;
+        var plain = features with { Passive = false, Causative = null, Imperative = false };
+        if (!features.Passive)
+        {
+            var subject = causee ?? throw new ClauseFormatException($"A causative says who or what it causes to {verb} as its causee:, as in {verb}.CAUS  subject:3SG.M  causee:dog.PL.DEF.", number);
+            return new Causing(new Event(ToPredicate(verb, copula, plain, roles, number), subject, [], []), causation);
+        }
+        //only causing a verb that does something can be passive, as only that verb can be
+        var active = ToPredicate(verb, copula, plain, roles, number);
+        if (active is not Doing)
+        {
+            throw Unpassivable(verb, copula, number);
+        }
+        if (causee is { } written)
+        {
+            if (roles.Object.HasValue)
+            {
+                throw new ClauseFormatException($"A passive causative's subject is what it promotes, its causee or its object, so it writes the other: {verb}.CAUS.PASS  subject:fish.DEF  causee:dog.PL.DEF for 'the fish was fed to the dogs', or {verb}.CAUS.PASS  subject:dog.PL.DEF  object:fish.DEF for 'the dogs were fed the fish'.", number);
+            }
+            return new Done(new Causing(new Event(new Doing(verb, (Argument)new Promoted()), written, [], []), causation), Agent(roles));
+        }
+        return new Done(new Causing(new Event(active, (Argument)new Promoted(), [], []), causation), Agent(roles));
     }
 
     //the only obliques be, exist and have take besides what they say of their subject: when, and for how long
@@ -1316,12 +1402,14 @@ public static class ClauseFile
 
     /*
       the obliques the event keeps: all of them for a verb that does something, and for the others
-      only when and for how long, since where something is or what it's like is the predicate itself
+      only when and for how long, since where something is or what it's like is the predicate itself.
+      A causative keeps what the verb it causes would
      */
     private static ValueList<Oblique> EventObliques(Predicate predicate, ClauseRoles roles) => predicate switch
     {
         Doing or Done => roles.AllObliques,
         Being or Existing or Having => [.. roles.Obliques.Where(o => TemporalRoles.Contains(o.Role)).Select(o => o.Oblique)],
+        Causing causing => EventObliques(causing.Caused.Predicate, roles),
     };
 
     //what be or a copula-like verb says its subject is, where it is, or what it's like

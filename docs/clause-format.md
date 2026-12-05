@@ -25,6 +25,8 @@ Anything the generator can't express yet, like a superlative, is an error naming
 | `HAB` | A habitual, as in 'usually drinks', or with `PST` 'used to drink' | `walk.PST.HAB  subject:3SG.F  goal:there` |
 | `IMP` | A command, with no tense or aspect, to 'you' or to anyone its subject says | `drink.IMP.NEG  object:wine` |
 | `PASS` | Passive, with what's done to as its subject and `agent:` saying who does it | `carry.PASS  subject:light.DEF  agent:(figure.NDF small)` |
+| `CAUS` | Causing what the verb says, right after it, with who causes it as its subject and `causee:` saying who or what acts or changes | `die.CAUS  subject:cold.DEF  causee:crop.PL.DEF` |
+| `INDIR` | After `CAUS`, a causing brought about through what the causee does, as in 'made him wait' | `wait.CAUS.INDIR  subject:3SG.F  causee:3SG.M` |
 | `ABIL` | Its subject can, as in 'you can swim' | `swim.ABIL  subject:2SG` |
 | `PERM` | Its subject may, or is allowed to | `go.PERM  subject:2SG` |
 | `OBLIG` | Its subject must, or has to | `find.OBLIG  subject:2SG  object:key.DEF` |
@@ -114,6 +116,8 @@ The verb `be` says what its subject is, with `noun:fool` or `adjective:big` in p
 `be.IMP` says what or where to be, as in `be.IMP  adjective:careful`.
 
 Dixon's copula-like verbs say what their subject is as `be` does, with a meaning of their own, and take what `be` takes, and nothing else but `time:` and `duration:`: `become`, for 'grow' and 'get' too, and `remain`, for 'stay' too, with `noun:`, `adjective:` or `location:`; and `seem`, `look`, `sound`, `feel`, `smell` and `taste`, said of what seems so, with `noun:`, `adjective:` or `like:` (see [Copula-like verbs](grammar.md#copula-like-verbs)). Each is a verb like any other where it has none of these, as `look` has an object in 'look at the map' or nothing in 'you look down'. Who something seems so to is `experiencer:`, as in `seem  subject:3SG.N  adjective:strange  experiencer:1SG` for 'it seems strange to me', which no other verb takes.
+
+A verb that says someone or something brings about another's act or change has `CAUS` right after it, its subject who brings it about and `causee:` who or what acts or changes, with everything else, as `object:`, said as it would be of that act: `eat.CAUS  subject:3SG.M  causee:dog.PL.DEF  object:fish.DEF` is 'he fed the dogs the fish', and 'kill' is `die.CAUS`. A verb that says a change, which happens on its own or is brought about, is plain where nothing brings it about and `CAUS` where something does, so 'the key turns' is `turn  subject:key.DEF` and 'she turns the key' `turn.CAUS  subject:3SG.F  causee:key.DEF`, never with `object:`. A causing brought about through what the causee does, as 'made him wait', is `CAUS.INDIR`. Everything else written on the verb is over the causing, and so are its obliques and adverbs. A passive of one, `CAUS.PASS`, has as its subject what it promotes, the causee, as in `die.CAUS.PASS  subject:wolf.DEF` for 'the wolf was killed', or what the causee acts on where it writes `causee:`, as in `eat.CAUS.PASS  subject:fish.DEF  causee:dog.PL.DEF` for 'the fish was fed to the dogs'. A causing of a causing or of a passive can't be written with `CAUS` yet, and neither can the middle, which is each language's to say (see [Causatives and the alternation](grammar.md#causatives-and-the-alternation)).
 
 Whoever feels, wants, knows or perceives something is the subject of its verb, and what's felt its object, however English puts it, so 'the song pleases her' is `like  subject:3SG.F  object:song.DEF`. A language may say the verb with who feels marked otherwise, as Spanish *me gusta* does, which a [verb file](#verb-files) says the verb is one of (see [Experiencers](grammar.md#experiencers)).
 
@@ -241,6 +245,7 @@ Adjectives are written in English order, which already puts the nearest last, so
 | `time:` | When |
 | `duration:` | For how long |
 | `agent:` | Who does it, in a passive |
+| `causee:` | Who or what a causative causes to act or change |
 | `standard:` | What a comparative is compared with: a noun phrase, or a clause in brackets with `_` as its `adjective:` or `manner:` |
 | `addressee:` | Who the clause calls, by name or by what they are |
 | `hearer:` | How whoever it's said to stands to the speaker, or `general` for no one in particular |
@@ -429,7 +434,7 @@ A relative clause goes in its noun's parentheses as `relative:[...]`, a clause o
 | `location.in:(clearing.NDF relative:[grow  subject:nothing  location:_])` | 'in a clearing where nothing grows' |
 | `location:(place.DEF relative:[end  subject:field.PL.DEF  location:_])` | 'where the fields end' |
 
-A relative clause has one `_`, in its subject, its object, a passive's agent or an oblique, and not inside a noun phrase or a clause in it; a clause starting with `to` in it can share a `_` subject, as in 'the man who wants to go'. One with no noun of its own, as 'what it was owed', takes a general one, `thing`, `person` or `place`, as many languages do. It can't be a command, a question or said to someone, and one with 'whose' or on a pronoun, as in 'he who hesitates', can't be said yet.
+A relative clause has one `_`, in its subject, its object, a causee, a passive's agent or an oblique, and not inside a noun phrase or a clause in it; a clause starting with `to` in it can share a `_` subject, as in 'the man who wants to go'. One with no noun of its own, as 'what it was owed', takes a general one, `thing`, `person` or `place`, as many languages do. It can't be a command, a question or said to someone, and one with 'whose' or on a pronoun, as in 'he who hesitates', can't be said yet.
 
 Where a relative clause goes follows WALS 96A: after its noun in all but 5 of 421 VO languages, and before it in 132 of 245 OV ones. It goes at the edge of the noun phrase, outside the article and the possessor. How it says its noun follows WALS 122A for subjects and 123A for obliques, and each of the subject, the object and the obliques has a setting:
 
@@ -484,16 +489,20 @@ The file is optional, but a noun that isn't in it counts as a thing, so a text w
 
 ## Verb files
 
-A verb file sits beside the clause file too, or wherever `--verbs` says, and tells the language what its verbs mean, as far as their grammar cares. It has one verb to a line, with its tag if it has one:
+A verb file sits beside the clause file too, or wherever `--verbs` says, and tells the language what its verbs mean, as far as their grammar cares. It has one verb to a line, with its tags if it has any:
 
 ```
 like EMO
 want DESID
 know COG
 see PERC
+boil ALT.HIGH
+turn ALT.MID
+open ALT.LOW
+learn COG ALT.HIGH
 walk
 ```
 
-`EMO` is for an emotion, as 'like' and 'fear' are, `DESID` for wanting and needing, `COG` for knowing and thinking, and `PERC` for perceiving, as 'see' and 'hear' are, each a verb whose subject feels something, which a language may say with that subject marked as other than one (see [Experiencers](grammar.md#experiencers)). A verb with no tag is none of these, and is listed so the glosser knows it's asked about it.
+`EMO` is for an emotion, as 'like' and 'fear' are, `DESID` for wanting and needing, `COG` for knowing and thinking, and `PERC` for perceiving, as 'see' and 'hear' are, each a verb whose subject feels something, which a language may say with that subject marked as other than one (see [Experiencers](grammar.md#experiencers)). `ALT` is for a verb that pairs a change with its causing, as 'turn' does in 'the key turns' and 'she turns the key', with where it sits on Haspelmath's scale of how likely the change is to happen on its own: `ALT.HIGH` for what mostly does, as 'boil', 'freeze' and 'die', `ALT.MID` for what happens either way, as 'turn', 'roll' and 'change', and `ALT.LOW` for what's mostly brought about, as 'open', 'break' and 'split' (see [Causatives and the alternation](grammar.md#causatives-and-the-alternation)). A verb has at most one tag of each kind. A verb with no tag is none of these, and is listed so the glosser knows it's asked about it.
 
 This says what a verb means, not what any language does with it, and never changes a root. The file is optional, and a verb that isn't in it has no class. `translate` reads `hollow.verbs.txt` for `hollow.clauses.txt` without being told.

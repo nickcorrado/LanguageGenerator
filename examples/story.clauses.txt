@@ -48,3 +48,21 @@ he wanted to see the wolves
 the queen feared them, and the river seemed cold to her
   fear.PST  subject:(queen.DEF standing:above.distant)  object:3PL.N  hearer:equal.distant
   and  seem.PST  subject:river.DEF  adjective:cold  experiencer:(3SG.F standing:above.distant)
+
+# > In the morning the hunter killed one of the wolves, and he fed the dogs.
+in the morning the hunter killed one of the wolves and fed the dogs
+  and.PST.PFV  subject:(hunter.DEF standing:equal.distant)  [die.CAUS  causee:(wolf.DEF 1)  time:morning.DEF]  [eat.CAUS  causee:dog.PL.DEF]  hearer:equal.distant
+
+# > The king made him wait at the gate.
+the king made him wait at the gate
+  wait.CAUS.INDIR.PST.PFV  subject:(king.DEF standing:above.distant)  causee:(3SG.M standing:equal.distant)  location:gate.DEF  hearer:equal.distant
+
+# > The queen turned the key, and the door of the house opened.
+the queen turned the key, and the door of the house opened
+  turn.CAUS.PST.PFV  subject:(queen.DEF standing:above.distant)  causee:key.DEF  hearer:equal.distant
+  and  open.PST.PFV  subject:(door.DEF possessor:house.DEF)
+
+# > The water boiled on the fire, and the other wolves were killed too.
+the water boiled on the fire, and the other wolves were killed
+  boil.PST.PFV  subject:water.DEF  location.on:fire.DEF  hearer:equal.distant
+  and  die.CAUS.PASS.PST.PFV  subject:(wolf.PL.DEF other)
