@@ -187,7 +187,7 @@ public static class LanguageDescription
         {
             var rule = politeness.Pronouns.Value is TwoYous ? $"{politeness.Rule}, " : "";
             output.WriteLine($"Polite 'you' ({politeness.PronounDegrees} degrees, {rule}from {politeness.Source}, predicates agreeing by {(politeness.PredicatesByMeaning ? "meaning" : "form")}):");
-            IEnumerable<Lexeme> yous = politeness.Pronouns.Value switch
+            IEnumerable<Lexeme> yous = politeness.Pronouns switch
             {
                 TwoYous two => [two.Polite.Singular, two.Polite.Plural],
                 ThreeYous three => [three.Polite.Singular, three.Polite.Plural, three.Honorific.Singular, three.Honorific.Plural],
@@ -237,13 +237,13 @@ public static class LanguageDescription
         string?[] honors =
         [
             honoring.Pronoun.Value is HonoredThird third ? $"from {third.Source} {Pronoun(third.Singular)}, {Pronoun(third.Plural)}" : null,
-            honoring.Verb.Value switch
+            honoring.Verb switch
             {
                 Bound bound => $"verb {Spelled(((Exponent)bound).Position, bound.Affix)}",
                 HonorificPlural => "verb plural",
                 NoSubjectHonorific => null,
             },
-            honoring.Noun.Value switch
+            honoring.Noun switch
             {
                 Bound bound => $"noun {Spelled(((Exponent)bound).Position, bound.Affix)}",
                 HonorificTitle title => $"noun {Spelled(title.Side == Side.Before ? ExponentPosition.PrecedingParticle : ExponentPosition.FollowingParticle, title.Particle)} {(title.Side == Side.Before ? "before" : "after")}",
@@ -266,7 +266,7 @@ public static class LanguageDescription
             string?[] humbles =
             [
                 humbling.Words.Count > 0 ? Verbs(humbling.Words, Respect.Humble) : null,
-                humbling.Verb.Value switch
+                humbling.Verb switch
                 {
                     Bound bound => $"verb {Spelled(((Exponent)bound).Position, bound.Affix)}",
                     NoTargetHonorific => null,
@@ -363,14 +363,14 @@ public static class LanguageDescription
                 .Select(v => $"'{v.Key}' {FormName(causatives.FormOf(v.Key, v.Value).GetValueOrDefault())}")));
         var reflexives = lang.Reflexives;
         string Noun(string meaning) => $"'{meaning}' {SpelledWord(lang.WordCoiner.Noun(meaning))}";
-        output.WriteLine("Reflexives: " + reflexives.Reflexive.Value switch
+        output.WriteLine("Reflexives: " + reflexives.Reflexive switch
         {
             OwnReflexive => $"a word of their own, {Noun(Language.SelfMeaning)}",
             ThirdPersonReflexive => $"a word of their own in the third person, {Noun(Language.SelfMeaning)}, and the plain pronoun in the first and second",
             PossessedReflexive possessed => $"{Noun(possessed.Noun)} with the subject as its possessor",
             AdjunctReflexive adjunct => $"the subject's pronoun with {On(adjunct.Adjunct, "it")}",
             PlainReflexive => "the subject's own pronoun",
-        } + (causatives.Middle is not null ? ", or the middle on an act on one's own body, as 'wash'" : "") + "; reciprocals " + reflexives.Reciprocal.Value switch
+        } + (causatives.Middle is not null ? ", or the middle on an act on one's own body, as 'wash'" : "") + "; reciprocals " + reflexives.Reciprocal switch
         {
             LikeReflexive => "the same",
             OwnReciprocal => $"a word of their own, {Noun(Language.EachOtherMeaning)}",

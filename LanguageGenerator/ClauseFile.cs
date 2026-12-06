@@ -182,7 +182,7 @@ public static class ClauseFile
     private static IEnumerable<string> VerbsOf(Event @event) => [.. VerbsOf(@event.Predicate), .. @event.Adjectives.SelectMany(a => a.Clauses).SelectMany(VerbsOf)];
 
     //a passive's is what it's the passive of's, and a causing's what it causes'
-    private static IEnumerable<string> VerbsOf(Predicate predicate) => predicate.Value switch
+    private static IEnumerable<string> VerbsOf(Predicate predicate) => predicate switch
     {
         Doing doing => [doing.Verb],
         Done done => VerbsOf(done.Active.AsPredicate),
@@ -423,7 +423,7 @@ public static class ClauseFile
         {
             return addressee is null ? null : throw new ClauseFormatException(NeedsHearer, number);
         }
-        return hearer.Value switch
+        return hearer switch
         {
             General when addressee is not null => throw new ClauseFormatException("A line that calls someone with addressee: is said to them, so its hearer: is how they stand to the speaker, not general.", number),
             General => hearer,
@@ -1208,7 +1208,7 @@ public static class ClauseFile
     private static string Written(Argument placeholder) => Placeholders.First(p => p.Value.Equals(placeholder)).Key;
 
     //the reflexives, reciprocals and unsaid objects in an argument, outside the clauses inside it, which are read on their own
-    private static IEnumerable<Argument> Bound(Argument argument) => argument.Value switch
+    private static IEnumerable<Argument> Bound(Argument argument) => argument switch
     {
         Itself or EachOther or Unspecified => [argument],
         NounPhrase { Head.Value: Noun noun } => [.. Given(noun.Possessor).SelectMany(Bound), .. noun.Adjectives.SelectMany(a => a.Arguments).SelectMany(Bound)],
@@ -1272,7 +1272,7 @@ public static class ClauseFile
     private static string Meant(Argument placeholder) => placeholder.Value is EachOther ? "each of the subject's to the others" : "the subject again";
 
     //whether something is one, as a reciprocal's subject can't be. What says no number is taken as more than one
-    private static bool Single(Argument argument) => argument.Value switch
+    private static bool Single(Argument argument) => argument switch
     {
         Pronoun pronoun => pronoun.Number == Number.Singular,
         NounPhrase { Head.Value: Noun noun } => noun.Number == Number.Singular && noun.Count is null or 1,
@@ -2208,7 +2208,7 @@ public static class ClauseFile
                 ? $"A pronoun goes in parentheses only with its standing:, as in ({head} standing:above.distant); write {head} alone otherwise."
                 : $"'{head}' has more than one standing.", number);
         }
-        return pronoun.Value switch
+        return pronoun switch
         {
             ThirdPerson third => third with { Regard = ParseStanding(standings[0].Value, number) },
             FirstPerson => throw new ClauseFormatException($"{head} can't take a standing: the speaker never stands some way to themselves.", number),

@@ -11,7 +11,7 @@ public class ModalTests
     private static Rendering Realized(Language language, Sentence statement) => Syntax.Realize(language, Hearers.Familiar, statement, "x");
 
     //where the modal's marker is in a sentence: the modal verb's word, or the word with its affix or particle
-    private static int ModalAt(Rendering sentence) => sentence.Words.ToList().FindIndex(w => w.Word.Morphemes.Any(m => m.Value switch
+    private static int ModalAt(Rendering sentence) => sentence.Words.ToList().FindIndex(w => w.Word.Morphemes.Any(m => m switch
     {
         Root r => r.Meaning is "can" or "may" or "must" or "should" or "might",
         Affix a => a.Grammemes.Any(g => g is Modality),
@@ -225,7 +225,7 @@ public class ModalTests
     }
 
     //whether a word says a modal: as a modal verb glossed by what it means here, or an affix or particle glossed by it
-    private static bool Says(Word word, Modality modality) => word.Morphemes.Any(m => m.Value switch
+    private static bool Says(Word word, Modality modality) => word.Morphemes.Any(m => m switch
     {
         Root r => r.Meaning == ModalityMap.VerbGloss(modality),
         Affix a => a.Grammemes.Contains(modality),

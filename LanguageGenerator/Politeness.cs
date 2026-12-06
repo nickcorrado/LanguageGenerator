@@ -339,14 +339,14 @@ public record Politeness(AddressRule Rule, PoliteYous Pronouns, bool PredicatesB
       whether the speaker lowers themselves before this hearer: one the rule honors, and never no one
       in particular, as Korean books say na in their plain style
      */
-    public bool DefersTo(Hearer hearer) => hearer.Value switch
+    public bool DefersTo(Hearer hearer) => hearer switch
     {
         Particular particular => Honors(particular.Standing),
         General => false,
     };
 
     //the humble 'I' a speaker says to this hearer, or null for the plain one
-    public HumbleI? HumbleFor(Hearer hearer) => Humbling.Pronoun.Value switch
+    public HumbleI? HumbleFor(Hearer hearer) => Humbling.Pronoun switch
     {
         HumbleI humble when DefersTo(hearer) => humble,
         HumbleI or PlainI => null,
@@ -377,7 +377,7 @@ public record Politeness(AddressRule Rule, PoliteYous Pronouns, bool PredicatesB
       in particular gets the plain one, as Korean books are written in plain -da and Japanese
       narration in plain da and dearu: text addressed to no one is plain
      */
-    public RegisterMarker? RegisterFor(Hearer hearer) => hearer.Value switch
+    public RegisterMarker? RegisterFor(Hearer hearer) => hearer switch
     {
         General => (RegisterMarker?)null,
         Particular particular => (Verbs.Value, Level(particular.Standing, VerbDegrees)) switch
@@ -409,7 +409,7 @@ public record Politeness(AddressRule Rule, PoliteYous Pronouns, bool PredicatesB
       one in particular, as a sign's readers are, gets what a distant equal does, as German notices
       say Sie and French ones vous
      */
-    public PoliteYou? For(Hearer hearer) => (Pronouns.Value, Level(hearer.Value switch
+    public PoliteYou? For(Hearer hearer) => (Pronouns.Value, Level(hearer switch
     {
         Particular particular => particular.Standing,
         General => new Standing(Power.Equal, SocialDistance.Distant),

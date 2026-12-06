@@ -27,7 +27,7 @@ public enum ReflexiveForm
 /// <summary>How a language says a reflexive as a word, where its verb doesn't take the middle for it.</summary>
 public union Reflexive(OwnReflexive, ThirdPersonReflexive, PossessedReflexive, AdjunctReflexive, PlainReflexive)
 {
-    public ReflexiveForm Form => Value switch
+    public ReflexiveForm Form => this switch
     {
         OwnReflexive => ReflexiveForm.Own,
         ThirdPersonReflexive => ReflexiveForm.ThirdPerson,
@@ -84,7 +84,7 @@ public enum ReciprocalForm
 /// <summary>How a language says a reciprocal.</summary>
 public union Reciprocal(LikeReflexive, OwnReciprocal, AffixReciprocal)
 {
-    public ReciprocalForm Form => Value switch
+    public ReciprocalForm Form => this switch
     {
         LikeReflexive => ReciprocalForm.Reflexive,
         OwnReciprocal => ReciprocalForm.Own,
@@ -115,7 +115,7 @@ public record Reflexives(Reflexive Reflexive, Reciprocal Reciprocal)
     /// <summary>The nouns it says reflexives and reciprocals with, which its lexicon has.</summary>
     public IReadOnlyList<string> Nouns =>
     [
-        .. Reflexive.Value switch
+        .. Reflexive switch
         {
             OwnReflexive or ThirdPersonReflexive => [Language.SelfMeaning],
             PossessedReflexive possessed => [possessed.Noun],

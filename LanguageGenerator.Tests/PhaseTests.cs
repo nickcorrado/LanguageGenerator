@@ -93,7 +93,7 @@ public class PhaseTests
             var sentence = Realized(l, clause);
             Assert.True(IndexOf(sentence, "begin") < 0, because);
             //a negation can be a particle of its own, so every marker in the sentence counts
-            var said = sentence.Words.SelectMany(w => w.Word.Morphemes).SelectMany(m => m.Value switch
+            var said = sentence.Words.SelectMany(w => w.Word.Morphemes).SelectMany(m => m switch
             {
                 Affix a => a.Grammemes,
                 Particle p => p.Grammemes,

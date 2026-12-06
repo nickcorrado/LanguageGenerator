@@ -184,7 +184,7 @@ public record Phonology
         var segments = new List<Segment>();
         foreach (var (morpheme, position) in word.Morphemes.Select((m, i) => (m, i)))
         {
-            var accent = morpheme.Value switch
+            var accent = morpheme switch
             {
                 Root root => root.Accent ?? -1,
                 Affix affix => affix.Accent.Kind == AffixAccentKind.Own ? affix.Accent.Vowel : -1,

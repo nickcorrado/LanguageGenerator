@@ -758,10 +758,10 @@ public static class Syntax
     private static VerbLayer? OnVerb(Speech speech, string verb, Argument @object)
     {
         var middle = speech.Language.Classes.VerbClassOf(verb) is { Bodily: true } && speech.Language.Causatives.Middle is { } bound ? new VerbMarker(bound, Reach.Root) : (VerbLayer?)null;
-        return @object.Value switch
+        return @object switch
         {
             Itself => middle,
-            EachOther => speech.Language.Reflexives.Reciprocal.Value switch
+            EachOther => speech.Language.Reflexives.Reciprocal switch
             {
                 AffixReciprocal affix => new VerbMarker(affix.Affix, Reach.Root),
                 LikeReflexive => middle,
@@ -778,10 +778,10 @@ public static class Syntax
       reciprocal with its word, or as its reflexive where it has none, as a language with a
       reciprocal affix says one that's no object
      */
-    private static Argument Reflexive(Speech speech, Argument argument, Argument bound) => argument.Value switch
+    private static Argument Reflexive(Speech speech, Argument argument, Argument bound) => argument switch
     {
         Itself => Reflexive(speech, bound),
-        EachOther => speech.Language.Reflexives.Reciprocal.Value switch
+        EachOther => speech.Language.Reflexives.Reciprocal switch
         {
             OwnReciprocal => Own(Language.EachOtherMeaning, null),
             LikeReflexive or AffixReciprocal => Reflexive(speech, bound),
@@ -791,7 +791,7 @@ public static class Syntax
             or ReflexivePronoun or Unspecified => argument,
     };
 
-    private static Argument Reflexive(Speech speech, Argument bound) => speech.Language.Reflexives.Reflexive.Value switch
+    private static Argument Reflexive(Speech speech, Argument bound) => speech.Language.Reflexives.Reflexive switch
     {
         OwnReflexive => Own(Language.SelfMeaning, null),
         ThirdPersonReflexive => Pronominal(speech, bound) is { Value: ThirdPerson } ? Own(Language.SelfMeaning, null) : Pronominal(speech, bound),
@@ -1411,7 +1411,7 @@ public static class Syntax
         IReadOnlyList<Word> Standing(IReadOnlyList<Word> adjective) => beforeAdjective ? [.. standard, .. adjective] : adjective;
         VerbComplex Be(Lexeme copula, IReadOnlyList<VerbLayer> derived) => Complex(speech, new Respectful(copula, [.. derived, .. HonorLayers(speech, subject)]), concorded, rank);
         //the copula-like verb, which is null for be itself
-        var verb = being.Copula.Value switch
+        var verb = being.Copula switch
         {
             Plain => null,
             Becoming => copulaLike.Become,
@@ -2333,7 +2333,7 @@ public static class Syntax
       'and' if every one of them is, which is a guess, since nobody counts what languages do with
       'the king and his soldiers', and things joined by 'or' as the last is, as they agree
      */
-    private static bool Honored(Speech speech, Argument argument) => argument.Value switch
+    private static bool Honored(Speech speech, Argument argument) => argument switch
     {
         NounPhrase phrase => Honors(speech, phrase.Regard),
         Pronoun { Value: ThirdPerson third } => Honors(speech, third.Regard),
@@ -2438,7 +2438,7 @@ public static class Syntax
     private static IReadOnlyList<Word> Adjoined(IReadOnlyList<Word> words, Exponent adjunct)
     {
         var at = Exponent.Host(words);
-        return adjunct.Value switch
+        return adjunct switch
         {
             Bound bound => [.. words.Take(at), bound.On(words[at], Reach.Root), .. words.Skip(at + 1)],
             Free free => [.. words.Take(at + 1), Word.Marker(free.Particle, Lean.Back), .. words.Skip(at + 1)],
@@ -2467,7 +2467,7 @@ public static class Syntax
             return words;
         }
         var at = words.ToList().FindIndex(w => w.Root == noun.Root);
-        return marker.Value switch
+        return marker switch
         {
             Bound bound => [.. words.Take(at), bound.On(words[at], Reach.Root), .. words.Skip(at + 1)],
             HonorificTitle { Side: Side.Before } title => [.. words.Take(at), Word.Marker(title.Particle, Lean.Forward), .. words.Skip(at)],

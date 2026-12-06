@@ -44,7 +44,7 @@ public record Event(Predicate Predicate, Argument Subject, ValueList<Oblique> Ob
     private IEnumerable<Adjective> Attributed => AttributedBy(Predicate);
 
     //a causing's are those of what it causes, and a passive's those of what it's the passive of
-    private static IEnumerable<Adjective> AttributedBy(Predicate predicate) => predicate.Value switch
+    private static IEnumerable<Adjective> AttributedBy(Predicate predicate) => predicate switch
     {
         Being { Attribute.Value: Adjective adjective } => [adjective],
         Being { Attribute.Value: AdjectiveCoordination together } => together.Adjectives,
@@ -260,7 +260,7 @@ public union Predicate(Doing, Done, Being, Existing, Having, Causing)
         Causing causing => causing with { Caused = causing.Caused.Refilled(fill) },
         Being being => being with
         {
-            Attribute = being.Attribute.Value switch
+            Attribute = being.Attribute switch
             {
                 Oblique location => location with { Argument = fill(location.Argument) },
                 Adjective adjective => adjective.Refilled(fill),
