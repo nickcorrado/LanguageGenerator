@@ -1,6 +1,9 @@
 # What each noun names: M, F, HUM, ANIM or THING. Gender follows from this in languages that
-# have it. Edit freely: glossing again keeps every line here.
+# have it. A name, with its capital, ends with how it's said, in IPA, which each language says with
+# its own sounds. Edit freely: glossing again keeps every line here.
 
+Hollow THING /ˈhɒloʊ/
+Marta F /ˈmɑɹtə/
 answer THING
 anyone HUM
 anything THING
@@ -98,7 +101,6 @@ lock THING
 lockpick THING
 man M
 map THING
-marta F
 middle THING
 mill THING
 miller HUM
