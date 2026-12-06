@@ -7,4 +7,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <!-- how common each English word is; NOTICE.md beside it says where it came from -->
+  <ItemGroup>
+    <EmbeddedResource Include="Data\frequencies.tsv" LogicalName="frequencies.tsv" />
+  </ItemGroup>
+
 </Project>
