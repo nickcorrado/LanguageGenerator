@@ -1,0 +1,401 @@
+# The sentences a language's description shows, in the clause format (see docs/clause-format.md),
+# with examples.nouns.txt and examples.verbs.txt beside them. Each is said to a child, below the
+# speaker and close, unless it says otherwise, so every language uses its familiar 'you'.
+
+# Nouns, pronouns, obliques and possessors
+
+the dog saw the cat
+  see.PST.PFV  subject:dog.DEF  object:cat.DEF  hearer:below.close
+
+the birds are sleeping
+  sleep  subject:bird.PL.DEF  hearer:below.close
+
+a dog saw cats
+  see.PST.PFV  subject:dog.NDF  object:cat.PL  hearer:below.close
+
+the person sees the dogs
+  see  subject:person.DEF  object:dog.PL.DEF  hearer:below.close
+
+I see you
+  see  subject:1SG  object:2SG  hearer:below.close
+
+we were sleeping
+  sleep.PST  subject:1PL  hearer:below.close
+
+the dog didn't see the cat
+  see.PST.PFV.NEG  subject:dog.DEF  object:cat.DEF  hearer:below.close
+
+the woman likes the fish
+  like  subject:woman.DEF  object:fish.DEF  hearer:below.close
+
+I want the water
+  want  subject:1SG  object:water.DEF  hearer:below.close
+
+the big dog saw the small cats
+  see.PST.PFV  subject:(dog.DEF big)  object:(cat.PL.DEF small)  hearer:below.close
+
+the old woman saw the big sun
+  see.PST.PFV  subject:(woman.DEF old)  object:(sun.DEF big)  hearer:below.close
+
+the dog was sleeping in the big house
+  sleep.PST  subject:dog.DEF  location.in:(house.DEF big)  hearer:below.close
+
+the person gave the fish to the cats
+  give.PST.PFV  subject:person.DEF  object:fish.DEF  recipient:cat.PL.DEF  hearer:below.close
+
+I walked from the tree to the water with you
+  walk.PST.PFV  subject:1SG  source:tree.DEF  goal:water.DEF  companion:2SG  hearer:below.close
+
+the person saw three big dogs
+  see.PST.PFV  subject:person.DEF  object:(dog big 3)  hearer:below.close
+
+the third dog was sleeping in the first house
+  sleep.PST  subject:(dog.DEF 3rd)  location.in:(house.DEF 1st)  hearer:below.close
+
+the cat walked out of the house over the water
+  walk.PST.PFV  subject:cat.DEF  source.in:house.DEF  route.over:water.DEF  hearer:below.close
+
+the bird is under the tree
+  be  subject:bird.DEF  location.under:tree.DEF  hearer:below.close
+
+the person's dog saw my cats
+  see.PST.PFV  subject:(dog possessor:person.DEF)  object:(cat.PL possessor:1SG)  hearer:below.close
+
+# Be and the verbs like it
+
+the dog is big
+  be  subject:dog.DEF  adjective:big  hearer:below.close
+
+you are a bird
+  be  subject:2SG  noun:bird.NDF  hearer:below.close
+
+the dog is in the house
+  be  subject:dog.DEF  location.in:house.DEF  hearer:below.close
+
+the dog grew bigger
+  become.PST  subject:dog.DEF  adjective:big.CMPR  hearer:below.close
+
+the cat stays in the house
+  remain  subject:cat.DEF  location.in:house.DEF  hearer:below.close
+
+the person seems old
+  seem  subject:person.DEF  adjective:old  hearer:below.close
+
+the dog seems big to the cat
+  seem  subject:dog.DEF  adjective:big  experiencer:cat.DEF  hearer:below.close
+
+the house looks good
+  look  subject:house.DEF  adjective:good  hearer:below.close
+
+the water tastes like the fish
+  taste  subject:water.DEF  like:fish.DEF  hearer:below.close
+
+# Existentials
+
+there is a dog in the house
+  exist  subject:dog.NDF  location.in:house.DEF  hearer:below.close
+
+there are birds
+  exist  subject:bird.PL  hearer:below.close
+
+there was no fish in the water
+  exist.PST.NEG  subject:fish.NDF  location.in:water.DEF  hearer:below.close
+
+is there water in the house?
+  exist.Q  subject:water.NDF  location.in:house.DEF  hearer:below.close
+
+# Predicative possession
+
+I have a dog
+  have  subject:1SG  object:dog.NDF  hearer:below.close
+
+the woman had no bread
+  have.PST.NEG  subject:woman.DEF  object:bread  hearer:below.close
+
+who has the key?
+  have  subject:who  object:key.DEF  hearer:below.close
+
+the person who has a boat is sleeping
+  sleep  subject:(person.DEF relative:[have  subject:_  object:boat.NDF])  hearer:below.close
+
+# Commands
+
+eat the fish
+  eat.IMP  object:fish.DEF  hearer:below.close
+
+go to the house, all of you
+  walk.IMP  subject:2PL  goal:house.DEF  hearer:below.close
+
+don't eat the fish
+  eat.IMP.NEG  object:fish.DEF  hearer:below.close
+
+let's eat the fish
+  eat.IMP  subject:1PL.INCL  object:fish.DEF  hearer:below.close
+
+let the bird eat the fish
+  eat.IMP  subject:bird.DEF  object:fish.DEF  hearer:below.close
+
+be good
+  be.IMP  adjective:good  hearer:below.close
+
+# Joined and subordinate clauses
+
+the dog and the cat saw the birds
+  see.PST.PFV  subject:(and dog.DEF cat.DEF)  object:bird.PL.DEF  hearer:below.close
+
+the dog was sleeping, but the cat was eating the fish
+  sleep.PST  subject:dog.DEF  hearer:below.close
+  but  eat.PST  subject:cat.DEF  object:fish.DEF
+
+the house is big and old
+  be  subject:house.DEF  adjective:(and big old)  hearer:below.close
+
+if the dog sleeps, the cat eats the fish
+  eat  subject:cat.DEF  object:fish.DEF  hearer:below.close
+  if  sleep  subject:dog.DEF
+
+the dog walked to the water to drink
+  walk.PST.PFV  subject:dog.DEF  goal:water.DEF  hearer:below.close
+  purpose  drink.PFV
+
+the cat slept because the dog was big
+  sleep.PST.PFV  subject:cat.DEF  hearer:below.close
+  because  be.PST  subject:dog.DEF  adjective:big
+
+# Voice
+
+the fish was eaten by the cat
+  eat.PASS.PST.PFV  subject:fish.DEF  agent:cat.DEF  hearer:below.close
+
+the dogs were seen
+  see.PASS.PST.PFV  subject:dog.PL.DEF  hearer:below.close
+
+the cat killed the bird
+  die.CAUS.PST.PFV  subject:cat.DEF  causee:bird.DEF  hearer:below.close
+
+the woman fed the dog the fish
+  eat.CAUS.PST.PFV  subject:woman.DEF  causee:dog.DEF  object:fish.DEF  hearer:below.close
+
+the cat made the dog sleep
+  sleep.CAUS.INDIR.PST.PFV  subject:cat.DEF  causee:dog.DEF  hearer:below.close
+
+the door opened
+  open.PST.PFV  subject:door.DEF  hearer:below.close
+
+the woman opened the door
+  open.CAUS.PST.PFV  subject:woman.DEF  causee:door.DEF  hearer:below.close
+
+the bird was killed
+  die.CAUS.PASS.PST.PFV  subject:bird.DEF  hearer:below.close
+
+the woman saw herself
+  see.PST.PFV  subject:woman.DEF  object:REFL  hearer:below.close
+
+the woman washed herself
+  wash.PST.PFV  subject:woman.DEF  object:REFL  hearer:below.close
+
+the dogs saw each other
+  see.PST.PFV  subject:dog.PL.DEF  object:RECP  hearer:below.close
+
+the cat is eating
+  eat  subject:cat.DEF  object:UNSP  hearer:below.close
+
+# Comparison
+
+the dog is bigger than the cats
+  be  subject:dog.DEF  adjective:big.CMPR  standard:cat.PL.DEF  hearer:below.close
+
+the cat is bigger
+  be  subject:cat.DEF  adjective:big.CMPR  hearer:below.close
+
+the person saw a bigger dog than the cat
+  see.PST.PFV  subject:person.DEF  object:(dog.NDF big.CMPR  standard:cat.DEF)  hearer:below.close
+
+the person walked more slowly than the dog
+  walk.PST.PFV  subject:person.DEF  manner:slow.CMPR  standard:dog.DEF  hearer:below.close
+
+the cat sleeps like the dog
+  sleep  subject:cat.DEF  like:dog.DEF  hearer:below.close
+
+# Who it's said to, and who's spoken of
+
+old woman, the dog is in the house
+  be  subject:dog.DEF  location.in:house.DEF  addressee:(woman old)  hearer:below.close
+
+people, go to the water
+  walk.IMP  subject:2PL  goal:water.DEF  addressee:person.PL  hearer:below.close
+
+you are good, said to a stranger above the speaker
+  be  subject:2SG  adjective:good  hearer:above.distant
+
+eat the fish, said to a stranger above the speaker
+  eat.IMP  object:fish.DEF  hearer:above.distant
+
+the dog sleeps, said to a child
+  sleep  subject:dog.DEF  hearer:below.close
+
+the dog sleeps, said to a stranger
+  sleep  subject:dog.DEF  hearer:equal.distant
+
+the dog sleeps, said to a stranger above the speaker
+  sleep  subject:dog.DEF  hearer:above.distant
+
+the old woman sleeps, said of her as of anyone
+  sleep  subject:(woman.DEF old)  hearer:below.close
+
+the old woman sleeps, said of her by someone below her
+  sleep  subject:(woman.DEF old  standing:above.distant)  hearer:below.close
+
+I give the old woman the fish, said of her as of anyone
+  give  subject:1SG  object:fish.DEF  recipient:(woman.DEF old)  hearer:below.close
+
+I give the old woman the fish, said by someone below her
+  give  subject:1SG  object:fish.DEF  recipient:(woman.DEF old  standing:above.distant)  hearer:below.close
+
+I sleep, said to a child
+  sleep  subject:1SG  hearer:below.close
+
+I sleep, said to a stranger above the speaker
+  sleep  subject:1SG  hearer:above.distant
+
+# Modals
+
+the dog can't drink the water
+  drink.ABIL.NEG  subject:dog.DEF  object:water.DEF  hearer:below.close
+
+the cat may sleep
+  sleep.PERM  subject:cat.DEF  hearer:below.close
+
+the dogs must not eat the fish
+  eat.NEG.OBLIG  subject:dog.PL.DEF  object:fish.DEF  hearer:below.close
+
+the cat must have eaten the fish
+  eat.PRF.PRSM  subject:cat.DEF  object:fish.DEF  hearer:below.close
+
+the dog might be sleeping
+  sleep.PROG.DUB  subject:dog.DEF  hearer:below.close
+
+the cat must be able to sleep
+  sleep.ABIL.OBLIG  subject:cat.DEF  hearer:below.close
+
+the dog may have to eat the fish
+  eat.OBLIG.DUB  subject:dog.DEF  object:fish.DEF  hearer:below.close
+
+# Aspects
+
+the cat has eaten the fish
+  eat.PRF  subject:cat.DEF  object:fish.DEF  hearer:below.close
+
+the dog hadn't seen the birds
+  see.PST.PRF.NEG  subject:dog.DEF  object:bird.PL.DEF  hearer:below.close
+
+the dogs are sleeping
+  sleep.PROG  subject:dog.PL.DEF  hearer:below.close
+
+the dogs have been sleeping
+  sleep.PROG.PRF  subject:dog.PL.DEF  hearer:below.close
+
+was the cat eating the fish?
+  eat.PST.PROG.Q  subject:cat.DEF  object:fish.DEF  hearer:below.close
+
+the dogs used to eat fish
+  eat.PST.HAB  subject:dog.PL.DEF  object:fish  hearer:below.close
+
+the cat began to sleep
+  begin.PST.PFV  subject:cat.DEF  object:[to  sleep]  hearer:below.close
+
+the dog stops eating the fish
+  stop  subject:dog.DEF  object:[to  eat  object:fish.DEF]  hearer:below.close
+
+# Questions
+
+did the dog see the cats?
+  see.PST.PFV.Q  subject:dog.DEF  object:cat.PL.DEF  hearer:below.close
+
+who eats the fish?
+  eat  subject:who  object:fish.DEF  hearer:below.close
+
+what did the dog eat?
+  eat.PST.PFV  subject:dog.DEF  object:what  hearer:below.close
+
+where is the cat?
+  be  subject:cat.DEF  location:where  hearer:below.close
+
+why doesn't the dog sleep?
+  sleep.NEG  subject:dog.DEF  why  hearer:below.close
+
+when did the bird walk?
+  walk.PST.PFV  subject:bird.DEF  time:when  hearer:below.close
+
+how did the cat eat the fish?
+  eat.PST.PFV  subject:cat.DEF  object:fish.DEF  how  hearer:below.close
+
+# Clauses as objects
+
+the person said that the dog was sleeping
+  say.PST.PFV  subject:person.DEF  object:[that  sleep.PST  subject:dog.DEF]  hearer:below.close
+
+the cat wants to eat the fish
+  want  subject:cat.DEF  object:[to  eat  object:fish.DEF]  hearer:below.close
+
+the bird said, "go to the house"
+  say.PST.PFV  subject:bird.DEF  quote:[walk.IMP  goal:house.DEF  hearer:below.close]  hearer:below.close
+
+# Relative clauses
+
+the dog that saw the cats sleeps
+  sleep  subject:(dog.DEF relative:[see.PST.PFV  subject:_  object:cat.PL.DEF])  hearer:below.close
+
+the cat sees the fish that the dog ate
+  see  subject:cat.DEF  object:(fish.DEF relative:[eat.PST.PFV  subject:dog.DEF  object:_])  hearer:below.close
+
+the person walked to the house that the birds slept in
+  walk.PST.PFV  subject:person.DEF  goal:(house.DEF relative:[sleep.PST.PFV  subject:bird.PL.DEF  location.in:_])  hearer:below.close
+
+# Demonstratives
+
+this dog sleeps
+  sleep  subject:dog.PROX  hearer:below.close
+
+the cat sees those birds
+  see  subject:cat.DEF  object:bird.PL.DIST  hearer:below.close
+
+the dog ate that
+  eat.PST.PFV  subject:dog.DEF  object:DIST  hearer:below.close
+
+the cats sleep here
+  sleep  subject:cat.PL.DEF  location:here  hearer:below.close
+
+# Quantifiers and indefinites
+
+someone sees the dog
+  see  subject:someone  object:dog.DEF  hearer:below.close
+
+the cat ate nothing
+  eat.PST.PFV  subject:cat.DEF  object:nothing  hearer:below.close
+
+the dog never sleeps
+  sleep  subject:dog.DEF  time:never  hearer:below.close
+
+all the dogs sleep
+  sleep  subject:(dog.PL.DEF all)  hearer:below.close
+
+few birds saw the fish
+  see.PST.PFV  subject:(bird.PL few)  object:fish.DEF  hearer:below.close
+
+# Adverbs
+
+the dog is sleeping now
+  sleep  subject:dog.DEF  when:now  hearer:below.close
+
+the person walked very slowly
+  walk.PST.PFV  subject:person.DEF  manner:slow.INTS  hearer:below.close
+
+the dog is very big
+  be  subject:dog.DEF  adjective:big.INTS  hearer:below.close
+
+the cats sleep at night
+  sleep  subject:cat.PL.DEF  time:night  hearer:below.close
+
+the bird slept for three years
+  sleep.PST.PFV  subject:bird.DEF  duration:(year 3)  hearer:below.close
