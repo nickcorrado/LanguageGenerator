@@ -43,7 +43,11 @@ Roughly in the order to build them, since the later ones lean on the earlier one
 
 ## Game text
 
-- **Proper names.** *Marta* gets coined as a root like any word, and *Hollow* gets dropped. A name should come through recognizably, fitted to the language's sounds, and inflect or not as the language's names do.
+- **More of what names do.** Names come through in each language's sounds, but only as bare words:
+  - *Personal articles,* the article some languages put before a name of their own, as Catalan *en Joan* and Tagalog *si Juan* do, and as Greek puts its definite article before every name.
+  - *Titles and apposition.* *King Aldric* and *the village of Hollow* are glossed as the name alone, losing the title or the word for what's named. Saying them needs apposition, with the title before or after the name, as *Aldric király* puts it in Hungarian.
+  - *Names with more to them:* plural names (*the Aldrics*), adjectives on names (*old Marta*), and names of more than one word, which are glossed as their words today, so *the Black Forest* is translated where it should be carried over.
+  - *Place names that mean something,* as *Hollow* does, which a language could translate rather than carry over, choosing name by name, as English carries over *Rio de Janeiro* but translates *the Black Forest*.
 - **Answering.** *Yes* and *no* are words of their own in every language, as in English. Sadock and Zwicky find two other systems: answers that agree or disagree with how the question was put, as Japanese *hai* answers a negative question, and answers that repeat its verb, as in Welsh and Finnish. Both need to know the question answered, which a fragment doesn't. Many languages also say 'no' with their negator, as Spanish *no* is both, where English tells *no* from *not*.
 - **Insubordination.** A subordinate clause standing alone, as *If you come back.* follows *Buy me a drink when you come back*, which is refused today. It's mostly an afterthought joined to the clause before it, and in some languages a construction of its own, as a wish or a warning, which Evans calls insubordination.
 - **More fragments.** A fragment that asks, as 'where?' and 'what?' do, and punctuation besides a heading's colon, which nothing in the output has.
@@ -91,7 +95,7 @@ Roughly in the order to build them, since the later ones lean on the earlier one
 ## Beyond one language
 
 - **Language families.** Daughter languages that descend from a shared ancestor by regular sound change and grammatical drift, with the cognates that gives them, for a generated world's history. The ordered sound changes are a start on this.
-- **Borrowing.** Loanwords adapted to the sounds of the borrowing language, between languages in contact.
+- **Borrowing.** Words passing between languages in contact. Saying a borrowed word with the borrower's sounds is built, for names (see [Borrowed words](phonology.md#borrowed-words)); what's left is which words pass, and when.
 - **Writing systems.** Generated scripts, alphabets, syllabaries and logographies, which is half of what a game like Chants of Sennaar is.
 - **Place and personal names.** Built from the lexicon, as in Dwarf Fortress, so that a village's name means something in the language it's named in.
 

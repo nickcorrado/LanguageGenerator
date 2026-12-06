@@ -14,11 +14,18 @@ public class Orthography
     /// <summary>How the orthography marks a stress its language's rule wouldn't give.</summary>
     public StressSpelling Stress { get; }
 
+    /// <summary>
+    /// Whether it writes a name with a capital, as every language's spelling here does, being in
+    /// Latin letters, and IPA, which only transcribes, doesn't.
+    /// </summary>
+    public bool CapitalizesNames { get; }
+
     //a stressed vowel, spelled with its mark, is distinct from every other spelling too
-    public Orthography(IReadOnlyDictionary<Phoneme, string> spellings, StressSpelling stress, OrthographicStyle? style = null)
+    public Orthography(IReadOnlyDictionary<Phoneme, string> spellings, StressSpelling stress, bool capitalizesNames, OrthographicStyle? style = null)
     {
         this.spellings = new(spellings);
         Stress = stress;
+        CapitalizesNames = capitalizesNames;
         Style = style;
         var all = Stress == StressSpelling.Unmarked ? spellings.Values : spellings.Values.Concat(spellings.Keys.OfType<Vowel>().Select(SpellStressed));
         if (!AreDistinct(all))
@@ -29,7 +36,15 @@ public class Orthography
 
     /// <summary>IPA as an orthography, for debugging, for underlying forms and for transcribing allophones.</summary>
     public static Orthography Ipa { get; } =
-        new(Phoneme.Every.ToDictionary(p => p, p => p.IpaSymbol), StressSpelling.Unmarked);
+        new(Phoneme.Every.ToDictionary(p => p, p => p.IpaSymbol), StressSpelling.Unmarked, capitalizesNames: false);
+
+    /// <summary>A spelling as it starts a name: with its first letter a capital, where the orthography writes one.</summary>
+    //a spelling that starts with a mark, as an apostrophe for a glottal stop, capitalizes the letter after it
+    public string Capitalized(string spelling)
+    {
+        var first = spelling.ToList().FindIndex(char.IsLetter);
+        return !CapitalizesNames || first < 0 ? spelling : spelling[..first] + char.ToUpperInvariant(spelling[first]) + spelling[(first + 1)..];
+    }
 
     public string Spell(Phoneme phoneme) => spellings.TryGetValue(phoneme, out var spelling)
         ? spelling

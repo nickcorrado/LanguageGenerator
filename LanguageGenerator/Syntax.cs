@@ -2270,11 +2270,11 @@ public static class Syntax
             c.Items.Count == 2 ? Number.Dual : Number.Plural),
     };
 
-    //an indefinite pronoun is singular, as 'everybody is here' is
+    //an indefinite pronoun is singular, as 'everybody is here' is, and so is a name
     private static (Person Person, Number Number) AgreementOf(Speech speech, Nominal nominal) => nominal switch
     {
         Noun noun => (Person.Third, NumberOf(speech, noun)),
-        IndefinitePronoun => (Person.Third, Number.Singular),
+        IndefinitePronoun or Name => (Person.Third, Number.Singular),
     };
 
     /*
@@ -2297,7 +2297,15 @@ public static class Syntax
         _ => null,
     };
 
-    private static Gender? GenderOf(Speech speech, Nominal nominal) => speech.Language.GenderOf(speech.Language.WordCoiner.Noun(nominal.Meaning));
+    private static Gender? GenderOf(Speech speech, Nominal nominal) => speech.Language.GenderOf(LexemeOf(speech, nominal));
+
+    //the word a noun phrase is of: its noun, its kind's noun, as 'somebody' is a person, or its name, said with the language's sounds
+    private static Lexeme LexemeOf(Speech speech, Nominal nominal) => nominal switch
+    {
+        Noun noun => speech.Language.WordCoiner.Noun(noun.Meaning),
+        IndefinitePronoun pronoun => speech.Language.WordCoiner.Noun(pronoun.AsNoun.Meaning),
+        Name name => speech.Language.NameFor(name),
+    };
 
     //the polite 'you' a second person pronoun is, said to this hearer, or null for the familiar one
     private static PoliteYou? PoliteFor(Speech speech, Pronoun pronoun) =>
@@ -2396,7 +2404,9 @@ public static class Syntax
             NounPhrase phrase => Relativized(speech, phrase, phrase.Head switch
             {
                 IndefinitePronoun pronoun => Indefinite(speech, pronoun, @case, localization),
-                Noun noun => Possessed(speech, noun, Determined(speech, noun, Honorific(speech, phrase, noun, Modified(speech, noun, Features(nouns, [NumberOf(speech, noun), @case, localization]))))),
+                Noun noun => Possessed(speech, noun, Determined(speech, noun, Honorific(speech, phrase, LexemeOf(speech, noun), Modified(speech, noun, Features(nouns, [NumberOf(speech, noun), @case, localization]))))),
+                //a name is one particular person or place, so it's singular, and takes no article
+                Name name when LexemeOf(speech, name) is var said => Honorific(speech, phrase, said, nouns.Inflect(said, Features(nouns, [Number.Singular, @case, localization]))),
             }),
             Pronoun pronoun => pronouns.Inflect(FormOf(speech, pronoun), Features(pronouns, [@case, localization])),
             ReflexivePronoun reflexive => Adjoined(pronouns.Inflect(FormOf(speech, reflexive.Pronoun), Features(pronouns, [@case, localization])), reflexive.Adjunct),
@@ -2443,15 +2453,14 @@ public static class Syntax
       khun Somchai and Burmese U Aung have one before a name. Who's called is honored as the hearer
       stands, so a call takes it too
      */
-    private static IReadOnlyList<Word> Honorific(Speech speech, NounPhrase phrase, Noun noun, IReadOnlyList<Word> words)
+    private static IReadOnlyList<Word> Honorific(Speech speech, NounPhrase phrase, Lexeme noun, IReadOnlyList<Word> words)
     {
         var marker = speech.Language.Politeness.Honoring.Noun;
         if (marker.Value is NoNounHonorific || !Honors(speech, phrase.Regard))
         {
             return words;
         }
-        var root = speech.Language.WordCoiner.Noun(noun.Meaning).Root;
-        var at = words.ToList().FindIndex(w => w.Root == root);
+        var at = words.ToList().FindIndex(w => w.Root == noun.Root);
         return marker.Value switch
         {
             Bound bound => [.. words.Take(at), bound.On(words[at], Reach.Root), .. words.Skip(at + 1)],

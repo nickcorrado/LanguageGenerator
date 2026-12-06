@@ -64,7 +64,7 @@ else if (!int.TryParse(seedArgument, out seed))
 }
 
 IReadOnlyList<ClauseFile.Entry> script = [];
-IReadOnlyDictionary<string, SemanticClass> nouns = new Dictionary<string, SemanticClass>();
+NounList nouns = NounList.None;
 IReadOnlyDictionary<string, VerbClass> verbs = new Dictionary<string, VerbClass>();
 if (translating)
 {
@@ -88,6 +88,12 @@ if (translating)
     catch (Exception e) when (e is IOException or UnauthorizedAccessException or ClauseFormatException)
     {
         Console.Error.WriteLine($"{path}: {e.Message}");
+        return 1;
+    }
+    //a name is said from its pronunciation, which only the noun file can give
+    if (ClauseFile.Nouns(script).FirstOrDefault(n => Name.LooksLike(n.Noun) && !nouns.Pronunciations.ContainsKey(n.Noun)) is ({ } unsaid, _))
+    {
+        Console.Error.WriteLine($"{nounsPath}: {unsaid} is a name, so it needs a line saying how it's said, in IPA, as in Marta F /ˈmɑɹtə/.");
         return 1;
     }
 }

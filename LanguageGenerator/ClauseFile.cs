@@ -257,6 +257,7 @@ public static class ClauseFile
     {
         //an indefinite pronoun's noun is the language's to say, and no noun of the text's
         NounPhrase { Head.Value: IndefinitePronoun } n => n.Relative is { } relative ? ArgumentsOf(relative).SelectMany(NounsIn) : [],
+        NounPhrase { Head.Value: Name name } n => [name.Written, .. n.Relative is { } relative ? ArgumentsOf(relative).SelectMany(NounsIn) : []],
         NounPhrase { Head.Value: Noun noun } n => [noun.Meaning, .. Given(noun.Possessor).SelectMany(NounsIn), .. noun.Adjectives.SelectMany(a => a.Arguments).SelectMany(NounsIn),
             .. noun.Adjectives.SelectMany(a => a.Clauses).SelectMany(ArgumentsOf).SelectMany(NounsIn),
             .. n.Relative is { } relative ? ArgumentsOf(relative).SelectMany(NounsIn) : []],
@@ -930,7 +931,7 @@ public static class ClauseFile
         NounPhrase { Head.Value: Noun { Determiner: { Value: Distance demonstrative } } noun } =>
             throw new ClauseFormatException($"An addressee takes no demonstrative yet: write addressee:{noun.Meaning}, not {demonstrative.Gloss}.", number),
         NounPhrase phrase => phrase,
-        _ => throw new ClauseFormatException("An addressee is a noun, as in addressee:marta. A clause said to 'you' needs none.", number),
+        _ => throw new ClauseFormatException("An addressee is a noun or a name, as in addressee:Marta. A clause said to 'you' needs none.", number),
     };
 
     /*
@@ -1275,6 +1276,7 @@ public static class ClauseFile
     {
         Pronoun pronoun => pronoun.Number == Number.Singular,
         NounPhrase { Head.Value: Noun noun } => noun.Number == Number.Singular && noun.Count is null or 1,
+        NounPhrase { Head.Value: Name } => true,
         //'everyone' agrees as one but means many, and the rest say no number, or are joined
         DemonstrativePronoun demonstrative => demonstrative.Number == Number.Singular,
         NounPhrase or Coordination or QuestionWord or DemonstrativePlace or Complement or Quotation or Gap or RelativeWord or Shared or Impersonal or Promoted
@@ -1602,7 +1604,7 @@ public static class ClauseFile
         }
         var parsed = ParseArgument(items[0].Value, number).Value as NounPhrase
             ?? throw new ClauseFormatException($"{head} can't take adjectives, a number or a possessor yet.", number);
-        if (parsed.Head.Value is IndefinitePronoun && items.Skip(1).FirstOrDefault(i => i.Role is not ("relative" or "standing")) is { } extra)
+        if (parsed.Head.Value is IndefinitePronoun or Name && items.Skip(1).FirstOrDefault(i => i.Role is not ("relative" or "standing")) is { } extra)
         {
             throw new ClauseFormatException($"{head} takes only a relative clause and a standing, not '{extra.Text}'.", number);
         }
@@ -1704,7 +1706,7 @@ public static class ClauseFile
           and every and no pick out no particular one, so they can't be definite either, though 'all
           the dogs' and 'most of the men' are. Only all goes with a number, as in 'all three dogs'
          */
-        //an indefinite pronoun takes nothing but its relative clause
+        //an indefinite pronoun or a name takes nothing but its relative clause and standing
         if (parsed.Head.Value is not Noun noun)
         {
             return parsed with { Relative = relative, Regard = regard };
@@ -2080,6 +2082,10 @@ public static class ClauseFile
         {
             return demonstrative;
         }
+        if (ParseName(token, number) is { } name)
+        {
+            return new NounPhrase(name, null, new Unregarded());
+        }
         var (noun, features) = ParseWord(token, number);
         if (QuestionAdverbs.ContainsKey(noun))
         {
@@ -2213,8 +2219,31 @@ public static class ClauseFile
     //a role with its article, as in 'an instrument'
     private static string A(string role) => ("aeiou".Contains(role[0]) ? "an " : "a ") + role;
 
-    //a meaning and the glosses after it, as in dog.PL. Case doesn't matter in a meaning, so Marta and
-    //marta are one word
+    /*
+      a name, written with a capital as Marta is, or null for anything else. It takes no glosses,
+      since it's one particular person or place, and it's one word, letters with any hyphens and
+      apostrophes between them, as Jean-Luc and O'Brien are
+     */
+    private static Name? ParseName(string token, int number)
+    {
+        var word = token.Split('.')[0];
+        if (!Name.LooksLike(word))
+        {
+            return null;
+        }
+        if (token.Contains('.'))
+        {
+            throw new ClauseFormatException($"{word} is a name, so it takes no glosses: it's one particular person or place, and singular and definite already.", number);
+        }
+        if (!word.All(c => char.IsLetter(c) || c is '-' or '\'') || !char.IsLetter(word[^1]))
+        {
+            throw new ClauseFormatException($"'{word}' isn't a name: a name is one word, letters with hyphens or apostrophes between them, as Jean-Luc and O'Brien are.", number);
+        }
+        return new Name(word);
+    }
+
+    //a meaning and the glosses after it, as in dog.PL. Case doesn't matter in a meaning, so dog and
+    //Dog are one word, but where a noun goes, a capital makes a name, as ParseName reads it
     private static (string Meaning, List<Grammeme> Features) ParseWord(string token, int number)
     {
         var parts = token.Split('.');

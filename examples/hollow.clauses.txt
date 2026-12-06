@@ -38,8 +38,8 @@
 # cast: the hunter of Marta: equal.close, a neighbor he dismisses as wrong
 
 # > The village of Hollow sits at the edge of the old forest.
-Hollow sits beside the old forest
-  sit  subject:hollow  location.beside:(forest.DEF old)  hearer:equal.distant
+Hollow sits at the edge of the old forest
+  sit  subject:Hollow  location:(edge.DEF  possessor:(forest.DEF old))  hearer:equal.distant
 
 # > Few travelers come here now.
 few travelers come here now
@@ -96,7 +96,7 @@ go to the inn
 
 # > Ask for Marta.
 ask for Marta
-  ask.IMP  object:(marta standing:equal.distant)  hearer:below.distant
+  ask.IMP  object:(Marta standing:equal.distant)  hearer:below.distant
 
 # > Don't drink the red wine."
 don't drink the red wine
@@ -120,8 +120,8 @@ everyone stops talking when you enter
   when  enter  subject:2SG
 
 # > Marta wipes her hands on her apron.
-marta wipes her hands on her apron
-  wipe  subject:(marta standing:equal.distant)  object:(hand.PL possessor:(3SG.F standing:equal.distant))  instrument:(apron possessor:(3SG.F standing:equal.distant))  hearer:equal.distant
+Marta wipes her hands with her apron
+  wipe  subject:(Marta standing:equal.distant)  object:(hand.PL possessor:(3SG.F standing:equal.distant))  instrument:(apron possessor:(3SG.F standing:equal.distant))  hearer:equal.distant
 
 # > She is taller than most of the men here.
 she is taller than most of the men here
@@ -196,8 +196,8 @@ why didn't you summon the king's soldiers?
   summon.PST.PFV.NEG  subject:2SG  object:(soldier.PL possessor:(king.DEF standing:above.distant))  why  hearer:equal.distant
 
 # > Marta laughs without smiling.
-marta laughs without smiling
-  and  subject:(marta standing:equal.distant)  [laugh]  [smile.NEG]  hearer:equal.distant
+Marta laughs without smiling
+  and  subject:(Marta standing:equal.distant)  [laugh]  [smile.NEG]  hearer:equal.distant
 
 # > "The king doesn't know this village exists.
 the king doesn't know that this village exists
@@ -247,7 +247,7 @@ nobody who goes into the forest at night comes back
 
 # > "Then you can go in the morning," says Marta.
 "you can go in the morning," says Marta
-  say  subject:(marta standing:equal.distant)  quote:[go.ABIL  subject:2SG  time:morning.DEF  hearer:equal.distant]  hearer:equal.distant
+  say  subject:(Marta standing:equal.distant)  quote:[go.ABIL  subject:2SG  time:morning.DEF  hearer:equal.distant]  hearer:equal.distant
 
 # > New quest: The Missing Children.
 new quest: the missing children

@@ -95,7 +95,7 @@ public class ProgramTests
 
     //a clause, and the same language with and without its noun file, whose only difference can be
     //the gender on the adjective and verb
-    private static readonly string Clause = "marta slept\n  sleep.PST  subject:(marta big)  hearer:equal.distant\n";
+    private static readonly string Clause = "widow slept\n  sleep.PST  subject:(widow big)  hearer:equal.distant\n";
 
     [Fact]
     public void Translate_FindsTheNounFileBesideTheClauses()
@@ -108,7 +108,7 @@ public class ProgramTests
         {
             File.Delete(Path.Combine(folder, "tale.nouns.txt"));
             var without = Run("translate", clauses, s).Output;
-            File.WriteAllText(Path.Combine(folder, "tale.nouns.txt"), "marta F");
+            File.WriteAllText(Path.Combine(folder, "tale.nouns.txt"), "widow F");
             return without != Run("translate", clauses, s).Output;
         });
 
@@ -122,7 +122,7 @@ public class ProgramTests
         var clauses = Path.Combine(folder, "tale.clauses.txt");
         File.WriteAllText(clauses, Clause);
         var shared = Path.Combine(folder, "world.txt");
-        File.WriteAllText(shared, "marta F");
+        File.WriteAllText(shared, "widow F");
 
         Assert.Equal(0, Run("translate", clauses, "11", "--nouns", shared).ExitCode);
         Assert.Equal(1, Run("translate", clauses, "11", "--nouns", Path.Combine(folder, "missing.txt")).ExitCode);
@@ -135,13 +135,34 @@ public class ProgramTests
         var clauses = Path.Combine(folder, "tale.clauses.txt");
         File.WriteAllText(clauses, Clause);
         var nouns = Path.Combine(folder, "tale.nouns.txt");
-        File.WriteAllText(nouns, "marta WOMAN");
+        File.WriteAllText(nouns, "widow WOMAN");
 
         var (exitCode, output) = Run("translate", clauses, "11");
 
         Assert.Equal(1, exitCode);
         Assert.Contains(nouns, output);
         Assert.Contains("'WOMAN' isn't a tag", output);
+    }
+
+    [Fact]
+    public void Translate_AName_NeedsHowItsSaid_FromTheNounFile()
+    {
+        var folder = Directory.CreateTempSubdirectory().FullName;
+        var clauses = Path.Combine(folder, "tale.clauses.txt");
+        File.WriteAllText(clauses, "Marta slept\n  sleep.PST  subject:Marta  hearer:equal.distant\n");
+        var nouns = Path.Combine(folder, "tale.nouns.txt");
+
+        var (exitCode, output) = Run("translate", clauses, "11");
+
+        Assert.Equal(1, exitCode);
+        Assert.Contains(nouns, output);
+        Assert.Contains("Marta is a name", output);
+
+        File.WriteAllText(nouns, "Marta F /ˈmɑɹtə/");
+        (exitCode, output) = Run("translate", clauses, "11");
+
+        Assert.Equal(0, exitCode);
+        Assert.Contains("Marta", output);
     }
 
     [Theory]

@@ -31,7 +31,7 @@ internal static class TestData
 
     //the first form is a root meaning "dog"; any after it are plural suffixes
     public static Word Word(params Phoneme[][] morphemes) =>
-        new([.. morphemes.Select((form, i) => i == 0 ? (Morpheme)new Root(form, "dog", null) : new Affix(form, [Number.Plural], AffixAccent.None))]);
+        new([.. morphemes.Select((form, i) => i == 0 ? (Morpheme)new Root(form, "dog", null, false, false) : new Affix(form, [Number.Plural], AffixAccent.None))]);
 }
 
 //a template with no onsets, which no generated language has, for testing what happens at the edges
@@ -288,13 +288,13 @@ internal static class Phrases
 //what the tests' people and animals are, as a noun file would say
 internal static class TestNouns
 {
-    public static IReadOnlyDictionary<string, SemanticClass> All { get; } = NounFile.Parse("woman F\nking M\nperson HUM\nhunter HUM\ndog ANIM\ncat ANIM");
+    public static IReadOnlyDictionary<string, SemanticClass> All { get; } = NounFile.Parse("woman F\nking M\nperson HUM\nhunter HUM\ndog ANIM\ncat ANIM").Classes;
 
     public static SemanticClass Of(string meaning) => All.GetValueOrDefault(meaning, SemanticClass.Thing);
 
     //a language that knows these nouns, or these verbs, as a text with only that file would make it
-    public static Language WithNouns(this Language language, IReadOnlyDictionary<string, SemanticClass> nouns) => language.Classified(nouns, new Dictionary<string, VerbClass>());
-    public static Language WithVerbs(this Language language, IReadOnlyDictionary<string, VerbClass> verbs) => language.Classified(new Dictionary<string, SemanticClass>(), verbs);
+    public static Language WithNouns(this Language language, IReadOnlyDictionary<string, SemanticClass> nouns) => language.Classified(new NounList(nouns, new Dictionary<string, Pronunciation>()), new Dictionary<string, VerbClass>());
+    public static Language WithVerbs(this Language language, IReadOnlyDictionary<string, VerbClass> verbs) => language.Classified(NounList.None, verbs);
 }
 
 //who a test's sentences are said to

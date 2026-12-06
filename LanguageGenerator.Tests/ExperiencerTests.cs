@@ -68,9 +68,9 @@ public class ExperiencerTests
     [Fact]
     public void Classified_AVerbAlreadyClassifiedOtherwise_IsRefused()
     {
-        var classes = WordClasses.None.With(new Dictionary<string, SemanticClass>(), new Dictionary<string, VerbClass> { ["like"] = new(Experience.Emotion, null, false) });
+        var classes = WordClasses.None.With(NounList.None, new Dictionary<string, VerbClass> { ["like"] = new(Experience.Emotion, null, false) });
 
-        Assert.Throws<ArgumentException>(() => classes.With(new Dictionary<string, SemanticClass>(), new Dictionary<string, VerbClass> { ["like"] = new(Experience.Cognition, null, false) }));
+        Assert.Throws<ArgumentException>(() => classes.With(NounList.None, new Dictionary<string, VerbClass> { ["like"] = new(Experience.Cognition, null, false) }));
         Assert.Equal(new VerbClass(Experience.Emotion, null, false), classes.VerbClassOf("like"));
         Assert.Null(classes.VerbClassOf("walk"));
     }

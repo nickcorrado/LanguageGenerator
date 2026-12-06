@@ -28,7 +28,12 @@ public static class GlossPrompt
               the hunter saw the wolves
                 see.PST.PFV  subject:hunter.DEF  object:wolf.PL.DEF
 
-            Words are English meanings in dictionary form, lowercase even for names: wolf, not wolves; see, not saw; marta, not Marta.
+            Words are English meanings in dictionary form, in lowercase: wolf, not wolves; see, not saw.
+            A name keeps its capital, which is what makes it a name, as in subject:Marta, and takes no
+            features, being one particular person or place; it can still take a standing: or a relative:.
+            Write a name with a title or a word for what it names, as in King Aldric or the village of
+            Hollow, as the name alone. A name of more than one word, as in the Black Forest, is glossed as
+            what its words say: (forest.DEF black).
             Features follow a word after periods, in Leipzig glossing style.
             - Verb features: {Values<Tense>()}; {Values<Viewpoint>()}, {Values<Recurrence>()}, {Values<RelativeTense>()}; {Values<Polarity>()}; PASS (passive); CAUS (causative), with INDIR right after it for an indirect one;
               {Values<Modality>()}; Q (yes-no question).
@@ -208,7 +213,7 @@ public static class GlossPrompt
             possessor, a noun or pronoun, as in object:(house possessor:king) for 'the king's house' or
             companion:(dog.PL possessor:3SG.M) for 'his dogs'. A possessor can have a possessor of its own,
             in parentheses inside: subject:(son possessor:(sister possessor:1SG)) for 'my sister's son'. An addressee is who a clause is said to,
-            called by name or by what they are, a bare noun with no DEF or NDF, as in addressee:marta
+            called by name or by what they are, a bare noun with no DEF or NDF, as in addressee:Marta
             for 'Marta, the wolves are coming' or addressee:(man old) for 'old man, ...'. A command to
             an addressee in the plural, as in addressee:child.PL, is to all of them.
 
@@ -235,7 +240,7 @@ public static class GlossPrompt
               "you are late," she says
                 say  subject:3SG.F  quote:[be  subject:2SG  adjective:late  hearer:below.distant]  hearer:equal.distant
               "then you can go in the morning," says Marta
-                say  subject:marta  quote:[go.ABIL  subject:2SG  time:morning.DEF  hearer:below.distant]  hearer:equal.distant
+                say  subject:Marta  quote:[go.ABIL  subject:2SG  time:morning.DEF  hearer:below.distant]  hearer:equal.distant
               item: rusty key
                 label:item  noun:(key rusty)  hearer:general
 
@@ -320,7 +325,7 @@ public static class GlossPrompt
             before' is 'than they sang before':
 
               Marta is taller than the men
-                be  subject:marta  adjective:tall.CMPR  standard:man.PL.DEF
+                be  subject:Marta  adjective:tall.CMPR  standard:man.PL.DEF
               the road is longer
                 be  subject:road.DEF  adjective:long.CMPR
               she has a faster horse than mine
@@ -434,7 +439,7 @@ public static class GlossPrompt
                 sit down and eat
                   and.IMP  [sit]  [eat]
                 Marta laughs without smiling
-                  and  subject:marta  [laugh]  [smile.NEG]
+                  and  subject:Marta  [laugh]  [smile.NEG]
                 an old woman sits by the fire, mending a net
                   and  subject:(woman.NDF old)  [sit  location.beside:fire.DEF]  [mend.PROG  object:net.NDF]
                 the river is wider than the road and deeper than the well
@@ -508,7 +513,7 @@ public static class GlossPrompt
                 stranger!
                   addressee:stranger
                 hello, Marta
-                  interjection:hello  addressee:marta
+                  interjection:hello  addressee:Marta
                 "no," she says quietly
                   say  subject:3SG.F  quote:[answer:no]  manner:quiet
 
@@ -594,23 +599,33 @@ public static class GlossPrompt
             """;
     }
 
-    //what a noun file needs, as a job of its own: each noun is asked about once, for the whole text,
-    //so a word can't come out differently from one sentence to the next
-    public const string NounSystem = """
+    /*
+      what a noun file needs, as a job of its own: each noun is asked about once, for the whole text,
+      so a word can't come out differently from one sentence to the next. A name's pronunciation is
+      asked for here too, in the symbols Pronunciation reads
+     */
+    public static string NounSystem { get; } = $"""
         You sort nouns by what they name, for a language generator. Each noun comes with an English
         sentence that uses it. Reply with one line for each noun that names a person or an animal,
-        the noun and then its tag, and nothing else:
+        and for each name, written with a capital, the noun and then its tag, and nothing else; a
+        name's line ends with how it's said:
 
-          marta F
+          Marta F /ˈmɑɹtə/
+          Hollow THING /ˈhɒloʊ/
           king M
           hunter HUM
           crow ANIM
 
         M and F are for a word that itself means a male or a female being, and for personal names:
-        'king', 'mother', 'marta'. The sentence can tell you what a name's bearer is, but not a
+        'king', 'mother', 'Marta'. The sentence can tell you what a name's bearer is, but not a
         word's: 'hunter' is HUM even in a sentence about a woman, since a hunter can be either.
         HUM is any other word for a person: 'child', 'friend', 'miller'.
         ANIM is any other living creature: 'crow', 'rat'.
+        THING is anything else, for a name: a place, a ship, a sword.
+
+        A name is said in broad IPA between slashes, as a speaker of English would say it, with ˈ
+        before the stressed syllable and ː after a long sound, and only these symbols:
+        {string.Join(" ", Pronunciation.Symbols)}
 
         Leave out every other noun, like 'river', 'fire' or 'harvest'. If that's all of them, reply
         with just NONE.

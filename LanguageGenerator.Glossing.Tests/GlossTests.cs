@@ -67,43 +67,46 @@ public partial class GlossTests
     private static IReadOnlyList<ClauseFile.Entry> Clauses(params string[] nouns) =>
         ClauseFile.Parse(string.Join("\n", nouns.Select(n => $"the {n} slept\n  sleep.PST  subject:{n}  hearer:equal.distant")));
 
-    private static readonly Dictionary<string, SemanticClass> NoNouns = [];
+    private static readonly NounList NoNouns = NounList.None;
+
+    //a noun file that says only what these nouns name, with no names in it
+    private static NounList Known(Dictionary<string, SemanticClass> classes) => new(classes, new Dictionary<string, Pronunciation>());
 
     [Fact]
     public async Task ClassifyNouns_TagsWhatTheModelListsAndTheRestAreThings()
     {
-        var model = new ScriptedModel("marta F\nmiller HUM");
+        var model = new ScriptedModel("widow F\nmiller HUM");
 
-        var result = await new Glosser(model).ClassifyNouns(Clauses("marta", "miller", "river"), NoNouns);
+        var result = await new Glosser(model).ClassifyNouns(Clauses("widow", "miller", "river"), NoNouns);
 
         Assert.Null(result.Error);
-        Assert.Equal(SemanticClass.Female, result.Nouns["marta"]);
-        Assert.Equal(SemanticClass.Human, result.Nouns["miller"]);
-        Assert.Equal(SemanticClass.Thing, result.Nouns["river"]);
-        Assert.Contains("marta: the marta slept", model.Requests[0]);
+        Assert.Equal(SemanticClass.Female, result.Nouns.Classes["widow"]);
+        Assert.Equal(SemanticClass.Human, result.Nouns.Classes["miller"]);
+        Assert.Equal(SemanticClass.Thing, result.Nouns.Classes["river"]);
+        Assert.Contains("widow: the widow slept", model.Requests[0]);
     }
 
     [Fact]
     public async Task ClassifyNouns_KnownNouns_AreKeptAndNotAskedAbout()
     {
         var model = new ScriptedModel("miller HUM");
-        var known = new Dictionary<string, SemanticClass> { ["marta"] = SemanticClass.Male, ["old"] = SemanticClass.Thing };
+        var known = Known(new Dictionary<string, SemanticClass> { ["widow"] = SemanticClass.Male, ["old"] = SemanticClass.Thing });
 
-        var result = await new Glosser(model).ClassifyNouns(Clauses("marta", "miller"), known);
+        var result = await new Glosser(model).ClassifyNouns(Clauses("widow", "miller"), known);
 
-        Assert.DoesNotContain("marta", model.Requests[0]);
-        Assert.Equal(SemanticClass.Male, result.Nouns["marta"]);
-        Assert.Equal(SemanticClass.Human, result.Nouns["miller"]);
-        Assert.Contains("old", result.Nouns.Keys);
+        Assert.DoesNotContain("widow", model.Requests[0]);
+        Assert.Equal(SemanticClass.Male, result.Nouns.Classes["widow"]);
+        Assert.Equal(SemanticClass.Human, result.Nouns.Classes["miller"]);
+        Assert.Contains("old", result.Nouns.Classes.Keys);
     }
 
     [Fact]
     public async Task ClassifyNouns_NothingNew_AsksNothing()
     {
         var model = new ScriptedModel();
-        var known = new Dictionary<string, SemanticClass> { ["marta"] = SemanticClass.Female };
+        var known = Known(new Dictionary<string, SemanticClass> { ["widow"] = SemanticClass.Female });
 
-        var result = await new Glosser(model).ClassifyNouns(Clauses("marta"), known);
+        var result = await new Glosser(model).ClassifyNouns(Clauses("widow"), known);
 
         Assert.Empty(model.Requests);
         Assert.Equal(known, result.Nouns);
@@ -112,32 +115,60 @@ public partial class GlossTests
     [Fact]
     public async Task ClassifyNouns_None_MeansThingsAndFences_AreIgnored()
     {
-        Assert.Equal(SemanticClass.Thing, (await new Glosser(new ScriptedModel("NONE")).ClassifyNouns(Clauses("river"), NoNouns)).Nouns["river"]);
-        Assert.Equal(SemanticClass.Female, (await new Glosser(new ScriptedModel("```\nmarta F\n```")).ClassifyNouns(Clauses("marta"), NoNouns)).Nouns["marta"]);
+        Assert.Equal(SemanticClass.Thing, (await new Glosser(new ScriptedModel("NONE")).ClassifyNouns(Clauses("river"), NoNouns)).Nouns.Classes["river"]);
+        Assert.Equal(SemanticClass.Female, (await new Glosser(new ScriptedModel("```\nwidow F\n```")).ClassifyNouns(Clauses("widow"), NoNouns)).Nouns.Classes["widow"]);
     }
 
     [Theory]
-    [InlineData("marta WOMAN")]
-    [InlineData("marta is female")]
+    [InlineData("widow WOMAN")]
+    [InlineData("widow is female")]
     [InlineData("river THING\nsomeone F")]
     public async Task ClassifyNouns_ABadReply_IsRetriedWithWhatsWrong(string bad)
     {
-        var model = new ScriptedModel(bad, "marta F");
+        var model = new ScriptedModel(bad, "widow F");
 
-        var result = await new Glosser(model).ClassifyNouns(Clauses("marta", "river"), NoNouns);
+        var result = await new Glosser(model).ClassifyNouns(Clauses("widow", "river"), NoNouns);
 
         Assert.Null(result.Error);
         Assert.Equal(2, model.Requests.Count);
         Assert.Contains(bad, model.Requests[1]);
-        Assert.Equal(SemanticClass.Female, result.Nouns["marta"]);
+        Assert.Equal(SemanticClass.Female, result.Nouns.Classes["widow"]);
+    }
+
+    [Fact]
+    public async Task ClassifyNouns_AName_KeepsItsCapitalAndHowItsSaid()
+    {
+        var model = new ScriptedModel("Marta F /ˈmɑɹtə/\nriver THING");
+
+        var result = await new Glosser(model).ClassifyNouns(Clauses("Marta", "river"), NoNouns);
+
+        Assert.Null(result.Error);
+        Assert.Equal(SemanticClass.Female, result.Nouns.Classes["Marta"]);
+        Assert.Equal("/ˈmɑɹtə/", result.Nouns.Pronunciations["Marta"].Written);
+        Assert.Contains("Marta: the Marta slept", model.Requests[0]);
+    }
+
+    //a name left out would be said as nothing, so unlike a noun it can't default to a thing
+    [Theory]
+    [InlineData("river THING")]
+    [InlineData("Marta F\nriver THING")]
+    public async Task ClassifyNouns_ANameWithoutHowItsSaid_IsRetried(string bad)
+    {
+        var model = new ScriptedModel(bad, "Marta F /ˈmɑɹtə/");
+
+        var result = await new Glosser(model).ClassifyNouns(Clauses("Marta", "river"), NoNouns);
+
+        Assert.Null(result.Error);
+        Assert.Equal(2, model.Requests.Count);
+        Assert.Equal("/ˈmɑɹtə/", result.Nouns.Pronunciations["Marta"].Written);
     }
 
     [Fact]
     public async Task ClassifyNouns_RepliesThatNeverParse_GiveUpAndKeepWhatWasKnown()
     {
-        var known = new Dictionary<string, SemanticClass> { ["king"] = SemanticClass.Male };
+        var known = Known(new Dictionary<string, SemanticClass> { ["king"] = SemanticClass.Male });
 
-        var result = await new Glosser(new ScriptedModel("what", "what", "what"), retries: 2).ClassifyNouns(Clauses("marta"), known);
+        var result = await new Glosser(new ScriptedModel("what", "what", "what"), retries: 2).ClassifyNouns(Clauses("widow"), known);
 
         Assert.NotNull(result.Error);
         Assert.Equal(known, result.Nouns);

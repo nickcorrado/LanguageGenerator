@@ -588,7 +588,7 @@ public static class LanguageDescription
       the sentences the description shows, in the clause format, and what their nouns and verbs mean,
       in files embedded beside this one, so a sentence is written as a clause file writes it
      */
-    private static readonly IReadOnlyDictionary<string, SemanticClass> ExampleNouns = NounFile.Parse(Embedded("examples.nouns.txt"));
+    private static readonly NounList ExampleNouns = NounFile.Parse(Embedded("examples.nouns.txt"));
     private static readonly IReadOnlyDictionary<string, VerbClass> ExampleVerbs = VerbFile.Parse(Embedded("examples.verbs.txt"));
     private static readonly IReadOnlyList<ClauseFile.Entry> Examples = ClauseFile.Parse(Embedded("examples.clauses.txt"));
 

@@ -378,7 +378,7 @@ public sealed class SoundChange(string name, Func<Site, bool> when, Func<Site, P
     /// <summary>Whether an inventory has a voiceless fricative with a voiced counterpart, for Verner's law.</summary>
     public static bool HasFricativePair(IReadOnlyCollection<Consonant> consonants) =>
         consonants.Any(c => c is { Voiced: false, Manner: ConsonantManner.Fricative or ConsonantManner.Sibilant }
-            && consonants.Any(v => v.Voiced && v.Place == c.Place && v.Manner == c.Manner && v.Aspirated == c.Aspirated && v.Labialized == c.Labialized));
+            && c.With(voiced: true) is { } voiced && consonants.Contains(voiced));
 
     /// <summary>
     /// A long vowel loses its length outside the stressed syllable, as length followed stress in
@@ -386,7 +386,7 @@ public sealed class SoundChange(string name, Func<Site, bool> when, Func<Site, P
     /// </summary>
     public static SoundChange UnstressedShortening { get; } = new("unstressed shortening (paːˈta → paˈta)",
         site => Unstressed(site) && site.Sound is Vowel { Long: true },
-        (site, phonology) => Vowel.All.FirstOrDefault(v => !v.Long && v.Lengthened == site.Sound && phonology.CanSay(v)) ?? site.Sound);
+        (site, phonology) => phonology.Counterpart((Vowel)site.Sound, @long: false) ?? site.Sound);
 
     /// <summary>
     /// A diphthong outside the stressed syllable becomes a single vowel, as Latin's ae and oe became
@@ -410,7 +410,7 @@ public sealed class SoundChange(string name, Func<Site, bool> when, Func<Site, P
     /// </summary>
     public static SoundChange OpenSyllableLengthening { get; } = new("open-syllable lengthening (ˈpata → ˈpaːta)",
         site => site.Place is { Position: SyllablePosition.Nucleus, Stressed: true, Closed: false } && site.Sound is Vowel { Lengthened: not null },
-        (site, phonology) => phonology.CanSay(((Vowel)site.Sound).Lengthened!) ? ((Vowel)site.Sound).Lengthened : site.Sound);
+        (site, phonology) => phonology.Counterpart((Vowel)site.Sound, @long: true) ?? site.Sound);
 
     /// <summary>
     /// A short vowel right after the stressed syllable is lost between single consonants, as Latin
@@ -483,12 +483,6 @@ public sealed class SoundChange(string name, Func<Site, bool> when, Func<Site, P
         return next < 0 ? null : [.. word.Skip(1).Take(next).Select(s => (Consonant)s.Realizes)];
     }
 
-    //how each unstressed vowel weakens
-    private static readonly Dictionary<Phoneme, Vowel> Raised = new()
-    {
-        [Vowel.e] = Vowel.i, [Vowel.ɛ] = Vowel.i, [Vowel.o] = Vowel.u, [Vowel.ɔ] = Vowel.u,
-    };
-
     /// <summary>
     /// An unstressed short vowel other than a close one weakens to schwa, as in English or Catalan.
     /// </summary>
@@ -500,9 +494,10 @@ public sealed class SoundChange(string name, Func<Site, bool> when, Func<Site, P
     /// <summary>
     /// An unstressed mid vowel rises to a close one, e to i and o to u, as in Portuguese or Bulgarian.
     /// </summary>
+    //close-mid and open-mid alike, so ɛ rises to i too, but not the central ə
     public static SoundChange UnstressedRaising { get; } = new("unstressed raising (ˈpeto → ˈpetu)",
-        site => Unstressed(site) && Raised.ContainsKey(site.Sound),
-        (site, phonology) => phonology.CanSay(Raised[site.Sound]) ? Raised[site.Sound] : site.Sound);
+        site => Unstressed(site) && site.Sound is Vowel { Heavy: false, Height: VowelHeight.CloseMid or VowelHeight.OpenMid },
+        (site, phonology) => phonology.Counterpart((Vowel)site.Sound, height: VowelHeight.Close) ?? site.Sound);
 
     /*
       a coda and the onset consonant right after it, as they met before this change, as phonemes,

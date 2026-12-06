@@ -80,22 +80,24 @@ public sealed partial class Glosser(IChatModel model, int batchSize = 20, int re
     }
 
     //Error is what stopped it, and then Nouns is only what was already known
-    public record NounResult(IReadOnlyDictionary<string, SemanticClass> Nouns, TokenUsage Usage, int Asked, Exception? Error);
+    public record NounResult(NounList Nouns, TokenUsage Usage, int Asked, Exception? Error);
 
     /*
       a noun file for these clauses: everything in known, which is kept so that a word's class can't
       change from one run to the next, and the nouns it doesn't have yet. A noun the model leaves out
-      is a thing
+      is a thing, but a reply that leaves out a name is retried, since only the model can say how a
+      name is said
      */
-    public async Task<NounResult> ClassifyNouns(IEnumerable<ClauseFile.Entry> clauses, IReadOnlyDictionary<string, SemanticClass> known,
+    public async Task<NounResult> ClassifyNouns(IEnumerable<ClauseFile.Entry> clauses, NounList known,
         Action<string>? progress = null, CancellationToken cancellationToken = default)
     {
-        var nouns = new Dictionary<string, SemanticClass>(known);
+        var classes = new Dictionary<string, SemanticClass>(known.Classes);
+        var pronunciations = new Dictionary<string, Pronunciation>(known.Pronunciations);
         var usage = TokenUsage.None;
-        var pending = ClauseFile.Nouns(clauses).Where(n => !known.ContainsKey(n.Noun)).ToList();
+        var pending = ClauseFile.Nouns(clauses).Where(n => !known.Classes.ContainsKey(n.Noun)).ToList();
         if (pending.Count == 0)
         {
-            return new NounResult(nouns, usage, 0, null);
+            return new NounResult(known, usage, 0, null);
         }
 
         progress?.Invoke($"Sorting {pending.Count} nouns...");
@@ -111,9 +113,13 @@ public sealed partial class Glosser(IChatModel model, int batchSize = 20, int re
                 {
                     foreach (var (noun, _) in pending)
                     {
-                        nouns[noun] = classified.GetValueOrDefault(noun, SemanticClass.Thing);
+                        classes[noun] = classified.Classes.GetValueOrDefault(noun, SemanticClass.Thing);
+                        if (classified.Pronunciations.TryGetValue(noun, out var said))
+                        {
+                            pronunciations[noun] = said;
+                        }
                     }
-                    return new NounResult(nouns, usage, pending.Count, null);
+                    return new NounResult(new(classes, pronunciations), usage, pending.Count, null);
                 }
                 if (round >= retries)
                 {
@@ -202,24 +208,27 @@ public sealed partial class Glosser(IChatModel model, int batchSize = 20, int re
     }
 
     //what's wrong with a reply listing nouns, if anything
-    private static string? ReadNouns(string reply, IReadOnlyList<(string Noun, string Translation)> asked, out Dictionary<string, SemanticClass> nouns)
+    private static string? ReadNouns(string reply, IReadOnlyList<(string Noun, string Translation)> asked, out NounList nouns)
     {
-        nouns = [];
+        nouns = NounList.None;
         var lines = reply.ReplaceLineEndings("\n").Split('\n').Where(l => !l.TrimStart().StartsWith("```"));
         var text = string.Join("\n", lines);
-        if (text.Trim() == "NONE")
+        if (text.Trim() != "NONE")
         {
-            return null;
+            try
+            {
+                nouns = NounFile.Parse(text);
+            }
+            catch (ClauseFormatException e)
+            {
+                return e.Message;
+            }
         }
-        try
-        {
-            nouns = NounFile.Parse(text);
-        }
-        catch (ClauseFormatException e)
-        {
-            return e.Message;
-        }
-        return nouns.Keys.FirstOrDefault(n => !asked.Any(a => a.Noun == n)) is { } stray ? $"'{stray}' wasn't one of the nouns." : null;
+        var listed = nouns;
+        return listed.Classes.Keys.FirstOrDefault(n => !asked.Any(a => a.Noun == n)) is { } stray ? $"'{stray}' wasn't one of the nouns."
+            : asked.FirstOrDefault(a => Name.LooksLike(a.Noun) && !listed.Pronunciations.ContainsKey(a.Noun)).Noun is { } unsaid
+                ? $"{unsaid} is a name, so it needs a line with its tag and how it's said, as in Marta F /ˈmɑɹtə/."
+            : null;
     }
 
     //a text's cast, one line for each speaker and hearer, and what judging it cost

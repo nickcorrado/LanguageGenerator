@@ -11,15 +11,30 @@ namespace LanguageGenerator;
 /// </summary>
 public record NounPhrase(Nominal Head, Propositional? Relative, Regard Regard);
 
-/// <summary>What a noun phrase is of: a noun with what modifies it, or an indefinite pronoun.</summary>
-public union Nominal(Noun, IndefinitePronoun)
+/// <summary>What a noun phrase is of: a noun with what modifies it, an indefinite pronoun, or a name.</summary>
+public union Nominal(Noun, IndefinitePronoun, Name)
 {
-    /// <summary>The noun it's said with and agrees as: its own, or its kind's, as 'somebody' is a person.</summary>
+    /// <summary>
+    /// The word whose class it takes: its noun, its kind's noun, as 'somebody' is a person, or the
+    /// name itself.
+    /// </summary>
     public string Meaning => this switch
     {
         Noun noun => noun.Meaning,
         IndefinitePronoun pronoun => pronoun.AsNoun.Meaning,
+        Name name => name.Written,
     };
+}
+
+/// <summary>
+/// A name, as Marta is a person's and Hollow a village's, written with its capital. Each language
+/// says it with its own nearest sounds, from the pronunciation the text's noun file gives it.
+/// </summary>
+//it's one particular person or place, so it's singular and definite, and takes no article
+public record Name(string Written)
+{
+    /// <summary>Whether a word is written as a name: with a capital and then a lowercase letter, as Marta is and DEF isn't.</summary>
+    public static bool LooksLike(string word) => word.Length > 0 && char.IsUpper(word[0]) && word.Any(char.IsLower);
 }
 
 /// <summary>

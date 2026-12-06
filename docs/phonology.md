@@ -136,3 +136,20 @@ Any meaning has a word: asking for one the language has no word for yet coins a 
 The words a language has whatever a text says are its lexicon: a few basic words, so there are words to show, as 'dog', 'see' and 'big', with the honorific and humble words for the basic verbs, and the words its grammar uses, as a relational noun for 'under', the nouns its indefinites are made from, an aspect's auxiliary, 'make', and 'have' where it says what someone has. A word coined for a text is never added to it, so which words a text has asked for can't be seen, and translating changes nothing about the language. Neither do a text's noun and verb files, which are said with a copy of the language that knows them.
 
 A root is redrawn if it would sound like a closed-class word that fills the same slot (a noun like a pronoun, an adjective like a numeral, a verb like a copula), since those would be confused. Homophones in different slots, like English *there* and *their*, are left alone, as languages leave them.
+
+### Borrowed words
+
+A word from outside the language comes with how it's said where it comes from, in broad IPA, and the language says it with its own sounds, as languages adapt loanwords:
+
+- **The nearest phoneme for each sound.** Loanwords keep what a consonant is over its exact place or manner, as Paradis and LaCharité find: whether it's a sonorant, whether it's a nasal, and which part of the mouth makes it, the lips, the front of the tongue or its back. So a language without *ŋ* says *n*, not *k*, one without *f* says *p*, not *s*, and one without *θ* says *s*, or *t* if it lacks *s*. A vowel keeps its height and backness before its rounding, so English *ɒ* is *o* in a five-vowel language and *ʌ* is *a*. Of two phonemes as near as each other, the language's commoner one is used.
+- **A diphthong the language lacks becomes its two vowels,** which the language's own changes for vowels that meet then deal with, as they would in any word.
+- **Stress is kept only where it's free,** as Russian keeps a loanword's. Elsewhere the language's rule places it.
+- **Every sound is kept.** A language that drops consonants from clusters it can't say breaks up a borrowed word's clusters with its epenthetic vowel instead, since loanwords are repaired by adding sounds far more than by losing them. So *Marta* might be *mareta* but never *mata*.
+
+Nothing here is random. A borrowed word depends only on the language and its pronunciation, so it's the same in every text.
+
+### Names
+
+A name in a text is carried over, never translated, so it's borrowed: the noun file says how it's said, as an English speaker says it, and each language says it as [any borrowed word](#borrowed-words). Names are the only words borrowed so far.
+
+A name is spelled with a capital on its first sound, after any prefix, as Irish writes *i nGaillimh* 'in Galway'. The IPA has no capitals.

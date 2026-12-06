@@ -75,6 +75,10 @@ Standing alone, a demonstrative is mostly the same word, as WALS 42A counts, and
 
 Before or after the noun, as each language's noun phrases go, and either bare, agreeing with the noun in number and case, or with the whole phrase marked once at its edges.
 
+### Names
+
+A name is a noun of its own, carried over from the text in the language's own sounds (see [Names](phonology.md#names)). It's already singular and definite, so it takes no article, number or demonstrative, and nothing else that describes it. It does take case, a relative clause, and the standing a line gives its bearer, so an honored name gets the honorific affix or title any honored noun does. Its gender follows what the noun file says it names, as any noun's does, so *Marta* is feminine where the language has gender by sex. A gloss shows it as written.
+
 ## Verbs
 
 ### Negation

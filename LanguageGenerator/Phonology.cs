@@ -69,14 +69,74 @@ public record Phonology
     };
 
     /// <summary>
-    /// The consonant with these features, and the given one's for any not given, that a sound change
-    /// may make: a phoneme if there is one, and otherwise an allophone.
+    /// The consonant with these features, and the given one's for any not given, if the language may
+    /// say it, as a phoneme or an allophone.
     /// </summary>
-    //aspiration and labialization always carry over, so a pʰ has no voiced counterpart unless the
-    //language may say a voiced aspirate, and never turns into a plain b
+    /*
+      a sound's counterpart differs from it in exactly the features given, as a sound change asks, so
+      where the language can't say that sound there's none, and the change doesn't happen: voicing
+      never makes a t into whatever voiced sound is nearest, as Nearest would. A counterpart may be an
+      allophone; a change that must make a phoneme, as compensatory lengthening must, looks in the
+      inventory instead
+     */
     public Consonant? Counterpart(Consonant consonant, ConsonantPlace? place = null, ConsonantManner? manner = null, bool? voiced = null) =>
-        Consonants.Concat(Allophones.OfType<Consonant>()).FirstOrDefault(c => c.Place == (place ?? consonant.Place) && c.Manner == (manner ?? consonant.Manner)
-            && c.Voiced == (voiced ?? consonant.Voiced) && c.Aspirated == consonant.Aspirated && c.Labialized == consonant.Labialized);
+        consonant.With(place, manner, voiced) is { } counterpart && CanSay(counterpart) ? counterpart : null;
+
+    /// <summary>
+    /// The single vowel with these features, and the given one's for any not given, if the language
+    /// may say it, as a phoneme or an allophone. A diphthong has none.
+    /// </summary>
+    public Vowel? Counterpart(Vowel vowel, VowelHeight? height = null, VowelFrontness? backness = null, bool? rounded = null, bool? @long = null) =>
+        vowel.With(height, backness, rounded, @long) is { } counterpart && CanSay(counterpart) ? counterpart : null;
+
+    /// <summary>
+    /// The phoneme nearest to any sound, as a word from outside the language is said: the sound
+    /// itself if it's one of the language's phonemes.
+    /// </summary>
+    /*
+      unlike Counterpart, there's always one, and it's always a phoneme, since what's said with it is
+      an underlying form, whose allophones the sound changes then make. Of phonemes as near as each
+      other, the language's commoner one, which comes first in its inventory
+     */
+    public Phoneme Nearest(Phoneme sound) => sound switch
+    {
+        Vowel vowel => Vowels.MinBy(vowel.DistanceTo)!,
+        Consonant consonant => Consonants.MinBy(consonant.DistanceTo)!,
+    };
+
+    /// <summary>
+    /// The root of a word from outside the language: its pronunciation with each sound said as the
+    /// nearest phoneme, and its stress kept where stress is free, as Russian keeps a loanword's.
+    /// </summary>
+    /*
+      a diphthong the language lacks is said as its two vowels, which the language's own changes for
+      vowels that meet then deal with, as for any word, rather than as one vowel that loses half of
+      it. Clusters the language can't say are repaired as Repair says, keeping every sound
+     */
+    public Root BorrowedRoot(string meaning, Pronunciation pronunciation)
+    {
+        var form = new List<Phoneme>();
+        int? accent = null;
+        var vowels = 0;
+        foreach (var sound in pronunciation.Sounds)
+        {
+            if (sound is Vowel)
+            {
+                if (vowels++ == pronunciation.Stressed && Stress.Free)
+                {
+                    accent = form.Count(p => p is Vowel);
+                }
+            }
+            form.AddRange(sound is Vowel { IsDiphthong: true } diphthong && !IsPhoneme(diphthong)
+                ? [Nearest(diphthong.Start!), Nearest(diphthong.Offglide!)]
+                : [Nearest(sound)]);
+        }
+        //a list equal to another with the same sounds, so the root is equal to the same word said again
+        return new Root(new ValueList<Phoneme>(form), meaning, accent, true, false);
+    }
+
+    /// <summary>A name's root: borrowed, since a name is carried over rather than translated, and spelled with a capital.</summary>
+    public Root NameRoot(string name, Pronunciation pronunciation) => BorrowedRoot(name, pronunciation) with { IsName = true };
 
     /// <summary>
     /// A segment said as this sound instead: merged into that phoneme if the language has it, and
@@ -414,14 +474,17 @@ public record Phonology
       one edit to the bad cluster: the first one that fixes it if any does, and otherwise the first
       one at all. Every edit leaves shorter clusters behind, so repeating this always ends: a lone
       consonant between vowels or at either edge is legal as an onset or a coda, or else it's legal
-      nowhere (a coda restriction in a template with no onsets), and then it's deleted
+      nowhere (a coda restriction in a template with no onsets), and then it's deleted. A cluster
+      with a borrowed root's sound in it takes a vowel even where the language deletes, since words
+      from outside a language keep their sounds far more often than they lose them, as Paradis and
+      LaCharité found
      */
     private List<Segment> Repair(List<Segment> segments, (int Start, int End) cluster)
     {
         var atStart = cluster.Start == 0;
         var atEnd = cluster.End == segments.Count;
         var candidates = new List<(List<Segment> Segments, int ClusterEnd)>();
-        if (ClusterRepair == ClusterRepair.Epenthesis)
+        if (ClusterRepair == ClusterRepair.Epenthesis || segments[cluster.Start..cluster.End].Any(s => s.Morpheme.Value is Root { Borrowed: true }))
         {
             //at the edges of the word the vowel can also go outside the cluster
             for (int at = atStart ? cluster.Start : cluster.Start + 1; at <= (atEnd ? cluster.End : cluster.End - 1); at++)
@@ -519,8 +582,15 @@ public record SurfaceForm(Word Word, IReadOnlyList<Segment> Segments, IReadOnlyL
         ? Segments.Select((s, i) => (s, i)).Where(x => x.s.Phoneme is Vowel).ElementAt(StressedSyllable!.Value).i
         : -1;
 
-    private string Spell(Orthography orthography, int index) =>
-        index == MarkedVowel ? orthography.SpellStressed((Vowel)Segments[index].Realizes) : orthography.Spell(Segments[index].Realizes);
+    private string Spell(Orthography orthography, int index)
+    {
+        var spelled = index == MarkedVowel ? orthography.SpellStressed((Vowel)Segments[index].Realizes) : orthography.Spell(Segments[index].Realizes);
+        return StartsName(index) ? orthography.Capitalized(spelled) : spelled;
+    }
+
+    //whether this is a name's first sound, which is spelled with a capital, after any prefix it has
+    private bool StartsName(int index) =>
+        Segments[index].Morpheme.Value is Root { IsName: true } && Segments.ToList().FindIndex(s => s.Position == Segments[index].Position) == index;
 
     /// <summary>
     /// The IPA of the sounds as they're said, by syllable, with ˈ before the stressed one in place of

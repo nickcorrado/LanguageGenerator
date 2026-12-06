@@ -7,8 +7,8 @@ namespace LanguageGenerator.Tests;
   the static phonemes are named by their IPA symbols, which the compiler checks only in the
   property name, not in the IpaSymbol string beside it. These catch the two drifting apart,
   lookalike characters (Greek ε for IPA ɛ, ASCII g for IPA ɡ), decomposed diacritics, and
-  phonemes left out of their class's lists, All or, for a sound that's only ever an allophone,
-  AllophonesOnly
+  phonemes left out of their class's lists: All; AllophonesOnly, for a sound that's only ever an
+  allophone; or SourceOnly, for one only a name's pronunciation has
  */
 public class PhonemeTests
 {
@@ -57,13 +57,13 @@ public class PhonemeTests
     {
         var (_, phoneme) = Find(id);
 
-        Assert.Contains(phoneme, phoneme is Vowel ? (List<Phoneme>)[.. Vowel.All, .. Vowel.AllophonesOnly] : [.. Consonant.All, .. Consonant.AllophonesOnly]);
+        Assert.Contains(phoneme, phoneme is Vowel ? (List<Phoneme>)[.. Vowel.All, .. Vowel.AllophonesOnly, .. Vowel.SourceOnly] : [.. Consonant.All, .. Consonant.AllophonesOnly]);
     }
 
     [Fact]
     public void Lists_HaveEveryStaticPhonemeExactlyOnce()
     {
-        List<Vowel> vowels = [.. Vowel.All, .. Vowel.AllophonesOnly];
+        List<Vowel> vowels = [.. Vowel.All, .. Vowel.AllophonesOnly, .. Vowel.SourceOnly];
         List<Consonant> consonants = [.. Consonant.All, .. Consonant.AllophonesOnly];
 
         Assert.Equal(StaticPhonemes(typeof(Vowel)).Count(), vowels.Distinct().Count());
@@ -75,7 +75,7 @@ public class PhonemeTests
     [Fact]
     public void IpaSymbols_AreUniqueAcrossAllPhonemes()
     {
-        var symbols = Phoneme.Every.Select(p => p.IpaSymbol).ToList();
+        var symbols = Phoneme.Every.Concat(Vowel.SourceOnly).Select(p => p.IpaSymbol).ToList();
 
         Assert.Equal(symbols.Count, symbols.Distinct(StringComparer.Ordinal).Count());
     }
