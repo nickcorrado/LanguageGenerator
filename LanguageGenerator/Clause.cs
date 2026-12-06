@@ -21,7 +21,7 @@ public record Event(Predicate Predicate, Argument Subject, ValueList<Oblique> Ob
     /// </summary>
     public IEnumerable<Filler> Fillers =>
     [
-        new Filler(Subject, Predicate.Value is Doing { Object: not null } or Having ? Role.TransitiveSubject : Role.IntransitiveSubject, null),
+        new Filler(Subject, Predicate.Value is Doing { Object: not null } or Having or Causing ? Role.TransitiveSubject : Role.IntransitiveSubject, null),
         .. Predicate.Fillers,
         .. Obliques.Select(o => new Filler(o.Argument, o.Role, o)),
     ];
@@ -41,11 +41,16 @@ public record Event(Predicate Predicate, Argument Subject, ValueList<Oblique> Ob
     /// <summary>The adjectives it says outside its noun phrases: what be says its subject is, alone or joined, and its manners'.</summary>
     public IEnumerable<Adjective> Adjectives => [.. Attributed, .. Adverbs.Select(a => a.Value).OfType<Manner>().Select(m => m.Adjective)];
 
-    private IEnumerable<Adjective> Attributed => Predicate.Value switch
+    private IEnumerable<Adjective> Attributed => AttributedBy(Predicate);
+
+    //a causing's are those of what it causes, and a passive's those of what it's the passive of
+    private static IEnumerable<Adjective> AttributedBy(Predicate predicate) => predicate.Value switch
     {
         Being { Attribute.Value: Adjective adjective } => [adjective],
         Being { Attribute.Value: AdjectiveCoordination together } => together.Adjectives,
-        Doing or Done or Being or Existing or Having => [],
+        Causing causing => causing.Caused.Adjectives,
+        Done done => AttributedBy(done.Active.AsPredicate),
+        Doing or Being or Existing or Having => [],
     };
 
     /// <summary>The event with each of its roles filled with what this makes of what fills it now, and its manners' standards.</summary>
@@ -209,16 +214,25 @@ public record Interrogative(Propositional Propositional);
 /// </summary>
 public record Directive(StateOfAffairs StateOfAffairs);
 
-/// <summary>What a clause says of its subject: what it does, what's done to it, what or where it is, that it is at all, or what it has.</summary>
-public union Predicate(Doing, Done, Being, Existing, Having)
+/// <summary>
+/// What a clause says of its subject: what it does, what's done to it, what or where it is, that it
+/// is at all, what it has, or what it causes.
+/// </summary>
+public union Predicate(Doing, Done, Being, Existing, Having, Causing)
 {
-    /// <summary>What fills the roles it has besides the subject: an object, an agent, where be or existing says the subject is, or what it has.</summary>
+    /// <summary>
+    /// What fills the roles it has besides the subject: an object, where be or existing says the
+    /// subject is, or what it has; a passive's, what fills what it's the passive of but where its
+    /// subject was, and its agent; and a causing's, what fills the roles of what it causes, its
+    /// subject the causee.
+    /// </summary>
     public IEnumerable<Filler> Fillers => this switch
     {
         Doing { Object: { } o } => [new Filler(o, Role.DirectObject, null)],
         Doing => [],
-        Done { Agent: { } agent } => [new Filler(agent, Role.Agent, null)],
-        Done => [],
+        Done done => [.. done.Active.AsPredicate.Fillers.Where(f => f.Argument.Value is not Promoted),
+            .. done.Agent is { } agent ? [new Filler(agent, Role.Agent, null)] : Array.Empty<Filler>()],
+        Causing causing => causing.Caused.Fillers,
         Being being => [.. being.Attribute.Value is Oblique location ? [new Filler(location.Argument, location.Role, location)] : Array.Empty<Filler>(),
             .. being.Copula.Value is Appearing { Experiencer: { } experiencer } ? [new Filler(experiencer, Role.Experiencer, null)] : Array.Empty<Filler>()],
         Existing { Location: { } location } => [new Filler(location.Argument, location.Role, location)],
@@ -233,14 +247,17 @@ public union Predicate(Doing, Done, Being, Existing, Having)
         Being { Attribute.Value: NounPhrase noun } => [noun, .. Fillers.Select(f => f.Argument)],
         Being { Attribute.Value: Adjective adjective } => [.. adjective.Arguments, .. Fillers.Select(f => f.Argument)],
         Being { Attribute.Value: AdjectiveCoordination together } => [.. together.Adjectives.SelectMany(a => a.Arguments), .. Fillers.Select(f => f.Argument)],
-        Doing or Done or Being or Existing or Having => Fillers.Select(f => f.Argument),
+        Causing causing => causing.Caused.Arguments,
+        Done done => [.. done.Active.AsPredicate.Arguments.Where(a => a.Value is not Promoted), .. done.Agent is { } agent ? [agent] : Array.Empty<Argument>()],
+        Doing or Being or Existing or Having => Fillers.Select(f => f.Argument),
     };
 
     /// <summary>It with each of its fillers what this makes of it.</summary>
     public Predicate Refilled(Func<Argument, Argument> fill) => this switch
     {
         Doing doing => doing with { Object = doing.Object is { } o ? fill(o) : (Argument?)null },
-        Done done => done with { Agent = done.Agent is { } agent ? fill(agent) : (Argument?)null },
+        Done done => done with { Active = done.Active.Refilled(fill), Agent = done.Agent is { } agent ? fill(agent) : (Argument?)null },
+        Causing causing => causing with { Caused = causing.Caused.Refilled(fill) },
         Being being => being with
         {
             Attribute = being.Attribute.Value switch
@@ -260,6 +277,27 @@ public union Predicate(Doing, Done, Being, Existing, Having)
 
 /// <summary>A verb, with its object if it has one.</summary>
 public record Doing(string Verb, Argument? Object);
+
+/// <summary>
+/// What the subject brings about, as in 'the cold killed the crops', causing them to die, 'he fed
+/// the dogs', causing them to eat, or 'she turns the key', causing it to turn: a whole event, with
+/// its own subject, the causee, and its own object and obliques. Comrie, Dixon and Shibatani's
+/// causatives all have this shape, and Levin and Rappaport Hovav find a caused change means causing
+/// the uncaused one, so 'turn' with an object is causing 'turn'.
+/// </summary>
+public record Causing(Event Caused, Causation Causation);
+
+/// <summary>
+/// How directly a causer brings an event about, as Shibatani and Pardeshi's continuum and Dixon's
+/// parameters have it: directly, as in 'he fed the dogs' or 'the cold killed the crops', or through
+/// what the causee does, as in 'he made the dogs eat'. Haiman's iconicity and Dixon's survey find
+/// the first said compactly and the second with a verb like 'make'.
+/// </summary>
+public enum Causation
+{
+    Direct,
+    Indirect,
+}
 
 /// <summary>
 /// A property, like 'big', said of something, with its grade if it has one, as 'very big' and

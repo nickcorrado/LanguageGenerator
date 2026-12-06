@@ -354,6 +354,12 @@ public static class LanguageDescription
             { Exponent.Position: ExponentPosition.PrecedingParticle } p => $"Passive: {p.Exponent.Marker.Spell(orthography)} before the verb",
             var p => $"Passive: {p.Exponent.Marker.Spell(orthography)} after the verb",
         });
+        var causatives = lang.Causatives;
+        var make = $"'make' {SpelledWord(lang.Lexicon.Verb(Language.MakeMeaning))}";
+        output.WriteLine((causatives.Causative is { } causative ? $"Causatives: {OnVerb(causative)}, or {make} where indirect" : $"Causatives: {make}")
+            + (causatives.Middle is { } middle ? $"; middle {OnVerb(middle)}" : "; no middle")
+            + $"; {LeanOf(causatives.Lean)}, as " + string.Join(", ", ExampleVerbs.Where(v => v.Value.Spontaneity is not null)
+                .Select(v => $"'{v.Key}' {FormName(causatives.FormOf(v.Key, v.Value).GetValueOrDefault())}")));
         //an affix as Spelled spells it, or a word with the side of what it marks it goes on
         string On(Exponent exponent, string host) => exponent.Value is Bound
             ? Spelled(exponent.Position, exponent.Marker)
@@ -543,11 +549,30 @@ public static class LanguageDescription
         }
     }
 
+    private static string LeanOf(AlternationLean lean) => lean switch
+    {
+        AlternationLean.Causative => "pairs like 'turn' mostly mark the caused side",
+        AlternationLean.Anticausative => "pairs like 'turn' mostly mark the uncaused side",
+        AlternationLean.Labile => "pairs like 'turn' mostly mark neither side",
+        AlternationLean.Mixed => "pairs like 'turn' mark no side much more than another",
+        _ => throw new ArgumentOutOfRangeException(nameof(lean), lean, null),
+    };
+
+    private static string FormName(AlternationForm form) => form switch
+    {
+        AlternationForm.Causative => "causative",
+        AlternationForm.Anticausative => "anticausative",
+        AlternationForm.Equipollent => "marked both ways",
+        AlternationForm.Labile => "labile",
+        AlternationForm.Suppletive => "with a root of its own for each",
+        _ => throw new ArgumentOutOfRangeException(nameof(form), form, null),
+    };
+
     private static readonly IReadOnlyDictionary<string, SemanticClass> ExampleNouns =
         NounFile.Parse("woman F\nperson HUM\ndog ANIM\ncat ANIM\nbird ANIM\nfish ANIM");
 
     private static readonly IReadOnlyDictionary<string, VerbClass> ExampleVerbs =
-        VerbFile.Parse("like EMO\nwant DESID\nknow COG\nsee PERC");
+        VerbFile.Parse("like EMO\nwant DESID\nknow COG\nsee PERC\nboil ALT.HIGH\nturn ALT.MID\nopen ALT.LOW");
 
     private static void WriteExamples(Language lang, TextWriter output, bool phonetic)
     {
@@ -667,8 +692,22 @@ public static class LanguageDescription
         ];
         (Sentence Clause, string Translation)[] passives =
         [
-            (Declared(new Event(new Done("eat", Phrase("cat", Number.Singular)), Phrase("fish", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false), "the fish was eaten by the cat"),
-            (Declared(new Event(new Done("see", null), Phrase("dog", Number.Plural), [], []), Tense.Past, Viewpoint.Perfective, false), "the dogs were seen"),
+            (Declared(new Event(new Done(new Doing("eat", (Argument)new Promoted()), Phrase("cat", Number.Singular)), Phrase("fish", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false), "the fish was eaten by the cat"),
+            (Declared(new Event(new Done(new Doing("see", (Argument)new Promoted()), null), Phrase("dog", Number.Plural), [], []), Tense.Past, Viewpoint.Perfective, false), "the dogs were seen"),
+        ];
+        (Sentence Clause, string Translation)[] causatives =
+        [
+            (Declared(new Event(new Causing(new Event(new Doing("die", null), Phrase("bird", Number.Singular), [], []), Causation.Direct), Phrase("cat", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false),
+                "the cat killed the bird"),
+            (Declared(new Event(new Causing(new Event(new Doing("eat", Phrase("fish", Number.Singular)), Phrase("dog", Number.Singular), [], []), Causation.Direct), Phrase("woman", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false),
+                "the woman fed the dog the fish"),
+            (Declared(new Event(new Causing(new Event(new Doing("sleep", null), Phrase("dog", Number.Singular), [], []), Causation.Indirect), Phrase("cat", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false),
+                "the cat made the dog sleep"),
+            (Declared(new Event(new Doing("open", null), Phrase("door", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false), "the door opened"),
+            (Declared(new Event(new Causing(new Event(new Doing("open", null), Phrase("door", Number.Singular), [], []), Causation.Direct), Phrase("woman", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false),
+                "the woman opened the door"),
+            (Declared(new Event(new Done(new Causing(new Event(new Doing("die", null), (Argument)new Promoted(), [], []), Causation.Direct), null), Phrase("bird", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false),
+                "the bird was killed"),
         ];
         (Sentence Clause, string Translation)[] comparatives =
         [
@@ -771,7 +810,7 @@ public static class LanguageDescription
             (Declared(new Event(new Doing("sleep", null), Phrase("bird", Number.Singular), [new(Role.Duration, new NounPhrase(new Noun("year", ClauseFile.NumberFor(3), [], 3, null, null, null, null), null, new Unregarded()), Configuration.At)], []), Tense.Past, Viewpoint.Perfective, false), "the bird slept for three years"),
         ];
         (Utterance Said, string Translation)[] all =
-            [.. Said(examples), .. Said(copular), .. Said(existentials), .. Said(possessive), .. Said(commands), .. Said(copularCommands), .. Said(coordinated), .. Said(subordinated), .. Said(passives), .. Said(comparatives),
+            [.. Said(examples), .. Said(copular), .. Said(existentials), .. Said(possessive), .. Said(commands), .. Said(copularCommands), .. Said(coordinated), .. Said(subordinated), .. Said(passives), .. Said(causatives), .. Said(comparatives),
                 .. addressed, .. polite, .. Said(modalized), .. Said(aspects), .. Said(questions), .. Said(complements), .. Said(relatives), .. Said(demonstrated), .. Said(quantified), .. Said(adverbs)];
         foreach (var (said, translation) in all)
         {

@@ -162,6 +162,24 @@ public record Voice(string Name, string Gloss) : Grammeme(Name, Gloss)
 {
     public static Voice Active { get; } = new("Active", "ACTV");
     public static Voice Passive { get; } = new("Passive", "PASS");
+    /// <summary>Causing what the verb says, as Turkish -dür in öl-dür 'die-CAUS', 'kill'.</summary>
+    public static Voice Causative { get; } = new("Causative", "CAUS");
+    /// <summary>
+    /// Kemmer's middle, a marker that's so often both a change with no cause given, as Russian
+    /// dver' otkryla-s' 'the door opened', and a reflexive, as Russian -sja and Spanish se are. The
+    /// Leipzig rules have no gloss for it, so it's the one grammars commonly use.
+    /// </summary>
+    public static Voice Middle { get; } = new("Middle", "MID");
+}
+
+/// <summary>
+/// A causing brought about through what the causee does, as in 'made him wait', beside one
+/// brought about directly, as 'fed the dogs' is, written after CAUS.
+/// </summary>
+//the Leipzig rules have no gloss for it, and IND is the indicative's
+public record Directness(string Name, string Gloss) : Grammeme(Name, Gloss)
+{
+    public static Directness Indirect { get; } = new("Indirect", "INDIR");
 }
 
 public record Case(string Name, string Gloss) : Grammeme(Name, Gloss)

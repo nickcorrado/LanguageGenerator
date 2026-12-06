@@ -113,7 +113,7 @@ public class AspectTests
         Assert.NotEmpty(languages);
         Assert.All(languages, l =>
         {
-            var sentence = Realized(l, Declared(new Event(new Done("eat", null), Fish, [], []), Tense.Past, RelativeTense.Perfect, false));
+            var sentence = Realized(l, Declared(new Event(new Done(new Doing("eat", (Argument)new Promoted()), null), Fish, [], []), Tense.Past, RelativeTense.Perfect, false));
             var morphemes = sentence.Words[IndexOf(sentence, l.Lexicon.Verb("eat").Root)].Word.Morphemes.Select(m => m.Value).ToList();
             var root = morphemes.FindIndex(m => m is Root);
             var prefix = Assert.IsType<Bound>(l.Aspects.Perfect?.Value).Side == Side.Before;
@@ -159,7 +159,7 @@ public class AspectTests
         var clauses = new Func<Aspectual, Sentence>[]
         {
             aspect => DogEatsFish.At(Tense.Present, aspect),
-            aspect => Declared(new Event(new Done("eat", Dog), Fish, [], []), Tense.Past, aspect, false),
+            aspect => Declared(new Event(new Done(new Doing("eat", (Argument)new Promoted()), Dog), Fish, [], []), Tense.Past, aspect, false),
             aspect => Declared(new Event(new Being(new Adjective("big", null), new Plain()), Dog, [], []), Tense.Present, aspect, false),
             aspect => Asked(DogEatsFish.At(Tense.Past, aspect), null),
         };

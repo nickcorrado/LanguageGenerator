@@ -1,13 +1,14 @@
 # What each verb means, as far as its grammar cares: EMO, DESID, COG or PERC for a verb of feeling,
-# which a language may say with who feels marked as other than the subject, and nothing for any
-# other verb. Edit freely: glossing again keeps every line here.
+# which a language may say with who feels marked as other than the subject; ALT.HIGH, ALT.MID or
+# ALT.LOW for one that pairs a change with its causing, by how likely the change is to happen on its
+# own; and nothing for any other verb. Edit freely: glossing again keeps every line here.
 
 answer
 argue
 arrive
 ask
 bark
-begin
+begin ALT.MID
 believe COG
 bite
 block
@@ -15,35 +16,35 @@ bring
 buy
 call
 carry
-change
+change ALT.MID
 choose
 climb
-close
-collapse
+close ALT.LOW
+collapse ALT.HIGH
 come
 contain
 cover
 cross
-die
+die ALT.HIGH
 disappear
 do
 draw
 drink
 eat
-end
+end ALT.MID
 enter
 expect COG
 fade
 fall
 fight
-fill
+fill ALT.MID
 find
 follow
 forget COG
 get
 give
 go
-grow
+grow ALT.MID
 hear PERC
 hold
 hum
@@ -52,16 +53,16 @@ know COG
 laugh
 lean
 lift
-light
+light ALT.MID
 listen
 look
 lose
 make
 mend
-move
+move ALT.MID
 need DESID
 offer
-open
+open ALT.LOW
 owe
 pass
 pay
@@ -71,7 +72,6 @@ press
 protect
 pull
 put
-raise
 reach
 read
 recover
@@ -79,8 +79,8 @@ refuse
 repair
 restore
 return
-rise
-roll
+rise ALT.MID
+roll ALT.MID
 say
 search
 see PERC
@@ -91,19 +91,19 @@ shine
 sing
 sit
 smile
-split
+split ALT.LOW
 stand
-stop
+stop ALT.HIGH
 summon
 swim
 take
 talk
 tell
 tilt
-turn
+turn ALT.MID
 vanish
 wait
-wake
+wake ALT.HIGH
 walk
 want DESID
 watch

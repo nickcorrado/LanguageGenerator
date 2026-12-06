@@ -2,12 +2,18 @@
 # have it. Edit freely: glossing again keeps every line here.
 
 dog ANIM
+door THING
+fire THING
 fish ANIM
+gate THING
 home THING
 house THING
 hunter HUM
+key THING
 king M
+morning THING
 queen F
 river THING
 tree THING
+water THING
 wolf ANIM
