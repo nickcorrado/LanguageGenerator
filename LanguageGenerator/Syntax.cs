@@ -503,7 +503,7 @@ public static class Syntax
             return own.Word;
         }
         var words = speech.Language.Questions.Words;
-        return head.Value is IndefinitePronoun { Kind: Ontology.Person } || speech.Language.Lexicon.ClassOf(head.Meaning) is SemanticClass.Male or SemanticClass.Female or SemanticClass.Human
+        return head.Value is IndefinitePronoun { Kind: Ontology.Person } || speech.Language.Classes.ClassOf(head.Meaning) is SemanticClass.Male or SemanticClass.Female or SemanticClass.Human
                 ? words[InterrogativeWord.Who]
             : role is Role.Location or Role.Goal or Role.Source ? words[InterrogativeWord.Where]
             : words[InterrogativeWord.What];
@@ -757,7 +757,7 @@ public static class Syntax
     //the marker a verb takes in place of a reflexive or a reciprocal object, or null where it's said as a word
     private static VerbLayer? OnVerb(Speech speech, string verb, Argument @object)
     {
-        var middle = speech.Language.Lexicon.VerbClassOf(verb) is { Bodily: true } && speech.Language.Causatives.Middle is { } bound ? new VerbMarker(bound, Reach.Root) : (VerbLayer?)null;
+        var middle = speech.Language.Classes.VerbClassOf(verb) is { Bodily: true } && speech.Language.Causatives.Middle is { } bound ? new VerbMarker(bound, Reach.Root) : (VerbLayer?)null;
         return @object.Value switch
         {
             Itself => middle,
@@ -818,7 +818,7 @@ public static class Syntax
     private static VerbLayer? Uncaused(Speech speech, string verb)
     {
         var causatives = speech.Language.Causatives;
-        return causatives.FormOf(verb, speech.Language.Lexicon.VerbClassOf(verb)) is AlternationForm.Anticausative or AlternationForm.Equipollent && causatives.Middle is { } middle
+        return causatives.FormOf(verb, speech.Language.Classes.VerbClassOf(verb)) is AlternationForm.Anticausative or AlternationForm.Equipollent && causatives.Middle is { } middle
             ? (VerbLayer)new VerbMarker(middle, Reach.Root)
             : (VerbLayer?)null;
     }
@@ -844,7 +844,7 @@ public static class Syntax
         }
         var causatives = speech.Language.Causatives;
         ValueList<VerbLayer> affix = causatives.Causative is { } causative ? [new VerbMarker(causative, Reach.Root)] : [];
-        return causatives.FormOf(doing.Verb, speech.Language.Lexicon.VerbClassOf(doing.Verb)) switch
+        return causatives.FormOf(doing.Verb, speech.Language.Classes.VerbClassOf(doing.Verb)) switch
         {
             AlternationForm.Causative or AlternationForm.Equipollent => (doing.Verb, affix),
             AlternationForm.Anticausative or AlternationForm.Labile => (doing.Verb, []),
@@ -925,7 +925,7 @@ public static class Syntax
     }
 
     //whether the language says this verb with its experiencer marked, as Spanish says gustar 'please'
-    private static bool Inverts(Speech speech, string verb) => speech.Language.Experiencers.Inverts(verb, speech.Language.Lexicon.VerbClassOf(verb));
+    private static bool Inverts(Speech speech, string verb) => speech.Language.Experiencers.Inverts(verb, speech.Language.Classes.VerbClassOf(verb));
 
     /*
       a verb of feeling with its experiencer marked as the language marks one, and what's felt as

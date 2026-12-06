@@ -125,8 +125,7 @@ var lang = Generator.Generate(seed, spec);
 
 if (translating)
 {
-    lang.Lexicon.Classify(nouns);
-    lang.Lexicon.ClassifyVerbs(verbs);
+    lang = lang.Classified(nouns, verbs);
     foreach (var entry in script)
     {
         Console.WriteLine();

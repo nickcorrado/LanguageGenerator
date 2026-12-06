@@ -22,10 +22,6 @@ public class Lexicon
       same root, and the one stored first is the one both get
      */
     private readonly ConcurrentDictionary<(string Meaning, PartOfSpeech PartOfSpeech), Lexeme> lexemes = new();
-    private readonly Dictionary<string, SemanticClass> classes = [];
-    private readonly Dictionary<string, VerbClass> verbClasses = [];
-    //languages are shared between threads, as in the tests, and classifying adds to these
-    private readonly Lock gate = new();
 
     public Lexicon(Func<string, PartOfSpeech, Root> coin)
     {
@@ -36,63 +32,6 @@ public class Lexicon
     //one part of speech, like fire, is a separate lexeme for each
     public Lexeme this[string meaning, PartOfSpeech partOfSpeech] =>
         lexemes.GetOrAdd((meaning, partOfSpeech), key => new Lexeme(coin(key.Meaning, key.PartOfSpeech), key.PartOfSpeech));
-
-    //what these nouns name, as a noun file says. This never touches a root, only what a language
-    //makes of it. Texts can each bring their own list, as long as they agree
-    public void Classify(IReadOnlyDictionary<string, SemanticClass> nouns)
-    {
-        lock (gate)
-        {
-            foreach (var (noun, meaning) in nouns)
-            {
-                if (classes.TryGetValue(noun, out var earlier) && earlier != meaning)
-                {
-                    throw new ArgumentException($"'{noun}' is already {earlier}, so it can't be {meaning} too.", nameof(nouns));
-                }
-            }
-            foreach (var (noun, meaning) in nouns)
-            {
-                classes[noun] = meaning;
-            }
-        }
-    }
-
-    //what a noun names, which is a thing unless a noun file says otherwise
-    public SemanticClass ClassOf(string meaning)
-    {
-        lock (gate)
-        {
-            return classes.GetValueOrDefault(meaning, SemanticClass.Thing);
-        }
-    }
-
-    //what these verbs mean, as a verb file says, which like a noun file's classes never touches a root
-    public void ClassifyVerbs(IReadOnlyDictionary<string, VerbClass> verbs)
-    {
-        lock (gate)
-        {
-            foreach (var (verb, meaning) in verbs)
-            {
-                if (verbClasses.TryGetValue(verb, out var earlier) && earlier != meaning)
-                {
-                    throw new ArgumentException($"'{verb}' is already {earlier}, so it can't be {meaning} too.", nameof(verbs));
-                }
-            }
-            foreach (var (verb, meaning) in verbs)
-            {
-                verbClasses[verb] = meaning;
-            }
-        }
-    }
-
-    //what a verb means as far as its grammar cares, or null for one with no class, as most have none
-    public VerbClass? VerbClassOf(string meaning)
-    {
-        lock (gate)
-        {
-            return verbClasses.GetValueOrDefault(meaning);
-        }
-    }
 
     public Lexeme Noun(string meaning) => this[meaning, PartOfSpeech.Noun];
     public Lexeme Verb(string meaning) => this[meaning, PartOfSpeech.Verb];

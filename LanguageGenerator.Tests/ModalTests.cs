@@ -8,8 +8,6 @@ public class ModalTests
 {
     private static Sentence Parsed(string gloss) => Stated(Assert.Single(ClauseFile.Parse($"x\n  {gloss}")).Utterance);
 
-    //only the basic meanings, since coining new ones would add to the shared sample's lexicons
-
     private static Rendering Realized(Language language, Sentence statement) => Syntax.Realize(language, Hearers.Familiar, statement, "x");
 
     //where the modal's marker is in a sentence: the modal verb's word, or the word with its affix or particle

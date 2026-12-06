@@ -291,6 +291,10 @@ internal static class TestNouns
     public static IReadOnlyDictionary<string, SemanticClass> All { get; } = NounFile.Parse("woman F\nking M\nperson HUM\nhunter HUM\ndog ANIM\ncat ANIM");
 
     public static SemanticClass Of(string meaning) => All.GetValueOrDefault(meaning, SemanticClass.Thing);
+
+    //a language that knows these nouns, or these verbs, as a text with only that file would make it
+    public static Language WithNouns(this Language language, IReadOnlyDictionary<string, SemanticClass> nouns) => language.Classified(nouns, new Dictionary<string, VerbClass>());
+    public static Language WithVerbs(this Language language, IReadOnlyDictionary<string, VerbClass> verbs) => language.Classified(new Dictionary<string, SemanticClass>(), verbs);
 }
 
 //who a test's sentences are said to
@@ -314,9 +318,7 @@ internal static class GeneratedLanguages
 {
     private static readonly Lazy<IReadOnlyList<Language>> sample = new(() => [.. Enumerable.Range(0, 300).Select(seed =>
     {
-        var language = Generator.Generate(seed, LanguageSpec.Free);
-        language.Lexicon.Classify(TestNouns.All);
-        return language;
+        return Generator.Generate(seed, LanguageSpec.Free).WithNouns(TestNouns.All);
     })]);
 
     public static IReadOnlyList<Language> Sample => sample.Value;

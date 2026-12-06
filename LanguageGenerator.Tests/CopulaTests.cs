@@ -6,7 +6,6 @@ namespace LanguageGenerator.Tests;
 
 public class CopulaTests
 {
-    //only the basic meanings, since coining new ones would add to the shared sample's lexicons
     private static Rendering DogIsPerson(Language l, Tense tense, bool negative = false) =>
         Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Being(BareNoun("person", Number.Singular), new Plain()), BareNoun("dog", Number.Singular), [], []), tense, null, negative), "the dog is a person");
 

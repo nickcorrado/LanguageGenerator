@@ -8,8 +8,7 @@ public class ComparisonTests
 {
     private static readonly NounPhrase Cats = BareNoun("cat", Number.Plural);
 
-    //'the dog is bigger than the cats', in only the basic meanings, since coining new ones would add
-    //to the shared sample's lexicons
+    //'the dog is bigger than the cats'
     private static Rendering Bigger(Language l) => Syntax.Realize(l, Hearers.Familiar, Comparing(DogIsBig, Cats), "x");
 
     private static Sentence Parsed(string gloss) => Stated(Assert.Single(ClauseFile.Parse($"x\n  {gloss}")).Utterance);

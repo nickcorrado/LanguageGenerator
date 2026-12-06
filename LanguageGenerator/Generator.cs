@@ -141,6 +141,7 @@ public static partial class Generator
             Orthography = orthography,
             Lexicon = lexicon,
             Vocabulary = vocabulary,
+            Classes = WordClasses.None,
             Paradigms = paradigms,
             MorphologicalProfile = morphology,
             WordOrder = wordOrder,

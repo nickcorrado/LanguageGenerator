@@ -8,7 +8,6 @@ public class QuestionTests
 {
     private static Sentence Parsed(string gloss) => Stated(Assert.Single(ClauseFile.Parse($"x\n  {gloss}")).Utterance);
 
-    //only the basic meanings, since coining new ones would add to the shared sample's lexicons
     private static Clause DogEats(Argument food) => DogEatsFish.WithEvent(e => e with { Predicate = new Doing("eat", food) });
 
     private static Rendering Realized(Language language, Sentence statement) => Syntax.Realize(language, Hearers.Familiar, statement, "x");

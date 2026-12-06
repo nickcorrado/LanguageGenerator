@@ -11,8 +11,8 @@ public static class LanguageDescription
     //phonetic adds how each example sentence is said beneath it
     public static void Write(Language lang, TextWriter output, bool phonetic)
     {
-        lang.Lexicon.Classify(ExampleNouns);
-        lang.Lexicon.ClassifyVerbs(ExampleVerbs);
+        //a copy that knows the examples' nouns and verbs, which leaves the language given as it was
+        lang = lang.Classified(ExampleNouns, ExampleVerbs);
         WriteFeatures(lang, output);
         WriteParadigms(lang, output);
         WriteExamples(lang, output, phonetic);

@@ -3,14 +3,20 @@
 /// <summary>
 /// A plain description of a language: everything Generator chose, and nothing about how.
 /// </summary>
-//except that the lexicon can coin roots for new meanings the way Generator would have
-public class Language
+/*
+  except that the lexicon can coin roots for new meanings the way Generator would have, which
+  changes nothing anyone can see, and that a text's noun and verb classes make a copy of it that
+  knows them
+ */
+public record Language
 {
     public required Phonology Phonology { get; init; }
     public required Orthography Orthography { get; init; }
     public required Lexicon Lexicon { get; init; }
     /// <summary>The words the language has whatever a text says, which its lexicon coins a root for any other.</summary>
     public required Vocabulary Vocabulary { get; init; }
+    /// <summary>What a text's nouns name and its verbs mean, which Generator knows nothing of.</summary>
+    public required WordClasses Classes { get; init; }
     /// <summary>How each part of speech inflects.</summary>
     public required Paradigms Paradigms { get; init; }
     public required MorphologicalProfile MorphologicalProfile { get; init; }
@@ -75,7 +81,7 @@ public class Language
     /// which for a progressive is the one that says where, as Spanish estar is, and otherwise the
     /// one that says what.
     /// </summary>
-    //the lexicon's verbs are coined when the language is generated, so that a frozen lexicon has them
+    //'have', 'finish' and 'sit' are in the vocabulary, since the grammar uses them
     public Lexeme AuxiliaryVerb(AspectAuxiliary auxiliary, Aspectual aspect) => auxiliary.Verb switch
     {
         AspectVerb.Have or AspectVerb.Finish or AspectVerb.Sit => Lexicon.Verb(AuxiliaryMeaning(auxiliary.Verb)!),
@@ -108,7 +114,11 @@ public class Language
         _ => throw new ArgumentOutOfRangeException(nameof(verb), verb, null),
     };
 
-    public Gender? GenderOf(Lexeme noun) => Genders.Of(noun, Lexicon.ClassOf(noun.Root.Meaning));
+    public Gender? GenderOf(Lexeme noun) => Genders.Of(noun, Classes.ClassOf(noun.Root.Meaning));
+
+    //this language, knowing what a text's nouns name and its verbs mean as its noun and verb files say
+    public Language Classified(IReadOnlyDictionary<string, SemanticClass> nouns, IReadOnlyDictionary<string, VerbClass> verbs) =>
+        this with { Classes = Classes.With(nouns, verbs) };
 
     /// <summary>
     /// What the language calls itself: its word for 'people', spelled its own way and capitalized

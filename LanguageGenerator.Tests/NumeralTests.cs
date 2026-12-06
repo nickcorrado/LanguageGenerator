@@ -89,7 +89,6 @@ public class NumeralTests
         Assert.True(homophonous <= Binomial.Most(GeneratedLanguages.Sample.Count, 0.01, 1e-6), $"{homophonous} languages have numerals that sound alike");
     }
 
-    //only the basic meanings, since coining new ones would add to the shared sample's lexicons
     private static Rendering ThreeBigDogsSlept(Language l) =>
         Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("dog", Number.Paucal, [new("big", null)], 3, null, null, null, null), null, new Unregarded()), [], []), Tense.Past, Viewpoint.Perfective, false), "x");
 

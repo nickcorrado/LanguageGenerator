@@ -6,7 +6,6 @@ namespace LanguageGenerator.Tests;
 
 public class AdverbTests
 {
-    //only the basic meanings, since coining new ones would add to the shared sample's lexicons
     private static readonly Oblique AtTheHouse = new(Role.Location, BareNoun("house", Number.Singular), Configuration.At);
     private static readonly Adverb Now = new("now", AdverbKind.When);
     private static readonly Adverb Again = new("again", AdverbKind.Often);

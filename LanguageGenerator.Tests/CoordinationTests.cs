@@ -92,7 +92,6 @@ public class CoordinationTests
         Assert.All(drawn, c => Assert.All(new[] { c.Or, c.But, c.ClauseAnd }.OfType<Lexeme>(), w => Assert.Equal(PartOfSpeech.Conjunction, w.PartOfSpeech)));
     }
 
-    //only the basic meanings, since coining new ones would add to the shared sample's lexicons
     private static readonly NounPhrase Birds = BareNoun("bird", Number.Plural);
 
     private static Rendering Saw(Language l, Argument subject) => Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Doing("see", Birds), subject, [], []), Tense.Past, Viewpoint.Perfective, false), "x");
@@ -133,13 +132,12 @@ public class CoordinationTests
     }
 
     //a king and a woman, whose genders differ in every language with masculine and feminine, which assign people by sex.
-    //They're new words, so the languages are its own rather than the shared sample's
+    //with genders fixed, so the languages are its own rather than the shared sample's
     [Fact]
     public void Realize_NounsOfDifferentGendersJoinedByAnd_TakeTheMasculine()
     {
         var mixed = Enumerable.Range(0, 60).Select(seed => Generator.Generate(seed, LanguageSpec.Free.Fix(Settings.Genders, NounGenders.MasculineFeminine)))
-            .Where(l => l.Genders.VerbsAgree).ToList();
-        mixed.ForEach(l => l.Lexicon.Classify(TestNouns.All));
+            .Where(l => l.Genders.VerbsAgree).Select(l => l.WithNouns(TestNouns.All)).ToList();
 
         Assert.NotEmpty(mixed);
         Assert.All(mixed, l =>

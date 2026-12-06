@@ -111,54 +111,47 @@ public class NounFileTests
     [Fact]
     public void ClassOf_IsWhatTheFileSays_OrElseAThing()
     {
-        var lexicon = new Lexicon((meaning, _) => new Root([], meaning, null));
+        var classes = WordClasses.None.With(new Dictionary<string, SemanticClass> { ["marta"] = SemanticClass.Female, ["dog"] = SemanticClass.Animal }, new Dictionary<string, VerbClass>());
 
-        lexicon.Classify(new Dictionary<string, SemanticClass> { ["marta"] = SemanticClass.Female, ["dog"] = SemanticClass.Animal });
-
-        Assert.Equal(SemanticClass.Female, lexicon.ClassOf("marta"));
-        Assert.Equal(SemanticClass.Animal, lexicon.ClassOf("dog"));
-        Assert.Equal(SemanticClass.Thing, lexicon.ClassOf("river"));
+        Assert.Equal(SemanticClass.Female, classes.ClassOf("marta"));
+        Assert.Equal(SemanticClass.Animal, classes.ClassOf("dog"));
+        Assert.Equal(SemanticClass.Thing, classes.ClassOf("river"));
     }
 
     [Fact]
-    public void Classify_ListsThatDisagree_Throw_WithoutChangingAnything()
+    public void Classified_ListsThatDisagree_Throw()
     {
-        var lexicon = new Lexicon((meaning, _) => new Root([], meaning, null));
-        lexicon.Classify(new Dictionary<string, SemanticClass> { ["marta"] = SemanticClass.Female });
+        var language = WithGenders(NounGenders.MasculineFeminine).WithNouns(new Dictionary<string, SemanticClass> { ["marta"] = SemanticClass.Female });
 
-        Assert.Throws<ArgumentException>(() => lexicon.Classify(new Dictionary<string, SemanticClass> { ["crow"] = SemanticClass.Animal, ["marta"] = SemanticClass.Male }));
-
-        Assert.Equal(SemanticClass.Female, lexicon.ClassOf("marta"));
-        Assert.Equal(SemanticClass.Thing, lexicon.ClassOf("crow"));
+        Assert.Throws<ArgumentException>(() => language.WithNouns(new Dictionary<string, SemanticClass> { ["crow"] = SemanticClass.Animal, ["marta"] = SemanticClass.Male }));
     }
 
     [Fact]
-    public void Classify_ChangesGenderButNeverTheRoot()
+    public void Classified_ChangesGenderButNeverTheRoot_AndLeavesTheLanguageItCameFrom()
     {
         var language = WithGenders(NounGenders.MasculineFeminineNeuter);
-        var before = language.Lexicon.Noun("marta").Root;
+        var before = language.GenderOf(language.Lexicon.Noun("marta"));
 
-        language.Lexicon.Classify(new Dictionary<string, SemanticClass> { ["marta"] = SemanticClass.Female });
+        var classified = language.WithNouns(new Dictionary<string, SemanticClass> { ["marta"] = SemanticClass.Female });
 
-        Assert.Equal(Gender.Feminine, language.GenderOf(language.Lexicon.Noun("marta")));
-        Assert.Equal(before, language.Lexicon.Noun("marta").Root);
+        Assert.Equal(Gender.Feminine, classified.GenderOf(classified.Lexicon.Noun("marta")));
+        Assert.Equal(language.Lexicon.Noun("marta").Root, classified.Lexicon.Noun("marta").Root);
+        Assert.Equal(before, language.GenderOf(language.Lexicon.Noun("marta")));
     }
 
     //an animal is a thing but for animacy, so only a list can tell a crow from a stone there
     [Fact]
-    public void Classify_MakesAnimalsAnimate()
+    public void Classified_MakesAnimalsAnimate()
     {
-        var language = WithGenders(NounGenders.AnimateInanimate);
-        language.Lexicon.Classify(new Dictionary<string, SemanticClass> { ["crow"] = SemanticClass.Animal });
+        var language = WithGenders(NounGenders.AnimateInanimate).WithNouns(new Dictionary<string, SemanticClass> { ["crow"] = SemanticClass.Animal });
 
         Assert.Equal(Gender.Animate, language.GenderOf(language.Lexicon.Noun("crow")));
     }
 
     [Fact]
-    public void Classify_ALanguageWithoutGender_StillHasNone()
+    public void Classified_ALanguageWithoutGender_StillHasNone()
     {
-        var language = WithGenders(NounGenders.None);
-        language.Lexicon.Classify(new Dictionary<string, SemanticClass> { ["marta"] = SemanticClass.Female });
+        var language = WithGenders(NounGenders.None).WithNouns(new Dictionary<string, SemanticClass> { ["marta"] = SemanticClass.Female });
 
         Assert.Null(language.GenderOf(language.Lexicon.Noun("marta")));
     }

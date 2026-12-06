@@ -474,7 +474,7 @@ Pronouns are a person and number, as in `subject:1SG` or `object:1PL.INCL`. A th
 
 ## Noun files
 
-A noun file sits beside the clause file, or wherever `--nouns` says, and tells the language what its nouns name, so that gender can follow from it. It has one noun to a line:
+A noun file sits beside the clause file, or wherever `--nouns` says, and tells the language the text is translated into what its nouns name, so that gender can follow from it. It has one noun to a line:
 
 ```
 marta F
@@ -485,13 +485,13 @@ river THING
 
 `M` and `F` are for words that themselves mean a male or a female being, and for names, `HUM` is any other person, `ANIM` any other creature, and `THING` the rest.
 
-This says what a word means, not what gender it has, since one clause file can go into any language, and each language decides what to make of it. It never changes a root.
+This says what a word means, not what gender it has, since one clause file can go into any language, and each language decides what to make of it. It never changes a root, and it's the text's, not the language's: translating makes a copy of the language that knows it, so another text into the same language starts without it.
 
 The file is optional, but a noun that isn't in it counts as a thing, so a text without one gets gender only from form. `translate` reads `hollow.nouns.txt` for `hollow.clauses.txt` without being told.
 
 ## Verb files
 
-A verb file sits beside the clause file too, or wherever `--verbs` says, and tells the language what its verbs mean, as far as their grammar cares. It has one verb to a line, with its tags if it has any:
+A verb file sits beside the clause file too, or wherever `--verbs` says, and tells the language the text is translated into what its verbs mean, as far as their grammar cares. It has one verb to a line, with its tags if it has any:
 
 ```
 like EMO
