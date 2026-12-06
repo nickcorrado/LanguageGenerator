@@ -360,6 +360,21 @@ public static class LanguageDescription
             + (causatives.Middle is { } middle ? $"; middle {OnVerb(middle)}" : "; no middle")
             + $"; {LeanOf(causatives.Lean)}, as " + string.Join(", ", ExampleVerbs.Where(v => v.Value.Spontaneity is not null)
                 .Select(v => $"'{v.Key}' {FormName(causatives.FormOf(v.Key, v.Value).GetValueOrDefault())}")));
+        var reflexives = lang.Reflexives;
+        string Noun(string meaning) => $"'{meaning}' {SpelledWord(lang.Lexicon.Noun(meaning))}";
+        output.WriteLine("Reflexives: " + reflexives.Reflexive.Value switch
+        {
+            OwnReflexive => $"a word of their own, {Noun(Language.SelfMeaning)}",
+            ThirdPersonReflexive => $"a word of their own in the third person, {Noun(Language.SelfMeaning)}, and the plain pronoun in the first and second",
+            PossessedReflexive possessed => $"{Noun(possessed.Noun)} with the subject as its possessor",
+            AdjunctReflexive adjunct => $"the subject's pronoun with {On(adjunct.Adjunct, "it")}",
+            PlainReflexive => "the subject's own pronoun",
+        } + (causatives.Middle is not null ? ", or the middle on an act on one's own body, as 'wash'" : "") + "; reciprocals " + reflexives.Reciprocal.Value switch
+        {
+            LikeReflexive => "the same",
+            OwnReciprocal => $"a word of their own, {Noun(Language.EachOtherMeaning)}",
+            AffixReciprocal affix => OnVerb(affix.Affix),
+        } + (lang.Antipassive is { } antipassive ? $"; an unsaid object an antipassive, {OnVerb(antipassive.Affix)}" : "; an unsaid object left out"));
         //an affix as Spelled spells it, or a word with the side of what it marks it goes on
         string On(Exponent exponent, string host) => exponent.Value is Bound
             ? Spelled(exponent.Position, exponent.Marker)
@@ -572,7 +587,7 @@ public static class LanguageDescription
         NounFile.Parse("woman F\nperson HUM\ndog ANIM\ncat ANIM\nbird ANIM\nfish ANIM");
 
     private static readonly IReadOnlyDictionary<string, VerbClass> ExampleVerbs =
-        VerbFile.Parse("like EMO\nwant DESID\nknow COG\nsee PERC\nboil ALT.HIGH\nturn ALT.MID\nopen ALT.LOW");
+        VerbFile.Parse("like EMO\nwant DESID\nknow COG\nsee PERC\nboil ALT.HIGH\nturn ALT.MID\nopen ALT.LOW\nwash BODY");
 
     private static void WriteExamples(Language lang, TextWriter output, bool phonetic)
     {
@@ -709,6 +724,13 @@ public static class LanguageDescription
             (Declared(new Event(new Done(new Causing(new Event(new Doing("die", null), (Argument)new Promoted(), [], []), Causation.Direct), null), Phrase("bird", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false),
                 "the bird was killed"),
         ];
+        (Sentence Clause, string Translation)[] reflexives =
+        [
+            (Declared(new Event(new Doing("see", (Argument)new Itself()), Phrase("woman", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false), "the woman saw herself"),
+            (Declared(new Event(new Doing("wash", (Argument)new Itself()), Phrase("woman", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false), "the woman washed herself"),
+            (Declared(new Event(new Doing("see", (Argument)new EachOther()), Phrase("dog", Number.Plural), [], []), Tense.Past, Viewpoint.Perfective, false), "the dogs saw each other"),
+            (Declared(new Event(new Doing("eat", (Argument)new Unspecified()), Phrase("cat", Number.Singular), [], []), Tense.Present, null, false), "the cat is eating"),
+        ];
         (Sentence Clause, string Translation)[] comparatives =
         [
             (Comparing(Declared(new Event(new Being(new Adjective("big", null), new Plain()), Phrase("dog", Number.Singular), [], []), Tense.Present, null, false), Phrase("cat", Number.Plural)),
@@ -810,7 +832,7 @@ public static class LanguageDescription
             (Declared(new Event(new Doing("sleep", null), Phrase("bird", Number.Singular), [new(Role.Duration, new NounPhrase(new Noun("year", ClauseFile.NumberFor(3), [], 3, null, null, null, null), null, new Unregarded()), Configuration.At)], []), Tense.Past, Viewpoint.Perfective, false), "the bird slept for three years"),
         ];
         (Utterance Said, string Translation)[] all =
-            [.. Said(examples), .. Said(copular), .. Said(existentials), .. Said(possessive), .. Said(commands), .. Said(copularCommands), .. Said(coordinated), .. Said(subordinated), .. Said(passives), .. Said(causatives), .. Said(comparatives),
+            [.. Said(examples), .. Said(copular), .. Said(existentials), .. Said(possessive), .. Said(commands), .. Said(copularCommands), .. Said(coordinated), .. Said(subordinated), .. Said(passives), .. Said(causatives), .. Said(reflexives), .. Said(comparatives),
                 .. addressed, .. polite, .. Said(modalized), .. Said(aspects), .. Said(questions), .. Said(complements), .. Said(relatives), .. Said(demonstrated), .. Said(quantified), .. Said(adverbs)];
         foreach (var (said, translation) in all)
         {

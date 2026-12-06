@@ -170,6 +170,10 @@ public record Voice(string Name, string Gloss) : Grammeme(Name, Gloss)
     /// Leipzig rules have no gloss for it, so it's the one grammars commonly use.
     /// </summary>
     public static Voice Middle { get; } = new("Middle", "MID");
+    /// <summary>Doing to each other what the verb says, as Swahili -an- in pend-an-a 'love each other'.</summary>
+    public static Voice Reciprocal { get; } = new("Reciprocal", "RECP");
+    /// <summary>Doing what a transitive verb says without saying to what, as Chukchi ine- does.</summary>
+    public static Voice Antipassive { get; } = new("Antipassive", "ANTIP");
 }
 
 /// <summary>
@@ -403,6 +407,12 @@ public record Degree(string Name, string Gloss) : Grammeme(Name, Gloss)
     /// one grammars commonly use.
     /// </summary>
     public static Degree Intensive { get; } = new("Intensive", "INTS");
+}
+
+/// <summary>Marks a pronoun as the subject again, as English -self does in him-self.</summary>
+public record Reflexivity(string Name, string Gloss) : Grammeme(Name, Gloss)
+{
+    public static Reflexivity Reflexive { get; } = new("Reflexive", "REFL");
 }
 
 /// <summary>Marks a word made from another of a different part of speech.</summary>

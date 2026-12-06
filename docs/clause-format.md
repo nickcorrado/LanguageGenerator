@@ -470,6 +470,8 @@ Every language has words of its own for 'yes' and 'no' here, as English does. Sa
 
 Pronouns are a person and number, as in `subject:1SG` or `object:1PL.INCL`. A third person goes in parentheses with its standing, as in `subject:(3SG.M standing:above.close)`, and with nothing else.
 
+`REFL` is the subject again, as 'herself' is in 'she saw herself', and `RECP` each of the subject's to the others, as 'each other' is in 'they saw each other', whose subject is more than one. Either can be an object, a causee or a role like `recipient:`, on its own or joined with others, as in `see  subject:3SG.F  object:REFL` and `talk.PST  subject:3PL  recipient:RECP`. A causee's is the causer, and an object's under `CAUS` is the causee, as in `wash.CAUS  subject:3SG.F  causee:3SG.M  object:REFL` for 'she made him wash himself'. Neither can be in a noun phrase yet, as a possessor or in what an adjective says. `UNSP` is an object that's there but not said, as in `eat.PROG  subject:hunter.DEF  object:UNSP` for 'the hunter is eating', and only an object, on its own (see [Reflexives, reciprocals and the antipassive](grammar.md#reflexives-reciprocals-and-the-antipassive)).
+
 ## Noun files
 
 A noun file sits beside the clause file, or wherever `--nouns` says, and tells the language what its nouns name, so that gender can follow from it. It has one noun to a line:
@@ -500,9 +502,10 @@ boil ALT.HIGH
 turn ALT.MID
 open ALT.LOW
 learn COG ALT.HIGH
+wash BODY
 walk
 ```
 
-`EMO` is for an emotion, as 'like' and 'fear' are, `DESID` for wanting and needing, `COG` for knowing and thinking, and `PERC` for perceiving, as 'see' and 'hear' are, each a verb whose subject feels something, which a language may say with that subject marked as other than one (see [Experiencers](grammar.md#experiencers)). `ALT` is for a verb that pairs a change with its causing, as 'turn' does in 'the key turns' and 'she turns the key', with where it sits on Haspelmath's scale of how likely the change is to happen on its own: `ALT.HIGH` for what mostly does, as 'boil', 'freeze' and 'die', `ALT.MID` for what happens either way, as 'turn', 'roll' and 'change', and `ALT.LOW` for what's mostly brought about, as 'open', 'break' and 'split' (see [Causatives and the alternation](grammar.md#causatives-and-the-alternation)). A verb has at most one tag of each kind. A verb with no tag is none of these, and is listed so the glosser knows it's asked about it.
+`EMO` is for an emotion, as 'like' and 'fear' are, `DESID` for wanting and needing, `COG` for knowing and thinking, and `PERC` for perceiving, as 'see' and 'hear' are, each a verb whose subject feels something, which a language may say with that subject marked as other than one (see [Experiencers](grammar.md#experiencers)). `ALT` is for a verb that pairs a change with its causing, as 'turn' does in 'the key turns' and 'she turns the key', with where it sits on Haspelmath's scale of how likely the change is to happen on its own: `ALT.HIGH` for what mostly does, as 'boil', 'freeze' and 'die', `ALT.MID` for what happens either way, as 'turn', 'roll' and 'change', and `ALT.LOW` for what's mostly brought about, as 'open', 'break' and 'split' (see [Causatives and the alternation](grammar.md#causatives-and-the-alternation)). `BODY` is for an act on one's own body, as 'wash', 'dress' and 'sit down' are, whose reflexive a language may say with its middle (see [Reflexives, reciprocals and the antipassive](grammar.md#reflexives-reciprocals-and-the-antipassive)). A verb has at most one tag of each kind. A verb with no tag is none of these, and is listed so the glosser knows it's asked about it.
 
 This says what a verb means, not what any language does with it, and never changes a root. The file is optional, and a verb that isn't in it has no class. `translate` reads `hollow.verbs.txt` for `hollow.clauses.txt` without being told.

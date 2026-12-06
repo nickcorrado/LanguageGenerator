@@ -655,6 +655,27 @@ internal static class SettingWrites
         : Causatives.CanLean(drawn.Lean, drawn.Causative, null) ? drawn with { Middle = null }
         : throw Unfit("No middle", "the language leans toward marking the uncaused side");
 
+    //a possessed noun, an adjunct and an affix are drawn, so only a draw that has one can keep it
+    public static Reflexives WithReflexive(Reflexives drawn, ReflexiveForm form) => form switch
+    {
+        ReflexiveForm.Own => drawn with { Reflexive = new OwnReflexive() },
+        ReflexiveForm.ThirdPerson => drawn with { Reflexive = new ThirdPersonReflexive() },
+        ReflexiveForm.Possessed => drawn.Reflexive.Value is PossessedReflexive ? drawn : throw NoForm("A possessed reflexive"),
+        ReflexiveForm.Adjunct => drawn.Reflexive.Value is AdjunctReflexive ? drawn : throw NoForm("A reflexive adjunct"),
+        ReflexiveForm.Plain => drawn with { Reflexive = new PlainReflexive() },
+        _ => throw new ArgumentOutOfRangeException(nameof(form), form, null),
+    };
+
+    public static Reflexives WithReciprocal(Reflexives drawn, ReciprocalForm form) => form switch
+    {
+        ReciprocalForm.Reflexive => drawn with { Reciprocal = new LikeReflexive() },
+        ReciprocalForm.Own => drawn with { Reciprocal = new OwnReciprocal() },
+        ReciprocalForm.Affix => drawn.Reciprocal.Value is AffixReciprocal ? drawn : throw NoForm("A reciprocal affix"),
+        _ => throw new ArgumentOutOfRangeException(nameof(form), form, null),
+    };
+
+    public static Antipassive? WithAntipassive(Antipassive? drawn, bool has) => has ? drawn ?? throw NoForm("An antipassive") : null;
+
     public static Causatives WithAlternation(Causatives drawn, AlternationLean lean) =>
         Causatives.CanLean(lean, drawn.Causative, drawn.Middle) ? drawn with { Lean = lean } : throw NoForm($"A lean toward {lean}");
 

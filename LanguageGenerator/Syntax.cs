@@ -700,9 +700,12 @@ public static class Syntax
       someone has as the language says it, a verb of feeling the language says with its experiencer
       marked, with what's felt as its subject, and a change with no cause given with the middle,
       where the language marks it. A command is recast only for a causing or a change, since it
-      can't say the rest yet
+      can't say the rest yet. A reflexive or a reciprocal is said first, while its subject is the
+      one it was written with, and an unsaid object last, once nothing moves it
      */
-    private static Spine Recast(Speech speech, Spine spine) => spine switch
+    private static Spine Recast(Speech speech, Spine spine) => Unsaid(speech, Reshaped(speech, Reflected(speech, spine)));
+
+    private static Spine Reshaped(Speech speech, Spine spine) => spine switch
     {
         { Event.Predicate.Value: Done done, Tense: not null } when speech.Language.Passive is null => Recast(speech, Active(spine, done)),
         { Event.Predicate.Value: Done { Active.Value: Causing causing } done } => CausedPassive(speech, spine, done, causing),
@@ -712,6 +715,104 @@ public static class Syntax
         { Event.Predicate.Value: Doing { Object: null } doing, Derived.Count: 0, Caused: false } when Uncaused(speech, doing.Verb) is { } middle => spine with { Derived = [middle] },
         _ => spine,
     };
+
+    /*
+      a clause with its reflexives and reciprocals said as the language says them, bound to its
+      subject. One that's the object of a verb of an act on one's own body takes the middle, where
+      the language has one, as Russian my-t'-sja 'wash oneself' does, and a reciprocal object the
+      language's reciprocal affix, where it has one, each in place of the object. A causee is bound
+      to the causer, and what's caused is bound to its causee when it's said. One whose subject is
+      shared is said once the main clause's subject has taken its place
+     */
+    private static Spine Reflected(Speech speech, Spine spine)
+    {
+        var subject = spine.Event.Subject;
+        if (subject.Value is Shared)
+        {
+            return spine;
+        }
+        if (spine is { Event.Predicate.Value: Doing { Object: { } @object } doing, Derived.Count: 0, Caused: false } && OnVerb(speech, doing.Verb, @object) is { } marker)
+        {
+            spine = spine with { Event = spine.Event with { Predicate = doing with { Object = (Argument?)null } }, Derived = [marker] };
+        }
+        var @event = spine.Event;
+        return spine with
+        {
+            Event = Reflected(speech, @event with
+            {
+                Predicate = @event.Predicate.Value is Causing causing
+                    ? causing with { Caused = causing.Caused with { Subject = Reflexive(speech, causing.Caused.Subject, subject) } }
+                    : @event.Predicate,
+            }, subject),
+        };
+    }
+
+    //an event's own object and obliques with the reflexives and reciprocals among them said as words, bound to this
+    private static Event Reflected(Speech speech, Event @event, Argument bound) => @event with
+    {
+        Predicate = @event.Predicate.Value is Doing { Object: { } @object } doing ? doing with { Object = Reflexive(speech, @object, bound) } : @event.Predicate,
+        Obliques = [.. @event.Obliques.Select(o => o with { Argument = Reflexive(speech, o.Argument, bound) })],
+    };
+
+    //the marker a verb takes in place of a reflexive or a reciprocal object, or null where it's said as a word
+    private static VerbLayer? OnVerb(Speech speech, string verb, Argument @object)
+    {
+        var middle = speech.Language.Lexicon.VerbClassOf(verb) is { Bodily: true } && speech.Language.Causatives.Middle is { } bound ? new VerbMarker(bound, Reach.Root) : (VerbLayer?)null;
+        return @object.Value switch
+        {
+            Itself => middle,
+            EachOther => speech.Language.Reflexives.Reciprocal.Value switch
+            {
+                AffixReciprocal affix => new VerbMarker(affix.Affix, Reach.Root),
+                LikeReflexive => middle,
+                OwnReciprocal => null,
+            },
+            NounPhrase or Pronoun or DemonstrativePronoun or Coordination or QuestionWord or DemonstrativePlace or Complement or Quotation or Gap or RelativeWord or Shared or Impersonal
+                or Promoted or ReflexivePronoun or Unspecified => null,
+        };
+    }
+
+    /*
+      a reflexive or a reciprocal as the language says it as a word, bound to this: its reflexive
+      word, a noun with what it's bound to as its possessor, or what it's bound to's pronoun, and a
+      reciprocal with its word, or as its reflexive where it has none, as a language with a
+      reciprocal affix says one that's no object
+     */
+    private static Argument Reflexive(Speech speech, Argument argument, Argument bound) => argument.Value switch
+    {
+        Itself => Reflexive(speech, bound),
+        EachOther => speech.Language.Reflexives.Reciprocal.Value switch
+        {
+            OwnReciprocal => Own(Language.EachOtherMeaning, null),
+            LikeReflexive or AffixReciprocal => Reflexive(speech, bound),
+        },
+        Coordination coordination => coordination with { Items = [.. coordination.Items.Select(i => Reflexive(speech, i, bound))] },
+        NounPhrase or Pronoun or DemonstrativePronoun or QuestionWord or DemonstrativePlace or Complement or Quotation or Gap or RelativeWord or Shared or Impersonal or Promoted
+            or ReflexivePronoun or Unspecified => argument,
+    };
+
+    private static Argument Reflexive(Speech speech, Argument bound) => speech.Language.Reflexives.Reflexive.Value switch
+    {
+        OwnReflexive => Own(Language.SelfMeaning, null),
+        ThirdPersonReflexive => Pronominal(speech, bound) is { Value: ThirdPerson } ? Own(Language.SelfMeaning, null) : Pronominal(speech, bound),
+        PossessedReflexive possessed => Own(possessed.Noun, Pronominal(speech, bound)),
+        AdjunctReflexive adjunct => new ReflexivePronoun(Pronominal(speech, bound), adjunct.Adjunct),
+        PlainReflexive => Pronominal(speech, bound),
+    };
+
+    private static Argument Own(string noun, Argument? possessor) => new NounPhrase(new Noun(noun, Number.Singular, [], null, null, null, null, possessor), null, new Unregarded());
+
+    /*
+      a verb with its object unsaid, as an antipassive where the language has one, as Chukchi ine-
+      is, and otherwise left out, as English 'the hunter is eating' leaves it
+     */
+    private static Spine Unsaid(Speech speech, Spine spine) => spine.Event.Predicate.Value is Doing { Object.Value: Unspecified } doing
+        ? spine with
+        {
+            Event = spine.Event with { Predicate = doing with { Object = (Argument?)null } },
+            Derived = speech.Language.Antipassive is { } antipassive ? [.. spine.Derived, new VerbMarker(antipassive.Affix, Reach.Root)] : spine.Derived,
+        }
+        : spine;
 
     //the middle on a verb whose uncaused sense the language marks, as Russian dver' otkryla-s' 'the door opened-MID', or null where it doesn't
     private static VerbLayer? Uncaused(Speech speech, string verb)
@@ -724,7 +825,7 @@ public static class Syntax
 
     //a causing as the language says it: compactly, as one verb, where it can, and otherwise with 'make'
     private static Spine Caused(Speech speech, Spine spine, Causing causing) =>
-        Compact(speech, causing) is { } compact ? Flattened(spine, causing.Caused, compact.Verb, compact.Derived) : Periphrastic(spine, causing);
+        Compact(speech, causing) is { } compact ? Flattened(speech, spine, causing.Caused, compact.Verb, compact.Derived) : Periphrastic(spine, causing);
 
     /*
       the verb and the markers a causing is said with as one verb, or null where it isn't. Only a
@@ -758,14 +859,17 @@ public static class Syntax
       caused has none, as Turkish köpek-ler-i ye-dir-di 'fed the dogs' has it, a recipient where it
       has one, as French il a fait manger la soupe aux enfants 'he made the children eat the soup'
       marks it, and marked as an agent where a recipient is taken too, as Comrie's hierarchy has it.
-      What's caused keeps its object, obliques and adverbs, with the causing's after
+      What's caused keeps its object, obliques and adverbs, with the causing's after, with its
+      reflexives bound to the causee, or to the subject where a passive promoted the causee, and an
+      unsaid object left out, so the causee is the object
      */
-    private static Spine Flattened(Spine spine, Event caused, string verb, ValueList<VerbLayer> derived)
+    private static Spine Flattened(Speech speech, Spine spine, Event caused, string verb, ValueList<VerbLayer> derived)
     {
+        caused = Reflected(speech, caused, caused.Subject.Value is Promoted ? spine.Event.Subject : caused.Subject);
         var doing = (Doing)caused.Predicate.Value!;
         ValueList<Oblique> obliques = [.. caused.Obliques, .. spine.Event.Obliques];
         var causee = caused.Subject;
-        var (@object, marked) = doing.Object is { } kept
+        var (@object, marked) = doing.Object is { Value: not Unspecified } kept
             ? (kept, new Oblique(obliques.Any(o => o.Role == Role.Recipient) ? Role.Agent : Role.Recipient, causee, Configuration.At))
             : (causee, (Oblique?)null);
         return spine with
@@ -801,7 +905,7 @@ public static class Syntax
     {
         if (Compact(speech, causing) is { } compact)
         {
-            var flat = Flattened(spine, causing.Caused, compact.Verb, compact.Derived);
+            var flat = Flattened(speech, spine, causing.Caused, compact.Verb, compact.Derived);
             return flat with
             {
                 Event = flat.Event with
@@ -833,7 +937,7 @@ public static class Syntax
     private static Spine Inverted(Spine spine, Doing doing)
     {
         var @event = spine.Event;
-        var felt = doing.Object is { Value: not (Complement or Quotation) } phrase ? phrase : (Argument?)null;
+        var felt = doing.Object is { Value: not (Complement or Quotation or Unspecified) } phrase ? phrase : (Argument?)null;
         return spine with
         {
             Event = @event with
@@ -918,6 +1022,7 @@ public static class Syntax
     {
         NounPhrase phrase => phrase.Regard,
         Pronoun { Value: ThirdPerson third } => third.Regard,
+        ReflexivePronoun reflexive => RegardOf(reflexive.Pronoun),
         Gap { Head: { } head } => head.Regard,
         RelativeWord word => word.Head.Regard,
         Coordination c when c.Items.Select(RegardOf).Distinct().Count() == 1 => RegardOf(c.Items[0]),
@@ -2148,6 +2253,7 @@ public static class Syntax
         Pronoun p when HumbleFor(speech, p) is { } humble => humble.AgreesAs(p.Number),
         Pronoun p when HonoredFor(speech, p) is { } honored => honored.AgreesAs(p.Number),
         Pronoun p => (p.Person, p.Number),
+        ReflexivePronoun reflexive => Unhonored(speech, reflexive.Pronoun),
         DemonstrativePronoun d => (Person.Third, d.Number),
         QuestionWord or DemonstrativePlace => (Person.Third, Number.Singular),
         //a gap or relative pronoun agrees as its noun does, as in 'the dogs that sleep'
@@ -2158,6 +2264,7 @@ public static class Syntax
         Complement or Quotation or Impersonal => (Person.Third, Number.Singular),
         Shared _ => throw new ArgumentException("A shared subject is the main clause's, which is said in its place.", nameof(argument)),
         Promoted _ => throw new ArgumentException("What a passive promotes is its subject, which is said in its place.", nameof(argument)),
+        Itself or EachOther or Unspecified => throw new ArgumentException("A reflexive, a reciprocal or an unsaid object is recast before anything's said.", nameof(argument)),
         Coordination { Conjunction: Conjunction.Or } c => AgreementOf(speech, c.Items[^1]),
         Coordination c => (c.Items.Select(i => AgreementOf(speech, i).Person).MinBy(p => p == Person.First ? 0 : p == Person.Second ? 1 : 2)!,
             c.Items.Count == 2 ? Number.Dual : Number.Plural),
@@ -2182,6 +2289,7 @@ public static class Syntax
         //a polite 'you' whose form has a gender agrees in it, as Italian Lei is feminine
         Pronoun p when PoliteFor(speech, p) is { Gender: { } g } && speech.Language.Genders.Values.Contains(g) => g,
         Pronoun { Gender: { } g } when speech.Language.Genders.Values.Contains(g) => g,
+        ReflexivePronoun reflexive => GenderOf(speech, reflexive.Pronoun),
         Gap { Head: { } head } => GenderOf(speech, head),
         RelativeWord word => GenderOf(speech, word.Head),
         Coordination { Conjunction: Conjunction.Or } c => GenderOf(speech, c.Items[^1]),
@@ -2217,12 +2325,13 @@ public static class Syntax
         Pronoun { Value: ThirdPerson third } => Honors(speech, third.Regard),
         Pronoun { Value: SecondPerson } => speech.Hearer.Value is Particular particular && speech.Language.Politeness.Honors(particular.Standing),
         Pronoun { Value: FirstPerson } => false,
+        ReflexivePronoun reflexive => Honored(speech, reflexive.Pronoun),
         Gap { Head: { } head } => Honored(speech, head),
         Gap => false,
         RelativeWord word => Honored(speech, word.Head),
         Coordination { Conjunction: Conjunction.Or } c => Honored(speech, c.Items[^1]),
         Coordination c => c.Items.All(i => Honored(speech, i)),
-        DemonstrativePronoun or QuestionWord or DemonstrativePlace or Complement or Quotation or Shared or Impersonal => false,
+        DemonstrativePronoun or QuestionWord or DemonstrativePlace or Complement or Quotation or Shared or Impersonal or Promoted or Itself or EachOther or Unspecified => false,
     };
 
     private static bool Honors(Speech speech, Regard regard) => regard.Value is Standing standing && speech.Language.Politeness.Honors(standing);
@@ -2290,6 +2399,7 @@ public static class Syntax
                 Noun noun => Possessed(speech, noun, Determined(speech, noun, Honorific(speech, phrase, noun, Modified(speech, noun, Features(nouns, [NumberOf(speech, noun), @case, localization]))))),
             }),
             Pronoun pronoun => pronouns.Inflect(FormOf(speech, pronoun), Features(pronouns, [@case, localization])),
+            ReflexivePronoun reflexive => Adjoined(pronouns.Inflect(FormOf(speech, reflexive.Pronoun), Features(pronouns, [@case, localization])), reflexive.Adjunct),
             //a demonstrative standing alone, or 'here' or 'there', inflects as a noun does
             DemonstrativePronoun demonstrative => nouns.Inflect(speech.Language.Demonstratives.Pronoun(demonstrative.Distance), Features(nouns, [demonstrative.Number, @case, localization])),
             DemonstrativePlace place => nouns.Inflect(speech.Language.Demonstratives.Place(place.Distance), Features(nouns, [Number.Singular, @case, localization])),
@@ -2298,9 +2408,24 @@ public static class Syntax
             Complement or Quotation => throw new ArgumentException("A clause or a quotation can only be an object, which Object says.", nameof(argument)),
             Shared _ => throw new ArgumentException("A shared subject is the main clause's, which is said in its place.", nameof(argument)),
             Promoted _ => throw new ArgumentException("What a passive promotes is its subject, which is said in its place.", nameof(argument)),
+            Itself or EachOther or Unspecified => throw new ArgumentException("A reflexive, a reciprocal or an unsaid object is recast before anything's said.", nameof(argument)),
             //a gap and nobody say nothing; a relative pronoun inflects as a noun does, in its noun's number
             Gap or Impersonal => [],
             RelativeWord word => nouns.Inflect(word.Word, Features(nouns, [AgreementOf(speech, word.Head).Number, @case, localization])),
+        };
+    }
+
+    /*
+      a pronoun's words with its reflexive adjunct right after the pronoun, inside its case: an affix
+      next to its root, as Japanese kare-jishin-o 'he-REFL-ACC' has it, or a word leaning on it
+     */
+    private static IReadOnlyList<Word> Adjoined(IReadOnlyList<Word> words, Exponent adjunct)
+    {
+        var at = Exponent.Host(words);
+        return adjunct.Value switch
+        {
+            Bound bound => [.. words.Take(at), bound.On(words[at], Reach.Root), .. words.Skip(at + 1)],
+            Free free => [.. words.Take(at + 1), Word.Marker(free.Particle, Lean.Back), .. words.Skip(at + 1)],
         };
     }
 
