@@ -1,6 +1,7 @@
 # What each noun names: M, F, HUM, ANIM or THING. Gender follows from this in languages that
 # have it. A name, with its capital, ends with how it's said, in IPA, which each language says with
-# its own sounds. Edit freely: glossing again keeps every line here.
+# its own sounds. An agent noun ends with the verb it's made from, as hunt-AGT, which each language
+# says its own way. Edit freely: glossing again keeps every line here.
 
 Hollow THING /ˈhɒloʊ/
 Marta F /ˈmɑɹtə/
@@ -62,7 +63,7 @@ everything THING
 eye THING
 face THING
 feather THING
-ferryman M
+ferryman HUM ferry-AGT
 field THING
 figure THING
 finger THING
@@ -84,7 +85,7 @@ hollow THING
 home THING
 hum THING
 humming THING
-hunter HUM
+hunter HUM hunt-AGT
 husband M
 inn THING
 inside THING
@@ -103,7 +104,7 @@ man M
 map THING
 middle THING
 mill THING
-miller HUM
+miller HUM mill-AGT
 moment THING
 moon THING
 morning THING
@@ -159,7 +160,7 @@ time THING
 tooth THING
 torch THING
 tower THING
-traveler HUM
+traveler HUM travel-AGT
 tree THING
 tube THING
 turnip THING
