@@ -583,11 +583,26 @@ internal static class SettingWrites
 
     public static Passive? WithPassive(Passive? drawn, bool has) => has ? drawn ?? throw NoForm("A passive") : null;
 
-    //an affix is drawn, so only a draw that has one can keep it
+    //compounds as words are drawn with their linker, so only a draw that has them can keep them, and turn them around
+    public static Compounds WithCompounds(Compounds drawn, CompoundForm form) => form switch
+    {
+        CompoundForm.ModifierHead => drawn is CompoundWords words ? words with { ModifierFirst = true } : throw NoForm("Compounds as words"),
+        CompoundForm.HeadModifier => drawn is CompoundWords words ? words with { ModifierFirst = false } : throw NoForm("Compounds as words"),
+        CompoundForm.Phrase => new CompoundPhrases(),
+        CompoundForm.Root => new OwnRoots(),
+        _ => throw new ArgumentOutOfRangeException(nameof(form), form, null),
+    };
+
+    public static Compounds WithLinker(Compounds drawn, bool has) =>
+        has ? (drawn is CompoundWords { Linker: not null } ? drawn : throw NoForm("A compound linker"))
+        : drawn is CompoundWords words ? words with { Linker = null } : drawn;
+
+    //an affix is drawn, and a compound only where compounds are words, so only a draw that has one can keep it
     public static AgentNouns WithAgentNouns(AgentNouns drawn, AgentNounForm form) => form switch
     {
-        AgentNounForm.Affix => drawn.Affix is not null ? drawn : throw NoForm("An agent affix"),
-        AgentNounForm.Root => drawn with { Affix = null },
+        AgentNounForm.Affix => drawn is AffixAgent ? drawn : throw NoForm("An agent affix"),
+        AgentNounForm.Compound => drawn is CompoundAgent ? drawn : throw NoForm("An agent compound"),
+        AgentNounForm.Root => new OwnAgent(),
         _ => throw new ArgumentOutOfRangeException(nameof(form), form, null),
     };
 
@@ -655,6 +670,7 @@ internal static class SettingWrites
         Root r => r.Accent is { } vowel ? AffixAccent.Own(vowel) : AffixAccent.None,
         Affix a => a.Accent,
         Particle => AffixAccent.None,
+        Modifier => throw new ArgumentException("A compound's modifier can't be a marker.", nameof(source)),
     };
 
     //and back, for a root made from an affix: only an accent on its own vowel is one a root can store

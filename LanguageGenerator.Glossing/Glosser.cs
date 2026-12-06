@@ -93,7 +93,7 @@ public sealed partial class Glosser(IChatModel model, int batchSize = 20, int re
     {
         var classes = new Dictionary<string, SemanticClass>(known.Classes);
         var pronunciations = new Dictionary<string, Pronunciation>(known.Pronunciations);
-        var derivations = new Dictionary<string, Derived>(known.Derivations);
+        var formations = new Dictionary<string, Formation>(known.Formations);
         var usage = TokenUsage.None;
         var pending = ClauseFile.Nouns(clauses).Where(n => !known.Classes.ContainsKey(n.Noun)).ToList();
         if (pending.Count == 0)
@@ -119,12 +119,12 @@ public sealed partial class Glosser(IChatModel model, int batchSize = 20, int re
                         {
                             pronunciations[noun] = said;
                         }
-                        if (classified.Derivations.TryGetValue(noun, out var derived))
+                        if (classified.Formations.TryGetValue(noun, out var formation))
                         {
-                            derivations[noun] = derived;
+                            formations[noun] = formation;
                         }
                     }
-                    return new NounResult(new(classes, pronunciations, derivations), usage, pending.Count, null);
+                    return new NounResult(new(classes, pronunciations, formations), usage, pending.Count, null);
                 }
                 if (round >= retries)
                 {

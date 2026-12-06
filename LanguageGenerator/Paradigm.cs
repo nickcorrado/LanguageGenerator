@@ -128,6 +128,7 @@ public class Paradigm
                     Affix a => a.Grammemes,
                     Particle p => p.Grammemes,
                     Root => [],
+                    Modifier => throw new InvalidOperationException("A compound's modifier can't be an exponent."),
                 });
                 continue;
             }

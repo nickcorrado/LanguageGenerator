@@ -14,6 +14,7 @@ public class ModalTests
     private static int ModalAt(Rendering sentence) => sentence.Words.ToList().FindIndex(w => w.Word.Morphemes.Any(m => m switch
     {
         Root r => r.Meaning is "can" or "may" or "must" or "should" or "might",
+        Modifier => false,
         Affix a => a.Grammemes.Any(g => g is Modality),
         Particle p => p.Grammemes.Any(g => g is Modality),
     }));
@@ -228,6 +229,7 @@ public class ModalTests
     private static bool Says(Word word, Modality modality) => word.Morphemes.Any(m => m switch
     {
         Root r => r.Meaning == ModalityMap.VerbGloss(modality),
+        Modifier => false,
         Affix a => a.Grammemes.Contains(modality),
         Particle p => p.Grammemes.Contains(modality),
     });

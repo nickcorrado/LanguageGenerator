@@ -76,7 +76,7 @@ public class GenderSystem
      */
     public Gender? Of(Lexeme noun, SemanticClass meaning)
     {
-        var final = noun.Stem.Morphemes.SelectMany(m => m.Form).LastOrDefault();
+        var final = noun.Stem.Final;
         var formal = Assignment == GenderAssignment.SemanticAndFormal;
         return Genders switch
         {

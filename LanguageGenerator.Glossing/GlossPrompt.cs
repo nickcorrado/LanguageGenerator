@@ -607,14 +607,18 @@ public static class GlossPrompt
     public static string NounSystem { get; } = $"""
         You sort nouns by what they name, for a language generator. Each noun comes with an English
         sentence that uses it. Reply with one line for each noun that names a person or an animal,
-        and for each name, written with a capital, the noun and then its tag, and nothing else; a
-        name's line ends with how it's said, and an agent noun's with the verb it's made from:
+        for each name, written with a capital, and for each compound, the noun and then its tag, and
+        nothing else; a name's line ends with how it's said, an agent noun's with the verb it's made
+        from, and a compound's with the two words it's made of:
 
           Marta F /ˈmɑɹtə/
           Hollow THING /ˈhɒloʊ/
           king M
           hunter HUM hunt-AGT
           crow ANIM
+          watchtower THING watch.V+tower
+          lockpick THING lock+pick
+          blackbird ANIM black.ADJ+bird
 
         M and F are for a word that itself means a male or a female being, and for personal names:
         'king', 'mother', 'Marta'. The sentence can tell you what a name's bearer is, but not a
@@ -628,6 +632,15 @@ public static class GlossPrompt
         written in a dictionary, and -AGT. A noun for a person that's more than one who does
         something isn't one, as 'soldier', 'king' and 'guest' aren't, and nor is one made from a
         noun or an adjective, as 'villager' and 'stranger' are.
+
+        A compound is a noun made of two words whose meanings still make up its own, the last one a
+        noun it's a kind of, as a watchtower is a tower for watching and a footprint a print left by
+        a foot. English may write it as one word or two. Its line ends with the two words, as
+        written in a dictionary, joined by +, the noun it's a kind of last. The first takes .V if
+        it's a verb, as watch.V, and .ADJ if it's an adjective, as black.ADJ, and nothing if it's a
+        noun, as lock. A noun whose parts no longer mean what they say isn't one, as 'cupboard',
+        'breakfast' and 'husband' aren't, nor is a word like 'someone' or 'nothing', and nor is an
+        agent noun, as 'ferryman' is one who ferries.
 
         A name is said in broad IPA between slashes, as a speaker of English would say it, with ˈ
         before the stressed syllable and ː after a long sound, and only these symbols:

@@ -478,10 +478,11 @@ Pronouns are a person and number, as in `subject:1SG` or `object:1PL.INCL`. A th
 
 ## Noun files
 
-A noun file sits beside the clause file, or wherever `--nouns` says, and tells the language the text is translated into what its nouns name, so that gender can follow from it, how its names are said, and what its agent nouns are made from. It has one noun to a line:
+A noun file sits beside the clause file, or wherever `--nouns` says, and tells the language the text is translated into what its nouns name, so that gender can follow from it, how its names are said, and what its agent nouns and compounds are made from. It has one noun to a line:
 
 ```
 miller HUM mill-AGT
+watchtower THING watch.V+tower
 child HUM
 crow ANIM
 river THING
@@ -494,6 +495,8 @@ Hollow THING /ˈhɒloʊ/
 A [name](#names) keeps its capital, and its line ends with how it's said where it comes from, in broad IPA between slashes, as an English speaker says it. `ˈ` goes before the stressed syllable. Each language says the name with its nearest sounds (see [Names](phonology.md#names)), so translating a name the file doesn't say is an error naming the file. Case doesn't matter in other nouns, but a capital makes a name, so `Marta` and `marta` are different words.
 
 An agent noun, one that means one who does what a verb says and nothing more, ends with that verb and `-AGT`, as `hunter HUM hunt-AGT` and `miller HUM mill-AGT` do. Each language makes it from its own word for the verb, or gives it a root of its own (see [Agent nouns](phonology.md#agent-nouns)). A noun that's more than one who does something, as *soldier* is, or that's made from a noun or an adjective, as *villager* and *stranger* are, isn't written so. The tag is still the noun's own, since a hunter is a person whatever the verb is.
+
+A compound, a noun made of two words whose meanings still make up its own, ends with the two words joined by `+`, in English order, so the last is the noun it's a kind of, its head: `watchtower THING watch.V+tower`, `lockpick THING lock+pick`. The head is a noun and takes no tag. The first word is a noun too, unless it says it's a verb with `.V` or an adjective with `.ADJ`, as in `blackbird ANIM black.ADJ+bird`. Each language makes it one word, a phrase with the first word as a possessor, or a root of its own (see [Compounds](phonology.md#compounds)). A noun whose parts no longer mean what they say, as *cupboard* and *husband* are, isn't written so, and nor is an agent noun, as *ferryman* is.
 
 This says what a word means, not what gender it has, since one clause file can go into any language, and each language decides what to make of it. It never changes a root, and it's the text's, not the language's: translating makes a copy of the language that knows it, so another text into the same language starts without it.
 
