@@ -120,10 +120,10 @@ public static partial class Generator
         var aspects = stages.Draw(Settings.AspectStage, rand => GenerateAspects(rand, morphology, wordOrder, predicativePossession, phonology));
         var questions = stages.Draw(Settings.QuestionStage, rand => GenerateQuestions(rand, morphology, wordOrder, phonology));
 
-        //the lexicon comes last, once there are closed classes for it to avoid
-        var lexiconSeed = stages.For("lexicon").Next();
-        var extraSyllables = SelectExtraSyllables(SelectRootLengthNoise(stages.For("root length noise")), lexiconSeed, phonology);
-        var lexicon = GenerateLexicon(lexiconSeed, extraSyllables, phonology, new Dictionary<PartOfSpeech, IEnumerable<Lexeme>>
+        //the word coiner comes last, once there are closed classes for it to avoid
+        var coinerSeed = stages.For("lexicon").Next();
+        var extraSyllables = SelectExtraSyllables(SelectRootLengthNoise(stages.For("root length noise")), coinerSeed, phonology);
+        var coiner = GenerateWordCoiner(coinerSeed, extraSyllables, phonology, new Dictionary<PartOfSpeech, IEnumerable<Lexeme>>
         {
             [PartOfSpeech.Noun] = [.. pronouns.Forms.Values, .. politeness.Forms, .. questions.Words.Values, .. questions.Adverbs.Values, .. indefinites.Own],
             [PartOfSpeech.Adjective] = [.. numerals.Words.Values, .. indefinites.Quantifiers.Values, .. new[] { numerals.Many, numerals.Ordinals.First, numerals.Ordinals.Second }.OfType<Lexeme>()],
@@ -133,14 +133,14 @@ public static partial class Generator
                 .. modals.Markers.Values.Select(m => m.Value).OfType<ModalVerb>().Select(m => m.Verb),
                 .. comparison.Value is ExceedComparison exceed ? [exceed.Exceed] : Array.Empty<Lexeme>()],
         });
-        var vocabulary = GenerateVocabulary(lexicon, configurations, aspects, reflexives, predicativePossession, politeness);
+        var lexicon = GenerateLexicon(coiner, configurations, aspects, reflexives, predicativePossession, politeness);
 
         return new Language
         {
             Phonology = phonology,
             Orthography = orthography,
+            WordCoiner = coiner,
             Lexicon = lexicon,
-            Vocabulary = vocabulary,
             Classes = WordClasses.None,
             Paradigms = paradigms,
             MorphologicalProfile = morphology,

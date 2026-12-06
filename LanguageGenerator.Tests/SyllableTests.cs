@@ -342,7 +342,7 @@ public class SyllableTests
     {
         static int Homophones(Language language)
         {
-            var forms = Enumerable.Range(0, 250).Select(i => string.Concat(language.Phonology.Realize(new Word([language.Lexicon.Noun($"word {i}").Root])).Phonemes.Select(p => p.IpaSymbol)));
+            var forms = Enumerable.Range(0, 250).Select(i => string.Concat(language.Phonology.Realize(new Word([language.WordCoiner.Noun($"word {i}").Root])).Phonemes.Select(p => p.IpaSymbol)));
             return forms.GroupBy(form => form).Sum(same => same.Count() * (same.Count() - 1) / 2);
         }
 

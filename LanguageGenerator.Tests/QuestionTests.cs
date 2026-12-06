@@ -45,7 +45,7 @@ public class QuestionTests
         {
             var statement = Realized(l, DogEatsFish);
             var question = Realized(l, Asked(DogEatsFish, null));
-            var eat = l.Lexicon.Verb("eat").Root;
+            var eat = l.WordCoiner.Verb("eat").Root;
             switch (l.Questions.Polar.Value)
             {
                 case QuestionParticle p:
@@ -101,7 +101,7 @@ public class QuestionTests
             }
             else
             {
-                Assert.Equal(IndexOf(statement, l.Lexicon.Noun("fish").Root), IndexOf(question, what));
+                Assert.Equal(IndexOf(statement, l.WordCoiner.Noun("fish").Root), IndexOf(question, what));
             }
         });
 
@@ -167,7 +167,7 @@ public class QuestionTests
             var why = Realized(l, Asked(DogEatsFish, QuestionAdverb.Why));
 
             //where the oblique's phrase starts, before any adposition, case particle or article
-            var oblique = IndexOf(withOblique, l.Lexicon.Noun("house").Root);
+            var oblique = IndexOf(withOblique, l.WordCoiner.Noun("house").Root);
             Assert.InRange(IndexOf(why, l.Questions.Adverbs[QuestionAdverb.Why].Root), oblique - 3, oblique);
         });
     }
@@ -184,7 +184,7 @@ public class QuestionTests
         var sentence = Realized(l, Asked(DogEats(new QuestionWord(InterrogativeWord.What)), null));
         var what = IndexOf(sentence, l.Questions.Words[InterrogativeWord.What].Root);
 
-        Assert.Equal(what + 1, IndexOf(sentence, l.Lexicon.Verb("eat").Root));
+        Assert.Equal(what + 1, IndexOf(sentence, l.WordCoiner.Verb("eat").Root));
     }
 
     [Fact]

@@ -119,7 +119,7 @@ public class SoundChangeTests
         Assert.All(GeneratedLanguages.Sample.Where(l => l.Phonology.SoundChanges.Contains(SoundChange.NasalAssimilation)), l =>
         {
             var without = l.Phonology with { SoundChanges = [.. l.Phonology.SoundChanges.Where(c => c != SoundChange.NasalAssimilation)] };
-            var roots = l.Vocabulary.Words.Where(x => !x.Root.Form.Zip(x.Root.Form.Skip(1)).Any(pair => IsNasal(pair.First) && IsNasal(pair.Second)));
+            var roots = l.Lexicon.Words.Where(x => !x.Root.Form.Zip(x.Root.Form.Skip(1)).Any(pair => IsNasal(pair.First) && IsNasal(pair.Second)));
             Assert.All(roots, x => Assert.Equal(Nasals(without.Realize(new Word([x.Root]))), Nasals(l.Phonology.Realize(new Word([x.Root])))));
         });
     }

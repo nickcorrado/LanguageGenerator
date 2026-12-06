@@ -10,7 +10,7 @@ public enum AdverbKind
 
 /// <summary>A word of its own saying when or how often, like 'now' or 'again'.</summary>
 /*
-  each is a root of the lexicon's, coined like any other. Words for where, like 'here' and 'there',
+  each is a root, coined like any other. Words for where, like 'here' and 'there',
   aren't, since they're demonstratives in most languages, and words for how are made from adjectives,
   as Manner is
  */

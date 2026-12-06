@@ -130,13 +130,13 @@ public class NounFileTests
     public void Classified_ChangesGenderButNeverTheRoot_AndLeavesTheLanguageItCameFrom()
     {
         var language = WithGenders(NounGenders.MasculineFeminineNeuter);
-        var before = language.GenderOf(language.Lexicon.Noun("marta"));
+        var before = language.GenderOf(language.WordCoiner.Noun("marta"));
 
         var classified = language.WithNouns(new Dictionary<string, SemanticClass> { ["marta"] = SemanticClass.Female });
 
-        Assert.Equal(Gender.Feminine, classified.GenderOf(classified.Lexicon.Noun("marta")));
-        Assert.Equal(language.Lexicon.Noun("marta").Root, classified.Lexicon.Noun("marta").Root);
-        Assert.Equal(before, language.GenderOf(language.Lexicon.Noun("marta")));
+        Assert.Equal(Gender.Feminine, classified.GenderOf(classified.WordCoiner.Noun("marta")));
+        Assert.Equal(language.WordCoiner.Noun("marta").Root, classified.WordCoiner.Noun("marta").Root);
+        Assert.Equal(before, language.GenderOf(language.WordCoiner.Noun("marta")));
     }
 
     //an animal is a thing but for animacy, so only a list can tell a crow from a stone there
@@ -145,7 +145,7 @@ public class NounFileTests
     {
         var language = WithGenders(NounGenders.AnimateInanimate).WithNouns(new Dictionary<string, SemanticClass> { ["crow"] = SemanticClass.Animal });
 
-        Assert.Equal(Gender.Animate, language.GenderOf(language.Lexicon.Noun("crow")));
+        Assert.Equal(Gender.Animate, language.GenderOf(language.WordCoiner.Noun("crow")));
     }
 
     [Fact]
@@ -153,6 +153,6 @@ public class NounFileTests
     {
         var language = WithGenders(NounGenders.None).WithNouns(new Dictionary<string, SemanticClass> { ["marta"] = SemanticClass.Female });
 
-        Assert.Null(language.GenderOf(language.Lexicon.Noun("marta")));
+        Assert.Null(language.GenderOf(language.WordCoiner.Noun("marta")));
     }
 }

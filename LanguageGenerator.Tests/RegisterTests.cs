@@ -69,7 +69,7 @@ public class RegisterTests
     {
         var language = With(PoliteDegrees.Two, RegisterMarking.Affix, s => s.Fix(Settings.PolarQuestions, PolarQuestion.Prefix, PolarQuestion.Suffix));
 
-        var verb = Syntax.Realize(language, Stranger, Asked(DogSleeps, null), "").Words.Single(w => w.Word.Root == language.Lexicon.Verb("sleep").Root).Word;
+        var verb = Syntax.Realize(language, Stranger, Asked(DogSleeps, null), "").Words.Single(w => w.Word.Root == language.WordCoiner.Verb("sleep").Root).Word;
         var glosses = verb.Morphemes.Select(m => m.Gloss).ToList();
         var (root, register, question) = (verb.Morphemes.ToList().FindIndex(m => m.Value is Root), glosses.FindIndex(g => g.Contains("POL")), glosses.FindIndex(g => g.Contains('Q')));
 

@@ -260,7 +260,7 @@ public class PhonologyTests
         Assert.All(GeneratedLanguages.Sample, language =>
         {
             var phonology = WithoutSoundChanges(language);
-            Assert.All(language.Vocabulary.Words, lexeme => Assert.Equal(lexeme.Root.Form, phonology.Realize(new Word([lexeme.Root])).Phonemes));
+            Assert.All(language.Lexicon.Words, lexeme => Assert.Equal(lexeme.Root.Form, phonology.Realize(new Word([lexeme.Root])).Phonemes));
         });
     }
 

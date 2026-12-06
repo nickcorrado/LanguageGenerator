@@ -35,7 +35,7 @@ public static class LanguageDescription
         output.WriteLine($"Sound changes: {(phonology.SoundChanges.Count + phonology.SyllableChanges.Count == 0 ? "none" : string.Join(", ", phonology.SoundChanges.Concat(phonology.SyllableChanges)))}");
         //the allophones its vocabulary's roots are said with, under each phoneme they're said for, in the inventory's order
         List<Phoneme> inventory = [.. phonology.Vowels, .. phonology.Consonants];
-        var allophones = lang.Vocabulary.Words.SelectMany(l => phonology.Realize(new Word([l.Root])).Segments).Where(s => s.Phoneme != s.Realizes)
+        var allophones = lang.Lexicon.Words.SelectMany(l => phonology.Realize(new Word([l.Root])).Segments).Where(s => s.Phoneme != s.Realizes)
             .GroupBy(s => s.Realizes).OrderBy(g => inventory.IndexOf(g.Key))
             .Select(g => $"/{g.Key.IpaSymbol}/ [{string.Join(" ", g.Select(s => s.Phoneme.IpaSymbol).Distinct())}]").ToList();
         if (allophones.Count > 0)
@@ -70,7 +70,7 @@ public static class LanguageDescription
         output.WriteLine($"Spelling: {orthography.Style?.ToString() ?? "IPA"}{stressMark}");
         output.WriteLine($"  {string.Join(", ", unusual)}");
         //its vocabulary's citation forms, spelled and then in IPA by syllable, with the stress marked
-        foreach (var lexeme in lang.Vocabulary.Words)
+        foreach (var lexeme in lang.Lexicon.Words)
         {
             var form = phonology.Realize(new Word([lexeme.Root]));
             var nounGender = lexeme.PartOfSpeech == PartOfSpeech.Noun && lang.GenderOf(lexeme) is { } g ? $", {g.Gloss}" : "";
@@ -170,7 +170,7 @@ public static class LanguageDescription
             var names = string.Join("/", region.Configurations);
             var described = lang.Configurations.Markers.TryGetValue(region.Head, out var marker)
                 ? marker.Value is SpatialAdposition a ? $"{marker} ({phonology.Realize(new Word([a.Adposition.Lexeme.Root])).Spell(orthography)})"
-                    : marker.Value is RelationalNoun n ? $"{marker} ({phonology.Realize(new Word([lang.Lexicon.Noun(n.Meaning).Root])).Spell(orthography)})"
+                    : marker.Value is RelationalNoun n ? $"{marker} ({phonology.Realize(new Word([lang.WordCoiner.Noun(n.Meaning).Root])).Spell(orthography)})"
                     : marker.ToString()
                 : "unmarked, like at";
             output.WriteLine($"{names}: {described}");
@@ -255,7 +255,7 @@ public static class LanguageDescription
             output.WriteLine($"Honorifics for whoever's spoken of ({politeness.Rule}): {string.Join(", ", honors.OfType<string>())}");
         }
         string Verbs(IReadOnlyList<string> meanings, Respect respect) =>
-            string.Join(", ", meanings.Select(m => $"{m} {phonology.Realize(new Word([lang.Lexicon.Verb(m, respect).Root])).Spell(orthography)}"));
+            string.Join(", ", meanings.Select(m => $"{m} {phonology.Realize(new Word([lang.WordCoiner.Verb(m, respect).Root])).Spell(orthography)}"));
         if (honoring.Words.Count > 0)
         {
             output.WriteLine($"Honorific verbs ({politeness.Rule}): {Verbs(honoring.Words, Respect.Honorific)}");
@@ -299,7 +299,7 @@ public static class LanguageDescription
         var existentialVerb = existential.Verb switch
         {
             LocationalExistential => "the copula that says where",
-            HaveExistential => $"'have', {SpelledWord(lang.Lexicon.Verb(Language.HaveMeaning))}",
+            HaveExistential => $"'have', {SpelledWord(lang.WordCoiner.Verb(Language.HaveMeaning))}",
             OwnExistential existentialWord => SpelledWord(existentialWord.Word),
         };
         var existentialSubject = existential.Subject switch
@@ -320,7 +320,7 @@ public static class LanguageDescription
             PredicativePossession.Genitive => "'my book is'",
             PredicativePossession.Topic => "'I, a book is', with the owner as a topic",
             PredicativePossession.With => "'I am with a book'",
-            PredicativePossession.Have => $"'have', {SpelledWord(lang.Lexicon.Verb(Language.HaveMeaning))}",
+            PredicativePossession.Have => $"'have', {SpelledWord(lang.WordCoiner.Verb(Language.HaveMeaning))}",
             _ => throw new InvalidOperationException(),
         });
         var copulaLike = lang.CopulaLikeVerbs;
@@ -355,13 +355,13 @@ public static class LanguageDescription
             var p => $"Passive: {p.Exponent.Marker.Spell(orthography)} after the verb",
         });
         var causatives = lang.Causatives;
-        var make = $"'make' {SpelledWord(lang.Lexicon.Verb(Language.MakeMeaning))}";
+        var make = $"'make' {SpelledWord(lang.WordCoiner.Verb(Language.MakeMeaning))}";
         output.WriteLine((causatives.Causative is { } causative ? $"Causatives: {OnVerb(causative)}, or {make} where indirect" : $"Causatives: {make}")
             + (causatives.Middle is { } middle ? $"; middle {OnVerb(middle)}" : "; no middle")
             + $"; {LeanOf(causatives.Lean)}, as " + string.Join(", ", ExampleVerbs.Where(v => v.Value.Spontaneity is not null)
                 .Select(v => $"'{v.Key}' {FormName(causatives.FormOf(v.Key, v.Value).GetValueOrDefault())}")));
         var reflexives = lang.Reflexives;
-        string Noun(string meaning) => $"'{meaning}' {SpelledWord(lang.Lexicon.Noun(meaning))}";
+        string Noun(string meaning) => $"'{meaning}' {SpelledWord(lang.WordCoiner.Noun(meaning))}";
         output.WriteLine("Reflexives: " + reflexives.Reflexive.Value switch
         {
             OwnReflexive => $"a word of their own, {Noun(Language.SelfMeaning)}",
@@ -545,7 +545,7 @@ public static class LanguageDescription
           accent, if any, so its affixes' accents decide
          */
         var free = phonology.Stress.Free;
-        var shown = lang.Paradigms.All.Select(p => (Paradigm: p, Lexeme: lang.Vocabulary.Words.Where(l => l.PartOfSpeech == p.PartOfSpeech).OrderBy(l => l.Root.Accent is null ? 0 : 1).First()))
+        var shown = lang.Paradigms.All.Select(p => (Paradigm: p, Lexeme: lang.Lexicon.Words.Where(l => l.PartOfSpeech == p.PartOfSpeech).OrderBy(l => l.Root.Accent is null ? 0 : 1).First()))
             .Append((pronouns.Paradigm, pronouns.For(new(Person.First, Number.Singular))));
         foreach (var (paradigm, lexeme) in shown)
         {

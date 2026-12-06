@@ -326,7 +326,7 @@ public class StressTests
     [Fact]
     public void Generate_GeneratedLanguages_StressOneSyllableOfEveryWord()
     {
-        Assert.All(GeneratedLanguages.Sample, l => Assert.All(l.Vocabulary.Words.Select(x => l.Phonology.Realize(new Word([x.Root]))), form =>
+        Assert.All(GeneratedLanguages.Sample, l => Assert.All(l.Lexicon.Words.Select(x => l.Phonology.Realize(new Word([x.Root]))), form =>
         {
             Assert.InRange(form.StressedSyllable!.Value, 0, form.Syllables.Count - 1);
             Assert.Equal(form.Syllables.Count > 1 ? 1 : 0, form.Transcribed().Count(c => c == 'ˈ'));
@@ -337,12 +337,12 @@ public class StressTests
     public void Generate_OnlyFreeStress_StoresAccents()
     {
         var free = GeneratedLanguages.With(spec => spec.Fix(Settings.FreeStress, true));
-        var roots = free.Vocabulary.Words.Select(x => x.Root).ToList();
+        var roots = free.Lexicon.Words.Select(x => x.Root).ToList();
 
         Assert.Contains(roots, r => r.Accent is not null);
         Assert.Contains(roots, r => r.Accent is null);
         Assert.All(roots, r => Assert.True(r.Accent is null || r.Accent < r.Form.Count(p => p is Vowel)));
-        Assert.All(GeneratedLanguages.Sample.Where(l => !l.Phonology.Stress.Free), l => Assert.All(l.Vocabulary.Words, x => Assert.Null(x.Root.Accent)));
+        Assert.All(GeneratedLanguages.Sample.Where(l => !l.Phonology.Stress.Free), l => Assert.All(l.Lexicon.Words, x => Assert.Null(x.Root.Accent)));
     }
 
     [Fact]

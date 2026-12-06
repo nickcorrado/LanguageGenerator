@@ -127,7 +127,7 @@ public class CoordinationTests
     [Fact]
     public void Realize_TwoNounsJoinedByAnd_AgreeAsADual()
     {
-        Assert.All(GeneratedLanguages.Sample.Where(l => !l.Genders.VerbsAgree || l.GenderOf(l.Lexicon.Noun("dog")) == l.GenderOf(l.Lexicon.Noun("cat"))), l =>
+        Assert.All(GeneratedLanguages.Sample.Where(l => !l.Genders.VerbsAgree || l.GenderOf(l.WordCoiner.Noun("dog")) == l.GenderOf(l.WordCoiner.Noun("cat"))), l =>
             Assert.Equal(VerbGloss(Saw(l, BareNoun("dog", Number.Dual))), VerbGloss(Saw(l, new Coordination(Conjunction.And, [Dog, Cat])))));
     }
 
@@ -142,7 +142,7 @@ public class CoordinationTests
         Assert.NotEmpty(mixed);
         Assert.All(mixed, l =>
         {
-            var masculine = new[] { "king", "woman" }.FirstOrDefault(n => l.GenderOf(l.Lexicon.Noun(n)) == Gender.Masculine);
+            var masculine = new[] { "king", "woman" }.FirstOrDefault(n => l.GenderOf(l.WordCoiner.Noun(n)) == Gender.Masculine);
             if (masculine is not null)
             {
                 Assert.Equal(VerbGloss(Saw(l, BareNoun(masculine, Number.Dual))), VerbGloss(Saw(l, new Coordination(Conjunction.And, [BareNoun("king", Number.Singular), BareNoun("woman", Number.Singular)]))));

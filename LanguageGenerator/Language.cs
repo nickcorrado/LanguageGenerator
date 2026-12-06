@@ -4,7 +4,7 @@
 /// A plain description of a language: everything Generator chose, and nothing about how.
 /// </summary>
 /*
-  except that the lexicon can coin roots for new meanings the way Generator would have, which
+  except that its word coiner can coin roots for new meanings the way Generator would have, which
   changes nothing anyone can see, and that a text's noun and verb classes make a copy of it that
   knows them
  */
@@ -12,9 +12,9 @@ public record Language
 {
     public required Phonology Phonology { get; init; }
     public required Orthography Orthography { get; init; }
+    public required WordCoiner WordCoiner { get; init; }
+    /// <summary>The words the language has whatever a text says. Its word coiner coins a root for any other.</summary>
     public required Lexicon Lexicon { get; init; }
-    /// <summary>The words the language has whatever a text says, which its lexicon coins a root for any other.</summary>
-    public required Vocabulary Vocabulary { get; init; }
     /// <summary>What a text's nouns name and its verbs mean, which Generator knows nothing of.</summary>
     public required WordClasses Classes { get; init; }
     /// <summary>How each part of speech inflects.</summary>
@@ -84,7 +84,7 @@ public record Language
     //'have', 'finish' and 'sit' are in the vocabulary, since the grammar uses them
     public Lexeme AuxiliaryVerb(AspectAuxiliary auxiliary, Aspectual aspect) => auxiliary.Verb switch
     {
-        AspectVerb.Have or AspectVerb.Finish or AspectVerb.Sit => Lexicon.Verb(AuxiliaryMeaning(auxiliary.Verb)!),
+        AspectVerb.Have or AspectVerb.Finish or AspectVerb.Sit => WordCoiner.Verb(AuxiliaryMeaning(auxiliary.Verb)!),
         AspectVerb.Be => Predication.CopulaFor(locational: aspect.Value is Viewpoint viewpoint && viewpoint == Viewpoint.Progressive),
         _ => throw new ArgumentOutOfRangeException(nameof(auxiliary), auxiliary.Verb, null),
     };
@@ -127,7 +127,7 @@ public record Language
     /*
       the plural of 'person', as Bantu is the plural of -ntu 'person' and Inuit of inuk. A language
       that doesn't mark the plural calls itself just 'person', as many do. It's read off the
-      lexicon, so it's always the word the language itself would say
+      word coiner, so it's always the word the language itself would say
      */
     public string Name => Capitalized(Endonym.Spell(Orthography));
 

@@ -76,7 +76,7 @@ public class PolitenessTests
             .Fix(Settings.PolitePredicatesByMeaning, byMeaning).Fix(Settings.AdjectiveAgreement, AdjectiveAgreement.Agreement)
             .Fix(Settings.PredicativeAdjectives, PredicativeAdjectives.Nonverbal).Fix(Settings.NounNumber, NounNumber.SingularPlural));
 
-        var big = Words(language, Stranger, YouAreBig).Single(w => w.Word.Root == language.Lexicon.Adjective("big").Root);
+        var big = Words(language, Stranger, YouAreBig).Single(w => w.Word.Root == language.WordCoiner.Adjective("big").Root);
 
         //the singular is often unmarked, so only the plural shows
         Assert.Equal(plural, big.Gloss.Contains("PL"));

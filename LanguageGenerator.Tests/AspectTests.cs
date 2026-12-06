@@ -51,7 +51,7 @@ public class AspectTests
         {
             var habitual = Realized(l, DogEatsFish.At(Tense.Past, Recurrence.Habitual));
             Assert.True(IndexOf(habitual, l.Predication.Copula.Root) >= 0);
-            Assert.Equal([l.Lexicon.Verb("eat").Root], habitual.Words[IndexOf(habitual, l.Lexicon.Verb("eat").Root)].Word.Morphemes.Select(m => m.Value as Root));
+            Assert.Equal([l.WordCoiner.Verb("eat").Root], habitual.Words[IndexOf(habitual, l.WordCoiner.Verb("eat").Root)].Word.Morphemes.Select(m => m.Value as Root));
         });
 
     [Theory]
@@ -62,7 +62,7 @@ public class AspectTests
         {
             var perfect = Realized(l, DogEatsFish.At(Tense.Past, RelativeTense.Perfect));
             var plain = Realized(l, DogEatsFish.At(Tense.Past, null));
-            var eat = l.Lexicon.Verb("eat").Root;
+            var eat = l.WordCoiner.Verb("eat").Root;
 
             Assert.Equal([eat], perfect.Words[IndexOf(perfect, eat)].Word.Morphemes.Select(m => m.Value as Root));
             //the auxiliary is inflected just as the plain verb was
@@ -75,7 +75,7 @@ public class AspectTests
         Assert.All((bool[])[true, false], objectFirst => Assert.All(Languages(AspectKind.Finish, AspectKind.None, s => s.ObjectFirst(objectFirst)), l =>
         {
             var perfect = Realized(l, DogEatsFish.At(Tense.Present, RelativeTense.Perfect));
-            Assert.True(IndexOf(perfect, "finish") > IndexOf(perfect, l.Lexicon.Verb("eat").Root));
+            Assert.True(IndexOf(perfect, "finish") > IndexOf(perfect, l.WordCoiner.Verb("eat").Root));
         }));
 
     [Fact]
@@ -83,7 +83,7 @@ public class AspectTests
         Assert.All((bool[])[true, false], objectFirst => Assert.All(Languages(AspectKind.Have, AspectKind.None, s => s.ObjectFirst(objectFirst)), l =>
         {
             var perfect = Realized(l, DogEatsFish.At(Tense.Present, RelativeTense.Perfect));
-            var before = IndexOf(perfect, "have") < IndexOf(perfect, l.Lexicon.Verb("eat").Root);
+            var before = IndexOf(perfect, "have") < IndexOf(perfect, l.WordCoiner.Verb("eat").Root);
             Assert.Equal(l.WordOrder.VerbPhraseDirectionality == HeadDirectionality.Initial, before);
         }));
 
@@ -103,7 +103,7 @@ public class AspectTests
             static bool Negated(Word word) => word.Morphemes.Any(m => m.Value is Affix { Grammemes: var g } && g.Contains(Polarity.Negative));
 
             Assert.True(Negated(hasNot.Words[IndexOf(hasNot, "have")].Word));
-            Assert.False(Negated(hasNot.Words[IndexOf(hasNot, l.Lexicon.Verb("eat").Root)].Word));
+            Assert.False(Negated(hasNot.Words[IndexOf(hasNot, l.WordCoiner.Verb("eat").Root)].Word));
         });
 
     [Fact]
@@ -114,7 +114,7 @@ public class AspectTests
         Assert.All(languages, l =>
         {
             var sentence = Realized(l, Declared(new Event(new Done(new Doing("eat", (Argument)new Promoted()), null), Fish, [], []), Tense.Past, RelativeTense.Perfect, false));
-            var morphemes = sentence.Words[IndexOf(sentence, l.Lexicon.Verb("eat").Root)].Word.Morphemes.Select(m => m.Value).ToList();
+            var morphemes = sentence.Words[IndexOf(sentence, l.WordCoiner.Verb("eat").Root)].Word.Morphemes.Select(m => m.Value).ToList();
             var root = morphemes.FindIndex(m => m is Root);
             var prefix = Assert.IsType<Bound>(l.Aspects.Perfect?.Value).Side == Side.Before;
             var passivePrefix = l.Passive!.Exponent.Side == Side.Before;
@@ -130,7 +130,7 @@ public class AspectTests
         {
             var sentence = Realized(l, DogEatsFish.At(Tense.Present, Viewpoint.Progressive));
             var at = sentence.Words.ToList().FindIndex(w => w.Word.Morphemes.Any(m => m.Value is Particle { Grammemes: [var g] } && g == Viewpoint.Progressive));
-            var eat = IndexOf(sentence, l.Lexicon.Verb("eat").Root);
+            var eat = IndexOf(sentence, l.WordCoiner.Verb("eat").Root);
             Assert.True(at >= 0);
             Assert.Equal(Assert.IsType<Free>(l.Aspects.Progressive?.Value).Side == Side.Before ? eat - 1 : eat + 1, at);
         });

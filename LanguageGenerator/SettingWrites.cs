@@ -286,7 +286,7 @@ internal static class SettingWrites
         : source == HumbleSource.None ? drawn with { Humbling = drawn.Humbling with { Pronoun = new PlainI() } }
         : throw NoForm($"A humble 'I' from {source}");
 
-    //honorific and humble verbs written in, from any draw, since their words are coined as the lexicon needs them
+    //honorific and humble verbs written in, from any draw, since their words are coined as they're needed
     public static Politeness WithHonorificVerbs(Politeness drawn, int count) =>
         drawn with { Honoring = drawn.Honoring with { Words = [.. Politeness.HonorificMeanings.Take(count)] } };
 

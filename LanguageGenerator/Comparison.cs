@@ -25,7 +25,7 @@ public record ConjoinedComparison;
 /*
   the verb is bare, as the second verb of a serial construction is, and its phrase goes where
   obliques go. It's coined with the comparison, so a clause with the verb exceed itself would get
-  the lexicon's own root, not this one
+  the word coiner's own root, not this one
  */
 public record ExceedComparison(Lexeme Exceed);
 

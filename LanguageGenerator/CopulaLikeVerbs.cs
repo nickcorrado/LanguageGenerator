@@ -26,7 +26,7 @@ public record CopulaLikeVerbs(Lexeme Become, Bound? Inchoative, Lexeme Remain, L
         _ => Seem,
     };
 
-    /// <summary>Every word it has, for the lexicon to keep roots from sounding like.</summary>
+    /// <summary>Every word it has, for the word coiner to keep roots from sounding like.</summary>
     public IEnumerable<Lexeme> Words => [Become, Remain, Seem, .. Senses];
 }
 

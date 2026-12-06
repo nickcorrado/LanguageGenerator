@@ -340,7 +340,7 @@ internal static class GeneratedLanguages
     //such word it applies to
     public static IEnumerable<Word> AllWords(Language language)
     {
-        var lexemes = language.Vocabulary.Words.Concat(language.Pronouns.Forms.Values.Distinct()).ToList();
+        var lexemes = language.Lexicon.Words.Concat(language.Pronouns.Forms.Values.Distinct()).ToList();
         foreach (var lexeme in lexemes)
         {
             yield return new Word([lexeme.Root]);
