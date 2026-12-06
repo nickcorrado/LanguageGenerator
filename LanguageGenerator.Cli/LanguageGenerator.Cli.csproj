@@ -8,6 +8,11 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <!-- the sentences a language's description shows, and their nouns and verbs, by file name -->
+  <ItemGroup>
+    <EmbeddedResource Include="Description\*.txt" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\LanguageGenerator\LanguageGenerator.csproj" />
     <ProjectReference Include="..\LanguageGenerator.Glossing\LanguageGenerator.Glossing.csproj" />

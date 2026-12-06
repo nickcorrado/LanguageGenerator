@@ -1,0 +1,8 @@
+# What the description's nouns name, as a noun file does (see docs/clause-format.md#noun-files).
+
+woman F
+person HUM
+dog ANIM
+cat ANIM
+bird ANIM
+fish ANIM

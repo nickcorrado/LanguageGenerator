@@ -65,7 +65,7 @@ It needs the .NET 11 SDK.
 dotnet run --project LanguageGenerator.Cli -- 11
 ```
 
-prints the language generated from seed 11: its phonology, spelling, lexicon, word order, paradigms and some example sentences. Leave out the seed to get a random one, which is printed first. Add `--phonetic`, here or to `translate`, to show how each sentence is said, in IPA, under it.
+prints the language generated from seed 11: its phonology, spelling, lexicon, word order, paradigms and the example sentences in [examples.clauses.txt](LanguageGenerator.Cli/Description/examples.clauses.txt), which is written in the clause format below. Leave out the seed to get a random one, which is printed first. Add `--phonetic`, here or to `translate`, to show how each sentence is said, in IPA, under it.
 
 ### Translating your own text
 

@@ -1,0 +1,10 @@
+# What the description's verbs mean, as a verb file does (see docs/clause-format.md#verb-files).
+
+like EMO
+want DESID
+know COG
+see PERC
+boil ALT.HIGH
+turn ALT.MID
+open ALT.LOW
+wash BODY
