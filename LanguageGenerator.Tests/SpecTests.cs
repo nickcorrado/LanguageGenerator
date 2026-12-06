@@ -96,7 +96,7 @@ public class SpecTests
             .Fix(Settings.Consonants, [Consonant.ʃ, Consonant.t, Consonant.k, Consonant.n, Consonant.m])
             .Fix(Settings.SyllableTemplate, SyllableTemplates.CV)
             .Fix(Settings.ConsonantDropoff, 0.5));
-        var counts = language.Lexicon.SelectMany(l => l.Root.Form).OfType<Consonant>().GroupBy(c => c).ToDictionary(g => g.Key, g => g.Count());
+        var counts = language.Vocabulary.Words.SelectMany(l => l.Root.Form).OfType<Consonant>().GroupBy(c => c).ToDictionary(g => g.Key, g => g.Count());
 
         Assert.Equal(Consonant.ʃ, counts.MaxBy(kv => kv.Value).Key);
     }
@@ -117,7 +117,7 @@ public class SpecTests
 
         Assert.DoesNotContain(Consonant.θ, language.Phonology.Allophones);
         Assert.Contains(Consonant.ɸ, language.Phonology.Allophones);
-        Assert.DoesNotContain(language.Lexicon, l => language.Phonology.Realize(new Word([l.Root])).Phonemes.Contains(Consonant.θ));
+        Assert.DoesNotContain(language.Vocabulary.Words, l => language.Phonology.Realize(new Word([l.Root])).Phonemes.Contains(Consonant.θ));
     }
 
     //forbidding a sound as a phoneme leaves it free as an allophone

@@ -133,7 +133,7 @@ public class ComparisonTests
         {
             var exceed = ((ExceedComparison)l.Comparison.Value!).Exceed;
             Assert.Equal(PartOfSpeech.Verb, exceed.PartOfSpeech);
-            Assert.DoesNotContain(l.Lexicon.Where(x => x.PartOfSpeech == PartOfSpeech.Verb), x => x.Root.Form.SequenceEqual(exceed.Root.Form));
+            Assert.DoesNotContain(l.Vocabulary.Words.Where(x => x.PartOfSpeech == PartOfSpeech.Verb), x => x.Root.Form.SequenceEqual(exceed.Root.Form));
         });
 
     [Fact]

@@ -33,9 +33,9 @@ public static class LanguageDescription
         var phonology = lang.Phonology;
         output.WriteLine(phonology.SyllableRule);
         output.WriteLine($"Sound changes: {(phonology.SoundChanges.Count + phonology.SyllableChanges.Count == 0 ? "none" : string.Join(", ", phonology.SoundChanges.Concat(phonology.SyllableChanges)))}");
-        //the allophones the roots are said with, under each phoneme they're said for, in the inventory's order
+        //the allophones its vocabulary's roots are said with, under each phoneme they're said for, in the inventory's order
         List<Phoneme> inventory = [.. phonology.Vowels, .. phonology.Consonants];
-        var allophones = lang.Lexicon.SelectMany(l => phonology.Realize(new Word([l.Root])).Segments).Where(s => s.Phoneme != s.Realizes)
+        var allophones = lang.Vocabulary.Words.SelectMany(l => phonology.Realize(new Word([l.Root])).Segments).Where(s => s.Phoneme != s.Realizes)
             .GroupBy(s => s.Realizes).OrderBy(g => inventory.IndexOf(g.Key))
             .Select(g => $"/{g.Key.IpaSymbol}/ [{string.Join(" ", g.Select(s => s.Phoneme.IpaSymbol).Distinct())}]").ToList();
         if (allophones.Count > 0)
@@ -69,8 +69,8 @@ public static class LanguageDescription
         };
         output.WriteLine($"Spelling: {orthography.Style?.ToString() ?? "IPA"}{stressMark}");
         output.WriteLine($"  {string.Join(", ", unusual)}");
-        //citation forms, spelled and then in IPA by syllable, with the stress marked
-        foreach (var lexeme in lang.Lexicon)
+        //its vocabulary's citation forms, spelled and then in IPA by syllable, with the stress marked
+        foreach (var lexeme in lang.Vocabulary.Words)
         {
             var form = phonology.Realize(new Word([lexeme.Root]));
             var nounGender = lexeme.PartOfSpeech == PartOfSpeech.Noun && lang.GenderOf(lexeme) is { } g ? $", {g.Gloss}" : "";
@@ -538,13 +538,14 @@ public static class LanguageDescription
         var orthography = lang.Orthography;
         var pronouns = lang.Pronouns;
         /*
-          each paradigm, shown on the first lexeme that uses it, and the pronouns' on 1SG. Spelled surface
-          forms come first, with the underlying form after them in IPA wherever a sound change or cluster repair
-          changed something. Where stress is free, each form's transcription shows where its stress
-          falls, on the first lexeme whose root stores no accent, if any, so its affixes' accents decide
+          each paradigm, shown on the first word in its vocabulary that uses it, and the pronouns' on
+          1SG. Spelled surface forms come first, with the underlying form after them in IPA wherever a
+          sound change or cluster repair changed something. Where stress is free, each form's
+          transcription shows where its stress falls, on the first such word whose root stores no
+          accent, if any, so its affixes' accents decide
          */
         var free = phonology.Stress.Free;
-        var shown = lang.Paradigms.All.Select(p => (Paradigm: p, Lexeme: lang.Lexicon.Where(l => l.PartOfSpeech == p.PartOfSpeech).OrderBy(l => l.Root.Accent is null ? 0 : 1).First()))
+        var shown = lang.Paradigms.All.Select(p => (Paradigm: p, Lexeme: lang.Vocabulary.Words.Where(l => l.PartOfSpeech == p.PartOfSpeech).OrderBy(l => l.Root.Accent is null ? 0 : 1).First()))
             .Append((pronouns.Paradigm, pronouns.For(new(Person.First, Number.Singular))));
         foreach (var (paradigm, lexeme) in shown)
         {

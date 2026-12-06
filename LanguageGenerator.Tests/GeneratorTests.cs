@@ -70,7 +70,7 @@ public class GeneratorTests
     }
 
     [Fact]
-    public void Generate_AnyLanguage_HasTheWholeLexiconAndAMarkerForEveryRole()
+    public void Generate_AnyLanguage_HasTheWholeVocabularyAndAMarkerForEveryRole()
     {
         Assert.All(GeneratedLanguages.Sample, l =>
         {
@@ -79,9 +79,9 @@ public class GeneratorTests
             var relational = l.Configurations.Markers.Values.Select(m => m.Value).OfType<RelationalNoun>().Select(n => n.Meaning).Distinct().ToList();
             //and the nouns it says reflexives and reciprocals with
             var kinds = Indefinites.Kinds.Select(Indefinites.NounFor).Concat(l.Reflexives.Nouns).Distinct().Except(["person"]).Except(relational).Count();
-            Assert.Equal(11 + relational.Count + kinds, l.Lexicon.Count(x => x.PartOfSpeech == PartOfSpeech.Noun));
+            Assert.Equal(11 + relational.Count + kinds, l.Vocabulary.Words.Count(x => x.PartOfSpeech == PartOfSpeech.Noun));
             //with the verb an aspect's auxiliary is, where it's 'have', 'finish' or 'sit'
-            var basic = l.Lexicon.Where(x => x.PartOfSpeech == PartOfSpeech.Verb).Select(x => x.Root.Meaning).ToList();
+            var basic = l.Vocabulary.Words.Where(x => x.PartOfSpeech == PartOfSpeech.Verb).Select(x => x.Root.Meaning).ToList();
             //and 'have', where it says what someone has, and 'make', which says a causing the language can't say compactly
             var auxiliaries = ((AspectMarking?[])[l.Aspects.Perfect, l.Aspects.Progressive]).Select(m => m?.Value is AspectAuxiliary a ? Language.AuxiliaryMeaning(a.Verb) : null)
                 .Append(l.PredicativePossession == PredicativePossession.Have ? Language.HaveMeaning : null).Append(Language.MakeMeaning).OfType<string>().Distinct().ToList();
@@ -101,14 +101,14 @@ public class GeneratorTests
     public void Generate_AnyLanguage_HasRootsOfOneToMaxSyllables()
     {
         //every syllable has exactly one vowel, so a root has as many syllables as vowels
-        Assert.All(GeneratedLanguages.Sample.SelectMany(l => l.Lexicon), x =>
+        Assert.All(GeneratedLanguages.Sample.SelectMany(l => l.Vocabulary.Words), x =>
             Assert.InRange(x.Root.Form.Count(p => p is Vowel), 1, Generator.MaxRootSyllables));
     }
 
     [Fact]
     public void GenerateLexicon_GeneratedLanguages_NeverPutTwoVowelsTogetherInsideARoot()
     {
-        Assert.All(GeneratedLanguages.Sample.SelectMany(l => l.Lexicon), lexeme =>
+        Assert.All(GeneratedLanguages.Sample.SelectMany(l => l.Vocabulary.Words), lexeme =>
             Assert.DoesNotContain(lexeme.Root.Form.Zip(lexeme.Root.Form.Skip(1)), pair => pair.First is Vowel && pair.Second is Vowel));
     }
 

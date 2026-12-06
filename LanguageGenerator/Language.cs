@@ -9,6 +9,8 @@ public class Language
     public required Phonology Phonology { get; init; }
     public required Orthography Orthography { get; init; }
     public required Lexicon Lexicon { get; init; }
+    /// <summary>The words the language has whatever a text says, which its lexicon coins a root for any other.</summary>
+    public required Vocabulary Vocabulary { get; init; }
     /// <summary>How each part of speech inflects.</summary>
     public required Paradigms Paradigms { get; init; }
     public required MorphologicalProfile MorphologicalProfile { get; init; }

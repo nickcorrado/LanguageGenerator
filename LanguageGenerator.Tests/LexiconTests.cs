@@ -1,7 +1,7 @@
 ﻿namespace LanguageGenerator.Tests;
 
-//these generate their own languages rather than use GeneratedLanguages.Sample, since coining
-//words adds to a lexicon, and the sample is shared
+//these generate their own languages rather than use GeneratedLanguages.Sample, since they check
+//how a root comes out the first time it's asked for
 public class LexiconTests
 {
     private static Language Fresh(int seed) => Generator.Generate(seed, LanguageSpec.Free);
@@ -32,12 +32,8 @@ public class LexiconTests
         foreach (var seed in Enumerable.Range(0, 100))
         {
             var language = Fresh(seed);
-            foreach (var i in Enumerable.Range(0, 30))
-            {
-                language.Lexicon.Noun($"thing{i}");
-                language.Lexicon.Adjective($"quality{i}");
-                language.Lexicon.Verb($"doing{i}");
-            }
+            var coined = Enumerable.Range(0, 30)
+                .SelectMany(i => new[] { language.Lexicon.Noun($"thing{i}"), language.Lexicon.Adjective($"quality{i}"), language.Lexicon.Verb($"doing{i}") }).ToList();
             var numerals = language.Numerals.Words.Values.Append(language.Numerals.Many).OfType<Lexeme>();
             var copulas = new[] { language.Predication.Copula, language.Predication.LocationalCopula }.OfType<Lexeme>();
             (PartOfSpeech PartOfSpeech, IEnumerable<Lexeme> Avoided)[] slots =
@@ -46,45 +42,26 @@ public class LexiconTests
             foreach (var (partOfSpeech, avoided) in slots)
             {
                 var taken = avoided.Select(l => Surface(language, l.Root)).ToHashSet();
-                Assert.All(language.Lexicon.Where(l => l.PartOfSpeech == partOfSpeech), l => Assert.DoesNotContain(Surface(language, l.Root), taken));
+                Assert.All(language.Vocabulary.Words.Concat(coined).Where(l => l.PartOfSpeech == partOfSpeech), l => Assert.DoesNotContain(Surface(language, l.Root), taken));
             }
         }
     }
 
     [Fact]
-    public void Coin_InAFrozenLexicon_Throws_ButKnownWordsAreStillThere()
+    public void Vocabulary_AnyWord_IsTheLexiconsWordForItsMeaning()
     {
-        var lexicon = Fresh(3).Lexicon;
-        var dog = lexicon.Noun("dog");
-        lexicon.Freeze();
+        var language = Fresh(3);
+        language.Lexicon.Noun("dragon");
 
-        Assert.Same(dog, lexicon.Noun("dog"));
-        Assert.Contains("frozen", Assert.Throws<InvalidOperationException>(() => lexicon.Noun("dragon")).Message);
-    }
-
-    [Fact]
-    public void Coin_NewWords_LeaveTheBasicWordsAlone()
-    {
-        var plain = Fresh(3);
-        var extended = Fresh(3);
-        extended.Lexicon.Noun("dragon");
-        extended.Lexicon.Verb("fly");
-
-        Assert.Equal(plain.Lexicon.Select(x => x.Root.Form), extended.Lexicon.Take(plain.Lexicon.Count()).Select(x => x.Root.Form));
+        Assert.All(language.Vocabulary.Words, word => Assert.Same(word, language.Lexicon[word.Root.Meaning, word.PartOfSpeech]));
     }
 
     [Fact]
     public void Lookup_SameMeaningTwice_CoinsItOnce()
     {
         var lexicon = Fresh(3).Lexicon;
-        var count = lexicon.Count();
 
-        var first = lexicon.Noun("dragon");
-        var second = lexicon.Noun("dragon");
-
-        Assert.Same(first, second);
-        Assert.Equal(count + 1, lexicon.Count());
-        Assert.Same(first, lexicon.Last());
+        Assert.Same(lexicon.Noun("dragon"), lexicon.Noun("dragon"));
     }
 
     [Fact]
@@ -111,7 +88,6 @@ public class LexiconTests
         var actual = meanings.AsParallel().AsOrdered().Select(m => parallel.Noun(m).Root.Form).ToList();
 
         Assert.Equal(expected, actual);
-        Assert.Equal(serial.Count(), parallel.Count());
     }
 
     [Fact]

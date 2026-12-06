@@ -15,8 +15,7 @@ public static partial class Generator
       redrawn from that same Random, a few times at most, if it sounds like a closed-class word that
       fills the same slot, as a pronoun does a noun's, a numeral an adjective's and a copula a verb's:
       'the person saw' and 'you saw' shouldn't sound alike. Homophones in different slots, like
-      English there and their, are left alone, as languages leave them. The basic meanings are
-      coined up front so that there are words to show
+      English there and their, are left alone, as languages leave them
      */
     public static Lexicon GenerateLexicon(int seed, double extraSyllables, Phonology phonology, IReadOnlyDictionary<PartOfSpeech, IEnumerable<Lexeme>> closedClasses)
     {
@@ -36,23 +35,42 @@ public static partial class Generator
             }
             return root;
         });
-        foreach (var meaning in NounMeanings)
-        {
-            lexicon.Noun(meaning);
-        }
-        foreach (var meaning in VerbMeanings)
-        {
-            lexicon.Verb(meaning);
-        }
-        foreach (var meaning in AdjectiveMeanings)
-        {
-            lexicon.Adjective(meaning);
-        }
-        foreach (var meaning in AdverbMeanings)
-        {
-            lexicon.Adverb(meaning);
-        }
         return lexicon;
+    }
+
+    /*
+      the words the language has whatever a text says: the basic meanings, so there are words to
+      show, with the honorific and humble words for the basic verbs, and the words its grammar uses,
+      which it has whether or not a text says them
+     */
+    public static Vocabulary GenerateVocabulary(Lexicon lexicon, Configurations configurations, Aspects aspects, Reflexives reflexives, PredicativePossession predicativePossession, Politeness politeness)
+    {
+        List<Lexeme> words = [.. NounMeanings.Select(lexicon.Noun), .. VerbMeanings.Select(lexicon.Verb), .. AdjectiveMeanings.Select(lexicon.Adjective), .. AdverbMeanings.Select(lexicon.Adverb)];
+        //a relational noun is an ordinary noun, so 'the top of the hill' and 'on the hill' can share a word
+        words.AddRange(configurations.Markers.Values.Select(m => m.Value).OfType<RelationalNoun>().Select(n => lexicon.Noun(n.Meaning)));
+        //so are the nouns indefinite pronouns can be made from, as 'some person' is 'someone'
+        words.AddRange(Indefinites.Kinds.Select(kind => lexicon.Noun(Indefinites.NounFor(kind))));
+        //and the verbs an aspect's auxiliary is, as English 'has gone' needs 'have'
+        foreach (var marking in (AspectMarking?[])[aspects.Perfect, aspects.Progressive, aspects.Habitual])
+        {
+            if (marking?.Value is AspectAuxiliary auxiliary && Language.AuxiliaryMeaning(auxiliary.Verb) is { } meaning)
+            {
+                words.Add(lexicon.Verb(meaning));
+            }
+        }
+        //and 'make', which says a causing the language can't say compactly
+        words.Add(lexicon.Verb(Language.MakeMeaning));
+        //and the nouns it says reflexives and reciprocals with
+        words.AddRange(reflexives.Nouns.Select(lexicon.Noun));
+        //and 'have' where it says what someone has, which is the only place it says that something is or makes a perfect
+        if (predicativePossession == PredicativePossession.Have)
+        {
+            words.Add(lexicon.Verb(Language.HaveMeaning));
+        }
+        words.AddRange(VerbMeanings.Where(politeness.Honoring.Words.Contains).Select(meaning => lexicon.Verb(meaning, Respect.Honorific)));
+        words.AddRange(VerbMeanings.Where(politeness.Humbling.Words.Contains).Select(meaning => lexicon.Verb(meaning, Respect.Humble)));
+        //a word asked for twice, as a reflexive's 'head' may be a relational noun too, is listed where it was first
+        return new Vocabulary([.. words.Distinct()]);
     }
 
     public const int MaxRootSyllables = 5;

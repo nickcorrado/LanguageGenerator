@@ -1,29 +1,31 @@
-﻿using System.Collections;
+﻿using System.Collections.Concurrent;
 
 namespace LanguageGenerator;
 
 /// <summary>
-/// A language's words. It isn't a closed list: asking for a meaning it doesn't have coins a root
-/// for it.
+/// A language's word for any meaning. It isn't a list: asking for a meaning gives the root the
+/// language has for it, coined the first time it's asked for.
 /// </summary>
 /*
   each root depends only on the language and the meaning, so asking for words in any order, or for
-  any number of other words first, gives the same roots. That means accidental homophones are
-  possible, as they are in real languages; avoiding them would make each root depend on the others.
-  Generator does keep roots from sounding like closed-class words in the same slot, which are all
-  known before any root is coined. Enumerating gives the words coined so far, in the order they were
-  first asked for
+  any number of other words first, gives the same roots, and which have been coined can't be seen:
+  the words a language has whatever a text says are its Vocabulary. That means accidental homophones
+  are possible, as they are in real languages; avoiding them would make each root depend on the
+  others. Generator does keep roots from sounding like closed-class words in the same slot, which
+  are all known before any root is coined
  */
-public class Lexicon : IEnumerable<Lexeme>
+public class Lexicon
 {
     private readonly Func<string, PartOfSpeech, Root> coin;
-    private readonly Dictionary<(string Meaning, PartOfSpeech PartOfSpeech), Lexeme> lexemes = [];
-    private readonly List<Lexeme> inOrder = [];
+    /*
+      the roots coined so far, which threads can share: two asking for a new meaning at once coin the
+      same root, and the one stored first is the one both get
+     */
+    private readonly ConcurrentDictionary<(string Meaning, PartOfSpeech PartOfSpeech), Lexeme> lexemes = new();
     private readonly Dictionary<string, SemanticClass> classes = [];
     private readonly Dictionary<string, VerbClass> verbClasses = [];
-    //languages are shared between threads, as in the tests, and asking for a word can add one
+    //languages are shared between threads, as in the tests, and classifying adds to these
     private readonly Lock gate = new();
-    private bool frozen;
 
     public Lexicon(Func<string, PartOfSpeech, Root> coin)
     {
@@ -32,36 +34,8 @@ public class Lexicon : IEnumerable<Lexeme>
 
     //the lexeme with this meaning, like "dog", coining it if it's new. A meaning that's more than
     //one part of speech, like fire, is a separate lexeme for each
-    public Lexeme this[string meaning, PartOfSpeech partOfSpeech]
-    {
-        get
-        {
-            lock (gate)
-            {
-                if (!lexemes.TryGetValue((meaning, partOfSpeech), out var lexeme))
-                {
-                    if (frozen)
-                    {
-                        throw new InvalidOperationException($"The lexicon is frozen, so it can't coin '{meaning}' ({partOfSpeech}).");
-                    }
-                    lexeme = new Lexeme(coin(meaning, partOfSpeech), partOfSpeech);
-                    lexemes.Add((meaning, partOfSpeech), lexeme);
-                    inOrder.Add(lexeme);
-                }
-                return lexeme;
-            }
-        }
-    }
-
-    //from now on, asking for a meaning it doesn't have throws instead of coining it, for a lexicon
-    //that's shared and mustn't grow, like the tests' sample of languages
-    public void Freeze()
-    {
-        lock (gate)
-        {
-            frozen = true;
-        }
-    }
+    public Lexeme this[string meaning, PartOfSpeech partOfSpeech] =>
+        lexemes.GetOrAdd((meaning, partOfSpeech), key => new Lexeme(coin(key.Meaning, key.PartOfSpeech), key.PartOfSpeech));
 
     //what these nouns name, as a noun file says. This never touches a root, only what a language
     //makes of it. Texts can each bring their own list, as long as they agree
@@ -128,14 +102,4 @@ public class Lexicon : IEnumerable<Lexeme>
     public Lexeme Adjective(string meaning) => this[meaning, PartOfSpeech.Adjective];
     public Lexeme Adverb(string meaning) => this[meaning, PartOfSpeech.Adverb];
     public Lexeme Interjection(string meaning) => this[meaning, PartOfSpeech.Interjection];
-
-    public IEnumerator<Lexeme> GetEnumerator()
-    {
-        lock (gate)
-        {
-            return inOrder.ToList().GetEnumerator();
-        }
-    }
-
-    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }
