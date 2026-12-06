@@ -77,7 +77,7 @@ public class PredicationSettingTests
         Assert.All(Enumerable.Range(0, 10).Select(seed => Generator.Generate(seed, LanguageSpec.Free.Fix(Settings.PredicativePossession, possession))), l =>
         {
             Assert.Equal(possession, l.PredicativePossession);
-            Assert.Equal(possession == PredicativePossession.Have, l.Lexicon.Any(x => x.Root.Meaning == Language.HaveMeaning));
+            Assert.Equal(possession == PredicativePossession.Have, l.Lexicon.Words.Any(x => x.Root.Meaning == Language.HaveMeaning));
         });
     }
 

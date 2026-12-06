@@ -32,7 +32,7 @@ public class PhaseTests
             var phase = Aspects.PhaseOf(verb)!;
             var sentence = Realized(l, Phased(verb, Tense.Past, Viewpoint.Perfective, DogEatsFish, negative: false));
             var plain = Realized(l, DogEatsFish.At(Tense.Past, Viewpoint.Perfective));
-            var eat = l.Lexicon.Verb("eat").Root;
+            var eat = l.WordCoiner.Verb("eat").Root;
 
             Assert.Equal(-1, IndexOf(sentence, verb));
             if (kind == AspectKind.Affix)
@@ -110,7 +110,7 @@ public class PhaseTests
         {
             var sentence = Realized(l, Phased("stop", Tense.Past, Viewpoint.Perfective, DogEatsFish, negative: true));
             var plain = Realized(l, DogEatsFish.At(Tense.Past, Viewpoint.Perfective).Not());
-            var eat = l.Lexicon.Verb("eat").Root;
+            var eat = l.WordCoiner.Verb("eat").Root;
 
             Assert.Equal(plain.Words[IndexOf(plain, eat)].Gloss, sentence.Words[IndexOf(sentence, eat)].Gloss.Replace("-CESS", "").Replace("CESS-", ""));
         });
@@ -125,7 +125,7 @@ public class PhaseTests
         {
             var begun = Declared(new Event(new Done(new Doing("eat", (Argument)new Promoted()), null), Dog, [], []), Tense.Present, null, false);
             var sentence = Realized(l, Phased("begin", Tense.Past, RelativeTense.Perfect, begun, negative: false));
-            var morphemes = sentence.Words[IndexOf(sentence, l.Lexicon.Verb("eat").Root)].Word.Morphemes.Select(m => m.Value).ToList();
+            var morphemes = sentence.Words[IndexOf(sentence, l.WordCoiner.Verb("eat").Root)].Word.Morphemes.Select(m => m.Value).ToList();
             int Distance(Grammeme grammeme) => Math.Abs(morphemes.FindIndex(m => m is Affix { Grammemes: var g } && g.Contains(grammeme)) - morphemes.FindIndex(m => m is Root));
 
             //each nearer the root than the one before, where they're on the same side of it
@@ -148,7 +148,7 @@ public class PhaseTests
             var main = Declared(new Event(new Doing("sleep", null), BareNoun("cat", Number.Singular), [], []), Tense.Present, null, false);
             var sentence = Realized(l, Under(main, Subordinator.If, Phased("begin", Tense.Present, null, DogEatsFish, negative: false), false));
 
-            Assert.Contains(l.Subordination.Markers[Subordinator.If].Marker, sentence.Words[IndexOf(sentence, l.Lexicon.Verb("eat").Root)].Word.Morphemes);
+            Assert.Contains(l.Subordination.Markers[Subordinator.If].Marker, sentence.Words[IndexOf(sentence, l.WordCoiner.Verb("eat").Root)].Word.Morphemes);
         });
 
     [Fact]
@@ -159,7 +159,7 @@ public class PhaseTests
             var sentence = Realized(l, Declared(new Event(new Doing("want", wanted), Dog, [], []), Tense.Present, null, false));
 
             Assert.Equal(-1, IndexOf(sentence, "begin"));
-            Assert.True(Marks(sentence.Words[IndexOf(sentence, l.Lexicon.Verb("eat").Root)].Word, Phase.Inceptive));
+            Assert.True(Marks(sentence.Words[IndexOf(sentence, l.WordCoiner.Verb("eat").Root)].Word, Phase.Inceptive));
         });
 
     [Theory]

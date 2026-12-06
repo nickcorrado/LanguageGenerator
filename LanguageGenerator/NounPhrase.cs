@@ -2,7 +2,7 @@ namespace LanguageGenerator;
 
 /*
   what a sentence means, independent of any language: words are meanings, like "dog", which each
-  language's lexicon turns into its own roots. Syntax realizes it in a language
+  language's word coiner turns into its own roots. Syntax realizes it in a language
  */
 /// <summary>
 /// A noun or an indefinite pronoun, a relative clause saying more of it, if it has one, as in 'the

@@ -131,6 +131,8 @@ A language with free stress marks it where its rule wouldn't put it, as Spanish 
 
 Roots are built from legal syllables. Root length follows a displaced Poisson whose mean is set by sampling surface forms until roots rarely sound alike, so languages with simple syllables, or sound changes that merge a lot, have longer words.
 
-The lexicon is open: asking for a meaning it doesn't have coins a root, seeded from the language and the meaning alone, so a word comes out the same however much other text has been translated. A language calls itself by its word for 'people', the plural of 'person', as *Bantu* and *Inuit* do.
+Any meaning has a word: asking for one the language has no word for yet coins a root, seeded from the language and the meaning alone, so a word comes out the same however much other text has been translated. A language calls itself by its word for 'people', the plural of 'person', as *Bantu* and *Inuit* do.
+
+The words a language has whatever a text says are its lexicon: a few basic words, so there are words to show, as 'dog', 'see' and 'big', with the honorific and humble words for the basic verbs, and the words its grammar uses, as a relational noun for 'under', the nouns its indefinites are made from, an aspect's auxiliary, 'make', and 'have' where it says what someone has. A word coined for a text is never added to it, so which words a text has asked for can't be seen, and translating changes nothing about the language. Neither do a text's noun and verb files, which are said with a copy of the language that knows them.
 
 A root is redrawn if it would sound like a closed-class word that fills the same slot (a noun like a pronoun, an adjective like a numeral, a verb like a copula), since those would be confused. Homophones in different slots, like English *there* and *their*, are left alone, as languages leave them.

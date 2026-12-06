@@ -108,8 +108,8 @@ public static class Syntax
     {
         Standalone standalone => Cited(speech, standalone.Argument),
         Oblique oblique => Oblique(speech, oblique),
-        Interjection interjection => [new Word([speech.Language.Lexicon.Interjection(interjection.Meaning).Root])],
-        Answer answer => [new Word([speech.Language.Lexicon.Interjection(answer.Meaning).Root])],
+        Interjection interjection => [new Word([speech.Language.WordCoiner.Interjection(interjection.Meaning).Root])],
+        Answer answer => [new Word([speech.Language.WordCoiner.Interjection(answer.Meaning).Root])],
         Heading => throw new ArgumentException("A heading is said only as a sentence of its own.", nameof(fragment)),
     };
 
@@ -503,7 +503,7 @@ public static class Syntax
             return own.Word;
         }
         var words = speech.Language.Questions.Words;
-        return head.Value is IndefinitePronoun { Kind: Ontology.Person } || speech.Language.Lexicon.ClassOf(head.Meaning) is SemanticClass.Male or SemanticClass.Female or SemanticClass.Human
+        return head.Value is IndefinitePronoun { Kind: Ontology.Person } || speech.Language.Classes.ClassOf(head.Meaning) is SemanticClass.Male or SemanticClass.Female or SemanticClass.Human
                 ? words[InterrogativeWord.Who]
             : role is Role.Location or Role.Goal or Role.Source ? words[InterrogativeWord.Where]
             : words[InterrogativeWord.What];
@@ -757,7 +757,7 @@ public static class Syntax
     //the marker a verb takes in place of a reflexive or a reciprocal object, or null where it's said as a word
     private static VerbLayer? OnVerb(Speech speech, string verb, Argument @object)
     {
-        var middle = speech.Language.Lexicon.VerbClassOf(verb) is { Bodily: true } && speech.Language.Causatives.Middle is { } bound ? new VerbMarker(bound, Reach.Root) : (VerbLayer?)null;
+        var middle = speech.Language.Classes.VerbClassOf(verb) is { Bodily: true } && speech.Language.Causatives.Middle is { } bound ? new VerbMarker(bound, Reach.Root) : (VerbLayer?)null;
         return @object.Value switch
         {
             Itself => middle,
@@ -818,7 +818,7 @@ public static class Syntax
     private static VerbLayer? Uncaused(Speech speech, string verb)
     {
         var causatives = speech.Language.Causatives;
-        return causatives.FormOf(verb, speech.Language.Lexicon.VerbClassOf(verb)) is AlternationForm.Anticausative or AlternationForm.Equipollent && causatives.Middle is { } middle
+        return causatives.FormOf(verb, speech.Language.Classes.VerbClassOf(verb)) is AlternationForm.Anticausative or AlternationForm.Equipollent && causatives.Middle is { } middle
             ? (VerbLayer)new VerbMarker(middle, Reach.Root)
             : (VerbLayer?)null;
     }
@@ -844,7 +844,7 @@ public static class Syntax
         }
         var causatives = speech.Language.Causatives;
         ValueList<VerbLayer> affix = causatives.Causative is { } causative ? [new VerbMarker(causative, Reach.Root)] : [];
-        return causatives.FormOf(doing.Verb, speech.Language.Lexicon.VerbClassOf(doing.Verb)) switch
+        return causatives.FormOf(doing.Verb, speech.Language.Classes.VerbClassOf(doing.Verb)) switch
         {
             AlternationForm.Causative or AlternationForm.Equipollent => (doing.Verb, affix),
             AlternationForm.Anticausative or AlternationForm.Labile => (doing.Verb, []),
@@ -925,7 +925,7 @@ public static class Syntax
     }
 
     //whether the language says this verb with its experiencer marked, as Spanish says gustar 'please'
-    private static bool Inverts(Speech speech, string verb) => speech.Language.Experiencers.Inverts(verb, speech.Language.Lexicon.VerbClassOf(verb));
+    private static bool Inverts(Speech speech, string verb) => speech.Language.Experiencers.Inverts(verb, speech.Language.Classes.VerbClassOf(verb));
 
     /*
       a verb of feeling with its experiencer marked as the language marks one, and what's felt as
@@ -1261,13 +1261,13 @@ public static class Syntax
         switch (adverbial)
         {
             case Adverb adverb:
-                return [new Word([speech.Language.Lexicon.Adverb(adverb.Meaning).Root])];
+                return [new Word([speech.Language.WordCoiner.Adverb(adverb.Meaning).Root])];
             //a standard's manner is left out where it's the comparison's, as in 'than they started before'
             case Manner { Adjective.Grade.Value: DegreeGap }:
                 return [];
             case Manner manner:
             {
-                var root = speech.Language.Lexicon.Adjective(manner.Adjective.Meaning).Root;
+                var root = speech.Language.WordCoiner.Adjective(manner.Adjective.Meaning).Root;
                 IReadOnlyList<Word> adjective = [new Word([root])];
                 var words = speech.Language.Manner is { } marker ? marker.Place(adjective, 0, Reach.Root) : adjective;
                 return WithStandards(speech, Graded(speech, words, root, manner.Adjective), Standards(manner.Adjective));
@@ -1428,7 +1428,7 @@ public static class Syntax
               finite verb
              */
             IReadOnlyList<VerbLayer> derived = inchoative is { } affix ? [new VerbMarker(affix, Reach.Root)] : [];
-            var lexemes = adjectives.Select(a => speech.Language.Lexicon.Adjective(a.Meaning)).ToList();
+            var lexemes = adjectives.Select(a => speech.Language.WordCoiner.Adjective(a.Meaning)).ToList();
             var verbs = lexemes.Select(lexeme => Be(lexeme with { PartOfSpeech = PartOfSpeech.Verb }, derived)).ToList();
             var predicate = Join(adjectives.Select((a, i) => Graded(speech, Linearized(speech, verbs[i]), lexemes[i].Root, a)), between);
             return new(Flat(Order(speech.Language.WordOrder, subjectWords, Standing(predicate), null, WhereObliquesGo(speech, modifiers))), verbs[^1].Outermost.Root);
@@ -1509,8 +1509,8 @@ public static class Syntax
 
         var politeness = language.Politeness;
         var honored = Honored(speech, pivot);
-        var respectful = honored && politeness.Honoring.Words.Contains(LanguageGenerator.Existential.Meaning) ? language.Lexicon.Verb(LanguageGenerator.Existential.Meaning, Respect.Honorific)
-            : !honored && politeness.Humbling.Words.Contains(LanguageGenerator.Existential.Meaning) && DefersBefore(speech, pivot) ? language.Lexicon.Verb(LanguageGenerator.Existential.Meaning, Respect.Humble)
+        var respectful = honored && politeness.Honoring.Words.Contains(LanguageGenerator.Existential.Meaning) ? language.WordCoiner.Verb(LanguageGenerator.Existential.Meaning, Respect.Honorific)
+            : !honored && politeness.Humbling.Words.Contains(LanguageGenerator.Existential.Meaning) && DefersBefore(speech, pivot) ? language.WordCoiner.Verb(LanguageGenerator.Existential.Meaning, Respect.Humble)
             : null;
         //an honorific or humble word says that something is as a word of its own does, with the pivot its subject
         var pivotIsObject = respectful is null && existential.PivotIsObject;
@@ -1534,7 +1534,7 @@ public static class Syntax
         var verb = negated ? existential.Negative! : respectful ?? existential.Verb switch
         {
             LocationalExistential => language.Predication.CopulaFor(locational: true),
-            HaveExistential => language.Lexicon.Verb(Language.HaveMeaning),
+            HaveExistential => language.WordCoiner.Verb(Language.HaveMeaning),
             OwnExistential own => own.Word,
         };
         var drops = !negated && respectful is null && existential.Verb.Value is LocationalExistential && DropsCopula(speech, said, tense, locational: true);
@@ -1764,10 +1764,10 @@ public static class Syntax
         NounPhrase noun => Inflect(speech, noun, Role.IntransitiveSubject),
         AdjectiveCoordination together => Join(together.Adjectives.Select(a => PredicateComplement(speech, Unstandarded(a), subject)), speech.Language.Conjunctions.BetweenClauses(together.Conjunction)),
         Adjective adjective when speech.Language.AdjectiveAgreement == AdjectiveAgreement.Agreement && PredicateAgreementOf(speech, subject) is var (number, gender) =>
-            Graded(speech, [AgreeingAdjective(speech, speech.Language.Lexicon.Adjective(adjective.Meaning),
+            Graded(speech, [AgreeingAdjective(speech, speech.Language.WordCoiner.Adjective(adjective.Meaning),
                 Features(speech.Language.Paradigms.Nouns, [number, CaseFor(speech, speech.Language.RoleMarkers[Role.IntransitiveSubject])]),
-                gender)], speech.Language.Lexicon.Adjective(adjective.Meaning).Root, adjective),
-        Adjective adjective => Graded(speech, [new Word([speech.Language.Lexicon.Adjective(adjective.Meaning).Root])], speech.Language.Lexicon.Adjective(adjective.Meaning).Root, adjective),
+                gender)], speech.Language.WordCoiner.Adjective(adjective.Meaning).Root, adjective),
+        Adjective adjective => Graded(speech, [new Word([speech.Language.WordCoiner.Adjective(adjective.Meaning).Root])], speech.Language.WordCoiner.Adjective(adjective.Meaning).Root, adjective),
         _ => throw new ArgumentException("A predicate is a noun or an adjective.", nameof(attribute)),
     };
 
@@ -2003,20 +2003,20 @@ public static class Syntax
     private static Respectful Respected(Speech speech, string meaning, Event @event, bool plain)
     {
         var politeness = speech.Language.Politeness;
-        var lexicon = speech.Language.Lexicon;
+        var coiner = speech.Language.WordCoiner;
         var subject = @event.Subject;
         if (plain || Honored(speech, subject))
         {
             return !plain && politeness.Honoring.Words.Contains(meaning)
-                ? new(lexicon.Verb(meaning, Respect.Honorific), [])
-                : new(lexicon.Verb(meaning), [.. HonorLayers(speech, subject)]);
+                ? new(coiner.Verb(meaning, Respect.Honorific), [])
+                : new(coiner.Verb(meaning), [.. HonorLayers(speech, subject)]);
         }
         var toward = TowardHonored(speech, @event);
         if (politeness.Humbling.Words.Contains(meaning) && (toward || DefersBefore(speech, subject)))
         {
-            return new(lexicon.Verb(meaning, Respect.Humble), []);
+            return new(coiner.Verb(meaning, Respect.Humble), []);
         }
-        return new(lexicon.Verb(meaning), politeness.Humbling.Verb.Value is Bound bound && toward ? [new VerbMarker(bound, Reach.Root)] : []);
+        return new(coiner.Verb(meaning), politeness.Humbling.Verb.Value is Bound bound && toward ? [new VerbMarker(bound, Reach.Root)] : []);
     }
 
     //whether an act is toward someone honored: its object, its recipient, or a person it goes to, as in 'I visited the king'
@@ -2297,7 +2297,7 @@ public static class Syntax
         _ => null,
     };
 
-    private static Gender? GenderOf(Speech speech, Nominal nominal) => speech.Language.GenderOf(speech.Language.Lexicon.Noun(nominal.Meaning));
+    private static Gender? GenderOf(Speech speech, Nominal nominal) => speech.Language.GenderOf(speech.Language.WordCoiner.Noun(nominal.Meaning));
 
     //the polite 'you' a second person pronoun is, said to this hearer, or null for the familiar one
     private static PoliteYou? PoliteFor(Speech speech, Pronoun pronoun) =>
@@ -2450,7 +2450,7 @@ public static class Syntax
         {
             return words;
         }
-        var root = speech.Language.Lexicon.Noun(noun.Meaning).Root;
+        var root = speech.Language.WordCoiner.Noun(noun.Meaning).Root;
         var at = words.ToList().FindIndex(w => w.Root == root);
         return marker.Value switch
         {
@@ -2492,7 +2492,7 @@ public static class Syntax
      */
     private static IReadOnlyList<Word> Determined(Speech speech, Noun noun, IReadOnlyList<Word> words)
     {
-        var lexeme = speech.Language.Lexicon.Noun(noun.Meaning);
+        var lexeme = speech.Language.WordCoiner.Noun(noun.Meaning);
         var gender = speech.Language.GenderOf(lexeme);
         IReadOnlyList<Word> Article(Definiteness? definiteness) => speech.Language.Articles.Apply(words, lexeme.Root, definiteness, noun.Number, gender);
         return noun.Determiner switch
@@ -2540,7 +2540,7 @@ public static class Syntax
         List<Word> possessed = [.. words];
         if (possession.Agreement is { } agreement)
         {
-            var root = speech.Language.Lexicon.Noun(noun.Meaning).Root;
+            var root = speech.Language.WordCoiner.Noun(noun.Meaning).Root;
             var at = possessed.FindIndex(w => w.Root == root);
             var (person, number) = AgreementOf(speech, possessor);
             possessed[at] = agreement.Agree(possessed[at], person, number);
@@ -2566,7 +2566,7 @@ public static class Syntax
      */
     private static IReadOnlyList<Word> Modified(Speech speech, Noun noun, IReadOnlyList<Grammeme> features)
     {
-        var nounLexeme = speech.Language.Lexicon.Noun(noun.Meaning);
+        var nounLexeme = speech.Language.WordCoiner.Noun(noun.Meaning);
         var inflected = speech.Language.Paradigms.Nouns.Inflect(nounLexeme, features);
         if (noun.Adjectives.Count == 0 && noun.Count is null && noun.Ordinal is null && noun.Quantifier is null)
         {
@@ -2582,7 +2582,7 @@ public static class Syntax
         var written = headFirst && speech.Language.WordOrder.MirrorsAdjectives ? noun.Adjectives.Reverse() : noun.Adjectives;
         var adjectives = written.SelectMany(a =>
         {
-            var lexeme = speech.Language.Lexicon.Adjective(a.Meaning);
+            var lexeme = speech.Language.WordCoiner.Adjective(a.Meaning);
             return Graded(speech, [agreement == AdjectiveAgreement.Agreement
                 ? AgreeingAdjective(speech, lexeme, features, speech.Language.GenderOf(nounLexeme))
                 : new Word([lexeme.Root])], lexeme.Root, a);

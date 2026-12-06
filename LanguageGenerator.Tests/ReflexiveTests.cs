@@ -110,18 +110,16 @@ public class ReflexiveTests
     [Fact]
     public void Realize_ReflexiveOfAnActOnOnesOwnBody_TakesTheMiddleWhereThereIsOne()
     {
-        Assert.All(Languages(s => s.Fix(Settings.Middle, true)), l =>
+        Assert.All(Languages(s => s.Fix(Settings.Middle, true)).Select(l => l.WithVerbs(new Dictionary<string, VerbClass> { ["wash"] = new(null, null, true) })), l =>
         {
-            l.Lexicon.ClassifyVerbs(new Dictionary<string, VerbClass> { ["wash"] = new(null, null, true) });
             var washed = Say(l, "wash.PST  subject:woman.DEF  object:REFL");
             Assert.Contains(Voice.Middle.Gloss, GlossesOf(washed, "wash"));
             //in place of the object, so the verb is said as intransitive
             Assert.Equal(AllBut(Say(l, "wash.PST  subject:woman.DEF"), "wash"), AllBut(washed, "wash"));
             Assert.DoesNotContain(Voice.Middle.Gloss, GlossesOf(Say(l, "see.PST  subject:woman.DEF  object:REFL"), "see"));
         });
-        Assert.All(Languages(s => s.Fix(Settings.Middle, false).Fix(Settings.Reflexive, ReflexiveForm.Own)), l =>
+        Assert.All(Languages(s => s.Fix(Settings.Middle, false).Fix(Settings.Reflexive, ReflexiveForm.Own)).Select(l => l.WithVerbs(new Dictionary<string, VerbClass> { ["wash"] = new(null, null, true) })), l =>
         {
-            l.Lexicon.ClassifyVerbs(new Dictionary<string, VerbClass> { ["wash"] = new(null, null, true) });
             Assert.Contains(Language.SelfMeaning, Roots(Say(l, "wash.PST  subject:woman.DEF  object:REFL")));
         });
     }
@@ -197,9 +195,9 @@ public class ReflexiveTests
     {
         foreach (var form in Enum.GetValues<ReflexiveForm>())
         {
-            Assert.All(Languages(s => s.Fix(Settings.Reflexive, form).Fix(Settings.Inversion, Inversion.Many)), l =>
+            var verbs = new Dictionary<string, VerbClass> { ["wash"] = new(null, null, true), ["like"] = new(Experience.Emotion, null, false) };
+            Assert.All(Languages(s => s.Fix(Settings.Reflexive, form).Fix(Settings.Inversion, Inversion.Many)).Select(l => l.WithVerbs(verbs)), l =>
             {
-                l.Lexicon.ClassifyVerbs(new Dictionary<string, VerbClass> { ["wash"] = new(null, null, true), ["like"] = new(Experience.Emotion, null, false) });
                 Assert.NotEmpty(Say(l, gloss).Words);
             });
         }

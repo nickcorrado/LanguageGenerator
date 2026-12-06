@@ -179,7 +179,7 @@ public class IndefiniteTests
         var language = With(IndefinitePronouns.GenericNounBased);
         var sentence = Syntax.Realize(language, Hearers.Familiar, Sees(Indefinite(Quantifier.Some, Ontology.Person), BareNoun("dog", Number.Singular)), "x");
 
-        Assert.True(IndexOf(sentence, language.Lexicon.Noun("person").Root) >= 0);
+        Assert.True(IndexOf(sentence, language.WordCoiner.Noun("person").Root) >= 0);
         Assert.True(IndexOf(sentence, language.Indefinites.Quantifiers[Quantifier.Some].Root) >= 0);
     }
 
@@ -189,8 +189,8 @@ public class IndefiniteTests
         var language = With(IndefinitePronouns.Mixed);
         var sentence = Syntax.Realize(language, Hearers.Familiar, Sees(Indefinite(Quantifier.Some, Ontology.Person), Indefinite(Quantifier.Some, Ontology.Thing)), "x");
         var (fromNoun, fromQuestion) = language.Indefinites.Persons.Value is GenericNounIndefinites
-            ? (language.Lexicon.Noun("person"), language.Questions.Words[InterrogativeWord.What])
-            : (language.Lexicon.Noun("thing"), language.Questions.Words[InterrogativeWord.Who]);
+            ? (language.WordCoiner.Noun("person"), language.Questions.Words[InterrogativeWord.What])
+            : (language.WordCoiner.Noun("thing"), language.Questions.Words[InterrogativeWord.Who]);
 
         Assert.True(IndexOf(sentence, fromNoun.Root) >= 0);
         Assert.True(IndexOf(sentence, fromQuestion.Root) >= 0);

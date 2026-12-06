@@ -195,7 +195,7 @@ public class FragmentTests
         {
             var sentence = Syntax.Realize(l, new Message((Fragment)new Interjection("hello"), Hearers.Calling(BareNoun("person", Number.Singular))), "x");
 
-            var hello = l.Lexicon.Interjection("hello");
+            var hello = l.WordCoiner.Interjection("hello");
             Assert.True(IndexOf(sentence, hello.Root) < IndexOf(sentence, "person"));
             Assert.InRange(l.Phonology.Realize(new Word([hello.Root])).Syllables.Count, 1, 2);
         });

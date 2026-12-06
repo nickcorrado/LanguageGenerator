@@ -7,7 +7,6 @@ public class CommandTests
     private static readonly Clause Eat = Told(new Event(new Doing("eat", null), (Pronoun)new SecondPerson(Number.Singular, null), [], []), false);
     private static IEnumerable<Language> Sample => GeneratedLanguages.Sample;
 
-    //a language's own lexicon, since coining a word into a shared one is off limits
     private static Rendering Say(Language language, Clause command) => Syntax.Realize(language, Hearers.Familiar, command, "");
 
     //the first of a few languages with these settings fixed that also has what no setting says, as a
@@ -178,7 +177,7 @@ public class CommandTests
     public void Realize_Jussive_SaysWhoItHasDoIt()
     {
         Assert.All(Sample, l =>
-            Assert.Contains(Say(l, Let(BareNoun("dog", Number.Singular))).Words, w => w.Word.Root == l.Lexicon.Noun("dog").Root));
+            Assert.Contains(Say(l, Let(BareNoun("dog", Number.Singular))).Words, w => w.Word.Root == l.WordCoiner.Noun("dog").Root));
     }
 
     [Fact]
@@ -244,7 +243,7 @@ public class CommandTests
             var sentence = Syntax.Realize(l, Hearers.Familiar, Told(new Event(new Being(new Adjective("big", null), new Plain()), (Pronoun)new SecondPerson(Number.Singular, null), [], []), false), "");
             var roots = sentence.Words.Select(w => w.Word.Root).ToList();
 
-            Assert.Contains(l.Lexicon.Adjective("big").Root, roots);
+            Assert.Contains(l.WordCoiner.Adjective("big").Root, roots);
             Assert.Equal(l.Predication.Adjectives != PredicativeAdjectives.Verbal, roots.Contains(l.Predication.Copula.Root));
             Assert.DoesNotContain(sentence.Words, w => w.Word.Root is { } r && l.Pronouns.Forms.Values.Any(p => p.Root == r));
         });
@@ -259,7 +258,7 @@ public class CommandTests
             {
                 //leaving out the adjective, the copula's words are what any verb's command makes of it
                 var be = Syntax.Realize(l, Hearers.Familiar, Told(new Event(new Being(new Adjective("big", null), new Plain()), (Pronoun)new SecondPerson(Number.Plural, null), [], []), negative), "");
-                var copula = be.Words.Where(w => w.Word.Root != l.Lexicon.Adjective("big").Root).Select(w => w.Gloss);
+                var copula = be.Words.Where(w => w.Word.Root != l.WordCoiner.Adjective("big").Root).Select(w => w.Gloss);
                 var eat = Syntax.Realize(l, Hearers.Familiar, Told(new Event(new Doing("eat", null), (Pronoun)new SecondPerson(Number.Plural, null), [], []), negative), "").Words
                     .Select(w => w.Gloss.Replace("eat", l.Predication.Copula.Root.Meaning));
 

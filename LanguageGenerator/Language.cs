@@ -3,12 +3,20 @@
 /// <summary>
 /// A plain description of a language: everything Generator chose, and nothing about how.
 /// </summary>
-//except that the lexicon can coin roots for new meanings the way Generator would have
-public class Language
+/*
+  except that its word coiner can coin roots for new meanings the way Generator would have, which
+  changes nothing anyone can see, and that a text's noun and verb classes make a copy of it that
+  knows them
+ */
+public record Language
 {
     public required Phonology Phonology { get; init; }
     public required Orthography Orthography { get; init; }
+    public required WordCoiner WordCoiner { get; init; }
+    /// <summary>The words the language has whatever a text says. Its word coiner coins a root for any other.</summary>
     public required Lexicon Lexicon { get; init; }
+    /// <summary>What a text's nouns name and its verbs mean, which Generator knows nothing of.</summary>
+    public required WordClasses Classes { get; init; }
     /// <summary>How each part of speech inflects.</summary>
     public required Paradigms Paradigms { get; init; }
     public required MorphologicalProfile MorphologicalProfile { get; init; }
@@ -73,10 +81,10 @@ public class Language
     /// which for a progressive is the one that says where, as Spanish estar is, and otherwise the
     /// one that says what.
     /// </summary>
-    //the lexicon's verbs are coined when the language is generated, so that a frozen lexicon has them
+    //'have', 'finish' and 'sit' are in the vocabulary, since the grammar uses them
     public Lexeme AuxiliaryVerb(AspectAuxiliary auxiliary, Aspectual aspect) => auxiliary.Verb switch
     {
-        AspectVerb.Have or AspectVerb.Finish or AspectVerb.Sit => Lexicon.Verb(AuxiliaryMeaning(auxiliary.Verb)!),
+        AspectVerb.Have or AspectVerb.Finish or AspectVerb.Sit => WordCoiner.Verb(AuxiliaryMeaning(auxiliary.Verb)!),
         AspectVerb.Be => Predication.CopulaFor(locational: aspect.Value is Viewpoint viewpoint && viewpoint == Viewpoint.Progressive),
         _ => throw new ArgumentOutOfRangeException(nameof(auxiliary), auxiliary.Verb, null),
     };
@@ -106,7 +114,11 @@ public class Language
         _ => throw new ArgumentOutOfRangeException(nameof(verb), verb, null),
     };
 
-    public Gender? GenderOf(Lexeme noun) => Genders.Of(noun, Lexicon.ClassOf(noun.Root.Meaning));
+    public Gender? GenderOf(Lexeme noun) => Genders.Of(noun, Classes.ClassOf(noun.Root.Meaning));
+
+    //this language, knowing what a text's nouns name and its verbs mean as its noun and verb files say
+    public Language Classified(IReadOnlyDictionary<string, SemanticClass> nouns, IReadOnlyDictionary<string, VerbClass> verbs) =>
+        this with { Classes = Classes.With(nouns, verbs) };
 
     /// <summary>
     /// What the language calls itself: its word for 'people', spelled its own way and capitalized
@@ -115,7 +127,7 @@ public class Language
     /*
       the plural of 'person', as Bantu is the plural of -ntu 'person' and Inuit of inuk. A language
       that doesn't mark the plural calls itself just 'person', as many do. It's read off the
-      lexicon, so it's always the word the language itself would say
+      word coiner, so it's always the word the language itself would say
      */
     public string Name => Capitalized(Endonym.Spell(Orthography));
 

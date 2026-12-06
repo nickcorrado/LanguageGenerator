@@ -156,7 +156,7 @@ public static partial class Generator
           as Korean, Japanese, Javanese, Tibetan and Pohnpeian have both. An affix for an act toward
           someone honored, as Middle Korean -zop- was, sits beside one for an honored subject, and
           Japanese is the clear case of humble words that defer to the hearer too. The words
-          themselves are roots, coined as the lexicon needs them
+          themselves are roots, coined as they're needed
          */
         var honoring = honored.Value is not PlainThird || verb.Value is not NoSubjectHonorific || noun.Value is not NoNounHonorific;
         IReadOnlyList<string> First(IReadOnlyList<string> meanings) => [.. meanings.Take(rand.Next(3, meanings.Count + 1))];

@@ -173,12 +173,11 @@ public class CausativeTests
     public void Realize_PairedVerb_TakesItsForm()
     {
         var verbs = new[] { "turn", "roll", "change", "fill", "spread", "gather", "improve", "connect" };
-        Assert.All(Languages(s => s), l =>
+        Assert.All(Languages(s => s).Select(l => l.WithVerbs(verbs.ToDictionary(v => v, _ => new VerbClass(null, Spontaneity.Mid, false)))), l =>
         {
-            l.Lexicon.ClassifyVerbs(verbs.ToDictionary(v => v, _ => new VerbClass(null, Spontaneity.Mid, false)));
             Assert.All(verbs, verb =>
             {
-                var form = l.Causatives.FormOf(verb, l.Lexicon.VerbClassOf(verb));
+                var form = l.Causatives.FormOf(verb, l.Classes.VerbClassOf(verb));
                 var uncaused = Say(l, $"{verb}.PST  subject:key.DEF");
                 var caused = Say(l, $"{verb}.CAUS.PST  subject:woman.DEF  causee:key.DEF");
                 Assert.Equal(form is AlternationForm.Anticausative or AlternationForm.Equipollent, GlossesOf(uncaused, verb).Contains(Voice.Middle.Gloss));

@@ -6,7 +6,6 @@ namespace LanguageGenerator.Tests;
 
 public class SpatialTests
 {
-    //only the basic meanings, since coining new ones would add to the shared sample's lexicons
     private static readonly NounPhrase Stone = BareNoun("stone", Number.Singular);
 
     private static Rendering Walk(Language language, Role role, Configuration configuration) =>

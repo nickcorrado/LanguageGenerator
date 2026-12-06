@@ -165,7 +165,7 @@ public class ArticleTests
         Assert.All(GeneratedLanguages.Sample.Where(l => l.Articles.Definite is not null), l =>
         {
             var sentence = Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("dog", Number.Plural, [], null, null, null, Definiteness.Definite, null), null, new Unregarded()), [], []), Tense.Past, Viewpoint.Perfective, false), "x");
-            var expected = l.Articles.Definite!.For(l.GenderOf(l.Lexicon.Noun("dog")), Number.Plural);
+            var expected = l.Articles.Definite!.For(l.GenderOf(l.WordCoiner.Noun("dog")), Number.Plural);
 
             Assert.Contains(expected, sentence.Words.SelectMany(w => w.Word.Morphemes));
         });

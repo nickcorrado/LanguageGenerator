@@ -6,7 +6,6 @@ namespace LanguageGenerator.Tests;
 
 public class CopulaTests
 {
-    //only the basic meanings, since coining new ones would add to the shared sample's lexicons
     private static Rendering DogIsPerson(Language l, Tense tense, bool negative = false) =>
         Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Being(BareNoun("person", Number.Singular), new Plain()), BareNoun("dog", Number.Singular), [], []), tense, null, negative), "the dog is a person");
 
@@ -124,7 +123,7 @@ public class CopulaTests
                 var sentence = Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Being(new Adjective("big", null), new Plain()), BareNoun(noun, number), [], []), Tense.Past, null, false), "x");
                 var subject = sentence.Words[IndexOf(sentence, noun)].Word;
                 var big = sentence.Words[IndexOf(sentence, "big")].Word;
-                var gender = l.GenderOf(l.Lexicon.Noun(noun));
+                var gender = l.GenderOf(l.WordCoiner.Noun(noun));
 
                 Assert.Equal(Affixes(subject), Affixes(big));
                 Assert.Equal(gender is not null && l.Genders.Markers?.Affixes[gender].Form.Count > 0 ? [gender.Gloss] : [], GenderGlosses(big));

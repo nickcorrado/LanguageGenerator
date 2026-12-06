@@ -24,7 +24,7 @@ The intended use is a pipeline:
 3. The generator realizes each sentence in a generated language, coining roots on demand for whatever words appear.
 4. Out come translated text and its interlinear glosses.
 
-So nothing should depend on hand-curating the vocabulary: the lexicon has to be open, and anything about a word the generator needs to know, like how frequent it is, has to come from data it can look up.
+So nothing should depend on hand-curating the vocabulary: a language has to be able to coin a word for any meaning, and anything about a word the generator needs to know, like how frequent it is, has to come from data it can look up.
 
 ## How a language is generated
 

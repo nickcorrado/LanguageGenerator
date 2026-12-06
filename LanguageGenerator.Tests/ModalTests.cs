@@ -8,8 +8,6 @@ public class ModalTests
 {
     private static Sentence Parsed(string gloss) => Stated(Assert.Single(ClauseFile.Parse($"x\n  {gloss}")).Utterance);
 
-    //only the basic meanings, since coining new ones would add to the shared sample's lexicons
-
     private static Rendering Realized(Language language, Sentence statement) => Syntax.Realize(language, Hearers.Familiar, statement, "x");
 
     //where the modal's marker is in a sentence: the modal verb's word, or the word with its affix or particle
@@ -77,7 +75,7 @@ public class ModalTests
         Assert.All(languages, l =>
         {
             var sentence = Realized(l, WithModal(DogEatsFish, SituationalModality.Obligation, false));
-            var before = ModalAt(sentence) < IndexOf(sentence, l.Lexicon.Verb("eat").Root);
+            var before = ModalAt(sentence) < IndexOf(sentence, l.WordCoiner.Verb("eat").Root);
             Assert.Equal(l.WordOrder.VerbPhraseDirectionality == HeadDirectionality.Initial, before);
         });
     }
@@ -91,7 +89,7 @@ public class ModalTests
             var clause = DogEatsFish.At(Tense.Past, null);
             var sentence = Realized(l, WithModal(clause, SituationalModality.Ability, false));
             var plain = Realized(l, clause);
-            var eat = l.Lexicon.Verb("eat").Root;
+            var eat = l.WordCoiner.Verb("eat").Root;
 
             Assert.Equal([eat], sentence.Words[IndexOf(sentence, eat)].Word.Morphemes.Select(m => m.Value as Root));
             //the modal verb is inflected just as the plain verb was
@@ -126,7 +124,7 @@ public class ModalTests
         Assert.NotEmpty(languages);
         Assert.All(languages, l =>
         {
-            var eat = l.Lexicon.Verb("eat").Root;
+            var eat = l.WordCoiner.Verb("eat").Root;
             var cannot = Realized(l, WithModal(DogEatsFish, SituationalModality.Ability, true));
             var mustNot = Realized(l, WithModal(DogEatsFish.Not(), SituationalModality.Ability, false));
 
@@ -245,7 +243,7 @@ public class ModalTests
 
     //the glosses of the word with the verb's root, in order
     private static IReadOnlyList<string> VerbGlosses(Rendering sentence, Language language, string verb) =>
-        sentence.Words.First(w => w.Word.Root == language.Lexicon.Verb(verb).Root).Word.Gloss.Split('-');
+        sentence.Words.First(w => w.Word.Root == language.WordCoiner.Verb(verb).Root).Word.Gloss.Split('-');
 
     [Fact]
     public void Realize_NegationUnderAModalAffix_GoesInsideIt()
@@ -279,7 +277,7 @@ public class ModalTests
             var clause = DogEatsFish.At(Tense.Past, null);
             var sentence = Realized(l, Judging(clause, (EpistemicModality)epistemic, negative));
             var plain = Realized(l, clause);
-            var eat = l.Lexicon.Verb("eat").Root;
+            var eat = l.WordCoiner.Verb("eat").Root;
             var modal = sentence.Words[ModalAt(sentence)];
 
             //what's judged keeps its own tense and agreement, and the judgment is the speaker's now, about 'it'
@@ -298,7 +296,7 @@ public class ModalTests
             var clause = DogEatsFish.At(Tense.Past, RelativeTense.Perfect);
             var sentence = Realized(l, Judging(clause, EpistemicModality.Presumptive, false));
             var plain = Realized(l, clause);
-            var eat = l.Lexicon.Verb("eat").Root;
+            var eat = l.WordCoiner.Verb("eat").Root;
 
             Assert.Equal(plain.Words[IndexOf(plain, eat)].Gloss,
                 sentence.Words[IndexOf(sentence, eat)].Gloss.Replace($"-{EpistemicModality.Presumptive.Gloss}", "").Replace($"{EpistemicModality.Presumptive.Gloss}-", ""));

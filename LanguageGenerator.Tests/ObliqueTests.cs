@@ -6,8 +6,6 @@ namespace LanguageGenerator.Tests;
 
 public class ObliqueTests
 {
-    //only the basic meanings, since coining new ones would add to the shared sample's lexicons
-
     private static Rendering Walk(Language language, params Oblique[] obliques) =>
         Syntax.Realize(language, Hearers.Familiar, Declared(new Event(new Doing("walk", null), BareNoun("dog", Number.Singular), [.. obliques], []), Tense.Past, Viewpoint.Perfective, false), "x");
 

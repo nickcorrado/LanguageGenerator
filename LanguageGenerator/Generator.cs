@@ -120,10 +120,10 @@ public static partial class Generator
         var aspects = stages.Draw(Settings.AspectStage, rand => GenerateAspects(rand, morphology, wordOrder, predicativePossession, phonology));
         var questions = stages.Draw(Settings.QuestionStage, rand => GenerateQuestions(rand, morphology, wordOrder, phonology));
 
-        //the lexicon comes last, once there are closed classes for it to avoid
-        var lexiconSeed = stages.For("lexicon").Next();
-        var extraSyllables = SelectExtraSyllables(SelectRootLengthNoise(stages.For("root length noise")), lexiconSeed, phonology);
-        var lexicon = GenerateLexicon(lexiconSeed, extraSyllables, phonology, new Dictionary<PartOfSpeech, IEnumerable<Lexeme>>
+        //the word coiner comes last, once there are closed classes for it to avoid
+        var coinerSeed = stages.For("lexicon").Next();
+        var extraSyllables = SelectExtraSyllables(SelectRootLengthNoise(stages.For("root length noise")), coinerSeed, phonology);
+        var coiner = GenerateWordCoiner(coinerSeed, extraSyllables, phonology, new Dictionary<PartOfSpeech, IEnumerable<Lexeme>>
         {
             [PartOfSpeech.Noun] = [.. pronouns.Forms.Values, .. politeness.Forms, .. questions.Words.Values, .. questions.Adverbs.Values, .. indefinites.Own],
             [PartOfSpeech.Adjective] = [.. numerals.Words.Values, .. indefinites.Quantifiers.Values, .. new[] { numerals.Many, numerals.Ordinals.First, numerals.Ordinals.Second }.OfType<Lexeme>()],
@@ -133,52 +133,15 @@ public static partial class Generator
                 .. modals.Markers.Values.Select(m => m.Value).OfType<ModalVerb>().Select(m => m.Verb),
                 .. comparison.Value is ExceedComparison exceed ? [exceed.Exceed] : Array.Empty<Lexeme>()],
         });
-        //a relational noun is an ordinary noun, so 'the top of the hill' and 'on the hill' can share
-        //a word, but it's needed whether or not a text has that noun
-        foreach (var noun in configurations.Markers.Values.Select(m => m.Value).OfType<RelationalNoun>())
-        {
-            lexicon.Noun(noun.Meaning);
-        }
-        //so are the nouns indefinite pronouns can be made from, as 'some person' is 'someone'
-        foreach (var kind in Indefinites.Kinds)
-        {
-            lexicon.Noun(Indefinites.NounFor(kind));
-        }
-        //and so are the verbs an aspect's auxiliary is, as English 'has gone' needs 'have'
-        foreach (var marking in (AspectMarking?[])[aspects.Perfect, aspects.Progressive, aspects.Habitual])
-        {
-            if (marking?.Value is AspectAuxiliary auxiliary && Language.AuxiliaryMeaning(auxiliary.Verb) is { } meaning)
-            {
-                lexicon.Verb(meaning);
-            }
-        }
-        //and so is 'make', which says a causing the language can't say compactly
-        lexicon.Verb(Language.MakeMeaning);
-        //and so are the nouns it says reflexives and reciprocals with
-        foreach (var noun in reflexives.Nouns)
-        {
-            lexicon.Noun(noun);
-        }
-        //and so is 'have' where it says what someone has, which is the only place it says that something is or makes a perfect
-        if (predicativePossession == PredicativePossession.Have)
-        {
-            lexicon.Verb(Language.HaveMeaning);
-        }
-        //and so are the honorific and humble words for the basic verbs, so there are words to show
-        foreach (var meaning in VerbMeanings.Where(politeness.Honoring.Words.Contains))
-        {
-            lexicon.Verb(meaning, Respect.Honorific);
-        }
-        foreach (var meaning in VerbMeanings.Where(politeness.Humbling.Words.Contains))
-        {
-            lexicon.Verb(meaning, Respect.Humble);
-        }
+        var lexicon = GenerateLexicon(coiner, configurations, aspects, reflexives, predicativePossession, politeness);
 
         return new Language
         {
             Phonology = phonology,
             Orthography = orthography,
+            WordCoiner = coiner,
             Lexicon = lexicon,
+            Classes = WordClasses.None,
             Paradigms = paradigms,
             MorphologicalProfile = morphology,
             WordOrder = wordOrder,

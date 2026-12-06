@@ -291,6 +291,10 @@ internal static class TestNouns
     public static IReadOnlyDictionary<string, SemanticClass> All { get; } = NounFile.Parse("woman F\nking M\nperson HUM\nhunter HUM\ndog ANIM\ncat ANIM");
 
     public static SemanticClass Of(string meaning) => All.GetValueOrDefault(meaning, SemanticClass.Thing);
+
+    //a language that knows these nouns, or these verbs, as a text with only that file would make it
+    public static Language WithNouns(this Language language, IReadOnlyDictionary<string, SemanticClass> nouns) => language.Classified(nouns, new Dictionary<string, VerbClass>());
+    public static Language WithVerbs(this Language language, IReadOnlyDictionary<string, VerbClass> verbs) => language.Classified(new Dictionary<string, SemanticClass>(), verbs);
 }
 
 //who a test's sentences are said to
@@ -307,26 +311,21 @@ internal static class Hearers
 
 /*
   generated languages, shared between tests since generating them is the slow part. Seeds are
-  fixed, so tests over them are deterministic. Their lexicons are frozen, since a test that coined
-  a word into one would change what every other test sees; a test that needs new words generates
-  a language of its own
+  fixed, so tests over them are deterministic. A test can say any word with them, since a root
+  depends only on its language and its meaning, so coining one changes nothing another test sees
  */
 internal static class GeneratedLanguages
 {
     private static readonly Lazy<IReadOnlyList<Language>> sample = new(() => [.. Enumerable.Range(0, 300).Select(seed =>
     {
-        var language = Generator.Generate(seed, LanguageSpec.Free);
-        language.Lexicon.Classify(TestNouns.All);
-        language.Lexicon.Freeze();
-        return language;
+        return Generator.Generate(seed, LanguageSpec.Free).WithNouns(TestNouns.All);
     })]);
 
     public static IReadOnlyList<Language> Sample => sample.Value;
 
     /*
       a language with some settings fixed, for a test that needs one with some feature, so it doesn't
-      depend on which of the sample happen to have it. It's the test's own, so it's neither classified
-      nor frozen
+      depend on which of the sample happen to have it. It's the test's own, so it isn't classified
      */
     public static Language With(Func<LanguageSpec, LanguageSpec> fix) => Generator.Generate(1, fix(LanguageSpec.Free));
 
@@ -337,11 +336,11 @@ internal static class GeneratedLanguages
     public static LanguageSpec ObjectFirst(this LanguageSpec spec, bool objectFirst) =>
         spec.Fix(Settings.ConstituentOrder, [.. Enum.GetValues<ConstituentWordOrder>().Where(o => WordOrder.ObjectPrecedesVerb(o) == objectFirst)]);
 
-    //every lexeme's and pronoun's citation form, and every cell of every paradigm for every lexeme or
-    //pronoun it applies to
+    //every citation form of its vocabulary and pronouns, and every cell of every paradigm for every
+    //such word it applies to
     public static IEnumerable<Word> AllWords(Language language)
     {
-        var lexemes = language.Lexicon.Concat(language.Pronouns.Forms.Values.Distinct()).ToList();
+        var lexemes = language.Lexicon.Words.Concat(language.Pronouns.Forms.Values.Distinct()).ToList();
         foreach (var lexeme in lexemes)
         {
             yield return new Word([lexeme.Root]);

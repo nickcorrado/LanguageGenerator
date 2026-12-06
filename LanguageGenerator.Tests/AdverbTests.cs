@@ -6,7 +6,6 @@ namespace LanguageGenerator.Tests;
 
 public class AdverbTests
 {
-    //only the basic meanings, since coining new ones would add to the shared sample's lexicons
     private static readonly Oblique AtTheHouse = new(Role.Location, BareNoun("house", Number.Singular), Configuration.At);
     private static readonly Adverb Now = new("now", AdverbKind.When);
     private static readonly Adverb Again = new("again", AdverbKind.Often);
@@ -70,7 +69,7 @@ public class AdverbTests
                 //with nothing of the clause's between them, only the standard's own marker and the
                 //adjective's degree word
                 Assert.True(cat < big);
-                Root?[] clause = [l.Lexicon.Adverb("now").Root, l.Lexicon.Noun("dog").Root, l.Predication.Copula.Root];
+                Root?[] clause = [l.WordCoiner.Adverb("now").Root, l.WordCoiner.Noun("dog").Root, l.Predication.Copula.Root];
                 Assert.DoesNotContain(sentence.Words.Skip(cat + 1).Take(big - cat - 1), w => clause.Contains(w.Word.Root));
             }
             else if (l.WordOrder.ObliquePosition == ObliquePosition.AfterVerbAndObject)

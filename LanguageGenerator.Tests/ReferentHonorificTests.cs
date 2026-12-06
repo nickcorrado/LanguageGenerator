@@ -20,14 +20,14 @@ public class ReferentHonorificTests
 
     private static Word WordOf(Language language, string gloss, Root root) => Words(language, gloss).Single(w => w.Root == root);
 
-    private static string VerbGloss(Language language, string gloss, string verb) => WordOf(language, gloss, language.Lexicon.Verb(verb).Root).Gloss;
+    private static string VerbGloss(Language language, string gloss, string verb) => WordOf(language, gloss, language.WordCoiner.Verb(verb).Root).Gloss;
 
     [Fact]
     public void Realize_HonoredSubject_TakesTheVerbsAffixNextToItsRoot()
     {
         var language = WithVerbAffix();
 
-        var verb = WordOf(language, "sleep.PST  subject:(woman.DEF standing:above.distant)  hearer:below.close", language.Lexicon.Verb("sleep").Root);
+        var verb = WordOf(language, "sleep.PST  subject:(woman.DEF standing:above.distant)  hearer:below.close", language.WordCoiner.Verb("sleep").Root);
         var morphemes = verb.Morphemes.ToList();
 
         Assert.Equal(1, Math.Abs(morphemes.FindIndex(m => m.Gloss == "HON") - morphemes.FindIndex(m => m.Value is Root)));
@@ -72,7 +72,7 @@ public class ReferentHonorificTests
 
         Assert.Equal(VerbGloss(language, "sleep  subject:woman.PL.DEF  hearer:below.close", "sleep"), VerbGloss(language, honored, "sleep"));
         Assert.NotEqual(VerbGloss(language, "sleep  subject:woman.DEF  hearer:below.close", "sleep"), VerbGloss(language, honored, "sleep"));
-        Assert.DoesNotContain("PL", WordOf(language, honored, language.Lexicon.Noun("woman").Root).Gloss);
+        Assert.DoesNotContain("PL", WordOf(language, honored, language.WordCoiner.Noun("woman").Root).Gloss);
     }
 
     [Theory]
@@ -84,7 +84,7 @@ public class ReferentHonorificTests
             .Fix(Settings.PolitePredicatesByMeaning, byMeaning).Fix(Settings.AdjectiveAgreement, AdjectiveAgreement.Agreement)
             .Fix(Settings.PredicativeAdjectives, PredicativeAdjectives.Nonverbal).Fix(Settings.NounNumber, NounNumber.SingularPlural));
 
-        var big = WordOf(language, "be  subject:(woman.DEF standing:above.distant)  adjective:big  hearer:below.close", language.Lexicon.Adjective("big").Root);
+        var big = WordOf(language, "be  subject:(woman.DEF standing:above.distant)  adjective:big  hearer:below.close", language.WordCoiner.Adjective("big").Root);
 
         //the singular is often unmarked, so only the plural shows
         Assert.Equal(plural, big.Gloss.Contains("PL"));
@@ -119,9 +119,9 @@ public class ReferentHonorificTests
     {
         var language = With(s => s.Fix(Settings.NounHonorific, NounHonorificMarking.Affix).Fix(Settings.SubjectHonorific, SubjectHonorificMarking.None));
 
-        Assert.Contains("HON", WordOf(language, "sleep  subject:(woman.DEF standing:above.distant)  hearer:below.close", language.Lexicon.Noun("woman").Root).Gloss);
+        Assert.Contains("HON", WordOf(language, "sleep  subject:(woman.DEF standing:above.distant)  hearer:below.close", language.WordCoiner.Noun("woman").Root).Gloss);
         Assert.Equal(1, Count(Glosses(language, "sleep  subject:(dog.DEF possessor:(king.DEF standing:above.distant))  hearer:below.close"), "HON"));
-        Assert.Contains("HON", WordOf(language, "sleep  subject:dog.DEF  addressee:marta  hearer:above.distant", language.Lexicon.Noun("marta").Root).Gloss);
+        Assert.Contains("HON", WordOf(language, "sleep  subject:dog.DEF  addressee:marta  hearer:above.distant", language.WordCoiner.Noun("marta").Root).Gloss);
         Assert.Equal(0, Count(Glosses(language, "sleep  subject:dog.DEF  addressee:marta  hearer:below.close"), "HON"));
     }
 
@@ -132,7 +132,7 @@ public class ReferentHonorificTests
         var words = Words(language, "sleep  subject:(woman.DEF standing:above.distant)  hearer:below.close").ToList();
 
         var title = words.FindIndex(w => w.Gloss == "HON");
-        var woman = words.FindIndex(w => w.Root == language.Lexicon.Noun("woman").Root);
+        var woman = words.FindIndex(w => w.Root == language.WordCoiner.Noun("woman").Root);
         Assert.Equal(1, Math.Abs(title - woman));
     }
 

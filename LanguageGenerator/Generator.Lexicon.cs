@@ -10,20 +10,19 @@ public static partial class Generator
     private static readonly string[] AdverbMeanings = ["now", "again"];
 
     /*
-      a lexicon that coins each root from its own Random, seeded by the language and the meaning,
+      a word coiner that coins each root from its own Random, seeded by the language and the meaning,
       so that a root never depends on which other words were coined, or in what order. A root is
       redrawn from that same Random, a few times at most, if it sounds like a closed-class word that
       fills the same slot, as a pronoun does a noun's, a numeral an adjective's and a copula a verb's:
       'the person saw' and 'you saw' shouldn't sound alike. Homophones in different slots, like
-      English there and their, are left alone, as languages leave them. The basic meanings are
-      coined up front so that there are words to show
+      English there and their, are left alone, as languages leave them
      */
-    public static Lexicon GenerateLexicon(int seed, double extraSyllables, Phonology phonology, IReadOnlyDictionary<PartOfSpeech, IEnumerable<Lexeme>> closedClasses)
+    public static WordCoiner GenerateWordCoiner(int seed, double extraSyllables, Phonology phonology, IReadOnlyDictionary<PartOfSpeech, IEnumerable<Lexeme>> closedClasses)
     {
         //sounding alike takes in the stress, which tells words apart where it's free
         string Surface(Root root) => phonology.Realize(new Word([root])).Transcribed();
         var taken = closedClasses.ToDictionary(c => c.Key, c => c.Value.Select(l => Surface(l.Root)).ToHashSet());
-        var lexicon = new Lexicon((meaning, partOfSpeech) =>
+        var coiner = new WordCoiner((meaning, partOfSpeech) =>
         {
             var rand = Sampling.For(seed, $"{partOfSpeech}:{meaning}");
             //an interjection is a syllable, now and then two, as interjections mostly are, however
@@ -36,23 +35,42 @@ public static partial class Generator
             }
             return root;
         });
-        foreach (var meaning in NounMeanings)
+        return coiner;
+    }
+
+    /*
+      the words the language has whatever a text says: the basic meanings, so there are words to
+      show, with the honorific and humble words for the basic verbs, and the words its grammar uses,
+      which it has whether or not a text says them
+     */
+    public static Lexicon GenerateLexicon(WordCoiner coiner, Configurations configurations, Aspects aspects, Reflexives reflexives, PredicativePossession predicativePossession, Politeness politeness)
+    {
+        List<Lexeme> words = [.. NounMeanings.Select(coiner.Noun), .. VerbMeanings.Select(coiner.Verb), .. AdjectiveMeanings.Select(coiner.Adjective), .. AdverbMeanings.Select(coiner.Adverb)];
+        //a relational noun is an ordinary noun, so 'the top of the hill' and 'on the hill' can share a word
+        words.AddRange(configurations.Markers.Values.Select(m => m.Value).OfType<RelationalNoun>().Select(n => coiner.Noun(n.Meaning)));
+        //so are the nouns indefinite pronouns can be made from, as 'some person' is 'someone'
+        words.AddRange(Indefinites.Kinds.Select(kind => coiner.Noun(Indefinites.NounFor(kind))));
+        //and the verbs an aspect's auxiliary is, as English 'has gone' needs 'have'
+        foreach (var marking in (AspectMarking?[])[aspects.Perfect, aspects.Progressive, aspects.Habitual])
         {
-            lexicon.Noun(meaning);
+            if (marking?.Value is AspectAuxiliary auxiliary && Language.AuxiliaryMeaning(auxiliary.Verb) is { } meaning)
+            {
+                words.Add(coiner.Verb(meaning));
+            }
         }
-        foreach (var meaning in VerbMeanings)
+        //and 'make', which says a causing the language can't say compactly
+        words.Add(coiner.Verb(Language.MakeMeaning));
+        //and the nouns it says reflexives and reciprocals with
+        words.AddRange(reflexives.Nouns.Select(coiner.Noun));
+        //and 'have' where it says what someone has, which is the only place it says that something is or makes a perfect
+        if (predicativePossession == PredicativePossession.Have)
         {
-            lexicon.Verb(meaning);
+            words.Add(coiner.Verb(Language.HaveMeaning));
         }
-        foreach (var meaning in AdjectiveMeanings)
-        {
-            lexicon.Adjective(meaning);
-        }
-        foreach (var meaning in AdverbMeanings)
-        {
-            lexicon.Adverb(meaning);
-        }
-        return lexicon;
+        words.AddRange(VerbMeanings.Where(politeness.Honoring.Words.Contains).Select(meaning => coiner.Verb(meaning, Respect.Honorific)));
+        words.AddRange(VerbMeanings.Where(politeness.Humbling.Words.Contains).Select(meaning => coiner.Verb(meaning, Respect.Humble)));
+        //a word asked for twice, as a reflexive's 'head' may be a relational noun too, is listed where it was first
+        return new Lexicon([.. words.Distinct()]);
     }
 
     public const int MaxRootSyllables = 5;
