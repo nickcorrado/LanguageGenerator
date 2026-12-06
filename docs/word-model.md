@@ -139,11 +139,21 @@ Irregularity lives in frequent words, which keep what rarer ones level, as Bybee
 - **An ablaut of its own** or **a class of its own,** a common word in a class no rule would put it in.
 - **Comparatives** follow Bobaljik: only an affixed comparative is ever suppletive, as English *better* is but *more beautiful* never could be, and a suppletive comparative makes a suppletive superlative, so *good*, *better*, *goodest* never comes out.
 
+### Stem slots
+
+A lexeme's alternate stems are kept by slot, not by features, since what picks a stem needn't share any. Latin's third stem, Aronoff's example in *Morphology by Itself*, is the stem of the perfect participle *scrīp-tus* 'written', and the same stem takes the agent noun *scrīp-tor*, the action nouns in *-tiō* and *-tūra*, and the future participle *-tūrus*: a participle's features and an agent's derivation have nothing in common but the stem. So:
+
+- **A lexeme has its stems by slot,** the plain one first, and most lexemes in most languages have only that one.
+- **A paradigm's cell names the slot it's built on,** as Latin's perfect cells name the perfect stem.
+- **A derivation names the slot it's built on too,** as *-tor* names the third, so `NounFor` takes that slot's stem in place of the plain one.
+- **A slot's stem is usually regular,** made by the word's class, as a first-conjugation verb's third stem is its plain stem with *-ā-t-*, *amā-t-*, and stored only where it isn't, as *scrīp-t-* and *lāt-* are. Ablaut of a word's own, as Greek's grades and English *sing*'s are, is a stored stem in a slot, where [ablaut as a marker](#markers-that-arent-affixes) is a regular change a cell makes.
+- **How many slots a paradigm has** is drawn with its classes, one in most languages.
+
 ```
-record Lexeme(Stem Stem, PartOfSpeech PartOfSpeech, IReadOnlyList<(IReadOnlyList<Grammeme> When, Stem Stem)> Stems)
+record Lexeme(Stem Stem, PartOfSpeech PartOfSpeech, IReadOnlyDictionary<StemSlot, Stem> Stems)
 ```
 
-`Paradigm.Inflect` takes the stem whose features the cell has, and the plain one otherwise.
+`Paradigm.Inflect` takes the stem in its cell's slot, the class's regular one where the lexeme stores none, and the plain one where the slot is the plain one's.
 
 ## Colexification
 
@@ -159,7 +169,7 @@ How a shared word is glossed, by the meaning in the sentence or by the sense, as
 ## The whole
 
 ```
-Lexeme = Stem, PartOfSpeech, Stems by features
+Lexeme = Stem, PartOfSpeech, Stems by slot
   Stem = Root | Root with derivational affixes | Roots compounded, with a head
 Morpheme = Root | Affix | Particle
 Expression = Affixal(Side) | Separate(Side) | Reduplication(Side, Extent) | Ablaut(Shift) | Mutation(Shift)
@@ -191,7 +201,7 @@ Each lands with what it says, so no type is in the code with nothing to build it
 3. **Compounds.** A stem of two roots with a head, the noun file's members, a stage deciding how compounds are built, and an agent as a compound with 'person'. Hollow's compounds gloss again.
 4. **Inflection classes.** Classes in each paradigm, how a word gets one, and a derivation fixing its class, with the `declensions` and `conjugations` settings.
 5. **Markers that aren't affixes.** `Expression` in place of `ExponentPosition`, bound and free markers apart, and reduplication, ablaut and mutation.
-6. **Irregular words.** Stems by features, suppletion, irregular comparatives, and common words in odd classes, by rank.
+6. **Irregular words.** Stems by slot, named by cells and derivations, suppletion, irregular comparatives, and common words in odd classes, by rank.
 7. **Colexification.** The mapping to concepts, which concepts each language joins, and the coiner seeded by sense. It leans on nothing but frequency, so it can come any time after the first.
 
 ## What's built
