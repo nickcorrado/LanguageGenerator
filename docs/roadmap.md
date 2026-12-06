@@ -95,7 +95,7 @@ Roughly in the order to build them, since the later ones lean on the earlier one
 ## Beyond one language
 
 - **Language families.** Daughter languages that descend from a shared ancestor by regular sound change and grammatical drift, with the cognates that gives them, for a generated world's history. The ordered sound changes are a start on this.
-- **Borrowing.** Loanwords adapted to the sounds of the borrowing language, between languages in contact.
+- **Borrowing.** Words passing between languages in contact. Saying a borrowed word with the borrower's sounds is built, for names (see [Borrowed words](phonology.md#borrowed-words)); what's left is which words pass, and when.
 - **Writing systems.** Generated scripts, alphabets, syllabaries and logographies, which is half of what a game like Chants of Sennaar is.
 - **Place and personal names.** Built from the lexicon, as in Dwarf Fortress, so that a village's name means something in the language it's named in.
 

@@ -6,7 +6,7 @@ namespace LanguageGenerator.Tests;
 
 public class NumeralTests
 {
-    private static Lexeme Formless(string meaning) => new(new Root([], meaning, null, false), PartOfSpeech.Numeral);
+    private static Lexeme Formless(string meaning) => new(new Root([], meaning, null, false, false), PartOfSpeech.Numeral);
 
 
     //formless words glossed with their number, enough for any base

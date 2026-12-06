@@ -105,15 +105,15 @@ public record Phonology
     };
 
     /// <summary>
-    /// A name's root: its pronunciation with each sound said as the nearest phoneme, and its stress
-    /// kept where stress is free, as Russian keeps a loanword's.
+    /// The root of a word from outside the language: its pronunciation with each sound said as the
+    /// nearest phoneme, and its stress kept where stress is free, as Russian keeps a loanword's.
     /// </summary>
     /*
       a diphthong the language lacks is said as its two vowels, which the language's own changes for
       vowels that meet then deal with, as for any word, rather than as one vowel that loses half of
       it. Clusters the language can't say are repaired as Repair says, keeping every sound
      */
-    public Root NameRoot(string name, Pronunciation pronunciation)
+    public Root BorrowedRoot(string meaning, Pronunciation pronunciation)
     {
         var form = new List<Phoneme>();
         int? accent = null;
@@ -131,9 +131,12 @@ public record Phonology
                 ? [Nearest(diphthong.Start!), Nearest(diphthong.Offglide!)]
                 : [Nearest(sound)]);
         }
-        //a list equal to another with the same sounds, so the root is equal to the same name said again
-        return new Root(new ValueList<Phoneme>(form), name, accent, true);
+        //a list equal to another with the same sounds, so the root is equal to the same word said again
+        return new Root(new ValueList<Phoneme>(form), meaning, accent, true, false);
     }
+
+    /// <summary>A name's root: borrowed, since a name is carried over rather than translated, and spelled with a capital.</summary>
+    public Root NameRoot(string name, Pronunciation pronunciation) => BorrowedRoot(name, pronunciation) with { IsName = true };
 
     /// <summary>
     /// A segment said as this sound instead: merged into that phoneme if the language has it, and
@@ -472,8 +475,8 @@ public record Phonology
       one at all. Every edit leaves shorter clusters behind, so repeating this always ends: a lone
       consonant between vowels or at either edge is legal as an onset or a coda, or else it's legal
       nowhere (a coda restriction in a template with no onsets), and then it's deleted. A cluster
-      with a name's sound in it takes a vowel even where the language deletes, since words from
-      outside a language keep their sounds far more often than they lose them, as Paradis and
+      with a borrowed root's sound in it takes a vowel even where the language deletes, since words
+      from outside a language keep their sounds far more often than they lose them, as Paradis and
       LaCharité found
      */
     private List<Segment> Repair(List<Segment> segments, (int Start, int End) cluster)
@@ -481,7 +484,7 @@ public record Phonology
         var atStart = cluster.Start == 0;
         var atEnd = cluster.End == segments.Count;
         var candidates = new List<(List<Segment> Segments, int ClusterEnd)>();
-        if (ClusterRepair == ClusterRepair.Epenthesis || segments[cluster.Start..cluster.End].Any(s => s.Morpheme.Value is Root { IsName: true }))
+        if (ClusterRepair == ClusterRepair.Epenthesis || segments[cluster.Start..cluster.End].Any(s => s.Morpheme.Value is Root { Borrowed: true }))
         {
             //at the edges of the word the vowel can also go outside the cluster
             for (int at = atStart ? cluster.Start : cluster.Start + 1; at <= (atEnd ? cluster.End : cluster.End - 1); at++)

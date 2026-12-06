@@ -799,7 +799,7 @@ internal static class SettingWrites
             markers[m] = kind switch
             {
                 ModalKind.Affix => new Bound(new Affix(form.Form, [m], form.Accent), affixSide),
-                ModalKind.Verb => new ModalVerb(new Lexeme(new Root(form.Form, ModalityMap.VerbGloss(m), RootAccentOf(form.Accent), false), PartOfSpeech.Verb), beforeVerb),
+                ModalKind.Verb => new ModalVerb(new Lexeme(new Root(form.Form, ModalityMap.VerbGloss(m), RootAccentOf(form.Accent), false, false), PartOfSpeech.Verb), beforeVerb),
                 _ => new Free(new Particle(form.Form, [m]), beforeVerb ? Side.Before : Side.After),
             };
         }

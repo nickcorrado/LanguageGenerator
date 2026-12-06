@@ -77,7 +77,7 @@ public class SyllableContactTests
         var rand = new Random(1);
         for (int i = 0; i < 500; i++)
         {
-            var syllables = phonology.Realize(new Word([new Root(Generator.GenerateForm(rand, phonology, 2), "dog", null, false)])).Syllables;
+            var syllables = phonology.Realize(new Word([new Root(Generator.GenerateForm(rand, phonology, 2), "dog", null, false, false)])).Syllables;
             foreach (var (first, second) in syllables.Zip(syllables.Skip(1)))
             {
                 if (first.Closed && first.Coda[^1] is var coda && second.Onset.Count > 0)

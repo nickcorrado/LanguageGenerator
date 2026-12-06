@@ -6,7 +6,7 @@ public class SandhiTests
     private static Phonology Phonology(Sandhi sandhi, params SoundChange[] changes) =>
         TestData.Phonology(SyllableTemplates.CVF, ClusterRepair.Epenthesis, changes) with { Sandhi = sandhi };
 
-    private static Word Noun(string meaning, params Phoneme[] form) => new([new Root(form, meaning, null, false)]);
+    private static Word Noun(string meaning, params Phoneme[] form) => new([new Root(form, meaning, null, false, false)]);
 
     private static Word Clitic(Lean leans, params Phoneme[] form) => Word.Marker(new Particle(form, [Definiteness.Definite]), leans);
 

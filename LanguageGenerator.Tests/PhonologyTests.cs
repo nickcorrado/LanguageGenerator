@@ -26,6 +26,17 @@ public class PhonologyTests
         Assert.Equal("ka.bas", surface.Syllabified(Orthography.Ipa));
     }
 
+    //a borrowed word keeps every sound, so its clusters take a vowel even where the language's own lose a consonant
+    [Fact]
+    public void Realize_IllegalClusterInABorrowedRootWithDeletion_BreaksItWithAVowel()
+    {
+        var borrowed = new Word([new Root(Kabak, "kabak", null, true, false), new Affix(S, [Number.Plural], AffixAccent.None)]);
+
+        var surface = TestData.Phonology(SyllableTemplates.CVF, ClusterRepair.Deletion).Realize(borrowed);
+
+        Assert.Equal("kabak-əs", surface.Segmented(Orthography.Ipa));
+    }
+
     //kabak-s ends in ks, a stop before s, which no coda allows; kaban-t ends in nt, which CVFF does
     [Fact]
     public void Realize_FinalClusterInCVFF_StaysOnlyIfItFalls()
@@ -275,5 +286,87 @@ public class PhonologyTests
             .Distinct();
 
         Assert.Equal([ClusterRepair.Epenthesis, ClusterRepair.Deletion], changedBy.Order());
+    }
+
+    //five vowels and a few consonants, as many languages have, commonest first as a generated inventory is
+    private static readonly List<Vowel> FiveVowels = [Vowel.a, Vowel.e, Vowel.i, Vowel.o, Vowel.u];
+    private static readonly List<Consonant> Few = [Consonant.t, Consonant.n, Consonant.k, Consonant.m, Consonant.s, Consonant.p, Consonant.l, Consonant.r, Consonant.h];
+
+    private static Phonology Small(bool freeStress) =>
+        TestData.Phonology(SyllableTemplates.CVF, ClusterRepair.Epenthesis, Few) with
+        {
+            Vowels = FiveVowels,
+            SyllableRule = new SyllableRule(SyllableTemplates.CVF, FiveVowels, Few),
+            Allophones = Generator.SelectAllophones(FiveVowels, Few),
+            Stress = new StressSystem(Stress.Penultimate, freeStress),
+        };
+
+    private static Phoneme Sound(string symbol) => Phoneme.Every.Concat(Vowel.SourceOnly).Single(p => p.IpaSymbol == symbol);
+
+    [Theory]
+    [InlineData("θ", "s")]
+    [InlineData("ɹ", "r")]
+    [InlineData("ʃ", "s")]
+    [InlineData("b", "p")]
+    [InlineData("ŋ", "n")]
+    [InlineData("f", "p")]
+    [InlineData("x", "k")]
+    [InlineData("ʧ", "s")]
+    [InlineData("ɒ", "o")]
+    [InlineData("ɑ", "a")]
+    [InlineData("ʌ", "a")]
+    [InlineData("ɛ", "e")]
+    [InlineData("iː", "i")]
+    [InlineData("t", "t")]
+    public void Nearest_IsThePhonemeClosestInItsFeatures(string sound, string nearest)
+    {
+        Assert.Equal(nearest, Small(false).Nearest(Sound(sound)).IpaSymbol);
+    }
+
+    [Fact]
+    public void Nearest_IsAlwaysAPhoneme()
+    {
+        var phonology = Small(false);
+
+        Assert.All(Phoneme.Every.Concat(Vowel.SourceOnly), sound => Assert.True(phonology.IsPhoneme(phonology.Nearest(sound)), sound.IpaSymbol));
+    }
+
+    [Fact]
+    public void BorrowedRoot_SaysEachSoundAsTheNearestPhoneme_AndADiphthongItLacksAsTwoVowels()
+    {
+        var root = Small(false).BorrowedRoot("hollow", Pronunciation.Parse("/ˈhɒloʊ/", 1));
+
+        Assert.Equal("holou", string.Concat(root.Form.Select(p => p.IpaSymbol)));
+        Assert.Equal("hollow", root.Meaning);
+        Assert.True(root.Borrowed);
+        Assert.False(root.IsName);
+    }
+
+    [Fact]
+    public void BorrowedRoot_KeepsADiphthongTheLanguageHas()
+    {
+        var root = TestData.Phonology(SyllableTemplates.CVF, ClusterRepair.Epenthesis).BorrowedRoot("hollow", Pronunciation.Parse("/ˈhɒloʊ/", 1));
+
+        Assert.Equal(Vowel.ou, root.Form[^1]);
+    }
+
+    //the stress is kept only where a root can store one, and on the vowel it was on, counting a split diphthong as two
+    [Theory]
+    [InlineData(true, 2)]
+    [InlineData(false, null)]
+    public void BorrowedRoot_KeepsTheStressOnlyWhereStressIsFree(bool free, int? accent)
+    {
+        var root = Small(free).BorrowedRoot("rowena", Pronunciation.Parse("/roʊˈinə/", 1));
+
+        Assert.Equal("rouina", string.Concat(root.Form.Select(p => p.IpaSymbol)));
+        Assert.Equal(accent, root.Accent);
+    }
+
+    [Fact]
+    public void BorrowedRoot_TheSameWordTwice_IsTheSameRoot()
+    {
+        var phonology = Small(false);
+
+        Assert.Equal(phonology.BorrowedRoot("marta", Pronunciation.Parse("/ˈmɑɹtə/", 1)), phonology.BorrowedRoot("marta", Pronunciation.Parse("/ˈmɑɹtə/", 1)));
     }
 }

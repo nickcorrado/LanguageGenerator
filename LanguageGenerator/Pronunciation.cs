@@ -1,16 +1,16 @@
 namespace LanguageGenerator;
 
 /// <summary>
-/// How a name is said where it comes from, in broad IPA between slashes, as /ˈmɑɹtə/ is Marta: its
-/// sounds, and which of its vowels is stressed, if the IPA marks one. A language says it with its
-/// nearest sounds, as Phonology.NameRoot does.
+/// How a word from outside the language is said where it comes from, in broad IPA between slashes,
+/// as /ˈmɑɹtə/ is Marta: its sounds, and which of its vowels is stressed, if the IPA marks one. A
+/// language says it with its nearest sounds, as Phonology.BorrowedRoot does.
 /// </summary>
 /*
   it's read into the sounds this generator knows, with the vowels of English father, hot, cup and
-  bird besides, which no language here has but a name can, so that each language finds its own
-  nearest vowel for them rather than one picked here for all. English diphthongs are written as
-  English IPA writes them, aɪ for the ai of eye, and two vowels written side by side are two
-  vowels. A long vowel with no long counterpart here, as in British ɔː, is read short, and a long
+  bird besides, which no language here has but a borrowed word can, so that each language finds
+  its own nearest vowel for them rather than one picked here for all. English diphthongs are
+  written as English IPA writes them, aɪ for the ai of eye, and two vowels written side by side
+  are two vowels. A long vowel with no long counterpart here, as in British ɔː, is read short, and a long
   consonant is read as two
  */
 public sealed record Pronunciation

@@ -263,7 +263,7 @@ public static partial class Generator
     /// without free stress draws nothing, so its roots come out as they would without this.
     /// </summary>
     public static Root CoinRoot(Random rand, Phonology phonology, IReadOnlyList<Phoneme> form, string meaning) =>
-        new(form, meaning, phonology.Stress.Free && rand.NextDouble() >= AccentlessRoots ? rand.Next(form.Count(p => p is Vowel)) : null, false);
+        new(form, meaning, phonology.Stress.Free && rand.NextDouble() >= AccentlessRoots ? rand.Next(form.Count(p => p is Vowel)) : null, false, false);
 
     /*
       the shares of affixes in a language with free stress that store an accent of their own, as

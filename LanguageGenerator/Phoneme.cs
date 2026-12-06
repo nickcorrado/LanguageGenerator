@@ -53,8 +53,8 @@ public class Vowel : Phoneme
     //the lax vowels of English bit and put, here only as what i and u become in a closed syllable
     public static Vowel ɪ { get; } = new("ɪ", VowelHeight.NearClose, VowelFrontness.Front, false, false);
     public static Vowel ʊ { get; } = new("ʊ", VowelHeight.NearClose, VowelFrontness.Back, true, false);
-    //the back and central vowels of English father, hot, cup and bird, here only as a name's
-    //pronunciation has them
+    //the back and central vowels of English father, hot, cup and bird, here only as a borrowed
+    //word's pronunciation has them
     public static Vowel ɑ { get; } = new("ɑ", VowelHeight.Open, VowelFrontness.Back, false, false);
     public static Vowel ɒ { get; } = new("ɒ", VowelHeight.Open, VowelFrontness.Back, true, false);
     public static Vowel ʌ { get; } = new("ʌ", VowelHeight.OpenMid, VowelFrontness.Back, false, false);
@@ -85,8 +85,8 @@ public class Vowel : Phoneme
     public static IReadOnlyList<Vowel> AllophonesOnly { get; } = [ɪ, ʊ];
 
     /// <summary>
-    /// Vowels no word ever has, only the pronunciation a name comes with, which a language says
-    /// with its nearest vowel.
+    /// Vowels no language's own word ever has, only the pronunciation a borrowed word comes with,
+    /// which a language says with its nearest vowel.
     /// </summary>
     public static IReadOnlyList<Vowel> SourceOnly { get; } = [ɑ, ɒ, ʌ, ɜ];
 
@@ -276,11 +276,11 @@ public class Consonant : Phoneme
 
     /// <summary>How far apart this consonant and another, 0 for the same consonant.</summary>
     /*
-      for saying one with the other, as a name is said in a language without one of its sounds.
-      Loanwords keep what a sound is, a sonorant or not, a nasal or not, and which part of the mouth
-      makes it, the lips, the front of the tongue or its back, over the exact place or manner
-      (Paradis and LaCharité 1997), so a language without ŋ says n, not k, and one without f says p,
-      not s. Those weigh 3; a stop and a fricative are 2 apart, with an affricate halfway; and a hiss,
+      for saying one with the other, as a borrowed word is said in a language without one of its
+      sounds. Loanwords keep what a sound is, a sonorant or not, a nasal or not, and which part of
+      the mouth makes it, the lips, the front of the tongue or its back, over the exact place or
+      manner (Paradis and LaCharité 1997), so a language without ŋ says n, not k, and one without f
+      says p, not s. Those weigh 3; a stop and a fricative are 2 apart, with an affricate halfway; and a hiss,
       a lateral, an r, a step of place within the part of the mouth, voicing, aspiration and
       labialization are 1 each. Two manners alike in all of these, as a trilled and an approximant r
       are, are still 1 apart

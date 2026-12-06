@@ -164,7 +164,7 @@ public class SoundChangeTests
         Consonant Sound(string ipa) => Consonant.All.Single(c => c.IpaSymbol == ipa);
 
         var surface = TestData.Phonology(SyllableTemplates.CVF, ClusterRepair.Deletion, SoundChange.VoicingAssimilation);
-        Morpheme morpheme = new Root([], "dog", null, false);
+        Morpheme morpheme = new Root([], "dog", null, false, false);
         var changed = SoundChange.VoicingAssimilation.Apply([new(Vowel.a, Vowel.a, morpheme, 0, false, false), new(Sound(first), Sound(first), morpheme, 0, false, false), new(Sound(second), Sound(second), morpheme, 0, false, false), new(Vowel.a, Vowel.a, morpheme, 0, false, false)], surface);
 
         Assert.Equal($"a{result}a", string.Concat(changed.Select(s => s.Phoneme.IpaSymbol)));
@@ -737,7 +737,7 @@ public class SoundChangeTests
     [Fact]
     public void FrontBackHarmony_Prefix_AgreesWithTheRootToo()
     {
-        var word = new Word([new Affix([Consonant.l, Vowel.æ], [Number.Plural], AffixAccent.None), new Root(Ka, "dog", null, false)]);
+        var word = new Word([new Affix([Consonant.l, Vowel.æ], [Number.Plural], AffixAccent.None), new Root(Ka, "dog", null, false, false)]);
         var phonology = TestData.Phonology(SyllableTemplates.CV, ClusterRepair.Epenthesis, SoundChange.FrontBackHarmony);
 
         Assert.Equal("laka", string.Concat(phonology.Realize(word).Phonemes.Select(p => p.IpaSymbol)));
