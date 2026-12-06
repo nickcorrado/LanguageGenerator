@@ -21,7 +21,7 @@ public closed class Phoneme
     public int Rank => this switch
     {
         Vowel { IsDiphthong: true } diphthong => 2 * Vowel.ByMarkedness.Count + Vowel.Diphthongs.ToList().IndexOf(diphthong),
-        Vowel { Long: true } vowel => Vowel.ByMarkedness.Count + Vowel.ByMarkedness.ToList().FindIndex(v => v.Lengthened == vowel),
+        Vowel { Long: true } vowel => Vowel.ByMarkedness.Count + Vowel.ByMarkedness.ToList().IndexOf(vowel.Shortened!),
         Vowel vowel => Vowel.ByMarkedness.ToList().IndexOf(vowel),
         Consonant consonant => Consonant.ByMarkedness.ToList().IndexOf(consonant),
     };
@@ -100,8 +100,21 @@ public class Vowel : Phoneme
     public bool Heavy => Long || IsDiphthong;
 
     /// <summary>The same vowel held longer, if there is one. A diphthong has none.</summary>
-    public Vowel? Lengthened => Long || IsDiphthong ? null
-        : All.FirstOrDefault(v => v.Long && v.Height == Height && v.Backness == Backness && v.Rounded == Rounded);
+    public Vowel? Lengthened => Long ? null : With(@long: true);
+
+    /// <summary>The same vowel held shorter, for a long one.</summary>
+    public Vowel? Shortened => Long ? With(@long: false) : null;
+
+    /// <summary>
+    /// The single vowel with the features given and this one's for the rest, if there is one, as a
+    /// phoneme or only as an allophone. A diphthong has none, since its features are only its first
+    /// part's.
+    /// </summary>
+    //no two single vowels share all four features, so there's never more than one
+    public Vowel? With(VowelHeight? height = null, VowelFrontness? backness = null, bool? rounded = null, bool? @long = null) =>
+        IsDiphthong ? null
+        : All.Concat(AllophonesOnly).FirstOrDefault(v => !v.IsDiphthong && v.Height == (height ?? Height) && v.Backness == (backness ?? Backness)
+            && v.Rounded == (rounded ?? Rounded) && v.Long == (@long ?? Long));
 
     /// <summary>The diphthong that starts on one vowel and glides toward the other, if there is one.</summary>
     public static Vowel? DiphthongOf(Phoneme start, Phoneme offglide) => Diphthongs.FirstOrDefault(d => d.Start == start && d.Offglide == offglide);
@@ -214,6 +227,19 @@ public class Consonant : Phoneme
 
     /// <summary>Whether this is a trill, flap or approximant r.</summary>
     public bool IsRhotic => this == r || this == ɾ || this == ɹ;
+
+    /// <summary>
+    /// The consonant with the features given and this one's for the rest, if there is one, as a
+    /// phoneme or only as an allophone.
+    /// </summary>
+    /*
+      aspiration and labialization always carry over, so a pʰ has no voiced counterpart, since there's
+      no voiced aspirate, and never turns into a plain b. No two consonants share all five features, so
+      there's never more than one
+     */
+    public Consonant? With(ConsonantPlace? place = null, ConsonantManner? manner = null, bool? voiced = null) =>
+        All.Concat(AllophonesOnly).FirstOrDefault(c => c.Place == (place ?? Place) && c.Manner == (manner ?? Manner)
+            && c.Voiced == (voiced ?? Voiced) && c.Aspirated == Aspirated && c.Labialized == Labialized);
 
     private Consonant(string ipaSymbol, ConsonantPlace consonantPlace, ConsonantManner consonantManner, bool voiced, bool aspirated = false, bool labialized = false)
         : base(ipaSymbol)

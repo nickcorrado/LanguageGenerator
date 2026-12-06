@@ -68,15 +68,25 @@ public record Phonology
         Consonant consonant => Consonants.Contains(consonant) || Allophones.Contains(consonant),
     };
 
+    /*
+      a sound's counterpart differs from it in exactly the features given, as a sound change asks, so
+      where the language can't say that sound there's none, and the change doesn't happen: voicing
+      never makes a t into whatever voiced sound is nearest. A counterpart may be an allophone; a
+      change that must make a phoneme, as compensatory lengthening must, looks in the inventory instead
+     */
     /// <summary>
-    /// The consonant with these features, and the given one's for any not given, that a sound change
-    /// may make: a phoneme if there is one, and otherwise an allophone.
+    /// The consonant with these features, and the given one's for any not given, if the language may
+    /// say it, as a phoneme or an allophone.
     /// </summary>
-    //aspiration and labialization always carry over, so a pʰ has no voiced counterpart unless the
-    //language may say a voiced aspirate, and never turns into a plain b
     public Consonant? Counterpart(Consonant consonant, ConsonantPlace? place = null, ConsonantManner? manner = null, bool? voiced = null) =>
-        Consonants.Concat(Allophones.OfType<Consonant>()).FirstOrDefault(c => c.Place == (place ?? consonant.Place) && c.Manner == (manner ?? consonant.Manner)
-            && c.Voiced == (voiced ?? consonant.Voiced) && c.Aspirated == consonant.Aspirated && c.Labialized == consonant.Labialized);
+        consonant.With(place, manner, voiced) is { } counterpart && CanSay(counterpart) ? counterpart : null;
+
+    /// <summary>
+    /// The single vowel with these features, and the given one's for any not given, if the language
+    /// may say it, as a phoneme or an allophone. A diphthong has none.
+    /// </summary>
+    public Vowel? Counterpart(Vowel vowel, VowelHeight? height = null, VowelFrontness? backness = null, bool? rounded = null, bool? @long = null) =>
+        vowel.With(height, backness, rounded, @long) is { } counterpart && CanSay(counterpart) ? counterpart : null;
 
     /// <summary>
     /// A segment said as this sound instead: merged into that phoneme if the language has it, and

@@ -211,6 +211,38 @@ public class SoundChangeTests
         Assert.Equal(lengthened, Vowel.All.Single(v => v.IpaSymbol == vowel).Lengthened?.IpaSymbol);
     }
 
+    [Fact]
+    public void Shortened_GivesTheSameVowelHeldShorter()
+    {
+        Assert.Same(Vowel.a, Vowel.aː.Shortened);
+        Assert.Same(Vowel.u, Vowel.uː.Shortened);
+        Assert.Null(Vowel.a.Shortened);
+        Assert.Null(Vowel.ai.Shortened);
+    }
+
+    [Fact]
+    public void VowelWith_ChangesOnlyTheFeaturesGiven()
+    {
+        Assert.Same(Vowel.i, Vowel.ɛ.With(height: VowelHeight.Close));
+        Assert.Same(Vowel.u, Vowel.ɔ.With(height: VowelHeight.Close));
+        Assert.Same(Vowel.ɨ, Vowel.ə.With(height: VowelHeight.Close));
+        //an allophone-only vowel is a sound like any other
+        Assert.Same(Vowel.ɪ, Vowel.i.With(height: VowelHeight.NearClose));
+        //there's no open front vowel, since a is central and æ near-open
+        Assert.Null(Vowel.a.With(backness: VowelFrontness.Front));
+        Assert.Null(Vowel.ai.With(@long: true));
+    }
+
+    [Fact]
+    public void ConsonantWith_ChangesOnlyTheFeaturesGivenAndKeepsAspirationAndLabialization()
+    {
+        Assert.Same(Consonant.d, Consonant.t.With(voiced: true));
+        Assert.Same(Consonant.x, Consonant.k.With(manner: ConsonantManner.Fricative));
+        Assert.Same(Consonant.ɸ, Consonant.p.With(manner: ConsonantManner.Fricative));
+        Assert.Null(Consonant.pʰ.With(voiced: true));
+        Assert.Same(Consonant.gʷ, Consonant.kʷ.With(voiced: true));
+    }
+
     private static string Contracted(IReadOnlyList<Vowel> vowels, params Phoneme[][] morphemes)
     {
         var phonology = TestData.Phonology(SyllableTemplates.CV, ClusterRepair.Epenthesis, SoundChange.VowelCoalescence) with { Vowels = [.. vowels] };
