@@ -209,6 +209,12 @@ public enum Role
     DirectObject,
     Possessor,
     Recipient,
+    /*
+      who feels or perceives something where the language doesn't make them the subject, as the
+      dative does in Spanish me gusta 'to me pleases'. It has no place on the semantic map: a
+      language marks it as it marks one of the roles that is, as Experiencers.Like says
+     */
+    Experiencer,
     Addressee,
     Location,
     Goal,

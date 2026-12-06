@@ -44,7 +44,7 @@ So nothing should depend on hand-curating the vocabulary: the lexicon has to be 
 - **[Alignment and cases](docs/grammar.md#alignment-and-cases):** nominative–accusative, ergative–absolutive or neither, and roles marked by cases or adpositions that divide a semantic map of roles among them.
 - **[Noun phrases](docs/grammar.md#noun-phrases):** gender, pronouns with a polite 'you' and a humble 'I', honorifics for whoever's spoken of, numerals and ordinals, possessors, articles, demonstratives, quantifiers and indefinites, and adjectives.
 - **[Verbs](docs/grammar.md#verbs):** negation, commands, hortatives and jussives, and prohibitives, registers for the hearer, honorific and humble verbs, passives, the perfect, progressive and habitual, and modals, situational and epistemic, stacked in their scope order.
-- **[Clauses](docs/grammar.md#clauses):** copular clauses, copula-like verbs, existentials, possession, questions, coordination, subordinate, relative and complement clauses, comparison and adverbs.
+- **[Clauses](docs/grammar.md#clauses):** copular clauses, copula-like verbs, existentials, possession, experiencers, questions, coordination, subordinate, relative and complement clauses, comparison and adverbs.
 
 `Syntax.Realize` then turns a clause into words, and `Phonology.RealizePhrase` turns them into the sentence as it's said: each word with the clitics leaning on it, through sound changes, cluster repair and syllabification, and then what happens where words meet.
 
@@ -80,7 +80,7 @@ the hunter saw the wolves
   see.PST.PFV  subject:hunter.DEF  object:wolf.PL.DEF
 ```
 
-The verb comes first, then its arguments as `role:noun`. Anything the generator can't express yet, like a question, is an error naming the line, never silently dropped. The [clause format](docs/clause-format.md) has the full syntax and describes the noun file that tells a language what its nouns name. See [examples/scene.txt](examples/scene.txt) for a whole file.
+The verb comes first, then its arguments as `role:noun`. Anything the generator can't express yet, like a question, is an error naming the line, never silently dropped. The [clause format](docs/clause-format.md) has the full syntax and describes the noun and verb files that tell a language what its nouns name and which of its verbs are of feeling. See [examples/scene.txt](examples/scene.txt) for a whole file.
 
 ### Glossing English
 
@@ -96,7 +96,7 @@ Every gloss is checked by `ClauseFile`'s parser, and one that doesn't parse goes
 
 Every line says who it's said to and how they stand to the speaker, which English never shows and many languages do, as French *tu* and *vous* are. Everyone a line speaks of has a standing too, which languages with honorifics honor, as Korean does. So before the sentences it asks once for the text's cast, who speaks to whom and how each hearer stands, and how each speaker regards whoever they speak of, and keeps it at the top of the clause file as `# cast:` lines, which every request is given with the whole text, so the same two get the same standing throughout. Deleting the cast has it judged again.
 
-It also writes the noun file, `examples/story.nouns.txt`, by asking once for every noun the clauses use, each with a sentence that uses it. Asking once means a word can't come out differently from one sentence to the next, and the lines already in the file are always kept, even with `--again`, so a word's class changes only if you change it. Several texts can share a file with `--nouns`.
+It also writes the noun file, `examples/story.nouns.txt`, by asking once for every noun the clauses use, each with a sentence that uses it. Asking once means a word can't come out differently from one sentence to the next, and the lines already in the file are always kept, even with `--again`, so a word's class changes only if you change it. Several texts can share a file with `--nouns`. The verb file, `examples/story.verbs.txt`, is written the same way, saying which verbs are of feeling, and shared with `--verbs`.
 
 Tokens go only where they're needed. Sentences go in batches of 20, sharing one copy of the instructions, the text and its cast, which a provider that caches reads from its cache after the first; a rerun keeps every sentence already glossed in the output file, so editing the text sends only what changed, and hand edits to the glosses survive (`--again` glosses everything afresh, as after the format learns something new); and a run that fails partway saves what it finished. Once a text is glossed, translating it is deterministic, free and offline.
 

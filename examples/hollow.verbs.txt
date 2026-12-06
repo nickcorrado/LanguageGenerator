@@ -1,0 +1,112 @@
+# What each verb means, as far as its grammar cares: EMO, DESID, COG or PERC for a verb of feeling,
+# which a language may say with who feels marked as other than the subject, and nothing for any
+# other verb. Edit freely: glossing again keeps every line here.
+
+answer
+argue
+arrive
+ask
+bark
+begin
+believe COG
+bite
+block
+bring
+buy
+call
+carry
+change
+choose
+climb
+close
+collapse
+come
+contain
+cover
+cross
+die
+disappear
+do
+draw
+drink
+eat
+end
+enter
+expect COG
+fade
+fall
+fight
+fill
+find
+follow
+forget COG
+get
+give
+go
+grow
+hear PERC
+hold
+hum
+keep
+know COG
+laugh
+lean
+lift
+light
+listen
+look
+lose
+make
+mend
+move
+need DESID
+offer
+open
+owe
+pass
+pay
+pick
+point
+press
+protect
+pull
+put
+raise
+reach
+read
+recover
+refuse
+repair
+restore
+return
+rise
+roll
+say
+search
+see PERC
+seek
+send
+share
+shine
+sing
+sit
+smile
+split
+stand
+stop
+summon
+swim
+take
+talk
+tell
+tilt
+turn
+vanish
+wait
+wake
+walk
+want DESID
+watch
+wear
+wipe
+write

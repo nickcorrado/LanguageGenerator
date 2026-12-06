@@ -1,7 +1,7 @@
 # Glossed from story.txt by claude-sonnet-5-5. Glossing it again keeps the sentences here that
 # still parse, so edit those freely; delete one to have it glossed again.
 
-# The cast, judged once from the whole text, which every sentence's hearer: follows. Delete these lines to have it judged again.
+# The cast, judged once from the whole text, which every sentence's hearer: and standing: follow. Delete these lines to have it judged again.
 # cast: the narrator to the reader: equal.distant, a plain third-person story told to an unknown reader
 
 # > The old hunter walked to the river with his dogs.
@@ -35,3 +35,16 @@ where was the king
 # > He was sleeping in the house too.
 he was sleeping in the house
   sleep.PST.PROG  subject:3SG.M  location.in:house.DEF  hearer:equal.distant
+
+# > The king liked the old hunter.
+the king liked the old hunter
+  like.PST  subject:(king.DEF standing:above.distant)  object:(hunter.DEF old standing:equal.distant)  hearer:equal.distant
+
+# > He wanted to see the wolves.
+he wanted to see the wolves
+  want.PST  subject:(3SG.M standing:above.distant)  object:[to  see  object:wolf.PL.DEF]  hearer:equal.distant
+
+# > The queen feared them, and the river seemed cold to her.
+the queen feared them, and the river seemed cold to her
+  fear.PST  subject:(queen.DEF standing:above.distant)  object:3PL.N  hearer:equal.distant
+  and  seem.PST  subject:river.DEF  adjective:cold  experiencer:(3SG.F standing:above.distant)

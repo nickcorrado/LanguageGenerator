@@ -219,20 +219,20 @@ public union Predicate(Doing, Done, Being, Existing, Having)
         Doing => [],
         Done { Agent: { } agent } => [new Filler(agent, Role.Agent, null)],
         Done => [],
-        Being { Attribute.Value: Oblique location } => [new Filler(location.Argument, location.Role, location)],
-        Being => [],
+        Being being => [.. being.Attribute.Value is Oblique location ? [new Filler(location.Argument, location.Role, location)] : Array.Empty<Filler>(),
+            .. being.Copula.Value is Appearing { Experiencer: { } experiencer } ? [new Filler(experiencer, Role.Experiencer, null)] : Array.Empty<Filler>()],
         Existing { Location: { } location } => [new Filler(location.Argument, location.Role, location)],
         Existing => [],
         //what's had is had as an object is, as 'have' has it, until a language says it otherwise
         Having having => [new Filler(having.Possessed, Role.DirectObject, null)],
     };
 
-    /// <summary>The arguments it says: its fillers', what be says its subject is, or what its comparisons' standards are.</summary>
+    /// <summary>The arguments it says: its fillers', and what be says its subject is or what its comparisons' standards are.</summary>
     public IEnumerable<Argument> Arguments => this switch
     {
-        Being { Attribute.Value: NounPhrase noun } => [noun],
-        Being { Attribute.Value: Adjective adjective } => adjective.Arguments,
-        Being { Attribute.Value: AdjectiveCoordination together } => together.Adjectives.SelectMany(a => a.Arguments),
+        Being { Attribute.Value: NounPhrase noun } => [noun, .. Fillers.Select(f => f.Argument)],
+        Being { Attribute.Value: Adjective adjective } => [.. adjective.Arguments, .. Fillers.Select(f => f.Argument)],
+        Being { Attribute.Value: AdjectiveCoordination together } => [.. together.Adjectives.SelectMany(a => a.Arguments), .. Fillers.Select(f => f.Argument)],
         Doing or Done or Being or Existing or Having => Fillers.Select(f => f.Argument),
     };
 
@@ -241,10 +241,17 @@ public union Predicate(Doing, Done, Being, Existing, Having)
     {
         Doing doing => doing with { Object = doing.Object is { } o ? fill(o) : (Argument?)null },
         Done done => done with { Agent = done.Agent is { } agent ? fill(agent) : (Argument?)null },
-        Being { Attribute.Value: Oblique location } being => being with { Attribute = location with { Argument = fill(location.Argument) } },
-        Being { Attribute.Value: Adjective adjective } being => being with { Attribute = adjective.Refilled(fill) },
-        Being { Attribute.Value: AdjectiveCoordination together } being => being with { Attribute = together with { Adjectives = [.. together.Adjectives.Select(a => a.Refilled(fill))] } },
-        Being being => being,
+        Being being => being with
+        {
+            Attribute = being.Attribute.Value switch
+            {
+                Oblique location => location with { Argument = fill(location.Argument) },
+                Adjective adjective => adjective.Refilled(fill),
+                AdjectiveCoordination together => together with { Adjectives = [.. together.Adjectives.Select(a => a.Refilled(fill))] },
+                NounPhrase => being.Attribute,
+            },
+            Copula = being.Copula.Value is Appearing { Experiencer: { } experiencer } appearing ? appearing with { Experiencer = fill(experiencer) } : being.Copula,
+        },
         Existing { Location: { } location } existing => existing with { Location = location with { Argument = fill(location.Argument) } },
         Existing existing => existing,
         Having having => having with { Possessed = fill(having.Possessed) },
@@ -305,9 +312,10 @@ public record Remaining;
 
 /// <summary>
 /// How something seems, as in 'it seems strange', or how it seems to a sense, with the subject
-/// what's perceived, as in 'you look terrible', which Viberg calls source-based perception.
+/// what's perceived, as in 'you look terrible', which Viberg calls source-based perception. Who
+/// it seems so to is its experiencer, as in 'it seems strange to me', if it says.
 /// </summary>
-public record Appearing(Sense? Sense);
+public record Appearing(Sense? Sense, Argument? Experiencer);
 
 /// <summary>The senses, in the order of Viberg's hierarchy, which says which a language gives verbs of their own.</summary>
 public enum Sense

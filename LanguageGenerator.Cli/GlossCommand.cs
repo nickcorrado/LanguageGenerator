@@ -15,10 +15,11 @@ public static class GlossCommand
 {
     public const string Usage = """
         Usage: LanguageGenerator.Cli gloss <english.txt> [output] [--provider anthropic|openai] [--model name]
-                 [--base-url url] [--effort low|medium|high|max] [--batch sentences] [--nouns file] [--again]
+                 [--base-url url] [--effort low|medium|high|max] [--batch sentences] [--nouns file] [--verbs file] [--again]
           Sentences already glossed in the output are kept; --again glosses them all afresh.
-          Nouns go in a list of their own, by default beside the output as <name>.nouns.txt. Its
-          lines are always kept, so a noun's class only changes if you change it.
+          Nouns go in a list of their own, by default beside the output as <name>.nouns.txt, and
+          verbs in another, <name>.verbs.txt. Their lines are always kept, so a word's class only
+          changes if you change it.
           anthropic (the default) uses Claude, with ANTHROPIC_API_KEY or an ant auth login profile.
           openai is any OpenAI-compatible server: OpenAI with OPENAI_API_KEY, or a local one like
           Ollama with --base-url http://localhost:11434/v1. It needs --model.
@@ -26,6 +27,7 @@ public static class GlossCommand
 
     private const string DefaultAnthropicModel = "claude-sonnet-5-5";
     private const string NounHeader = "# What each noun names: M, F, HUM, ANIM or THING. Gender follows from this in languages that\n# have it. Edit freely: glossing again keeps every line here.\n\n";
+    private const string VerbHeader = "# What each verb means, as far as its grammar cares: EMO, DESID, COG or PERC for a verb of feeling,\n# which a language may say with who feels marked as other than the subject, and nothing for any\n# other verb. Edit freely: glossing again keeps every line here.\n\n";
 
     public static async Task<int> Run(IReadOnlyList<string> args)
     {
@@ -55,7 +57,7 @@ public static class GlossCommand
         {
             return Fail(positional.Count == 0 ? "" : "gloss takes an input file and at most one output file.");
         }
-        if (options.Keys.Except(["provider", "model", "base-url", "effort", "batch", "nouns"]).FirstOrDefault() is { } unknown)
+        if (options.Keys.Except(["provider", "model", "base-url", "effort", "batch", "nouns", "verbs"]).FirstOrDefault() is { } unknown)
         {
             return Fail($"--{unknown} isn't an option.");
         }
@@ -92,14 +94,17 @@ public static class GlossCommand
         var input = positional[0];
         var output = positional.ElementAtOrDefault(1) ?? Path.Combine(Path.GetDirectoryName(input) ?? "", Path.GetFileNameWithoutExtension(input) + ".clauses.txt");
         var nounsPath = options.GetValueOrDefault("nouns") ?? NounsPathFor(output);
+        var verbsPath = options.GetValueOrDefault("verbs") ?? VerbsPathFor(output);
         string english;
         string? previous;
         Dictionary<string, SemanticClass> knownNouns;
+        Dictionary<string, VerbClass> knownVerbs;
         try
         {
             english = await File.ReadAllTextAsync(input);
             previous = !again && File.Exists(output) ? await File.ReadAllTextAsync(output) : null;
             knownNouns = File.Exists(nounsPath) ? NounFile.Parse(await File.ReadAllTextAsync(nounsPath)) : [];
+            knownVerbs = File.Exists(verbsPath) ? VerbFile.Parse(await File.ReadAllTextAsync(verbsPath)) : [];
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ClauseFormatException)
         {
@@ -122,24 +127,40 @@ public static class GlossCommand
             return 1;
         }
 
-        var nouns = await glosser.ClassifyNouns(ClauseFile.Parse(result.Text), knownNouns, Console.Error.WriteLine);
-        (model as IDisposable)?.Dispose();
+        var clauses = ClauseFile.Parse(result.Text);
+        var nouns = await glosser.ClassifyNouns(clauses, knownNouns, Console.Error.WriteLine);
         if (nouns.Error is { } nounError)
         {
-            Console.Error.WriteLine($"The clauses are saved but the new nouns aren't, which glossing again will pick up: {nounError.Message}");
+            (model as IDisposable)?.Dispose();
+            Console.Error.WriteLine($"The clauses are saved but the new nouns and verbs aren't, which glossing again will pick up: {nounError.Message}");
             return 1;
         }
         await File.WriteAllTextAsync(nounsPath, NounHeader + NounFile.Write(nouns.Nouns));
         Console.Error.WriteLine($"Wrote {nounsPath}: {nouns.Nouns.Count} nouns, {nouns.Asked} of them new, using {nouns.Usage}.");
+
+        var verbs = await glosser.ClassifyVerbs(clauses, knownVerbs, Console.Error.WriteLine);
+        (model as IDisposable)?.Dispose();
+        if (verbs.Error is { } verbError)
+        {
+            Console.Error.WriteLine($"The clauses and nouns are saved but the new verbs aren't, which glossing again will pick up: {verbError.Message}");
+            return 1;
+        }
+        await File.WriteAllTextAsync(verbsPath, VerbHeader + VerbFile.Write(verbs.Verbs));
+        Console.Error.WriteLine($"Wrote {verbsPath}: {verbs.Verbs.Count} verbs, {verbs.Asked} of them new, using {verbs.Usage}.");
         return 0;
     }
 
     //where a clause file's nouns go, or are looked for: hollow.clauses.txt has hollow.nouns.txt
-    public static string NounsPathFor(string clauses)
+    public static string NounsPathFor(string clauses) => Beside(clauses, "nouns");
+
+    //and its verbs: hollow.clauses.txt has hollow.verbs.txt
+    public static string VerbsPathFor(string clauses) => Beside(clauses, "verbs");
+
+    private static string Beside(string clauses, string list)
     {
         var name = Path.GetFileName(clauses);
         var stem = name.EndsWith(".clauses.txt") ? name[..^".clauses.txt".Length] : Path.GetFileNameWithoutExtension(name);
-        return Path.Combine(Path.GetDirectoryName(clauses) ?? "", stem + ".nouns.txt");
+        return Path.Combine(Path.GetDirectoryName(clauses) ?? "", $"{stem}.{list}.txt");
     }
 
     private static int Fail(string message, bool usage = true)

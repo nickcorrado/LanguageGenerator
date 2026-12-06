@@ -231,6 +231,7 @@ public static class GlossPrompt
             these words: a verb of its own stays that verb, so 'disappear' and 'vanish' are never
             become with an adjective like missing or gone. Each is a verb like any other where it says
             what someone does, as with an object:, so 'she looked at the map' is look, not this.
+            Who it seems so to, as in 'it seems strange to me', is experiencer:, which only these take.
             Where the feeler is the subject, as in 'I feel cold', write be:
 
               the moss grows thicker
@@ -241,10 +242,17 @@ public static class GlossPrompt
                 look  subject:2SG  adjective:terrible
               it tastes like a wet boot
                 taste  subject:3SG.N  like:(boot.NDF wet)
-              it seems strange
-                seem  subject:3SG.N  adjective:strange
+              it seems strange to me
+                seem  subject:3SG.N  adjective:strange  experiencer:1SG
               I feel cold
                 be  subject:1SG  adjective:cold
+
+            Whoever feels, wants, knows or perceives something is the subject of its verb, and what's
+            felt is its object:, whatever English puts first, since many languages say these each
+            their own way. Write it with the verb that names the feeling:
+
+              the song pleases her
+                like  subject:3SG.F  object:song.DEF
 
             The verb exist says that its subject is, as 'there is', 'there are' and 'exists' do, and
             where, if the sentence says, with location:, and nothing else but time: and duration:.
@@ -569,6 +577,34 @@ public static class GlossPrompt
 
     public static string NounRetry(IReadOnlyList<(string Noun, string Translation)> nouns, string attempt, string error) =>
         $"{Nouns(nouns)}\n\nYour reply was:\n{attempt}\n\nThat can't be used: {error}\nReply again, with only the nouns above.";
+
+    //what a verb file needs, asked once for the whole text as the nouns are
+    public const string VerbSystem = """
+        You sort verbs by what they mean, for a language generator. Each verb comes with an English
+        sentence that uses it. Reply with one line for each verb whose subject feels, wants, knows
+        or perceives something, the verb and then its tag, and nothing else:
+
+          like EMO
+          want DESID
+          know COG
+          hear PERC
+
+        EMO is for an emotion or an attitude: 'like', 'love', 'fear', 'hate', 'enjoy'.
+        DESID is for wanting and needing: 'want', 'need', 'wish', 'long'.
+        COG is for knowing, thinking and remembering: 'know', 'think', 'believe', 'remember',
+        'forget', 'understand'.
+        PERC is for perceiving: 'see', 'hear', 'notice'. Look, listen and watch are acts someone
+        does, not perceiving, and get no tag.
+
+        Tag a verb for what it means, whatever the sentence does with it. Leave out every other
+        verb, like 'walk', 'give' or 'say'. If that's all of them, reply with just NONE.
+        """;
+
+    public static string Verbs(IReadOnlyList<(string Verb, string Translation)> verbs) =>
+        string.Join("\n", verbs.Select(v => $"{v.Verb}: {v.Translation}"));
+
+    public static string VerbRetry(IReadOnlyList<(string Verb, string Translation)> verbs, string attempt, string error) =>
+        $"{Verbs(verbs)}\n\nYour reply was:\n{attempt}\n\nThat can't be used: {error}\nReply again, with only the verbs above.";
 
     /*
       the system prompt for glossing one text: the instructions, which are the same for every text,

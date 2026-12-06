@@ -12,6 +12,7 @@ public static class LanguageDescription
     public static void Write(Language lang, TextWriter output, bool phonetic)
     {
         lang.Lexicon.Classify(ExampleNouns);
+        lang.Lexicon.ClassifyVerbs(ExampleVerbs);
         WriteFeatures(lang, output);
         WriteParadigms(lang, output);
         WriteExamples(lang, output, phonetic);
@@ -329,6 +330,22 @@ public static class LanguageDescription
         output.WriteLine($"Copula-like verbs: 'become' {SpelledWord(copulaLike.Become)}"
             + (copulaLike.Inchoative is { } inchoative ? $", or {OnAdjective(inchoative)}" : "")
             + $"; 'remain' {SpelledWord(copulaLike.Remain)}; 'seem' {SpelledWord(copulaLike.Seem)}; {senses}");
+        var experiencers = lang.Experiencers;
+        var experiencerMarking = experiencers.Marking switch
+        {
+            ExperiencerMarking.Recipient => "as a recipient",
+            ExperiencerMarking.Location => "as a place",
+            ExperiencerMarking.Possessor => "as a possessor",
+            ExperiencerMarking.Object => "as an object",
+            _ => throw new InvalidOperationException(),
+        };
+        List<string> inverted = [.. ExampleVerbs.Keys.Where(verb => experiencers.Inverts(verb, ExampleVerbs[verb])).Select(verb => $"'{verb}'")];
+        output.WriteLine($"Experiencers: marked {experiencerMarking} where they aren't the subject, as with 'seem'; " + experiencers.Inversion switch
+        {
+            Inversion.None => "the subject of every verb of feeling",
+            _ when inverted.Count == 0 => $"{experiencers.Inversion.ToString().ToLowerInvariant()} verbs of feeling say them so, though none of {string.Join(", ", ExampleVerbs.Keys.Select(v => $"'{v}'"))}",
+            _ => $"{experiencers.Inversion.ToString().ToLowerInvariant()} verbs of feeling say them so, as {(inverted.Count == 1 ? inverted[0] : string.Join(", ", inverted.SkipLast(1)) + " and " + inverted[^1])} {(inverted.Count == 1 ? "does" : "do")}",
+        });
         output.WriteLine(lang.Passive switch
         {
             null => "No passive",
@@ -529,6 +546,9 @@ public static class LanguageDescription
     private static readonly IReadOnlyDictionary<string, SemanticClass> ExampleNouns =
         NounFile.Parse("woman F\nperson HUM\ndog ANIM\ncat ANIM\nbird ANIM\nfish ANIM");
 
+    private static readonly IReadOnlyDictionary<string, VerbClass> ExampleVerbs =
+        VerbFile.Parse("like EMO\nwant DESID\nknow COG\nsee PERC");
+
     private static void WriteExamples(Language lang, TextWriter output, bool phonetic)
     {
         //a few sentences, glossed
@@ -543,6 +563,8 @@ public static class LanguageDescription
             (Declared(new Event(new Doing("see", (Pronoun)new SecondPerson(Number.Singular, null)), (Pronoun)new FirstPerson(Number.Singular, null, null), [], []), Tense.Present, null, false), "I see you"),
             (Declared(new Event(new Doing("sleep", null), (Pronoun)new FirstPerson(Number.Plural, null, null), [], []), Tense.Past, null, false), "we were sleeping"),
             (Declared(new Event(new Doing("see", Phrase("cat", Number.Singular)), Phrase("dog", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, true), "the dog didn't see the cat"),
+            (Declared(new Event(new Doing("like", Phrase("fish", Number.Singular)), Phrase("woman", Number.Singular), [], []), Tense.Present, null, false), "the woman likes the fish"),
+            (Declared(new Event(new Doing("want", Phrase("water", Number.Singular)), (Pronoun)new FirstPerson(Number.Singular, null, null), [], []), Tense.Present, null, false), "I want the water"),
             (Declared(new Event(new Doing("see", new NounPhrase(new Noun("cat", Number.Plural, [new("small", null)], null, null, null, Definiteness.Definite, null), null, new Unregarded())), new NounPhrase(new Noun("dog", Number.Singular, [new("big", null)], null, null, null, Definiteness.Definite, null), null, new Unregarded()), [], []), Tense.Past, Viewpoint.Perfective, false), "the big dog saw the small cats"),
             (Declared(new Event(new Doing("see", new NounPhrase(new Noun("sun", Number.Singular, [new("big", null)], null, null, null, Definiteness.Definite, null), null, new Unregarded())), new NounPhrase(new Noun("woman", Number.Singular, [new("old", null)], null, null, null, Definiteness.Definite, null), null, new Unregarded()), [], []), Tense.Past, Viewpoint.Perfective, false), "the old woman saw the big sun"),
             (Declared(new Event(new Doing("sleep", null), Phrase("dog", Number.Singular), [new(Role.Location, new NounPhrase(new Noun("house", Number.Singular, [new("big", null)], null, null, null, Definiteness.Definite, null), null, new Unregarded()), Configuration.In)], []), Tense.Past, null, false), "the dog was sleeping in the big house"),
@@ -561,9 +583,10 @@ public static class LanguageDescription
             (Declared(new Event(new Being(new Oblique(Role.Location, Phrase("house", Number.Singular), Configuration.In), new Plain()), Phrase("dog", Number.Singular), [], []), Tense.Present, null, false), "the dog is in the house"),
             (Declared(new Event(new Being(new Adjective("big", new Comparative(null, null)), new Becoming()), Phrase("dog", Number.Singular), [], []), Tense.Past, null, false), "the dog grew bigger"),
             (Declared(new Event(new Being(new Oblique(Role.Location, Phrase("house", Number.Singular), Configuration.In), new Remaining()), Phrase("cat", Number.Singular), [], []), Tense.Present, null, false), "the cat stays in the house"),
-            (Declared(new Event(new Being(new Adjective("old", null), new Appearing(null)), Phrase("person", Number.Singular), [], []), Tense.Present, null, false), "the person seems old"),
-            (Declared(new Event(new Being(new Adjective("good", null), new Appearing(Sense.Sight)), Phrase("house", Number.Singular), [], []), Tense.Present, null, false), "the house looks good"),
-            (Declared(new Event(new Being(new Oblique(Role.Similative, Phrase("fish", Number.Singular), Configuration.At), new Appearing(Sense.Taste)), Phrase("water", Number.Singular), [], []), Tense.Present, null, false), "the water tastes like the fish"),
+            (Declared(new Event(new Being(new Adjective("old", null), new Appearing(null, null)), Phrase("person", Number.Singular), [], []), Tense.Present, null, false), "the person seems old"),
+            (Declared(new Event(new Being(new Adjective("big", null), new Appearing(null, Phrase("cat", Number.Singular))), Phrase("dog", Number.Singular), [], []), Tense.Present, null, false), "the dog seems big to the cat"),
+            (Declared(new Event(new Being(new Adjective("good", null), new Appearing(Sense.Sight, null)), Phrase("house", Number.Singular), [], []), Tense.Present, null, false), "the house looks good"),
+            (Declared(new Event(new Being(new Oblique(Role.Similative, Phrase("fish", Number.Singular), Configuration.At), new Appearing(Sense.Taste, null)), Phrase("water", Number.Singular), [], []), Tense.Present, null, false), "the water tastes like the fish"),
         ];
         NounPhrase Some(string noun, Number number) => new(new Noun(noun, number, [], null, null, null, number == Number.Singular ? Definiteness.Indefinite : null, null), null, new Unregarded());
         (Sentence Clause, string Translation)[] existentials =

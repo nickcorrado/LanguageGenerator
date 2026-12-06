@@ -5,6 +5,7 @@ using LanguageGenerator.Cli;
   pass a seed to regenerate the same language; without one, a fresh seed is picked and printed.
   "translate <file> [seed]" translates a file of clauses (see ClauseFile) instead of describing
   the language, with the noun file (see NounFile) that --nouns names or else the one beside it, and
+  the verb file (see VerbFile) that --verbs names or else the one beside it, and
   "gloss <english.txt>" writes such files from English (see Glosser). Either of the first two takes
   --spec with a JSON file fixing some of the language's settings (see SpecFile), and --phonetic, which
   adds how each sentence is said beneath it
@@ -13,7 +14,7 @@ if (args is ["gloss", .. var glossArguments])
 {
     return await GlossCommand.Run(glossArguments);
 }
-const string Usage = "Usage: LanguageGenerator.Cli [seed] [--spec file] [--phonetic], or LanguageGenerator.Cli translate <file> [seed] [--nouns file] [--spec file] [--phonetic], where the seed is an integer, or LanguageGenerator.Cli gloss <english.txt>. --phonetic adds how each sentence is said.";
+const string Usage = "Usage: LanguageGenerator.Cli [seed] [--spec file] [--phonetic], or LanguageGenerator.Cli translate <file> [seed] [--nouns file] [--verbs file] [--spec file] [--phonetic], where the seed is an integer, or LanguageGenerator.Cli gloss <english.txt>. --phonetic adds how each sentence is said.";
 //an option and the file after it, taken out of the arguments
 string? Option(string name)
 {
@@ -37,8 +38,9 @@ bool Flag(string name)
 }
 var phonetic = Flag("--phonetic");
 var nounsArgument = Option("--nouns");
+var verbsArgument = Option("--verbs");
 var specArgument = Option("--spec");
-if (nounsArgument == "" || specArgument == "")
+if (nounsArgument == "" || verbsArgument == "" || specArgument == "")
 {
     Console.Error.WriteLine(Usage);
     return 1;
@@ -63,10 +65,12 @@ else if (!int.TryParse(seedArgument, out seed))
 
 IReadOnlyList<ClauseFile.Entry> script = [];
 IReadOnlyDictionary<string, SemanticClass> nouns = new Dictionary<string, SemanticClass>();
+IReadOnlyDictionary<string, VerbClass> verbs = new Dictionary<string, VerbClass>();
 if (translating)
 {
     var path = args[1];
     var nounsPath = nounsArgument ?? GlossCommand.NounsPathFor(path);
+    var verbsPath = verbsArgument ?? GlossCommand.VerbsPathFor(path);
     try
     {
         script = ClauseFile.Parse(File.ReadAllText(path));
@@ -74,6 +78,11 @@ if (translating)
         if (nounsArgument is not null || File.Exists(nounsPath))
         {
             nouns = NounFile.Parse(File.ReadAllText(nounsPath));
+        }
+        path = verbsPath;
+        if (verbsArgument is not null || File.Exists(verbsPath))
+        {
+            verbs = VerbFile.Parse(File.ReadAllText(verbsPath));
         }
     }
     catch (Exception e) when (e is IOException or UnauthorizedAccessException or ClauseFormatException)
@@ -117,6 +126,7 @@ var lang = Generator.Generate(seed, spec);
 if (translating)
 {
     lang.Lexicon.Classify(nouns);
+    lang.Lexicon.ClassifyVerbs(verbs);
     foreach (var entry in script)
     {
         Console.WriteLine();

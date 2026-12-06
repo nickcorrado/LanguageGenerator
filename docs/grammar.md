@@ -163,6 +163,14 @@ Each is a clause of the kind it's said as, before anything reads its roles, so a
 
 A language says that something is with 'have', or makes a perfect with it, only where 'have' says what someone has, as Spanish *hay* comes from *haber* and the European 'have' perfects from the verb for owning.
 
+### Experiencers
+
+Who feels, wants, knows or perceives something is the subject of its verb, as English says *I like it*, in a language Bossong calls generalizing, but many languages say some of these verbs with the experiencer marked and what's felt as the subject, which the verb agrees with, as Spanish *me gusta el pan* 'to me pleases the bread' does, as the [predicate model](predicate-model.md#experiencers) lays out. Which verbs these are is a fact about their meaning, which a [verb file](clause-format.md#verb-files) gives: emotion, wanting, knowing or perceiving. A language inverts none of them, as English, some, as Spanish says *gustar* so and *amar* not, or many, as Icelandic and the Celtic languages do, and draws for each verb whether it does from its kind, emotion likeliest and perceiving least, as Haspelmath finds 'like' marked so most often in Europe and 'see' and 'know' least.
+
+An experiencer that isn't the subject is marked as the language marks one other role: a recipient, as Spanish and Hindi mark it; a place, as Irish *tá eagla orm* 'fear is on me' does; a possessor, as Bengali *amar bhalo lage* 'my good feels' does; or an object, as Latin *me pudet* 'me shames' does. It goes where a subject would, as Hindi *mujhe roṭī pasand hai* 'to me bread pleasing is' has it, with what's felt where an object would, in the case a subject takes, and is honored as a subject is. Where what's felt is a clause, or nothing, the verb has no subject and agrees as a third person singular, as Russian *mne nužno idti* 'to me needed to go' and *mne strašno* 'to me fearful' do, and a clause it takes shares its subject with the experiencer. The clause is recast so before anything reads its roles, so a relative clause on the experiencer relativizes the role it's said in. Who something seems so to, as in *it seems strange to me*, is marked the same way, as French *il me semble* has it.
+
+Nobody counts these, so the odds are guesses: marked as a recipient in seven languages in ten, and inverting none in nearly half, some in a third and many in a fifth.
+
 ### Questions
 
 Yes-no questions by a particle, first, last or after the first word, as Mandarin *ma* and Russian *li* go, by an affix on the verb, by putting the verb first, as German does, or by intonation alone, in WALS 116A's and 92A's proportions.
