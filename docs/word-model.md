@@ -1,0 +1,208 @@
+# The word model
+
+What a word is before syntax inflects it and phonology says it: how long its root runs, what it's made of, how it inflects, and which meanings share it. It covers word frequency, derivation and compounds, inflection classes, markers that aren't affixes, irregular words, and colexification. They share two pieces the code doesn't have yet, a frequency for each meaning and a stem between a root and a word, and they bear on one another: frequency decides which words are short and which irregular, and a derived word's affix decides its inflection class. So they're designed together and built in seven changes, as [The changes](#the-changes) lays out. [What's built](#whats-built) says which.
+
+## Why
+
+The grammar has gone a long way past the words. A word is `Lexeme(Root, PartOfSpeech)`, coined from its meaning alone and inflected by one paradigm per part of speech:
+
+- **Common words get long roots.** Root length doesn't depend on the word, so in seed 4 *say* is `tinakumaku` and *lockpick* is `ki`, and in seed 11 *go* is `tunsjimbaksjāh`. Every language has Zipf's law of abbreviation, frequent words being shorter, as Bentz and Ferrer-i-Cancho find in nearly a thousand languages.
+- **Related words share nothing.** Hollow says *hunter* 12 times, *miller* 12 and *ferryman* 7, and each is a root unrelated to *hunt*, *mill* and *ferry*. *Watchtower* is unrelated to *tower*, and *lockpick* to *lock* and *pick*.
+- **Every word of a part of speech inflects alike.** There are no declensions or conjugations, so seed 11 puts the same `spas=` on nearly every present-tense verb, and no irregular words, which do as much as anything to make a language feel lived in.
+- **Every marker is a form put somewhere.** Reduplication, ablaut and mutation can't be said, since `ExponentPosition` is only where a form goes.
+- **Every English word gets a root of its own,** which makes every language a calque of English, where real languages divide meaning differently, with one word for 'hand' and 'arm', or 'blue' and 'green'.
+
+## Principles
+
+The clause model's, which this follows:
+
+- **Meaning, not form.** That a hunter is one who hunts is meaning, and the text says it. Whether a language says it with an affix, as Latin *vēnā-tor* does, a compound, as Mandarin *liè-rén* 'hunt-person' does, or a root of its own, is its choice.
+- **Each distinction once, at the level the literature puts it.** The law of abbreviation follows Zipf and Bentz and Ferrer-i-Cancho, the order of derivation and inflection Greenberg's universal 28, reduplication WALS 27A, suppletion WALS 79A and 80A and Bobaljik, irregularity's place in frequent words Bybee, and colexification WALS 129A–135A and CLICS.
+
+And two of its own:
+
+- **A word's make-up is its meaning's.** That *hunter* is made from *hunt* is a fact about the word, not about any one sentence, as a noun's semantic class is. So it's said once, in the noun file, as the [verbs file](predicate-model.md#the-verbs-file) says what a verb's meaning is, and clause files keep writing `hunter`.
+- **A word depends only on the language and its meaning.** As `WordCoiner` keeps a root from depending on which words were coined first, a stem, a class or an irregular form depends only on the language, the meaning and what the word is made of. A frequency table is fixed data, so it doesn't change that.
+
+## Frequency
+
+Each meaning has a frequency rank, from an English lemma frequency table bundled with the generator, keyed by lemma and part of speech, since *fire* the noun and *fire* the verb are counted apart:
+
+- **A root's length follows its rank.** The average number of syllables past the first is a line in the log of the rank, in place of one average for every root: the commonest words sit near the language's shortest and the rarest run longest. The law has no slope to copy across languages, so it rises as English's own words do, 0.46 syllables for each tenfold drop in rank among the table's lemmas, with each language's noise around it as before.
+- **The homophone target stays.** `SelectRootLength` bisects for `RootCollisionRate` over the table's commonest thousand words, so a language with little to work with still has longer words throughout. Which words set it trades short common words against homophones among them: the commonest 250 words have about 16 homophone pairs, against 10 when every root was as long, and about 28 if length were set by the commonest 4000, where English's commonest 250 have a handful. Short common words collide more than long rare ones, as they do in real languages.
+- **A meaning the table lacks** takes its word's rank as another part of speech, as `here` the noun takes the adverb's, or failing that, the table's median rank for words as long, since English has the law too. An honorific verb's meaning, as `sleep.HON`, takes its plain meaning's rank, and an interjection keeps its own short rule.
+- **The stage returns a `RootLength`,** the line, rather than a bare number.
+
+Every root changes, but nothing in a clause file does, so nothing is glossed again. The rank is there for [irregular words](#irregular-words) too, and for a dictionary topped up from the commonest words, which the roadmap imagines.
+
+### The table
+
+The table is made from Google Books Ngram's English 1-grams, which are CC BY 3.0, so it needs only attribution:
+
+- **Its counts are of forms with their part of speech,** as `went_VERB` and `fire_NOUN` are, so they're summed into lemmas once, offline: irregular forms by WordNet's exception lists, as *went* is *go* and *men* *man*, whose license lets them be used with its notice, and the rest by English's regular endings.
+- **Only recent decades are counted,** as 1980 on, since books keep words like *upon* commoner than speech does.
+- **What's bundled** is the commonest ten thousand or so lemmas, with part of speech and count, as an embedded resource, with a notice beside it saying where it came from, and the script that made it, so it can be made again.
+
+The lists already by lemma and part of speech couldn't be used: Kilgarriff's and Lancaster's from the British National Corpus state no terms, SUBTLEX-US forbids derived tables and commercial use, and COCA's are commercial. wordfreq's is closer to speech but share-alike, with no part of speech.
+
+## The stem
+
+A word is inflected from its stem, not its root:
+
+```
+record Lexeme(Stem Stem, PartOfSpeech PartOfSpeech)
+record Stem(IReadOnlyList<Morpheme> Morphemes, int Head)   // a root, with derivational affixes or other roots
+union Morpheme(Root, Derivational, Affix, Particle)
+record Derivational(IReadOnlyList<Phoneme> Form, Derivation Derivation, AffixAccent Accent)
+```
+
+- **A derivational affix is a morpheme of its own,** not an `Affix` with a grammeme, since everything that reads an `Affix` reads it as inflection: zero exponents, agreement, glossing a portmanteau.
+- **Inflection goes outside the stem,** as Greenberg's universal 28 has it: where derivation and inflection are on the same side of the root, derivation is nearer. So `Reach.Root` means the stem's edge, and so do the places that look for a word's root to put something beside it, as `Gender.Agree` and `Possession.Agree` do, which `Lexeme`'s comment already warns of.
+- **The head is the root a word is about,** the one `Word.Root` gives, for a compound's two roots.
+- **Stress needs nothing new.** It's counted over the whole word, and where it's free, a derivational affix has an accent as an inflectional one does, and the first accent in the word wins. An affix that overrides the root's, as English *-ity* does, is the roadmap's.
+
+## Derivation
+
+Starting with agent nouns, which Hollow is full of.
+
+### The noun file
+
+```
+hunter HUM hunt-AGT
+miller HUM mill-AGT
+ferryman M ferry-AGT
+traveler HUM travel-AGT
+```
+
+A derived noun's line ends with what it's made from, the verb it's made from and the derivation, as a name's ends with how it's said. AGT takes a verb, so the base needs no tag. The glosser writes these when it writes the line, for a meaning that's plainly one who does something, so *hunter* is `hunt-AGT` but *soldier* and *stranger* aren't derived. The tag is still the noun's own, since a derived word's gender follows its meaning as any noun's does. `WordClasses` holds the make-up beside the class and the pronunciation, and `Language` builds the lexeme from it, as `NameFor` builds a name's.
+
+### How it's said
+
+Each language draws how it says an agent, as a setting:
+
+- **An affix,** glossed AGT, as Latin *-tor* and Turkish *-(y)IcI* are: a prefix or a suffix as its affixation leans, coined as an inflectional affix is, so *hunter* is `hunt-AGT` and *the hunters* `hunt-AGT-PL`.
+- **A compound with its word for 'person',** as Mandarin *liè-rén* 'hunt-person' is, once there are [compounds](#compounds).
+- **None,** where the language has no agent nouns of its own, so *hunter* is a root of its own, coined from its meaning as any word is.
+
+Nothing like WALS counts these across a sample, so the odds are guesses; Štekauer, Valera and Körtvélyessy's survey of word formation is the place to look for better ones.
+
+## Compounds
+
+Hollow's *watchtower*, *lockpick*, *footprint*, *footstep* and *doorway*.
+
+```
+watchtower THING watch.V+tower
+lockpick THING lock+pick
+```
+
+A compound's line ends with its members, in English order, so the last is its head. A member is a noun unless it says it's a verb, `.V`, or an adjective, `.ADJ`. Each language draws how it builds them:
+
+- **One word of two roots,** with the modifier on the side its genitive goes, a guess, as Mandarin *liè-rén* and English *watchtower* put it first, and Indonesian *kamar tidur* 'room sleep', 'bedroom', after.
+- **A linking element** between them, as German *Liebe-s-brief* 'love letter' has, for some of those.
+- **A phrase,** as French *tour de guet* 'tower of watch' is: the head with the modifier as a genitive, as Syntax already says a possessor. A verb member can't be a genitive until there are nominalizations, so a compound with one is a root of its own there.
+- **A root of its own.**
+
+An agent as a compound with 'person' lands here too. The roadmap's nouns modifying nouns, as `(key small iron)` is, would take the same choice in a noun phrase.
+
+## Inflection classes
+
+Declensions and conjugations:
+
+- **How many** each paradigm has is drawn, one for many languages, as Turkish has, and up to five, as Latin's declensions are.
+- **A class shares most of its exponents** with the first and has its own in some cells, as Latin's third and fourth declensions share the dative and ablative plural *-ibus*. So `ExponentSlot`'s exponents are keyed by class and cell.
+- **Which class a word is in** follows one of three rules, which each language draws: its gender, as Russian's *-a* nouns are mostly feminine; its root's shape, as a vowel or a consonant at the end; or nothing, seeded by the meaning, as Latin's conjugations are. Gender comes from the noun file, so a word's class is `Language.ClassOf(lexeme)`, as its gender is `GenderOf`, not a field of the lexeme.
+- **A derivational affix fixes the class** of what it makes, as every Latin *-tor* noun is third declension, so `ClassOf` looks at a stem's outermost derivational affix first.
+- **An agreeing adjective** takes a class of its own as a word, by its shape or its meaning, since it borrows the nouns' paradigm.
+
+Nobody counts classes in a way that sets odds directly, so these are guesses; Grambank is worth checking first. The settings are `declensions` and `conjugations`, so as not to be confused with a noun class, which is a gender.
+
+## Markers that aren't affixes
+
+`ExponentPosition` becomes a union of how a feature is said, with a side as data of the cases that have one:
+
+```
+union Expression(Affixal(Side), Separate(Side), Reduplication(Side, Extent), Ablaut(Shift), Mutation(Shift))
+enum Extent { Partial, Full }
+```
+
+- **Reduplication** copies part of the stem or all of it, as Tagalog *su-sulat* 'will write' and Indonesian *rumah-rumah* 'houses' do, for one category at a time, at WALS 27A's odds.
+- **Ablaut** changes the stem's vowel, as *sing* has *sang*, mostly as one class's marker, as English strong verbs are a class. It goes before the sound changes, which then apply as to any form.
+- **Mutation** changes the stem's first consonant, as Fula marks number on nouns, or with a particle, as Welsh *ei gath* 'his cat' softens *cath* after *ei*.
+- **Bound and free markers get separate types** along the way, as the roadmap says, since `Gender.Agree` and `Possession.Agree` take anything but a prefix as a suffix and `Commands` puts anything it doesn't name after the verb. That's 73 uses across 18 files.
+
+Tone and stress as markers wait for tone, and clitics in second place are the roadmap's.
+
+## Irregular words
+
+Irregularity lives in frequent words, which keep what rarer ones level, as Bybee argues, so it uses [frequency](#frequency):
+
+- **The commonest verbs, adjectives and nouns** may be irregular, with chances falling with rank and none past the first few hundred.
+- **Suppletion** gives a word a stem of its own for some cells, as *go* has *went*, and Latin *ferō* has *tul-* and *lāt-*, by tense or aspect, as WALS 79A counts, or by number, as 80A does. A suppletive stem is coined from a seed of the meaning and its features, and glossed as a portmanteau, `go.PST`, as `sleep.HON` is.
+- **An ablaut of its own** or **a class of its own,** a common word in a class no rule would put it in.
+- **Comparatives** follow Bobaljik: only an affixed comparative is ever suppletive, as English *better* is but *more beautiful* never could be, and a suppletive comparative makes a suppletive superlative, so *good*, *better*, *goodest* never comes out.
+
+```
+record Lexeme(Stem Stem, PartOfSpeech PartOfSpeech, IReadOnlyList<(IReadOnlyList<Grammeme> When, Stem Stem)> Stems)
+```
+
+`Paradigm.Inflect` takes the stem whose features the cell has, and the plain one otherwise.
+
+## Colexification
+
+Each language draws which meanings share a word:
+
+- **Meanings map to concepts,** by a bundled mapping from English glosses to Concepticon's concepts (CC BY). A meaning it lacks is a concept of its own.
+- **Which concepts share a word** is drawn from WALS where it counts them, 129A for 'hand' and 'arm', 130A for 'finger' and 'hand', 133A–135A for colours, and from CLICS's counts for the rest, as 'tree' and 'wood', 'moon' and 'month', or 'hear' and 'understand'.
+- **The coiner seeds a root by the language's sense,** not the English meaning, so 'hand' and 'arm' get the same root wherever they share one, and a root still depends only on the language and the meaning. A shared sense's rank is its commonest meaning's.
+- **A derived word follows its base's sense.**
+
+How a shared word is glossed, by the meaning in the sentence or by the sense, as `hand` for both, is to settle when it's built.
+
+## The whole
+
+```
+Lexeme = Stem, PartOfSpeech, Stems by features
+  Stem = Root | Root with Derivational affixes | Roots compounded, with a head
+Morpheme = Root | Derivational | Affix | Particle
+Expression = Affixal(Side) | Separate(Side) | Reduplication(Side, Extent) | Ablaut(Shift) | Mutation(Shift)
+in the noun file:  hunt-AGT, an agent; watch.V+tower, a compound
+in the language:   RootLength; how agents and compounds are said; its declensions and conjugations and how a word gets one; its colexified senses
+```
+
+## What the model provides for
+
+| Item | Where it goes |
+| --- | --- |
+| Participles, *broken*, *healing* | A `Derivation` from verbs to adjectives, once adjectives have a paradigm of their own, after inflection classes |
+| Nouns for a man or a woman, Latin *actor* and *actrix*, Spanish *panadero* and *panadera* | A `Derivation` for each gender, which may fall in different classes |
+| Nouns from nouns, *villager*, *kingdom* | More cases of `Derivation` |
+| Nouns modifying nouns, `(key small iron)` | The compound's choice, in a noun phrase |
+| Place and personal names that mean something | Compounds and derivations of the lexicon's words |
+| Principal parts in a dictionary, *X*, gen. *Y* | Inflection classes and stems |
+| One honorific word for several plain ones, Japanese *irassharu* 'be, go, come' | Colexification of honorific meanings |
+| *I'm cold* with an experiencer | Colexification telling a sensation's *cold* from a property's |
+| A verb in a compound said as a phrase | Nominalizations |
+| An affix that moves the stress, *electrícity* | A `Derivational`'s accent |
+
+## The changes
+
+Each lands with what it says, so no type is in the code with nothing to build it.
+
+1. **Frequency,** with this document. The table from Google Books Ngram with its notice and script, the rank of each meaning, and `RootLength`. Every root changes; nothing is glossed again.
+2. **Agent nouns.** `Stem`, `Derivational` and AGT, the noun file's make-up and the prompt that writes it, and a stage deciding between an affix and none. Hollow's agent nouns gloss again, by deleting their noun-file lines.
+3. **Compounds.** A stem of two roots with a head, the noun file's members, a stage deciding how compounds are built, and an agent as a compound with 'person'. Hollow's compounds gloss again.
+4. **Inflection classes.** Classes in each paradigm, how a word gets one, and a derivation fixing its class, with the `declensions` and `conjugations` settings.
+5. **Markers that aren't affixes.** `Expression` in place of `ExponentPosition`, bound and free markers apart, and reduplication, ablaut and mutation.
+6. **Irregular words.** Stems by features, suppletion, irregular comparatives, and common words in odd classes, by rank.
+7. **Colexification.** The mapping to concepts, which concepts each language joins, and the coiner seeded by sense. It leans on nothing but frequency, so it can come any time after the first.
+
+## What's built
+
+Frequency: the table from Google Books Ngram, made by `tools/Frequencies.cs` with its notice, `WordFrequencies` ranking each meaning, and `RootLength`, the line root length follows.
+
+## Names
+
+- **`Stem`, `Derivational` and `Derivation`** are stand-ins, and `Derivational` beside `Derivation` reads poorly.
+- **`Expression`** for what replaces `ExponentPosition`, and **`Separate`** for a marker that's a word of its own, are stand-ins; `Free` is taken by today's particle exponent, which the change may rename.
+- **`WordClasses`** holds pronunciations already, and will hold make-up too, so it's no longer only classes; `WordFacts` or `Glossary` might suit.
+- **`RootLength`** is fine if it stays a line.

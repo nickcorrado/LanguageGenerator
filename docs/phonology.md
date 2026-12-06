@@ -129,7 +129,7 @@ A language with free stress marks it where its rule wouldn't put it, as Spanish 
 
 ## Lexicon
 
-Roots are built from legal syllables. Root length follows a displaced Poisson whose mean is set by sampling surface forms until roots rarely sound alike, so languages with simple syllables, or sound changes that merge a lot, have longer words.
+Roots are built from legal syllables, and how long a root runs depends on how common its word is, as Zipf's law of abbreviation has it in nearly every language. Each meaning is ranked in a table of how often English words are used, from Google Books Ngram, and a root's length follows a displaced Poisson whose mean is a line in the log of that rank, rising as English's own words do, about half a syllable for each tenfold drop. Where the line sits is set by sampling surface forms for the commonest thousand words until they rarely sound alike, so languages with simple syllables, or sound changes that merge a lot, have longer words. The commonest words sound alike more often than rare ones, as they do in real languages.
 
 Any meaning has a word: asking for one the language has no word for yet coins a root, seeded from the language and the meaning alone, so a word comes out the same however much other text has been translated. A language calls itself by its word for 'people', the plural of 'person', as *Bantu* and *Inuit* do.
 

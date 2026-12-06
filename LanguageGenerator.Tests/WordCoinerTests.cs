@@ -104,4 +104,15 @@ public class WordCoinerTests
             }
         }
     }
+
+    [Fact]
+    public void Coin_CommonWords_AreShorterThanRareOnes()
+    {
+        var common = WordFrequencies.English.Commonest.Take(100).ToList();
+        var rare = WordFrequencies.English.Commonest.Skip(3000).Take(100).ToList();
+        double Syllables(Language language, List<(string Lemma, PartOfSpeech PartOfSpeech)> words) =>
+            words.Average(w => language.Phonology.Realize(new Word([language.WordCoiner[w.Lemma, w.PartOfSpeech].Root])).Syllables.Count);
+
+        Assert.All(Enumerable.Range(0, 20).Select(Fresh), language => Assert.True(Syllables(language, common) < Syllables(language, rare)));
+    }
 }

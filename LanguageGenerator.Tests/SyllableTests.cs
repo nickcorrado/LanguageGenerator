@@ -299,11 +299,12 @@ public class SyllableTests
         Assert.Contains(withCodas, r => r.Codas != CodaRestriction.Any);
     }
 
+    //how long roots run for a word of middling commonness, over a few seeds
     private static double ExtraSyllables(Phonology phonology, double noise = 1) =>
-        Enumerable.Range(0, 20).Average(seed => Generator.SelectExtraSyllables(noise, seed, phonology));
+        Enumerable.Range(0, 20).Average(seed => Generator.SelectRootLength(noise, seed, phonology).ExtraSyllables(1000));
 
     [Fact]
-    public void SelectExtraSyllables_FewerLikelySyllables_GiveLongerRoots()
+    public void SelectRootLength_FewerLikelySyllables_GiveLongerRoots()
     {
         var fewVowels = TestData.Vowels.Take(3).ToList();
         var fewConsonants = TestData.Consonants.Take(8).ToList();
@@ -321,7 +322,7 @@ public class SyllableTests
     }
 
     [Fact]
-    public void SelectExtraSyllables_SoundChangesThatMergeSounds_GiveLongerRoots()
+    public void SelectRootLength_SoundChangesThatMergeSounds_GiveLongerRoots()
     {
         var merger = new SoundChange("every consonant becomes k", site => site.Sound is Consonant, (_, _) => Consonant.k);
         var plain = TestData.Phonology(SyllableTemplates.CV, ClusterRepair.Epenthesis);
@@ -330,7 +331,7 @@ public class SyllableTests
     }
 
     [Fact]
-    public void SelectExtraSyllables_MoreNoise_GivesLongerRoots()
+    public void SelectRootLength_MoreNoise_GivesLongerRoots()
     {
         var phonology = TestData.Phonology(SyllableTemplates.CVF, ClusterRepair.Epenthesis);
 
@@ -342,7 +343,9 @@ public class SyllableTests
     {
         static int Homophones(Language language)
         {
-            var forms = Enumerable.Range(0, 250).Select(i => string.Concat(language.Phonology.Realize(new Word([language.WordCoiner.Noun($"word {i}").Root])).Phonemes.Select(p => p.IpaSymbol)));
+            //250 words spread through those root length is set by
+            var forms = WordFrequencies.English.Commonest.Take(Generator.CommonestWords).Where((_, i) => i % (Generator.CommonestWords / 250) == 0)
+                .Select(w => string.Concat(language.Phonology.Realize(new Word([language.WordCoiner[w.Lemma, w.PartOfSpeech].Root])).Phonemes.Select(p => p.IpaSymbol)));
             return forms.GroupBy(form => form).Sum(same => same.Count() * (same.Count() - 1) / 2);
         }
 
@@ -352,7 +355,7 @@ public class SyllableTests
           root length is set so that two roots collide RootCollisionRate of the time, about 10.6 pairs
           among 250 words, and this checks the lexicon lands within half of that either way. Pairs
           aren't independent trials, so the bound comes from the spread across languages instead: over
-          400 seeds they average 9.4 pairs with a standard deviation of 6.6, so the mean of 40 falls
+          400 seeds they average 9.9 pairs with a standard deviation of 7.0, so the mean of 40 falls
           outside under once in ten thousand
          */
         var target = 250 * 249 / 2 * Generator.RootCollisionRate;
