@@ -78,7 +78,7 @@ public static partial class Generator
                 markers[modality] = kind switch
                 {
                     ModalKind.Affix => new Bound(CoinAffix(rand, phonology, form, [modality]), prefix ? Side.Before : Side.After),
-                    ModalKind.Verb => new ModalVerb(new Lexeme(CoinRoot(rand, phonology, form, ModalityMap.VerbGloss(modality)), PartOfSpeech.Verb), before),
+                    ModalKind.Verb => new ModalVerb(new Lexeme(new Stem([CoinRoot(rand, phonology, form, ModalityMap.VerbGloss(modality))]), PartOfSpeech.Verb), before),
                     _ => new Free(new Particle(form, [modality]), before ? Side.Before : Side.After),
                 };
             }

@@ -97,7 +97,8 @@ public record Articles(Article? Definite, Article? Indefinite, bool DefiniteFrom
         var at = words.FindIndex(w => w.Root == noun);
         var morphemes = words[at].Morphemes.ToList();
         static bool IsInner(Morpheme m) => m.Value is Affix { Grammemes: [Number] } or Affix { Grammemes: [Definiteness, ..] };
-        var slot = morphemes.FindIndex(m => m.Value is Root);
+        var stem = words[at].Stem;
+        var slot = position == ExponentPosition.Prefix ? stem.Start.Value : stem.End.Value - 1;
         if (position == ExponentPosition.Prefix)
         {
             while (slot > 0 && IsInner(morphemes[slot - 1]))

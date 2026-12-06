@@ -11,6 +11,41 @@ public record Word(IReadOnlyList<Morpheme> Morphemes, IReadOnlyList<Grammeme>? C
     public Root? Root => Morphemes.Select(m => m.Value).OfType<Root>().FirstOrDefault();
 
     /// <summary>
+    /// Where the word's stem is among its morphemes: its root and the derivational affixes beside
+    /// it, which inflection goes outside of.
+    /// </summary>
+    /*
+      Greenberg's universal 28: where derivation and inflection are on the same side of the root,
+      derivation is nearer it. So the stem is found from the derivational affixes next to the root
+      or to another one, whoever put them there. An adverb made from a graded adjective, as Hungarian
+      gyors-abb-an 'quick-CMPR-ADV' is, has its derivation outside the grade, and its stem is the root
+     */
+    public Range Stem
+    {
+        get
+        {
+            var root = Morphemes.ToList().FindIndex(m => m.Value is Root);
+            if (root < 0)
+            {
+                throw new InvalidOperationException("A word with no root has no stem.");
+            }
+            var start = root;
+            while (start > 0 && IsDerivational(Morphemes[start - 1]))
+            {
+                start--;
+            }
+            var end = root + 1;
+            while (end < Morphemes.Count && IsDerivational(Morphemes[end]))
+            {
+                end++;
+            }
+            return start..end;
+        }
+    }
+
+    private static bool IsDerivational(Morpheme morpheme) => morpheme.Value is Affix affix && affix.Grammemes.All(g => g is Derivation);
+
+    /// <summary>
     /// Which way a word without a root leans for its stress and sound, as a clitic: onto the word
     /// after it or the one before. A word with a root never leans.
     /// </summary>
@@ -38,9 +73,18 @@ public record Word(IReadOnlyList<Morpheme> Morphemes, IReadOnlyList<Grammeme>? C
       morpheme for morpheme
      */
     public string Segmented(Orthography orthography) => string.Join("-", Morphemes.Select(m => m.Spell(orthography)));
-    //Leipzig rule 6: features with no form of their own go in brackets on the root, as in boy[NOM.SG]
-    public string Gloss => string.Join("-", Morphemes.Select(m =>
-        m.Value is Root && Covert is { Count: > 0 } covert ? $"{m.Gloss}[{Grammeme.JoinGlosses(covert)}]" : m.Gloss));
+    /*
+      Leipzig rule 6: features with no form of their own go in brackets on the stem, as in boy[NOM.SG],
+      so after its last morpheme, as in hunt-er[SG]
+     */
+    public string Gloss
+    {
+        get
+        {
+            var last = Covert is { Count: > 0 } ? Stem.End.Value - 1 : -1;
+            return string.Join("-", Morphemes.Select((m, i) => i == last ? $"{m.Gloss}[{Grammeme.JoinGlosses(Covert!)}]" : m.Gloss));
+        }
+    }
 }
 
 /// <summary>Which word a clitic leans on: the one after it, a proclitic, or the one before, an enclitic.</summary>
@@ -50,10 +94,21 @@ public enum Lean
     Back,
 }
 
-/// <summary>A dictionary entry: a root, and what it can be inflected as.</summary>
-//a word is inflected from its root, so a marker placed by the root, as Gender.Agree and
-//Possession.Agree place theirs, would land inside a derived stem once there is one
-public record Lexeme(Root Root, PartOfSpeech PartOfSpeech);
+/// <summary>A dictionary entry: a stem, and what it can be inflected as.</summary>
+public record Lexeme(Stem Stem, PartOfSpeech PartOfSpeech)
+{
+    /// <summary>The root its stem is made from.</summary>
+    public Root Root => Stem.Root;
+}
+
+/// <summary>
+/// What a word is inflected from: a root, with any derivational affixes on it, as English hunt-er
+/// is made from hunt.
+/// </summary>
+public record Stem(ValueList<Morpheme> Morphemes)
+{
+    public Root Root => Morphemes.Select(m => m.Value).OfType<Root>().Single();
+}
 
 public enum PartOfSpeech
 {

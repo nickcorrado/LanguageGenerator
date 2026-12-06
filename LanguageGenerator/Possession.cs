@@ -49,8 +49,8 @@ public record PossessedAgreement(IReadOnlyDictionary<(Person, Number), Affix> Af
         }
         var morphemes = noun.Morphemes.ToList();
         static bool IsNumber(Morpheme m) => m.Value is Affix { Grammemes: [Number] };
-        var root = morphemes.FindIndex(m => m.Value is Root);
-        var at = root;
+        var stem = noun.Stem;
+        var at = Side == Side.Before ? stem.Start.Value : stem.End.Value - 1;
         if (Side == Side.Before)
         {
             while (at > 0 && IsNumber(morphemes[at - 1]))

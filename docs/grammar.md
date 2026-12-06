@@ -8,7 +8,7 @@ Constituent order, the head directionality of each phrase type, and where obliqu
 
 ## Morphology
 
-How fusional or isolating the language is, whether it prefixes or suffixes, which category values are zero-marked, and paradigms of exponents for nouns and verbs.
+How fusional or isolating the language is, whether it prefixes or suffixes, which category values are zero-marked, and paradigms of exponents for nouns and verbs. Inflection goes outside a word's stem, its root with any derivational affixes on it, as Greenberg's universal 28 has it, so a marker that goes next to the root goes next to the stem, as an [agent noun](phonology.md#agent-nouns)'s plural goes outside its AGT.
 
 ## Alignment and cases
 

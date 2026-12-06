@@ -57,9 +57,9 @@ public record Commands(Morpheme? Singular, Morpheme? Plural, ExponentPosition Po
     /// <summary>What marks a command to this many people. Anything but one person is plural here.</summary>
     public Morpheme? MarkerFor(Number number) => number == Number.Singular ? Singular : Plural;
 
-    //an imperative, a hortative or a jussive like it takes no tense or agreement, so it's only the root and its marker
+    //an imperative, a hortative or a jussive like it takes no tense or agreement, so it's only the stem and its marker
     public IReadOnlyList<Word> Imperative(Lexeme verb, Morpheme marker) => marker.Form.Count == 0
-        ? [new Word([verb.Root], marker switch
+        ? [new Word([.. verb.Stem.Morphemes], marker switch
         {
             Affix a => a.Grammemes,
             Particle p => p.Grammemes,
@@ -67,9 +67,9 @@ public record Commands(Morpheme? Singular, Morpheme? Plural, ExponentPosition Po
         })]
         : Position switch
         {
-            ExponentPosition.Prefix => [new Word([marker, verb.Root])],
-            ExponentPosition.Suffix => [new Word([verb.Root, marker])],
-            ExponentPosition.PrecedingParticle => [Word.Marker(marker, Lean.Forward), new Word([verb.Root])],
-            _ => [new Word([verb.Root]), Word.Marker(marker, Lean.Back)],
+            ExponentPosition.Prefix => [new Word([marker, .. verb.Stem.Morphemes])],
+            ExponentPosition.Suffix => [new Word([.. verb.Stem.Morphemes, marker])],
+            ExponentPosition.PrecedingParticle => [Word.Marker(marker, Lean.Forward), new Word([.. verb.Stem.Morphemes])],
+            _ => [new Word([.. verb.Stem.Morphemes]), Word.Marker(marker, Lean.Back)],
         };
 }

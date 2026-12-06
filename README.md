@@ -36,7 +36,7 @@ So nothing should depend on hand-curating the vocabulary: a language has to be a
 - **[Sound changes](docs/phonology.md#sound-changes):** an ordered list of regular changes from underlying to surface forms, such as assimilation, lenition, vowel harmony, what happens when vowels meet, and changes that follow syllables and stress, like vowel reduction and syncope. A change makes a phoneme or, where it makes a sound the language lacks, an allophone.
 - **[Where words meet](docs/phonology.md#where-words-meet):** some changes apply between words too, final consonants may survive only in liaison, as in French, and particles are clitics, said as one word with their host.
 - **[Orthography](docs/phonology.md#orthography):** one consistent spelling style per language, with no two phonemes spelled alike, and free stress marked where the rule wouldn't put it.
-- **[Lexicon](docs/phonology.md#lexicon):** roots built from legal syllables, shorter for common words, and as long as they need to be to rarely sound alike, and coined on demand for any meaning, the same however much other text has been translated. Names are carried over in the language's nearest sounds.
+- **[Lexicon](docs/phonology.md#lexicon):** roots built from legal syllables, shorter for common words, and as long as they need to be to rarely sound alike, and coined on demand for any meaning, the same however much other text has been translated. Names are carried over in the language's nearest sounds, and agent nouns, as *hunter*, are made from their verbs where the language has an affix for them.
 
 ### Grammar
 

@@ -37,7 +37,7 @@ public class NounFileTests
 
     [Theory]
     [InlineData("crow", "Line 1", "a noun and a tag")]
-    [InlineData("old crow ANIM", "Line 1", "only a name takes")]
+    [InlineData("old crow ANIM", "Line 1", "a noun and a tag")]
     [InlineData("old grey crow ANIM", "Line 1", "a noun and a tag")]
     [InlineData("crow BIRD", "Line 1", "'BIRD' isn't a tag")]
     [InlineData("crow ANIM\n\ncrow F", "Line 3", "both Animal and Female")]
@@ -47,6 +47,9 @@ public class NounFileTests
     [InlineData("Marta F mɑɹtə", "Line 1", "between slashes")]
     [InlineData("Marta F /ˈmɑɹtə/\nMarta M /ˈmɑɹtə/", "Line 2", "both Female and Male")]
     [InlineData("Marta F /ˈmɑɹtə/\nMarta F /ˈmɑɹtɑ/", "Line 2", "said both as")]
+    [InlineData("hunter HUM hunt", "Line 1", "a verb and a derivation")]
+    [InlineData("hunter HUM hunt-DO", "Line 1", "'DO' isn't a derivation")]
+    [InlineData("hunter HUM hunt-AGT\nhunter HUM chase-AGT", "Line 2", "made both from")]
     public void Parse_BadLines_SayWhatsWrong(string text, string line, string message)
     {
         var error = Assert.Throws<ClauseFormatException>(() => NounFile.Parse(text));
@@ -98,13 +101,14 @@ public class NounFileTests
     [Fact]
     public void Write_RoundTrips_InAlphabeticalOrder_WithNamesSaid()
     {
-        var nouns = NounFile.Parse("river THING\nwidow F\nMarta F /ˈmɑɹtə/");
+        var nouns = NounFile.Parse("river THING\nwidow F\nMarta F /ˈmɑɹtə/\nhunter HUM Hunt-AGT");
 
         var text = NounFile.Write(nouns);
 
-        Assert.Equal("Marta F /ˈmɑɹtə/\nriver THING\nwidow F\n", text);
+        Assert.Equal("Marta F /ˈmɑɹtə/\nhunter HUM hunt-AGT\nriver THING\nwidow F\n", text);
         Assert.Equal(nouns.Classes, NounFile.Parse(text).Classes);
         Assert.Equal(nouns.Pronunciations, NounFile.Parse(text).Pronunciations);
+        Assert.Equal(new Derived("hunt", Derivation.Agent), NounFile.Parse(text).Derivations["hunter"]);
     }
 
     [Fact]
@@ -136,7 +140,7 @@ public class NounFileTests
     [Fact]
     public void ClassOf_IsWhatTheFileSays_OrElseAThing()
     {
-        var classes = WordClasses.None.With(new NounList(new Dictionary<string, SemanticClass> { ["widow"] = SemanticClass.Female, ["dog"] = SemanticClass.Animal }, new Dictionary<string, Pronunciation>()), new Dictionary<string, VerbClass>());
+        var classes = WordClasses.None.With(new NounList(new Dictionary<string, SemanticClass> { ["widow"] = SemanticClass.Female, ["dog"] = SemanticClass.Animal }, new Dictionary<string, Pronunciation>(), new Dictionary<string, Derived>()), new Dictionary<string, VerbClass>());
 
         Assert.Equal(SemanticClass.Female, classes.ClassOf("widow"));
         Assert.Equal(SemanticClass.Animal, classes.ClassOf("dog"));
@@ -155,13 +159,13 @@ public class NounFileTests
     public void Classified_ChangesGenderButNeverTheRoot_AndLeavesTheLanguageItCameFrom()
     {
         var language = WithGenders(NounGenders.MasculineFeminineNeuter);
-        var before = language.GenderOf(language.WordCoiner.Noun("widow"));
+        var before = language.GenderOf("widow");
 
         var classified = language.WithNouns(new Dictionary<string, SemanticClass> { ["widow"] = SemanticClass.Female });
 
-        Assert.Equal(Gender.Feminine, classified.GenderOf(classified.WordCoiner.Noun("widow")));
+        Assert.Equal(Gender.Feminine, classified.GenderOf("widow"));
         Assert.Equal(language.WordCoiner.Noun("widow").Root, classified.WordCoiner.Noun("widow").Root);
-        Assert.Equal(before, language.GenderOf(language.WordCoiner.Noun("widow")));
+        Assert.Equal(before, language.GenderOf("widow"));
     }
 
     //an animal is a thing but for animacy, so only a list can tell a crow from a stone there
@@ -170,7 +174,7 @@ public class NounFileTests
     {
         var language = WithGenders(NounGenders.AnimateInanimate).WithNouns(new Dictionary<string, SemanticClass> { ["crow"] = SemanticClass.Animal });
 
-        Assert.Equal(Gender.Animate, language.GenderOf(language.WordCoiner.Noun("crow")));
+        Assert.Equal(Gender.Animate, language.GenderOf("crow"));
     }
 
     [Fact]
@@ -178,6 +182,6 @@ public class NounFileTests
     {
         var language = WithGenders(NounGenders.None).WithNouns(new Dictionary<string, SemanticClass> { ["widow"] = SemanticClass.Female });
 
-        Assert.Null(language.GenderOf(language.WordCoiner.Noun("widow")));
+        Assert.Null(language.GenderOf("widow"));
     }
 }

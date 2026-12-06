@@ -123,7 +123,7 @@ public class CopulaTests
                 var sentence = Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Being(new Adjective("big", null), new Plain()), BareNoun(noun, number), [], []), Tense.Past, null, false), "x");
                 var subject = sentence.Words[IndexOf(sentence, noun)].Word;
                 var big = sentence.Words[IndexOf(sentence, "big")].Word;
-                var gender = l.GenderOf(l.WordCoiner.Noun(noun));
+                var gender = l.GenderOf(noun);
 
                 Assert.Equal(Affixes(subject), Affixes(big));
                 Assert.Equal(gender is not null && l.Genders.Markers?.Affixes[gender].Form.Count > 0 ? [gender.Gloss] : [], GenderGlosses(big));

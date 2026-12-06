@@ -9,21 +9,21 @@
 /// <summary>A personal pronoun as a clause asks for it: 1SG, 1PL.INCL, 2PL or 3SG.F.</summary>
 public union Pronoun(FirstPerson, SecondPerson, ThirdPerson)
 {
-    public Person Person => Value switch
+    public Person Person => this switch
     {
         FirstPerson => Person.First,
         SecondPerson => Person.Second,
         ThirdPerson => Person.Third,
     };
 
-    public Number Number => Value switch
+    public Number Number => this switch
     {
         FirstPerson first => first.Number,
         SecondPerson second => second.Number,
         ThirdPerson third => third.Number,
     };
 
-    public Gender? Gender => Value switch
+    public Gender? Gender => this switch
     {
         FirstPerson first => first.Gender,
         SecondPerson second => second.Gender,

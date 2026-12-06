@@ -478,10 +478,11 @@ Pronouns are a person and number, as in `subject:1SG` or `object:1PL.INCL`. A th
 
 ## Noun files
 
-A noun file sits beside the clause file, or wherever `--nouns` says, and tells the language the text is translated into what its nouns name, so that gender can follow from it, and how its names are said. It has one noun to a line:
+A noun file sits beside the clause file, or wherever `--nouns` says, and tells the language the text is translated into what its nouns name, so that gender can follow from it, how its names are said, and what its agent nouns are made from. It has one noun to a line:
 
 ```
-miller HUM
+miller HUM mill-AGT
+child HUM
 crow ANIM
 river THING
 Marta F /ˈmɑɹtə/
@@ -491,6 +492,8 @@ Hollow THING /ˈhɒloʊ/
 `M` and `F` are for words that themselves mean a male or a female being, and for the names of men and women. `HUM` is any other person, `ANIM` any other creature, and `THING` the rest, places and other named things included.
 
 A [name](#names) keeps its capital, and its line ends with how it's said where it comes from, in broad IPA between slashes, as an English speaker says it. `ˈ` goes before the stressed syllable. Each language says the name with its nearest sounds (see [Names](phonology.md#names)), so translating a name the file doesn't say is an error naming the file. Case doesn't matter in other nouns, but a capital makes a name, so `Marta` and `marta` are different words.
+
+An agent noun, one that means one who does what a verb says and nothing more, ends with that verb and `-AGT`, as `hunter HUM hunt-AGT` and `miller HUM mill-AGT` do. Each language makes it from its own word for the verb, or gives it a root of its own (see [Agent nouns](phonology.md#agent-nouns)). A noun that's more than one who does something, as *soldier* is, or that's made from a noun or an adjective, as *villager* and *stranger* are, isn't written so. The tag is still the noun's own, since a hunter is a person whatever the verb is.
 
 This says what a word means, not what gender it has, since one clause file can go into any language, and each language decides what to make of it. It never changes a root, and it's the text's, not the language's: translating makes a copy of the language that knows it, so another text into the same language starts without it.
 

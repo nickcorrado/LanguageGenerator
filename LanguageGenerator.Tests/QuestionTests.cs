@@ -13,7 +13,7 @@ public class QuestionTests
     private static Rendering Realized(Language language, Sentence statement) => Syntax.Realize(language, Hearers.Familiar, statement, "x");
 
     //where a yes-no question's marker is: the word with its particle or affix
-    private static int MarkerAt(Rendering sentence) => sentence.Words.ToList().FindIndex(w => w.Word.Morphemes.Any(m => m.Value switch
+    private static int MarkerAt(Rendering sentence) => sentence.Words.ToList().FindIndex(w => w.Word.Morphemes.Any(m => m switch
     {
         Root => false,
         Affix a => a.Grammemes.Contains(Mood.Interrogative),

@@ -147,6 +147,7 @@ Words without a root, particles, are clitics. Each leans on the word with a root
 | `polar-questions` | `InitialParticle`, `FinalParticle`, `SecondParticle`, `Prefix`, `Suffix`, `Inversion`, `Intonation` |
 | `fronts-question-words` | `true` if a question word goes first in its clause, as English who does |
 | `passive` | `true` if the language has a passive |
+| `agent-nouns` | `Affix` or `Root`, how a noun for one who does something is said, as 'hunter': with an affix on the verb, as Latin *vēnā-tor* 'hunt-AGT', or with a root of its own. `Affix` needs words that take affixes |
 | `causative` | `Affix` or `Periphrastic`, how a direct causing is said, as in 'he fed the dogs': with an affix on the verb, as Turkish *ye-dir* 'eat-CAUS', or with 'make'. `Affix` needs words that take affixes |
 | `middle` | `true` if the language has a middle, an affix on a change with no cause given, as Russian *dver' otkryla-s'* 'the door opened-MID'. It needs words that take affixes |
 | `reflexive` | `Own`, `ThirdPerson`, `Possessed`, `Adjunct` or `Plain`, how a reflexive, as 'herself' in 'she saw herself', is said: with a word of its own, as Russian *sebja*; with one for the third person alone and the plain pronoun in the first and second, as German *sich*; with a noun, 'body' or 'head', whose possessor is the subject, as Basque *bere burua* 'his head'; with the subject's pronoun and a marker after it, as English *him-self*; or with the subject's own pronoun |

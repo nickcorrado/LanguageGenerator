@@ -602,18 +602,18 @@ public static class GlossPrompt
     /*
       what a noun file needs, as a job of its own: each noun is asked about once, for the whole text,
       so a word can't come out differently from one sentence to the next. A name's pronunciation is
-      asked for here too, in the symbols Pronunciation reads
+      asked for here too, in the symbols Pronunciation reads, and what an agent noun is made from
      */
     public static string NounSystem { get; } = $"""
         You sort nouns by what they name, for a language generator. Each noun comes with an English
         sentence that uses it. Reply with one line for each noun that names a person or an animal,
         and for each name, written with a capital, the noun and then its tag, and nothing else; a
-        name's line ends with how it's said:
+        name's line ends with how it's said, and an agent noun's with the verb it's made from:
 
           Marta F /ˈmɑɹtə/
           Hollow THING /ˈhɒloʊ/
           king M
-          hunter HUM
+          hunter HUM hunt-AGT
           crow ANIM
 
         M and F are for a word that itself means a male or a female being, and for personal names:
@@ -622,6 +622,12 @@ public static class GlossPrompt
         HUM is any other word for a person: 'child', 'friend', 'miller'.
         ANIM is any other living creature: 'crow', 'rat'.
         THING is anything else, for a name: a place, a ship, a sword.
+
+        An agent noun means one who does what a verb says, and nothing more: 'hunter' is one who
+        hunts, 'miller' one who mills, 'ferryman' one who ferries. Its line ends with that verb, as
+        written in a dictionary, and -AGT. A noun for a person that's more than one who does
+        something isn't one, as 'soldier', 'king' and 'guest' aren't, and nor is one made from a
+        noun or an adjective, as 'villager' and 'stranger' are.
 
         A name is said in broad IPA between slashes, as a speaker of English would say it, with ˈ
         before the stressed syllable and ː after a long sound, and only these symbols:

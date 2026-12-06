@@ -4,7 +4,7 @@ namespace LanguageGenerator.Tests;
 
 public class GenderTests
 {
-    private static Lexeme Noun(string meaning, params Phoneme[] form) => new(new Root(form, meaning, null, false, false), PartOfSpeech.Noun);
+    private static Lexeme Noun(string meaning, params Phoneme[] form) => new(new Stem([new Root(form, meaning, null, false, false)]), PartOfSpeech.Noun);
 
     private static GenderSystem System(NounGenders genders, GenderAssignment assignment) =>
         new() { Genders = genders, Assignment = assignment, Markers = null, VerbsAgree = false };
@@ -98,7 +98,7 @@ public class GenderTests
         {
             foreach (var noun in new[] { "sun", "person", "dog" })
             {
-                var gender = language.GenderOf(language.WordCoiner.Noun(noun))!;
+                var gender = language.GenderOf(noun)!;
                 var sentence = Syntax.Realize(language, Hearers.Familiar, Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun(noun, Number.Singular, [new("big", null)], null, null, null, null, null), null, new Unregarded()), [], []), Tense.Present, null, false), "x");
                 var big = sentence.Words.Single(w => w.Word.Root?.Meaning == "big").Word;
 
@@ -130,7 +130,7 @@ public class GenderTests
         {
             foreach (var subject in new Argument[] { BareNoun("person", Number.Singular), BareNoun("sun", Number.Singular), (Pronoun)new ThirdPerson(Number.Singular, l.Genders.Values[^1], new Unregarded()) })
             {
-                var gender = subject.Value is NounPhrase n ? l.GenderOf(l.WordCoiner.Noun(n.Head.Meaning))! : l.Genders.Values[^1];
+                var gender = subject.Value is NounPhrase n ? l.GenderOf(n.Head.Meaning)! : l.Genders.Values[^1];
                 var sentence = Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Doing("sleep", null), subject, [], []), Tense.Present, null, false), "x");
                 var sleep = sentence.Words.Single(w => w.Word.Root?.Meaning == "sleep").Word;
 

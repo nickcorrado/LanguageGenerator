@@ -758,10 +758,10 @@ public static class Syntax
     private static VerbLayer? OnVerb(Speech speech, string verb, Argument @object)
     {
         var middle = speech.Language.Classes.VerbClassOf(verb) is { Bodily: true } && speech.Language.Causatives.Middle is { } bound ? new VerbMarker(bound, Reach.Root) : (VerbLayer?)null;
-        return @object.Value switch
+        return @object switch
         {
             Itself => middle,
-            EachOther => speech.Language.Reflexives.Reciprocal.Value switch
+            EachOther => speech.Language.Reflexives.Reciprocal switch
             {
                 AffixReciprocal affix => new VerbMarker(affix.Affix, Reach.Root),
                 LikeReflexive => middle,
@@ -778,10 +778,10 @@ public static class Syntax
       reciprocal with its word, or as its reflexive where it has none, as a language with a
       reciprocal affix says one that's no object
      */
-    private static Argument Reflexive(Speech speech, Argument argument, Argument bound) => argument.Value switch
+    private static Argument Reflexive(Speech speech, Argument argument, Argument bound) => argument switch
     {
         Itself => Reflexive(speech, bound),
-        EachOther => speech.Language.Reflexives.Reciprocal.Value switch
+        EachOther => speech.Language.Reflexives.Reciprocal switch
         {
             OwnReciprocal => Own(Language.EachOtherMeaning, null),
             LikeReflexive or AffixReciprocal => Reflexive(speech, bound),
@@ -791,7 +791,7 @@ public static class Syntax
             or ReflexivePronoun or Unspecified => argument,
     };
 
-    private static Argument Reflexive(Speech speech, Argument bound) => speech.Language.Reflexives.Reflexive.Value switch
+    private static Argument Reflexive(Speech speech, Argument bound) => speech.Language.Reflexives.Reflexive switch
     {
         OwnReflexive => Own(Language.SelfMeaning, null),
         ThirdPersonReflexive => Pronominal(speech, bound) is { Value: ThirdPerson } ? Own(Language.SelfMeaning, null) : Pronominal(speech, bound),
@@ -1267,10 +1267,11 @@ public static class Syntax
                 return [];
             case Manner manner:
             {
+                //made from the graded adjective, as Hungarian gyors-abb-an 'quick-CMPR-ADV' is, so its marker goes outside the grade's
                 var root = speech.Language.WordCoiner.Adjective(manner.Adjective.Meaning).Root;
-                IReadOnlyList<Word> adjective = [new Word([root])];
-                var words = speech.Language.Manner is { } marker ? marker.Place(adjective, 0, Reach.Root) : adjective;
-                return WithStandards(speech, Graded(speech, words, root, manner.Adjective), Standards(manner.Adjective));
+                var graded = Graded(speech, [new Word([root])], root, manner.Adjective);
+                var words = speech.Language.Manner is { } marker ? marker.Place(graded, graded.ToList().FindIndex(w => w.Root == root), Reach.Edge) : graded;
+                return WithStandards(speech, words, Standards(manner.Adjective));
             }
             //a question asks with it, and moves it where questions move their words
             case QuestionAdverbial asked:
@@ -1410,7 +1411,7 @@ public static class Syntax
         IReadOnlyList<Word> Standing(IReadOnlyList<Word> adjective) => beforeAdjective ? [.. standard, .. adjective] : adjective;
         VerbComplex Be(Lexeme copula, IReadOnlyList<VerbLayer> derived) => Complex(speech, new Respectful(copula, [.. derived, .. HonorLayers(speech, subject)]), concorded, rank);
         //the copula-like verb, which is null for be itself
-        var verb = being.Copula.Value switch
+        var verb = being.Copula switch
         {
             Plain => null,
             Becoming => copulaLike.Become,
@@ -2297,13 +2298,18 @@ public static class Syntax
         _ => null,
     };
 
-    private static Gender? GenderOf(Speech speech, Nominal nominal) => speech.Language.GenderOf(LexemeOf(speech, nominal));
+    private static Gender? GenderOf(Speech speech, Nominal nominal) => nominal switch
+    {
+        Noun noun => speech.Language.GenderOf(noun.Meaning),
+        IndefinitePronoun pronoun => speech.Language.GenderOf(pronoun.AsNoun.Meaning),
+        Name name => speech.Language.GenderOf(name),
+    };
 
     //the word a noun phrase is of: its noun, its kind's noun, as 'somebody' is a person, or its name, said with the language's sounds
     private static Lexeme LexemeOf(Speech speech, Nominal nominal) => nominal switch
     {
-        Noun noun => speech.Language.WordCoiner.Noun(noun.Meaning),
-        IndefinitePronoun pronoun => speech.Language.WordCoiner.Noun(pronoun.AsNoun.Meaning),
+        Noun noun => speech.Language.NounFor(noun.Meaning),
+        IndefinitePronoun pronoun => speech.Language.NounFor(pronoun.AsNoun.Meaning),
         Name name => speech.Language.NameFor(name),
     };
 
@@ -2327,7 +2333,7 @@ public static class Syntax
       'and' if every one of them is, which is a guess, since nobody counts what languages do with
       'the king and his soldiers', and things joined by 'or' as the last is, as they agree
      */
-    private static bool Honored(Speech speech, Argument argument) => argument.Value switch
+    private static bool Honored(Speech speech, Argument argument) => argument switch
     {
         NounPhrase phrase => Honors(speech, phrase.Regard),
         Pronoun { Value: ThirdPerson third } => Honors(speech, third.Regard),
@@ -2432,7 +2438,7 @@ public static class Syntax
     private static IReadOnlyList<Word> Adjoined(IReadOnlyList<Word> words, Exponent adjunct)
     {
         var at = Exponent.Host(words);
-        return adjunct.Value switch
+        return adjunct switch
         {
             Bound bound => [.. words.Take(at), bound.On(words[at], Reach.Root), .. words.Skip(at + 1)],
             Free free => [.. words.Take(at + 1), Word.Marker(free.Particle, Lean.Back), .. words.Skip(at + 1)],
@@ -2461,7 +2467,7 @@ public static class Syntax
             return words;
         }
         var at = words.ToList().FindIndex(w => w.Root == noun.Root);
-        return marker.Value switch
+        return marker switch
         {
             Bound bound => [.. words.Take(at), bound.On(words[at], Reach.Root), .. words.Skip(at + 1)],
             HonorificTitle { Side: Side.Before } title => [.. words.Take(at), Word.Marker(title.Particle, Lean.Forward), .. words.Skip(at)],
@@ -2501,8 +2507,8 @@ public static class Syntax
      */
     private static IReadOnlyList<Word> Determined(Speech speech, Noun noun, IReadOnlyList<Word> words)
     {
-        var lexeme = speech.Language.WordCoiner.Noun(noun.Meaning);
-        var gender = speech.Language.GenderOf(lexeme);
+        var lexeme = speech.Language.NounFor(noun.Meaning);
+        var gender = speech.Language.GenderOf(noun.Meaning);
         IReadOnlyList<Word> Article(Definiteness? definiteness) => speech.Language.Articles.Apply(words, lexeme.Root, definiteness, noun.Number, gender);
         return noun.Determiner switch
         {
@@ -2549,7 +2555,7 @@ public static class Syntax
         List<Word> possessed = [.. words];
         if (possession.Agreement is { } agreement)
         {
-            var root = speech.Language.WordCoiner.Noun(noun.Meaning).Root;
+            var root = speech.Language.NounFor(noun.Meaning).Root;
             var at = possessed.FindIndex(w => w.Root == root);
             var (person, number) = AgreementOf(speech, possessor);
             possessed[at] = agreement.Agree(possessed[at], person, number);
@@ -2575,7 +2581,7 @@ public static class Syntax
      */
     private static IReadOnlyList<Word> Modified(Speech speech, Noun noun, IReadOnlyList<Grammeme> features)
     {
-        var nounLexeme = speech.Language.WordCoiner.Noun(noun.Meaning);
+        var nounLexeme = speech.Language.NounFor(noun.Meaning);
         var inflected = speech.Language.Paradigms.Nouns.Inflect(nounLexeme, features);
         if (noun.Adjectives.Count == 0 && noun.Count is null && noun.Ordinal is null && noun.Quantifier is null)
         {
@@ -2593,7 +2599,7 @@ public static class Syntax
         {
             var lexeme = speech.Language.WordCoiner.Adjective(a.Meaning);
             return Graded(speech, [agreement == AdjectiveAgreement.Agreement
-                ? AgreeingAdjective(speech, lexeme, features, speech.Language.GenderOf(nounLexeme))
+                ? AgreeingAdjective(speech, lexeme, features, speech.Language.GenderOf(noun.Meaning))
                 : new Word([lexeme.Root])], lexeme.Root, a);
         }).ToList();
 
@@ -2616,11 +2622,11 @@ public static class Syntax
         }
         if (agreement == AdjectiveAgreement.Phrasal)
         {
-            //the noun's affixes move to the edges of the phrase
-            var root = head.Morphemes.ToList().FindIndex(m => m.Value is Root);
-            var prefixes = head.Morphemes.Take(root).ToList();
-            var suffixes = head.Morphemes.Skip(root + 1).ToList();
-            words[at] = head with { Morphemes = [head.Morphemes[root]] };
+            //the noun's affixes move to the edges of the phrase, and its stem stays
+            var stem = head.Stem;
+            var prefixes = head.Morphemes.Take(stem.Start.Value).ToList();
+            var suffixes = head.Morphemes.Skip(stem.End.Value).ToList();
+            words[at] = head with { Morphemes = [.. head.Morphemes.Take(stem)] };
             words[0] = words[0] with { Morphemes = [.. prefixes, .. words[0].Morphemes] };
             words[^1] = words[^1] with { Morphemes = [.. words[^1].Morphemes, .. suffixes] };
         }
