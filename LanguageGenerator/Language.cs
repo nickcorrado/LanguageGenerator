@@ -116,9 +116,12 @@ public record Language
 
     public Gender? GenderOf(Lexeme noun) => Genders.Of(noun, Classes.ClassOf(noun.Root.Meaning));
 
-    //this language, knowing what a text's nouns name and its verbs mean as its noun and verb files say
-    public Language Classified(IReadOnlyDictionary<string, SemanticClass> nouns, IReadOnlyDictionary<string, VerbClass> verbs) =>
+    //this language, knowing what a text's nouns name, how its names are said and what its verbs mean, as its noun and verb files say
+    public Language Classified(NounList nouns, IReadOnlyDictionary<string, VerbClass> verbs) =>
         this with { Classes = Classes.With(nouns, verbs) };
+
+    /// <summary>A name as the language says it: its pronunciation, from the text's noun file, said with the language's nearest sounds.</summary>
+    public Lexeme NameFor(Name name) => new(Phonology.NameRoot(name.Written, Classes.PronunciationOf(name.Written)), PartOfSpeech.Noun);
 
     /// <summary>
     /// What the language calls itself: its word for 'people', spelled its own way and capitalized
@@ -129,13 +132,11 @@ public record Language
       that doesn't mark the plural calls itself just 'person', as many do. It's read off the
       word coiner, so it's always the word the language itself would say
      */
-    public string Name => Capitalized(Endonym.Spell(Orthography));
+    public string Name => Orthography.Capitalized(Endonym.Spell(Orthography));
 
     /// <summary>The word Name spells, for its gloss, said with the clitics its phrase leans on it, and to no one in particular.</summary>
     public RenderedWord Endonym => Phonology.RealizePhrase(Syntax.Cited(this, new General(), new NounPhrase(new Noun("person", Number.Plural, [], null, null, null, null, null), null, new Unregarded())))
         .SelectMany(g => g.Words.Select(w => new RenderedWord(g, w))).First(w => w.Word.Root is not null);
-
-    private static string Capitalized(string spelling) => spelling.Length == 0 ? spelling : char.ToUpperInvariant(spelling[0]) + spelling[1..];
 
     /// <summary>
     /// The classic three-way label, for display only, read off what the paradigms actually do.

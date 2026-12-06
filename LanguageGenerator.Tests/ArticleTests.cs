@@ -6,7 +6,7 @@ namespace LanguageGenerator.Tests;
 
 public class ArticleTests
 {
-    private static readonly Root Dog = new([Consonant.d, Vowel.o, Consonant.g], "dog", null);
+    private static readonly Root Dog = new([Consonant.d, Vowel.o, Consonant.g], "dog", null, false);
     private static readonly Affix Plural = new([Consonant.s], [Number.Plural], AffixAccent.None);
     private static readonly Affix Accusative = new([Vowel.a], [Case.Accusative], AffixAccent.None);
     private static readonly Affix DefiniteAffix = new([Consonant.n], [Definiteness.Definite], AffixAccent.None);

@@ -53,7 +53,7 @@ public class StressTests
 
     //a root storing an accent on the given vowel, or none, with plural suffixes after it
     private static Word Accented(int? accent, Phoneme[] root, params Phoneme[][] suffixes) =>
-        new([new Root(root, "dog", accent), .. suffixes.Select(s => (Morpheme)new Affix(s, [Number.Plural], AffixAccent.None))]);
+        new([new Root(root, "dog", accent, false), .. suffixes.Select(s => (Morpheme)new Affix(s, [Number.Plural], AffixAccent.None))]);
 
     [Fact]
     public void Realize_FreeStress_KeepsAStoredAccentWhereASuffixWouldMoveTheRules()
@@ -69,7 +69,7 @@ public class StressTests
     //a root storing an accent on the given vowel, or none, with affixes carrying accents of their own
     private static Word WithAffixes(int? accent, Phoneme[] root, params (Phoneme[] Form, AffixAccent Accent, bool Prefix)[] affixes) =>
         new([.. affixes.Where(a => a.Prefix).Select(a => (Morpheme)new Affix(a.Form, [Number.Plural], a.Accent)),
-            new Root(root, "dog", accent),
+            new Root(root, "dog", accent, false),
             .. affixes.Where(a => !a.Prefix).Select(a => (Morpheme)new Affix(a.Form, [Case.Accusative], a.Accent))]);
 
     private static readonly Phoneme[] Ma = [Consonant.m, Vowel.a];
@@ -121,7 +121,7 @@ public class StressTests
     public void Spell_MarksOnlyAStressTheRuleWouldntGive()
     {
         var phonology = WithFreeStress(Stress.Penultimate);
-        var orthography = new Orthography(new Dictionary<Phoneme, string> { [Consonant.p] = "p", [Consonant.t] = "t", [Consonant.m] = "m", [Vowel.a] = "a" }, StressSpelling.Acute);
+        var orthography = new Orthography(new Dictionary<Phoneme, string> { [Consonant.p] = "p", [Consonant.t] = "t", [Consonant.m] = "m", [Vowel.a] = "a" }, StressSpelling.Acute, capitalizesNames: true);
 
         Assert.Equal("pátama", phonology.Realize(Accented(0, Patama)).Spell(orthography));
         Assert.Equal("patama", phonology.Realize(Accented(1, Patama)).Spell(orthography));

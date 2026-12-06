@@ -4,9 +4,10 @@
 
 /// <summary>
 /// A free morpheme with its own meaning, glossed by that meaning. Where stress is free, Accent is
-/// which of its vowels it stores as stressed, counting from 0, or null if it stores none.
+/// which of its vowels it stores as stressed, counting from 0, or null if it stores none. A name's
+/// root is its pronunciation said with the language's sounds, glossed and spelled with a capital.
 /// </summary>
-public record Root(IReadOnlyList<Phoneme> Form, string Meaning, int? Accent);
+public record Root(IReadOnlyList<Phoneme> Form, string Meaning, int? Accent, bool IsName);
 /// <summary>
 /// A bound morpheme expressing one or more grammemes. Several make it fusional. Where stress is
 /// free, Accent is where it puts the stress, if anywhere.

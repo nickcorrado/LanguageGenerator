@@ -25,13 +25,13 @@ public class OrthographyTests
     [Fact]
     public void Constructor_TwoPhonemesSpelledAlike_Throws()
     {
-        Assert.Throws<ArgumentException>(() => new Orthography(new Dictionary<Phoneme, string> { [Vowel.a] = "a", [Vowel.æ] = "a" }, StressSpelling.Unmarked));
+        Assert.Throws<ArgumentException>(() => new Orthography(new Dictionary<Phoneme, string> { [Vowel.a] = "a", [Vowel.æ] = "a" }, StressSpelling.Unmarked, capitalizesNames: true));
     }
 
     [Fact]
     public void Constructor_SpellingsThatRunTogether_AreAllowed()
     {
-        var orthography = new Orthography(new Dictionary<Phoneme, string> { [Consonant.s] = "s", [Consonant.h] = "h", [Consonant.ʃ] = "sh" }, StressSpelling.Unmarked);
+        var orthography = new Orthography(new Dictionary<Phoneme, string> { [Consonant.s] = "s", [Consonant.h] = "h", [Consonant.ʃ] = "sh" }, StressSpelling.Unmarked, capitalizesNames: true);
 
         Assert.Equal(orthography.Spell([Consonant.s, Consonant.h]), orthography.Spell([Consonant.ʃ]));
     }
@@ -53,8 +53,8 @@ public class OrthographyTests
     {
         var spellings = new Dictionary<Phoneme, string> { [Vowel.a] = "a", [Vowel.aː] = "á" };
 
-        Assert.Throws<ArgumentException>(() => new Orthography(spellings, StressSpelling.Acute));
-        Assert.Equal("à", new Orthography(spellings, StressSpelling.Grave).SpellStressed(Vowel.a));
+        Assert.Throws<ArgumentException>(() => new Orthography(spellings, StressSpelling.Acute, capitalizesNames: true));
+        Assert.Equal("à", new Orthography(spellings, StressSpelling.Grave, capitalizesNames: true).SpellStressed(Vowel.a));
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public class OrthographyTests
     [Fact]
     public void Spell_PhonemeOutsideTheOrthography_Throws()
     {
-        var orthography = new Orthography(new Dictionary<Phoneme, string> { [Vowel.a] = "a" }, StressSpelling.Unmarked);
+        var orthography = new Orthography(new Dictionary<Phoneme, string> { [Vowel.a] = "a" }, StressSpelling.Unmarked, capitalizesNames: true);
 
         Assert.Throws<ArgumentException>(() => orthography.Spell(Vowel.i));
     }

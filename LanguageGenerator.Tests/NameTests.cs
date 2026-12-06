@@ -16,8 +16,10 @@ public class NameTests
             var sentence = Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Doing("sleep", null), BareNoun("person", Number.Plural), [], []), Tense.Past, Viewpoint.Perfective, false), "the people slept");
             var people = sentence.Words[IndexOf(sentence, "person")].Spell(l.Orthography);
 
-            Assert.Equal(people, char.ToLowerInvariant(l.Name[0]) + l.Name[1..]);
-            Assert.False(char.IsLower(l.Name[0]));
+            //a mark before the first letter, as an apostrophe for a glottal stop, stays as it is
+            var first = l.Name.ToList().FindIndex(char.IsLetter);
+            Assert.Equal(people, l.Name[..first] + char.ToLowerInvariant(l.Name[first]) + l.Name[(first + 1)..]);
+            Assert.False(char.IsLower(l.Name[first]));
         });
     }
 

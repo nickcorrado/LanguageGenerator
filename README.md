@@ -36,7 +36,7 @@ So nothing should depend on hand-curating the vocabulary: a language has to be a
 - **[Sound changes](docs/phonology.md#sound-changes):** an ordered list of regular changes from underlying to surface forms, such as assimilation, lenition, vowel harmony, what happens when vowels meet, and changes that follow syllables and stress, like vowel reduction and syncope. A change makes a phoneme or, where it makes a sound the language lacks, an allophone.
 - **[Where words meet](docs/phonology.md#where-words-meet):** some changes apply between words too, final consonants may survive only in liaison, as in French, and particles are clitics, said as one word with their host.
 - **[Orthography](docs/phonology.md#orthography):** one consistent spelling style per language, with no two phonemes spelled alike, and free stress marked where the rule wouldn't put it.
-- **[Lexicon](docs/phonology.md#lexicon):** roots built from legal syllables, as long as they need to be to rarely sound alike, and coined on demand for any meaning, the same however much other text has been translated.
+- **[Lexicon](docs/phonology.md#lexicon):** roots built from legal syllables, as long as they need to be to rarely sound alike, and coined on demand for any meaning, the same however much other text has been translated. Names are carried over in the language's nearest sounds.
 
 ### Grammar
 
@@ -80,7 +80,7 @@ the hunter saw the wolves
   see.PST.PFV  subject:hunter.DEF  object:wolf.PL.DEF
 ```
 
-The verb comes first, then its arguments as `role:noun`. Anything the generator can't express yet, like a question, is an error naming the line, never silently dropped. The [clause format](docs/clause-format.md) has the full syntax and describes the noun and verb files that tell a language what its nouns name and which of its verbs are of feeling, pair a change with its causing, or are acts on one's own body. See [examples/scene.txt](examples/scene.txt) for a whole file.
+The verb comes first, then its arguments as `role:noun`. Anything the generator can't express yet, like a question, is an error naming the line, never silently dropped. The [clause format](docs/clause-format.md) has the full syntax and describes the noun and verb files that tell a language what its nouns name, how its names are said, and which of its verbs are of feeling, pair a change with its causing, or are acts on one's own body. See [examples/scene.txt](examples/scene.txt) for a whole file.
 
 ### Glossing English
 
@@ -96,7 +96,7 @@ Every gloss is checked by `ClauseFile`'s parser, and one that doesn't parse goes
 
 Every line says who it's said to and how they stand to the speaker, which English never shows and many languages do, as French *tu* and *vous* are. Everyone a line speaks of has a standing too, which languages with honorifics honor, as Korean does. So before the sentences it asks once for the text's cast, who speaks to whom and how each hearer stands, and how each speaker regards whoever they speak of, and keeps it at the top of the clause file as `# cast:` lines, which every request is given with the whole text, so the same two get the same standing throughout. Deleting the cast has it judged again.
 
-It also writes the noun file, `examples/story.nouns.txt`, by asking once for every noun the clauses use, each with a sentence that uses it. Asking once means a word can't come out differently from one sentence to the next, and the lines already in the file are always kept, even with `--again`, so a word's class changes only if you change it. Several texts can share a file with `--nouns`. The verb file, `examples/story.verbs.txt`, is written the same way, saying which verbs are of feeling and which pair a change with its causing, and shared with `--verbs`.
+It also writes the noun file, `examples/story.nouns.txt`, by asking once for every noun the clauses use, each with a sentence that uses it, and for every name, how it's said, in IPA. Asking once means a word can't come out differently from one sentence to the next, and the lines already in the file are always kept, even with `--again`, so a word's class changes only if you change it. Several texts can share a file with `--nouns`. The verb file, `examples/story.verbs.txt`, is written the same way, saying which verbs are of feeling and which pair a change with its causing, and shared with `--verbs`.
 
 Tokens go only where they're needed. Sentences go in batches of 20, sharing one copy of the instructions, the text and its cast, which a provider that caches reads from its cache after the first; a rerun keeps every sentence already glossed in the output file, so editing the text sends only what changed, and hand edits to the glosses survive (`--again` glosses everything afresh, as after the format learns something new); and a run that fails partway saves what it finished. Once a text is glossed, translating it is deterministic, free and offline.
 

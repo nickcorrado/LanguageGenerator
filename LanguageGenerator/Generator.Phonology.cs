@@ -263,7 +263,7 @@ public static partial class Generator
     /// without free stress draws nothing, so its roots come out as they would without this.
     /// </summary>
     public static Root CoinRoot(Random rand, Phonology phonology, IReadOnlyList<Phoneme> form, string meaning) =>
-        new(form, meaning, phonology.Stress.Free && rand.NextDouble() >= AccentlessRoots ? rand.Next(form.Count(p => p is Vowel)) : null);
+        new(form, meaning, phonology.Stress.Free && rand.NextDouble() >= AccentlessRoots ? rand.Next(form.Count(p => p is Vowel)) : null, false);
 
     /*
       the shares of affixes in a language with free stress that store an accent of their own, as
@@ -376,16 +376,16 @@ public static partial class Generator
             }
             if (!stress.Free)
             {
-                return new Orthography(spellings, StressSpelling.Unmarked, style);
+                return new Orthography(spellings, StressSpelling.Unmarked, capitalizesNames: true, style);
             }
             var free = StressMarks.Where(m => !vowels.Any(v => spellings[v].Normalize(System.Text.NormalizationForm.FormD).Contains(Orthography.CombiningMark(m.Value)))).ToArray();
             if (free.Length > 0 && Sampling.Categorical(rand, free) is var mark
                 && Orthography.AreDistinct(spellings.Values.Concat(vowels.Select(v => Orthography.WithMark(spellings[v], mark)))))
             {
-                return new Orthography(spellings, mark, style);
+                return new Orthography(spellings, mark, capitalizesNames: true, style);
             }
         }
-        return new Orthography(inventory.ToDictionary(p => p, p => p.IpaSymbol), stress.Free ? StressSpelling.Acute : StressSpelling.Unmarked);
+        return new Orthography(inventory.ToDictionary(p => p, p => p.IpaSymbol), stress.Free ? StressSpelling.Acute : StressSpelling.Unmarked, capitalizesNames: true);
     }
 
     //how likely each stress mark is, by a guess

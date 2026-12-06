@@ -26,7 +26,7 @@ public static class GlossCommand
         """;
 
     private const string DefaultAnthropicModel = "claude-sonnet-5-5";
-    private const string NounHeader = "# What each noun names: M, F, HUM, ANIM or THING. Gender follows from this in languages that\n# have it. Edit freely: glossing again keeps every line here.\n\n";
+    private const string NounHeader = "# What each noun names: M, F, HUM, ANIM or THING. Gender follows from this in languages that\n# have it. A name, with its capital, ends with how it's said, in IPA, which each language says with\n# its own sounds. Edit freely: glossing again keeps every line here.\n\n";
     private const string VerbHeader = "# What each verb means, as far as its grammar cares: EMO, DESID, COG or PERC for a verb of feeling,\n# which a language may say with who feels marked as other than the subject; ALT.HIGH, ALT.MID or\n# ALT.LOW for one that pairs a change with its causing, by how likely the change is to happen on its\n# own; BODY for an act on one's own body, which a language may say reflexively\n# with its middle; and nothing for any other verb. Edit freely: glossing again keeps every line here.\n\n";
 
     public static async Task<int> Run(IReadOnlyList<string> args)
@@ -97,13 +97,13 @@ public static class GlossCommand
         var verbsPath = options.GetValueOrDefault("verbs") ?? VerbsPathFor(output);
         string english;
         string? previous;
-        Dictionary<string, SemanticClass> knownNouns;
+        NounList knownNouns;
         Dictionary<string, VerbClass> knownVerbs;
         try
         {
             english = await File.ReadAllTextAsync(input);
             previous = !again && File.Exists(output) ? await File.ReadAllTextAsync(output) : null;
-            knownNouns = File.Exists(nounsPath) ? NounFile.Parse(await File.ReadAllTextAsync(nounsPath)) : [];
+            knownNouns = File.Exists(nounsPath) ? NounFile.Parse(await File.ReadAllTextAsync(nounsPath)) : NounList.None;
             knownVerbs = File.Exists(verbsPath) ? VerbFile.Parse(await File.ReadAllTextAsync(verbsPath)) : [];
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ClauseFormatException)
@@ -136,7 +136,7 @@ public static class GlossCommand
             return 1;
         }
         await File.WriteAllTextAsync(nounsPath, NounHeader + NounFile.Write(nouns.Nouns));
-        Console.Error.WriteLine($"Wrote {nounsPath}: {nouns.Nouns.Count} nouns, {nouns.Asked} of them new, using {nouns.Usage}.");
+        Console.Error.WriteLine($"Wrote {nounsPath}: {nouns.Nouns.Classes.Count} nouns, {nouns.Asked} of them new, using {nouns.Usage}.");
 
         var verbs = await glosser.ClassifyVerbs(clauses, knownVerbs, Console.Error.WriteLine);
         (model as IDisposable)?.Dispose();

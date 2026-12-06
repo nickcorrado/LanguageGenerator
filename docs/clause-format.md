@@ -9,7 +9,7 @@ the hunter saw the wolves
 
 The verb comes first, then its arguments as `role:noun`. A line with no verb is a [fragment](#fragments). What a line is read as is described in [the clause model](clause-model.md). See [examples/scene.txt](../examples/scene.txt) for a whole file, and `ClauseFile` for the parser.
 
-Words are English meanings, whatever their case, which the language coins roots for as needed.
+Words are English meanings, whatever their case, which the language coins roots for as needed, but a word with a capital where a noun goes is a [name](#names).
 
 Features left out take their unmarked values: present, imperfective, singular, and exclusive for 'we'. A value the language doesn't distinguish falls back on the nearest one it does, so a dual becomes a plural in a language without one.
 
@@ -153,7 +153,7 @@ The verb `have` says what its subject has, as its `object:`, which each language
 
 | Written | Means |
 | --- | --- |
-| `be  subject:marta  adjective:tall.CMPR  standard:man.PL.DEF` | 'Marta is taller than the men' |
+| `be  subject:Marta  adjective:tall.CMPR  standard:man.PL.DEF` | 'Marta is taller than the men' |
 | `be  subject:road.DEF  adjective:long.CMPR` | 'the road is longer' |
 | `walk  subject:dog.DEF  manner:slow.CMPR  standard:cat.DEF` | 'the dog walks more slowly than the cat' |
 | `see.PST  subject:1SG  object:(dog.NDF big.CMPR  standard:cat.DEF)` | 'I saw a bigger dog than the cat' |
@@ -253,7 +253,7 @@ Adjectives are written in English order, which already puts the nearest last, so
 | `often:` | How often, or whether still, as a word of its own |
 | `manner:` | How, as an adjective |
 
-Any clause can call who it's said to, with `addressee:marta` or `addressee:(man old)`, a bare noun that comes first in the vocative case where the language has one. A command to a plural addressee, as in `addressee:child.PL`, is to all of them.
+Any clause can call who it's said to, with `addressee:Marta` or `addressee:(man old)`, a name or a bare noun that comes first in the vocative case where the language has one. A command to a plural addressee, as in `addressee:child.PL`, is to all of them.
 
 Every line says who it's said to with `hearer:`, and so does every quote, since a quote has a speaker and a hearer of its own. `hearer:general` is for no one in particular, as a heading, a sign or a notice is said to whoever reads it. Otherwise it's the hearer's power against the speaker's, `above`, `equal` or `below`, then how close they are, `close` or `distant`, as in `hearer:below.distant` for a stranger younger or humbler than the speaker, which are Brown and Levinson's power and social distance. A line that calls someone is said to them, so its hearer isn't `general`, and a call, as in `addressee:stranger  hearer:below.distant`, is to someone in particular. English never shows these, so the glosser judges them from the story; many languages say 'you' by them, as French *tu* and *vous* do. A narrator speaking to the reader or the player is someone in particular too:
 
@@ -285,6 +285,10 @@ Anything else that goes with a noun goes in parentheses, noun first:
 | How the speaker regards them | `subject:(king.DEF standing:above.distant)` | 'the king', said by someone below him who doesn't know him (see [`hearer:`](#roles)) |
 
 A number makes the noun dual for two and paucal for a few, unless it says otherwise.
+
+### Names
+
+A word with a capital where a noun goes is a name, as in `subject:Marta` or `location:Hollow`, which every language carries over in its own sounds rather than translating. A name is one word: letters, with any hyphens or apostrophes between them, as in `Jean-Luc` and `O'Brien`. It's already singular and definite, so it takes no glosses. Of what goes in parentheses it takes only a relative clause and a standing, as in `subject:(Marta standing:equal.close)`. A title or a word for what's named is left out, so *King Aldric* is `Aldric` and *the village of Hollow* is `Hollow`. A name of more than one word is glossed as its words, so *the Black Forest* is `(forest.DEF black)`. Every name needs a line in the [noun file](#noun-files) saying how it's said.
 
 ## Demonstratives
 
@@ -454,9 +458,9 @@ Game text is full of lines with no verb: headings, item descriptions, replies, g
 | --- | --- |
 | `noun:(key.NDF old iron)` | 'an old iron key', a phrase on its own |
 | `beneficiary:(ear.PL possessor:2SG)` | 'for your ears', an oblique on its own |
-| `goal.in:river.DEF  addressee:marta` | 'Marta, into the river', either of them said to someone |
+| `goal.in:river.DEF  addressee:Marta` | 'Marta, into the river', either of them said to someone |
 | `label:item  noun:(key rusty)` | 'Item: Rusty Key', a heading |
-| `interjection:hello  addressee:marta` | 'hello, Marta', an interjection, said to someone or not |
+| `interjection:hello  addressee:Marta` | 'hello, Marta', an interjection, said to someone or not |
 | `answer:no` | 'no', an answer, `answer:yes` or `answer:no` |
 | `addressee:stranger` | 'stranger!', someone called with nothing else |
 
@@ -474,20 +478,23 @@ Pronouns are a person and number, as in `subject:1SG` or `object:1PL.INCL`. A th
 
 ## Noun files
 
-A noun file sits beside the clause file, or wherever `--nouns` says, and tells the language the text is translated into what its nouns name, so that gender can follow from it. It has one noun to a line:
+A noun file sits beside the clause file, or wherever `--nouns` says, and tells the language the text is translated into what its nouns name, so that gender can follow from it, and how its names are said. It has one noun to a line:
 
 ```
-marta F
 miller HUM
 crow ANIM
 river THING
+Marta F /ˈmɑɹtə/
+Hollow THING /ˈhɒloʊ/
 ```
 
-`M` and `F` are for words that themselves mean a male or a female being, and for names, `HUM` is any other person, `ANIM` any other creature, and `THING` the rest.
+`M` and `F` are for words that themselves mean a male or a female being, and for the names of men and women. `HUM` is any other person, `ANIM` any other creature, and `THING` the rest, places and other named things included.
+
+A [name](#names) keeps its capital, and its line ends with how it's said where it comes from, in broad IPA between slashes, as an English speaker says it. `ˈ` goes before the stressed syllable. Each language says the name with its nearest sounds (see [Names](phonology.md#names)), so translating a name the file doesn't say is an error naming the file. Case doesn't matter in other nouns, but a capital makes a name, so `Marta` and `marta` are different words.
 
 This says what a word means, not what gender it has, since one clause file can go into any language, and each language decides what to make of it. It never changes a root, and it's the text's, not the language's: translating makes a copy of the language that knows it, so another text into the same language starts without it.
 
-The file is optional, but a noun that isn't in it counts as a thing, so a text without one gets gender only from form. `translate` reads `hollow.nouns.txt` for `hollow.clauses.txt` without being told.
+The file is optional for a text without names, but a noun that isn't in it counts as a thing, so a text without one gets gender only from form. `translate` reads `hollow.nouns.txt` for `hollow.clauses.txt` without being told.
 
 ## Verb files
 

@@ -53,6 +53,12 @@ public class Vowel : Phoneme
     //the lax vowels of English bit and put, here only as what i and u become in a closed syllable
     public static Vowel ɪ { get; } = new("ɪ", VowelHeight.NearClose, VowelFrontness.Front, false, false);
     public static Vowel ʊ { get; } = new("ʊ", VowelHeight.NearClose, VowelFrontness.Back, true, false);
+    //the back and central vowels of English father, hot, cup and bird, here only as a name's
+    //pronunciation has them
+    public static Vowel ɑ { get; } = new("ɑ", VowelHeight.Open, VowelFrontness.Back, false, false);
+    public static Vowel ɒ { get; } = new("ɒ", VowelHeight.Open, VowelFrontness.Back, true, false);
+    public static Vowel ʌ { get; } = new("ʌ", VowelHeight.OpenMid, VowelFrontness.Back, false, false);
+    public static Vowel ɜ { get; } = new("ɜ", VowelHeight.OpenMid, VowelFrontness.Central, false, false);
 
     /*
       falling diphthongs, which glide from one vowel toward a close one in a single syllable, as in
@@ -77,6 +83,12 @@ public class Vowel : Phoneme
     /// a spec can't ask for them.
     /// </summary>
     public static IReadOnlyList<Vowel> AllophonesOnly { get; } = [ɪ, ʊ];
+
+    /// <summary>
+    /// Vowels no word ever has, only the pronunciation a name comes with, which a language says
+    /// with its nearest vowel.
+    /// </summary>
+    public static IReadOnlyList<Vowel> SourceOnly { get; } = [ɑ, ɒ, ʌ, ɜ];
 
     /// <summary>Every diphthong, commonest first.</summary>
     public static IReadOnlyList<Vowel> Diphthongs { get; } = [ai, au, ei, ou, oi, ui];
@@ -118,6 +130,27 @@ public class Vowel : Phoneme
 
     /// <summary>The diphthong that starts on one vowel and glides toward the other, if there is one.</summary>
     public static Vowel? DiphthongOf(Phoneme start, Phoneme offglide) => Diphthongs.FirstOrDefault(d => d.Start == start && d.Offglide == offglide);
+
+    /// <summary>How far apart this vowel and another sound, 0 for the same vowel.</summary>
+    /*
+      for saying one with the other. Rounding weighs most, since a rounded vowel said unrounded is
+      heard as another vowel, as English hot is said with o and not a where there's no ɒ; then
+      backness, of which there are three steps, and height, of which there are seven; and length
+      least, as a language without long vowels says one short. A diphthong is as far from another as
+      their parts are, and from a single vowel as its first part is and then some
+     */
+    public int DistanceTo(Vowel other) => (Offglide, other.Offglide) switch
+    {
+        (null, null) => QualityDistance(other) + (Long == other.Long ? 0 : 1),
+        ({ } offglide, { } otherOffglide) => Start!.DistanceTo(other.Start!) + offglide.DistanceTo(otherOffglide),
+        (null, _) => DistanceTo(other.Start!) + OffglideDistance,
+        (_, null) => Start!.DistanceTo(other) + OffglideDistance,
+    };
+
+    private const int OffglideDistance = 3;
+
+    private int QualityDistance(Vowel other) =>
+        Math.Abs((int)Height - (int)other.Height) + 2 * Math.Abs((int)Backness - (int)other.Backness) + (Rounded == other.Rounded ? 0 : 3);
 
     private Vowel(string ipaSymbol, VowelHeight vowelHeight, VowelFrontness vowelBackness, bool rounded, bool @long)
         : base(ipaSymbol)
@@ -240,6 +273,93 @@ public class Consonant : Phoneme
     public Consonant? With(ConsonantPlace? place = null, ConsonantManner? manner = null, bool? voiced = null) =>
         All.Concat(AllophonesOnly).FirstOrDefault(c => c.Place == (place ?? Place) && c.Manner == (manner ?? Manner)
             && c.Voiced == (voiced ?? Voiced) && c.Aspirated == Aspirated && c.Labialized == Labialized);
+
+    /// <summary>How far apart this consonant and another, 0 for the same consonant.</summary>
+    /*
+      for saying one with the other, as a name is said in a language without one of its sounds.
+      Loanwords keep what a sound is, a sonorant or not, a nasal or not, and which part of the mouth
+      makes it, the lips, the front of the tongue or its back, over the exact place or manner
+      (Paradis and LaCharité 1997), so a language without ŋ says n, not k, and one without f says p,
+      not s. Those weigh 3; a stop and a fricative are 2 apart, with an affricate halfway; and a hiss,
+      a lateral, an r, a step of place within the part of the mouth, voicing, aspiration and
+      labialization are 1 each. Two manners alike in all of these, as a trilled and an approximant r
+      are, are still 1 apart
+     */
+    public int DistanceTo(Consonant other)
+    {
+        var (mine, theirs) = (Features(Manner), Features(other.Manner));
+        var manner = 3 * Differ(mine.Sonorant, theirs.Sonorant) + 3 * Differ(mine.Nasal, theirs.Nasal) + Math.Abs(mine.Continuance - theirs.Continuance)
+            + Differ(mine.Strident, theirs.Strident) + Differ(mine.Lateral, theirs.Lateral);
+        return (Manner == other.Manner ? 0 : Math.Max(manner, 1)) + Differ(IsRhotic, other.IsRhotic) + PlaceDistance(Place, other.Place)
+            + Differ(Voiced, other.Voiced) + Differ(Aspirated, other.Aspirated) + Differ(Labialized, other.Labialized);
+    }
+
+    private static int Differ(bool first, bool second) => first == second ? 0 : 1;
+
+    //what a manner is made of: continuance is 0 for a stop, closed throughout, 1 for an affricate and 2 for the rest
+    private readonly record struct MannerFeatures(bool Sonorant, bool Nasal, int Continuance, bool Strident, bool Lateral);
+
+    private static MannerFeatures Features(ConsonantManner manner) => manner switch
+    {
+        ConsonantManner.Nasal => new(true, true, 0, false, false),
+        ConsonantManner.Plosive => new(false, false, 0, false, false),
+        ConsonantManner.Affricate => new(false, false, 1, true, false),
+        ConsonantManner.Sibilant => new(false, false, 2, true, false),
+        ConsonantManner.Fricative => new(false, false, 2, false, false),
+        ConsonantManner.Approximant => new(true, false, 2, false, false),
+        ConsonantManner.Flap => new(true, false, 0, false, false),
+        ConsonantManner.Trill => new(true, false, 2, false, false),
+        ConsonantManner.LateralApproximant => new(true, false, 2, false, true),
+        _ => throw new ArgumentOutOfRangeException(nameof(manner), manner, null),
+    };
+
+    /*
+      3 between the parts of the mouth, the lips, the front of the tongue, its back and the throat,
+      and a step within one, from the lips back. A labial-velar has both the lips and the back of the
+      tongue, so it's 2 from a sound with one of them, and a step more for each step from there
+     */
+    private static int PlaceDistance(ConsonantPlace first, ConsonantPlace second) => (first, second) switch
+    {
+        _ when first == second => 0,
+        (ConsonantPlace.LabialVelar, _) => Articulator(second) switch
+        {
+            Articulators.Lips => 2 + Math.Abs(Step(ConsonantPlace.Labial) - Step(second)),
+            Articulators.TongueBack => 2 + Math.Abs(Step(ConsonantPlace.Velar) - Step(second)),
+            Articulators.TongueFront or Articulators.Throat => 3,
+            _ => throw new ArgumentOutOfRangeException(nameof(second), second, null),
+        },
+        (_, ConsonantPlace.LabialVelar) => PlaceDistance(second, first),
+        _ when Articulator(first) == Articulator(second) => Math.Abs(Step(first) - Step(second)),
+        _ => 3,
+    };
+
+    private enum Articulators { Lips, TongueFront, TongueBack, Throat }
+
+    private static Articulators Articulator(ConsonantPlace place) => place switch
+    {
+        ConsonantPlace.Labial or ConsonantPlace.LabioDental => Articulators.Lips,
+        ConsonantPlace.Dental or ConsonantPlace.PostAlveolar or ConsonantPlace.Retroflex => Articulators.TongueFront,
+        ConsonantPlace.Palatal or ConsonantPlace.Velar or ConsonantPlace.Uvular => Articulators.TongueBack,
+        ConsonantPlace.Glottal => Articulators.Throat,
+        ConsonantPlace.LabialVelar => throw new ArgumentOutOfRangeException(nameof(place), place, "A labial-velar is made with two parts of the mouth."),
+        _ => throw new ArgumentOutOfRangeException(nameof(place), place, null),
+    };
+
+    //places from the lips back, a step apart
+    private static int Step(ConsonantPlace place) => place switch
+    {
+        ConsonantPlace.Labial => 0,
+        ConsonantPlace.LabioDental => 1,
+        ConsonantPlace.Dental => 2,
+        ConsonantPlace.PostAlveolar => 3,
+        ConsonantPlace.Retroflex => 4,
+        ConsonantPlace.Palatal => 5,
+        ConsonantPlace.Velar => 6,
+        ConsonantPlace.Uvular => 7,
+        ConsonantPlace.Glottal => 8,
+        ConsonantPlace.LabialVelar => throw new ArgumentOutOfRangeException(nameof(place), place, "A labial-velar has two places."),
+        _ => throw new ArgumentOutOfRangeException(nameof(place), place, null),
+    };
 
     private Consonant(string ipaSymbol, ConsonantPlace consonantPlace, ConsonantManner consonantManner, bool voiced, bool aspirated = false, bool labialized = false)
         : base(ipaSymbol)
