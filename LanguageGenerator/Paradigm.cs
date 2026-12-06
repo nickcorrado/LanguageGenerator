@@ -112,7 +112,7 @@ public class Paradigm
             }
         }
 
-        var morphemes = new List<Morpheme> { lexeme.Root };
+        List<Morpheme> morphemes = [.. lexeme.Stem.Morphemes];
         var covert = new List<Grammeme>();
         var before = new List<Word>();
         var after = new List<Word>();

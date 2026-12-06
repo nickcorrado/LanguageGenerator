@@ -31,7 +31,7 @@ public class WordCoiner
     //the lexeme with this meaning, like "dog", coining it if it's new. A meaning that's more than
     //one part of speech, like fire, is a separate lexeme for each
     public Lexeme this[string meaning, PartOfSpeech partOfSpeech] =>
-        lexemes.GetOrAdd((meaning, partOfSpeech), key => new Lexeme(coin(key.Meaning, key.PartOfSpeech), key.PartOfSpeech));
+        lexemes.GetOrAdd((meaning, partOfSpeech), key => new Lexeme(new Stem([coin(key.Meaning, key.PartOfSpeech)]), key.PartOfSpeech));
 
     public Lexeme Noun(string meaning) => this[meaning, PartOfSpeech.Noun];
     public Lexeme Verb(string meaning) => this[meaning, PartOfSpeech.Verb];

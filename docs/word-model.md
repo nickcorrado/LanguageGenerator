@@ -51,14 +51,12 @@ A word is inflected from its stem, not its root:
 
 ```
 record Lexeme(Stem Stem, PartOfSpeech PartOfSpeech)
-record Stem(IReadOnlyList<Morpheme> Morphemes, int Head)   // a root, with derivational affixes or other roots
-union Morpheme(Root, Derivational, Affix, Particle)
-record Derivational(IReadOnlyList<Phoneme> Form, Derivation Derivation, AffixAccent Accent)
+record Stem(ValueList<Morpheme> Morphemes)   // a root, with derivational affixes, and with compounds other roots
 ```
 
-- **A derivational affix is a morpheme of its own,** not an `Affix` with a grammeme, since everything that reads an `Affix` reads it as inflection: zero exponents, agreement, glossing a portmanteau.
-- **Inflection goes outside the stem,** as Greenberg's universal 28 has it: where derivation and inflection are on the same side of the root, derivation is nearer. So `Reach.Root` means the stem's edge, and so do the places that look for a word's root to put something beside it, as `Gender.Agree` and `Possession.Agree` do, which `Lexeme`'s comment already warns of.
-- **The head is the root a word is about,** the one `Word.Root` gives, for a compound's two roots.
+- **A derivational affix is an `Affix` with a `Derivation`,** as the manner adverb's ADV and the inchoative's INCH already were. Nothing that reads an affix as inflection meets one, since a paradigm coins its own affixes for its categories, and a derivational one is put on by the lexicon or by syntax. A word's stem is found from its morphemes, as its root and the derivational affixes beside it, so it doesn't matter who put them there.
+- **Inflection goes outside the stem,** as Greenberg's universal 28 has it: where derivation and inflection are on the same side of the root, derivation is nearer. So `Reach.Root` means the stem's edge, and so do the places that look for a word's root to put something beside it, as articles, possessive agreement and phrasal agreement do. Features with no form go in brackets after the stem, as in `hunt-AGT[SG]`.
+- **The head is the root a word is about,** the one `Word.Root` gives, for a compound's two roots, which lands with compounds. Until then a stem has one root.
 - **Stress needs nothing new.** It's counted over the whole word, and where it's free, a derivational affix has an accent as an inflectional one does, and the first accent in the word wins. An affix that overrides the root's, as English *-ity* does, is the roadmap's.
 
 ## Derivation
@@ -162,8 +160,8 @@ How a shared word is glossed, by the meaning in the sentence or by the sense, as
 
 ```
 Lexeme = Stem, PartOfSpeech, Stems by features
-  Stem = Root | Root with Derivational affixes | Roots compounded, with a head
-Morpheme = Root | Derivational | Affix | Particle
+  Stem = Root | Root with derivational affixes | Roots compounded, with a head
+Morpheme = Root | Affix | Particle
 Expression = Affixal(Side) | Separate(Side) | Reduplication(Side, Extent) | Ablaut(Shift) | Mutation(Shift)
 in the noun file:  hunt-AGT, an agent; watch.V+tower, a compound
 in the language:   RootLength; how agents and compounds are said; its declensions and conjugations and how a word gets one; its colexified senses
@@ -182,14 +180,14 @@ in the language:   RootLength; how agents and compounds are said; its declension
 | One honorific word for several plain ones, Japanese *irassharu* 'be, go, come' | Colexification of honorific meanings |
 | *I'm cold* with an experiencer | Colexification telling a sensation's *cold* from a property's |
 | A verb in a compound said as a phrase | Nominalizations |
-| An affix that moves the stress, *electrícity* | A `Derivational`'s accent |
+| An affix that moves the stress, *electrícity* | A derivational affix's accent |
 
 ## The changes
 
 Each lands with what it says, so no type is in the code with nothing to build it.
 
 1. **Frequency,** with this document. The table from Google Books Ngram with its notice and script, the rank of each meaning, and `RootLength`. Every root changes; nothing is glossed again.
-2. **Agent nouns.** `Stem`, `Derivational` and AGT, the noun file's make-up and the prompt that writes it, and a stage deciding between an affix and none. Hollow's agent nouns gloss again, by deleting their noun-file lines.
+2. **Agent nouns.** `Stem` and AGT, the noun file's make-up and the prompt that writes it, and a stage deciding between an affix and none. Hollow's agent nouns gloss again, by deleting their noun-file lines.
 3. **Compounds.** A stem of two roots with a head, the noun file's members, a stage deciding how compounds are built, and an agent as a compound with 'person'. Hollow's compounds gloss again.
 4. **Inflection classes.** Classes in each paradigm, how a word gets one, and a derivation fixing its class, with the `declensions` and `conjugations` settings.
 5. **Markers that aren't affixes.** `Expression` in place of `ExponentPosition`, bound and free markers apart, and reduplication, ablaut and mutation.
@@ -200,9 +198,11 @@ Each lands with what it says, so no type is in the code with nothing to build it
 
 Frequency: the table from Google Books Ngram, made by `tools/Frequencies.cs` with its notice, `WordFrequencies` ranking each meaning, and `RootLength`, the line root length follows.
 
+Agent nouns: `Stem` in `Lexeme`, with inflection outside it, AGT, the noun file's `hunt-AGT` and the prompt that writes it, `Language.NounFor`, which builds a derived noun's stem, and the `agent-nouns` stage, an affix or a root of its own.
+
 ## Names
 
-- **`Stem`, `Derivational` and `Derivation`** are stand-ins, and `Derivational` beside `Derivation` reads poorly.
+- **`Derived`,** what a noun file says a noun is made from, is a stand-in, and reads poorly beside `Derivation`.
 - **`Expression`** for what replaces `ExponentPosition`, and **`Separate`** for a marker that's a word of its own, are stand-ins; `Free` is taken by today's particle exponent, which the change may rename.
-- **`WordClasses`** holds pronunciations already, and will hold make-up too, so it's no longer only classes; `WordFacts` or `Glossary` might suit.
+- **`WordClasses`** holds pronunciations and make-up, so it's no longer only classes; `WordFacts` or `Glossary` might suit.
 - **`RootLength`** is fine if it stays a line.

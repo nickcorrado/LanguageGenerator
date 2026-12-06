@@ -153,3 +153,14 @@ Nothing here is random. A borrowed word depends only on the language and its pro
 A name in a text is carried over, never translated, so it's borrowed: the noun file says how it's said, as an English speaker says it, and each language says it as [any borrowed word](#borrowed-words). Names are the only words borrowed so far.
 
 A name is spelled with a capital on its first sound, after any prefix, as Irish writes *i nGaillimh* 'in Galway'. The IPA has no capitals.
+
+### Agent nouns
+
+A noun for one who does what a verb says, as *hunter* is one who hunts, is made from the verb in a language with an affix for it, glossed AGT, as Latin *vēnā-tor* 'hunt-AGT' and Turkish *oku-yucu* 'read-AGT' are. The [noun file](clause-format.md#noun-files) says which nouns are made so, as `hunter HUM hunt-AGT`, since that's what the word means, and each language says it its own way:
+
+- **With an affix** on the verb's stem, a prefix or a suffix as the language's affixation leans, coined as its other affixes are. So *hunter* is the language's word for *hunt* with the affix, glossed `hunt-AGT`, and *the hunters* `hunt-AGT-PL`.
+- **With a root of its own,** coined from the noun's meaning as any word is, in an isolating language, which has no affixes, and in some others.
+
+Nothing like WALS counts how languages make agent nouns, so the odds are guesses: an affix in 85% of languages that are concatenative and 60% of mixed ones. Štekauer, Valera and Körtvélyessy's survey of word formation is where better ones would come from. A language without an affix might compound the verb with 'person', as Mandarin *liè-rén* 'hunt-person' does, which waits for compounds.
+
+A word's stem is its root with the derivational affixes on it, and everything that inflects the word goes outside the stem, as Greenberg's universal 28 has it: a noun's number, case, possessor and article, and a verb's tense and agreement. Features with no form of their own are glossed in brackets after the stem, as in `hunt-AGT[SG]`. Where a noun's gender follows its form, it follows how its stem ends, the affix included.

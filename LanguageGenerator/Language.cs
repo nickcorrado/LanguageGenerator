@@ -62,6 +62,8 @@ public record Language
     public required Exponent? Manner { get; init; }
     /// <summary>How the language marks a passive verb, or null where it has no passive.</summary>
     public required Passive? Passive { get; init; }
+    /// <summary>How the language makes a noun for one who does something, as 'hunter', from its verb.</summary>
+    public required AgentNouns AgentNouns { get; init; }
     public required Causatives Causatives { get; init; }
     public required Reflexives Reflexives { get; init; }
     public required Antipassive? Antipassive { get; init; }
@@ -114,14 +116,30 @@ public record Language
         _ => throw new ArgumentOutOfRangeException(nameof(verb), verb, null),
     };
 
-    public Gender? GenderOf(Lexeme noun) => Genders.Of(noun, Classes.ClassOf(noun.Root.Meaning));
+    /*
+      the language's noun for a meaning: made from its verb where a noun file says it's made that way
+      and the language has the derivation, as 'hunter' is hunt-AGT, and otherwise a root of its own.
+      The derivation goes on the verb's stem, outside anything already deriving it
+     */
+    public Lexeme NounFor(string meaning) => Classes.DerivationOf(meaning) is { } derived && AffixFor(derived.Derivation) is { } affix
+        ? new(new Stem([.. affix.On(new Word([.. WordCoiner.Verb(derived.Base).Stem.Morphemes]), Reach.Root).Morphemes]), PartOfSpeech.Noun)
+        : WordCoiner.Noun(meaning);
 
-    //this language, knowing what a text's nouns name, how its names are said and what its verbs mean, as its noun and verb files say
+    //the affix the language makes nouns with this derivation with, or null where it has none
+    private Bound? AffixFor(Derivation derivation) =>
+        derivation == Derivation.Agent ? AgentNouns.Affix : throw new ArgumentException($"A noun can't be made with {derivation.Name}.", nameof(derivation));
+
+    //a noun's gender, from what it names and from its stem, as the noun file and the language make it
+    public Gender? GenderOf(string noun) => Genders.Of(NounFor(noun), Classes.ClassOf(noun));
+
+    public Gender? GenderOf(Name name) => Genders.Of(NameFor(name), Classes.ClassOf(name.Written));
+
+    //this language, knowing what a text's nouns name, how its names are said, what its nouns are made from and what its verbs mean, as its noun and verb files say
     public Language Classified(NounList nouns, IReadOnlyDictionary<string, VerbClass> verbs) =>
         this with { Classes = Classes.With(nouns, verbs) };
 
     /// <summary>A name as the language says it: its pronunciation, from the text's noun file, said with the language's nearest sounds.</summary>
-    public Lexeme NameFor(Name name) => new(Phonology.NameRoot(name.Written, Classes.PronunciationOf(name.Written)), PartOfSpeech.Noun);
+    public Lexeme NameFor(Name name) => new(new Stem([Phonology.NameRoot(name.Written, Classes.PronunciationOf(name.Written))]), PartOfSpeech.Noun);
 
     /// <summary>
     /// What the language calls itself: its word for 'people', spelled its own way and capitalized

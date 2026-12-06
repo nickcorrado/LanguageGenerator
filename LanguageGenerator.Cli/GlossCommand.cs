@@ -26,7 +26,7 @@ public static class GlossCommand
         """;
 
     private const string DefaultAnthropicModel = "claude-sonnet-5-5";
-    private const string NounHeader = "# What each noun names: M, F, HUM, ANIM or THING. Gender follows from this in languages that\n# have it. A name, with its capital, ends with how it's said, in IPA, which each language says with\n# its own sounds. Edit freely: glossing again keeps every line here.\n\n";
+    private const string NounHeader = "# What each noun names: M, F, HUM, ANIM or THING. Gender follows from this in languages that\n# have it. A name, with its capital, ends with how it's said, in IPA, which each language says with\n# its own sounds. An agent noun ends with the verb it's made from, as hunt-AGT, which each language\n# says its own way. Edit freely: glossing again keeps every line here.\n\n";
     private const string VerbHeader = "# What each verb means, as far as its grammar cares: EMO, DESID, COG or PERC for a verb of feeling,\n# which a language may say with who feels marked as other than the subject; ALT.HIGH, ALT.MID or\n# ALT.LOW for one that pairs a change with its causing, by how likely the change is to happen on its\n# own; BODY for an act on one's own body, which a language may say reflexively\n# with its middle; and nothing for any other verb. Edit freely: glossing again keeps every line here.\n\n";
 
     public static async Task<int> Run(IReadOnlyList<string> args)

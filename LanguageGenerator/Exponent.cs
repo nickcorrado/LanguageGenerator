@@ -8,8 +8,8 @@ public enum Side
 }
 
 /// <summary>
-/// How far out a marker goes: to its root, as an affix next to the root or a word right beside
-/// the root's word, or to the edge, as an affix outside everything else on the word or a word
+/// How far out a marker goes: to its root, as an affix next to the stem or a word right beside
+/// the stem's word, or to the edge, as an affix outside everything else on the word or a word
 /// outside every other word marking it.
 /// </summary>
 /*
@@ -22,17 +22,20 @@ public enum Reach
     Edge,
 }
 
-/// <summary>A marker as an affix on the word it marks, before or after the root.</summary>
+/// <summary>A marker as an affix on the word it marks, before or after the stem.</summary>
+/*
+  one that reaches the root goes next to the stem, outside any derivational affix, since inflection
+  goes outside derivation, but a derivational one is part of the stem once it's on
+ */
 public record Bound(Affix Affix, Side Side)
 {
     public Word On(Word word, Reach reach)
     {
         List<Morpheme> morphemes = [.. word.Morphemes];
-        var root = morphemes.FindIndex(m => m.Value is Root);
         var at = (Side, reach) switch
         {
-            (Side.Before, Reach.Root) => root,
-            (Side.After, Reach.Root) => root + 1,
+            (Side.Before, Reach.Root) => word.Stem.Start.Value,
+            (Side.After, Reach.Root) => word.Stem.End.Value,
             (Side.Before, Reach.Edge) => 0,
             (Side.After, Reach.Edge) => morphemes.Count,
             _ => throw new ArgumentOutOfRangeException(nameof(reach), (Side, reach), null),

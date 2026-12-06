@@ -73,7 +73,7 @@ public static class LanguageDescription
         foreach (var lexeme in lang.Lexicon.Words)
         {
             var form = phonology.Realize(new Word([lexeme.Root]));
-            var nounGender = lexeme.PartOfSpeech == PartOfSpeech.Noun && lang.GenderOf(lexeme) is { } g ? $", {g.Gloss}" : "";
+            var nounGender = lexeme.PartOfSpeech == PartOfSpeech.Noun && lang.GenderOf(lexeme.Root.Meaning) is { } g ? $", {g.Gloss}" : "";
             output.WriteLine($"{lexeme.Root.Meaning} ({lexeme.PartOfSpeech}{nounGender}): {form.Spell(orthography)} [{form.Transcribed()}]");
         }
 
@@ -354,6 +354,7 @@ public static class LanguageDescription
             { Exponent.Position: ExponentPosition.PrecedingParticle } p => $"Passive: {p.Exponent.Marker.Spell(orthography)} before the verb",
             var p => $"Passive: {p.Exponent.Marker.Spell(orthography)} after the verb",
         });
+        output.WriteLine($"Agent nouns, as 'hunter': {(lang.AgentNouns.Affix is { } agent ? $"{OnVerb(agent)} on the verb" : "a root of their own")}");
         var causatives = lang.Causatives;
         var make = $"'make' {SpelledWord(lang.WordCoiner.Verb(Language.MakeMeaning))}";
         output.WriteLine((causatives.Causative is { } causative ? $"Causatives: {OnVerb(causative)}, or {make} where indirect" : $"Causatives: {make}")

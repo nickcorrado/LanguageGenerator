@@ -615,7 +615,7 @@ internal static class SettingWrites
         {
             ComparisonKind.Locational => new LocationalComparison(Role.Source),
             ComparisonKind.Conjoined => new ConjoinedComparison(),
-            ComparisonKind.Exceed => new ExceedComparison(new Lexeme((root ?? throw NoForm("Exceed comparison")) with { Meaning = "exceed" }, PartOfSpeech.Verb)),
+            ComparisonKind.Exceed => new ExceedComparison(new Lexeme(new Stem([(root ?? throw NoForm("Exceed comparison")) with { Meaning = "exceed" }]), PartOfSpeech.Verb)),
             _ => drawn.Value is ParticleComparison ? drawn
                 : throw NoForm("Particle comparison"),
         };
@@ -640,6 +640,14 @@ internal static class SettingWrites
     };
 
     public static Passive? WithPassive(Passive? drawn, bool has) => has ? drawn ?? throw NoForm("A passive") : null;
+
+    //an affix is drawn, so only a draw that has one can keep it
+    public static AgentNouns WithAgentNouns(AgentNouns drawn, AgentNounForm form) => form switch
+    {
+        AgentNounForm.Affix => drawn.Affix is not null ? drawn : throw NoForm("An agent affix"),
+        AgentNounForm.Root => drawn with { Affix = null },
+        _ => throw new ArgumentOutOfRangeException(nameof(form), form, null),
+    };
 
     //a language can't lose the marker of the side it leans toward marking
     public static Causatives WithCausative(Causatives drawn, CausativeMarking marking) => marking switch
@@ -799,7 +807,7 @@ internal static class SettingWrites
             markers[m] = kind switch
             {
                 ModalKind.Affix => new Bound(new Affix(form.Form, [m], form.Accent), affixSide),
-                ModalKind.Verb => new ModalVerb(new Lexeme(new Root(form.Form, ModalityMap.VerbGloss(m), RootAccentOf(form.Accent), false, false), PartOfSpeech.Verb), beforeVerb),
+                ModalKind.Verb => new ModalVerb(new Lexeme(new Stem([new Root(form.Form, ModalityMap.VerbGloss(m), RootAccentOf(form.Accent), false, false)]), PartOfSpeech.Verb), beforeVerb),
                 _ => new Free(new Particle(form.Form, [m]), beforeVerb ? Side.Before : Side.After),
             };
         }

@@ -71,7 +71,7 @@ public static partial class Generator
                 _ => throw new ArgumentOutOfRangeException(nameof(source), source, null),
             };
             Lexeme Coined(IReadOnlyList<Phoneme> form, Number number) =>
-                new(CoinRoot(rand, phonology, form, $"{new PronounForm(Person.Second, number).Gloss}.{respect.Gloss}"), PartOfSpeech.Pronoun);
+                new(new Stem([CoinRoot(rand, phonology, form, $"{new PronounForm(Person.Second, number).Gloss}.{respect.Gloss}")]), PartOfSpeech.Pronoun);
             return new PoliteYou(source, Coined(singular, Number.Singular), Coined(plural, Number.Plural), source == PoliteSource.ThirdSingular ? feminine : null);
         }
         IReadOnlyList<Phoneme> Own() => distinct.Draw(() => GenerateForm(rand, phonology, 0.15, maxSyllables: 2));
@@ -120,7 +120,7 @@ public static partial class Generator
         var addressing = yous.Value is not OneYou || verbs.Value is not PlainVerbs;
         bool Has(double odds) => rand.NextDouble() < (addressing ? odds : 0.03);
         Lexeme Coined(IReadOnlyList<Phoneme> form, PronounForm meaning, Respect respect) =>
-            new(CoinRoot(rand, phonology, form, $"{meaning.Gloss}.{respect.Gloss}"), PartOfSpeech.Pronoun);
+            new(new Stem([CoinRoot(rand, phonology, form, $"{meaning.Gloss}.{respect.Gloss}")]), PartOfSpeech.Pronoun);
         Bound Affix(Respect respect) => new(CoinAffix(rand, phonology, markers.Draw(() => MarkerForm(rand, true, phonology)), [respect]),
             rand.NextDouble() < PrefixChance(morphology) ? Side.Before : Side.After);
         HonoredThird Honored()

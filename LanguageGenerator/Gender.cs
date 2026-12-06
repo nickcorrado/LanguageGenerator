@@ -68,7 +68,7 @@ public class GenderSystem
     };
 
     /*
-      a noun's gender, from what it means and, where assignment is formal, from how its root ends:
+      a noun's gender, from what it means and, where assignment is formal, from how its stem ends:
       a front or open vowel makes it feminine, as -a does in Latin, Spanish or Russian, another vowel
       masculine, and a consonant neuter, or masculine
       where there's no neuter. In an animacy system, a thing ending in a consonant is animate, as
@@ -76,7 +76,7 @@ public class GenderSystem
      */
     public Gender? Of(Lexeme noun, SemanticClass meaning)
     {
-        var final = noun.Root.Form.LastOrDefault();
+        var final = noun.Stem.Morphemes.SelectMany(m => m.Form).LastOrDefault();
         var formal = Assignment == GenderAssignment.SemanticAndFormal;
         return Genders switch
         {

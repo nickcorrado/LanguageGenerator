@@ -158,7 +158,7 @@ public class DemonstrativeTests
         Assert.All(GeneratedLanguages.Sample.Take(100), l =>
         {
             var sentence = Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("dog", Number.Plural, [], null, null, null, Distance.Medial, null), null, new Unregarded()), [], []), Tense.Present, null, false), "x");
-            var expected = l.Demonstratives.For(Distance.Medial, l.GenderOf(l.WordCoiner.Noun("dog")), Number.Plural);
+            var expected = l.Demonstratives.For(Distance.Medial, l.GenderOf("dog"), Number.Plural);
 
             Assert.Contains(expected, sentence.Words.SelectMany(w => w.Word.Morphemes));
         });
