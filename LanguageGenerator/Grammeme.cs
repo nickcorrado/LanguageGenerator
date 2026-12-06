@@ -409,6 +409,12 @@ public record Degree(string Name, string Gloss) : Grammeme(Name, Gloss)
     public static Degree Intensive { get; } = new("Intensive", "INTS");
 }
 
+/// <summary>Marks a pronoun as the subject again, as English -self does in him-self.</summary>
+public record Reflexivity(string Name, string Gloss) : Grammeme(Name, Gloss)
+{
+    public static Reflexivity Reflexive { get; } = new("Reflexive", "REFL");
+}
+
 /// <summary>Marks a word made from another of a different part of speech.</summary>
 public record Derivation(string Name, string Gloss) : Grammeme(Name, Gloss)
 {

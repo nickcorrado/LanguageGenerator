@@ -11,23 +11,28 @@ public record Itself;
 public record EachOther;
 
 /// <summary>
-/// How a language says a reflexive as a word, as Faltz and Schladt sort them: a word of its own, a
-/// noun with the subject as its possessor, or the subject's own pronoun.
+/// How a language says a reflexive as a word, as Faltz and Schladt sort them: a word of its own,
+/// for every person or for the third alone, a noun with the subject as its possessor, the
+/// subject's pronoun with a marker after it, or the subject's plain pronoun.
 /// </summary>
 public enum ReflexiveForm
 {
     Own,
+    ThirdPerson,
     Possessed,
+    Adjunct,
     Plain,
 }
 
 /// <summary>How a language says a reflexive as a word, where its verb doesn't take the middle for it.</summary>
-public union Reflexive(OwnReflexive, PossessedReflexive, PlainReflexive)
+public union Reflexive(OwnReflexive, ThirdPersonReflexive, PossessedReflexive, AdjunctReflexive, PlainReflexive)
 {
     public ReflexiveForm Form => Value switch
     {
         OwnReflexive => ReflexiveForm.Own,
+        ThirdPersonReflexive => ReflexiveForm.ThirdPerson,
         PossessedReflexive => ReflexiveForm.Possessed,
+        AdjunctReflexive => ReflexiveForm.Adjunct,
         PlainReflexive => ReflexiveForm.Plain,
     };
 }
@@ -39,11 +44,28 @@ public union Reflexive(OwnReflexive, PossessedReflexive, PlainReflexive)
 public record OwnReflexive;
 
 /// <summary>
+/// A reflexive word of its own for the third person alone, as German sich and French se are, with
+/// the plain pronoun in the first and second, as in German ich wasche mich 'I wash me', since those
+/// can't mean anyone but the speaker or the hearer anyway.
+/// </summary>
+public record ThirdPersonReflexive;
+
+/// <summary>
 /// A noun with the subject as its possessor, as Basque bere burua 'his head' and Hausa kansa 'his
 /// head' are, which is where Schladt finds reflexives most often come from, 'body' and 'head' the
 /// commonest.
 /// </summary>
 public record PossessedReflexive(string Noun);
+
+/// <summary>
+/// The subject's pronoun with a marker after it, glossed REFL, which Faltz calls an adjunct: an
+/// affix, as in English him-self, Dutch zich-zelf and Japanese kare-jishin, or a word of its own,
+/// as in Irish é féin, so it changes for person as the pronoun does.
+/// </summary>
+public record AdjunctReflexive(Exponent Adjunct);
+
+/// <summary>A pronoun with a reflexive adjunct after it, as English him-self, which is how an adjunct reflexive is said.</summary>
+public record ReflexivePronoun(Pronoun Pronoun, Exponent Adjunct);
 
 /// <summary>The subject's own pronoun, as Old English hine 'him' was in he hine bewerede 'he defended himself'.</summary>
 public record PlainReflexive;
@@ -95,9 +117,9 @@ public record Reflexives(Reflexive Reflexive, Reciprocal Reciprocal)
     [
         .. Reflexive.Value switch
         {
-            OwnReflexive => [Language.SelfMeaning],
+            OwnReflexive or ThirdPersonReflexive => [Language.SelfMeaning],
             PossessedReflexive possessed => [possessed.Noun],
-            PlainReflexive => Array.Empty<string>(),
+            AdjunctReflexive or PlainReflexive => Array.Empty<string>(),
         },
         .. Reciprocal.Value is OwnReciprocal ? [Language.EachOtherMeaning] : Array.Empty<string>(),
     ];

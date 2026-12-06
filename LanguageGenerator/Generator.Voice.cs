@@ -62,12 +62,13 @@ public static partial class Generator
     }
 
     /*
-      guesses after Faltz and Schladt, who find a word of its own and a possessed noun, most often
-      'body' or 'head', the commonest reflexives, and the subject's own pronoun rare. Nobody counts
-      them across a sample
+      guesses after Faltz and Schladt, who find a word of its own, often for the third person alone
+      in Europe, and a possessed noun, most often 'body' or 'head', the commonest reflexives, a
+      pronoun with an adjunct common too, and the subject's own pronoun rare. Nobody counts them
+      across a sample
      */
     private static readonly (ReflexiveForm Value, int Weight)[] ReflexiveWeights =
-        [(ReflexiveForm.Own, 50), (ReflexiveForm.Possessed, 40), (ReflexiveForm.Plain, 10)];
+        [(ReflexiveForm.Own, 25), (ReflexiveForm.ThirdPerson, 15), (ReflexiveForm.Possessed, 30), (ReflexiveForm.Adjunct, 20), (ReflexiveForm.Plain, 10)];
 
     private static readonly string[] ReflexiveNouns = ["body", "head"];
 
@@ -79,17 +80,24 @@ public static partial class Generator
     private static readonly (ReciprocalForm Value, int Weight)[] ReciprocalWeights =
         [(ReciprocalForm.Reflexive, 44), (ReciprocalForm.Own, 58), (ReciprocalForm.Affix, 57)];
 
-    //how a language says reflexives and reciprocals, with no affix in an isolating language
+    /*
+      how a language says reflexives and reciprocals, with no affix in an isolating language, whose
+      adjunct is a word of its own. An adjunct follows its pronoun, as every one Faltz gives does
+     */
     public static Reflexives GenerateReflexives(Random rand, MorphologicalProfile morphology, Phonology phonology)
     {
+        var affixes = morphology.Fusion != Fusion.Isolating;
         Reflexive reflexive = Sampling.Categorical(rand, ReflexiveWeights) switch
         {
             ReflexiveForm.Own => new OwnReflexive(),
+            ReflexiveForm.ThirdPerson => new ThirdPersonReflexive(),
             ReflexiveForm.Possessed => new PossessedReflexive(ReflexiveNouns[rand.Next(ReflexiveNouns.Length)]),
+            ReflexiveForm.Adjunct => new AdjunctReflexive(affixes
+                ? new Bound(CoinAffix(rand, phonology, MarkerForm(rand, true, phonology), [Reflexivity.Reflexive]), Side.After)
+                : new Free(new Particle(MarkerForm(rand, false, phonology), [Reflexivity.Reflexive]), Side.After)),
             ReflexiveForm.Plain => new PlainReflexive(),
             var form => throw new ArgumentOutOfRangeException(nameof(rand), form, null),
         };
-        var affixes = morphology.Fusion != Fusion.Isolating;
         Reciprocal reciprocal = Sampling.Categorical(rand, [.. ReciprocalWeights.Where(w => affixes || w.Value != ReciprocalForm.Affix)]) switch
         {
             ReciprocalForm.Reflexive => new LikeReflexive(),

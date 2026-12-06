@@ -768,7 +768,7 @@ public static class Syntax
                 OwnReciprocal => null,
             },
             NounPhrase or Pronoun or DemonstrativePronoun or Coordination or QuestionWord or DemonstrativePlace or Complement or Quotation or Gap or RelativeWord or Shared or Impersonal
-                or Promoted or Unspecified => null,
+                or Promoted or ReflexivePronoun or Unspecified => null,
         };
     }
 
@@ -788,13 +788,15 @@ public static class Syntax
         },
         Coordination coordination => coordination with { Items = [.. coordination.Items.Select(i => Reflexive(speech, i, bound))] },
         NounPhrase or Pronoun or DemonstrativePronoun or QuestionWord or DemonstrativePlace or Complement or Quotation or Gap or RelativeWord or Shared or Impersonal or Promoted
-            or Unspecified => argument,
+            or ReflexivePronoun or Unspecified => argument,
     };
 
     private static Argument Reflexive(Speech speech, Argument bound) => speech.Language.Reflexives.Reflexive.Value switch
     {
         OwnReflexive => Own(Language.SelfMeaning, null),
+        ThirdPersonReflexive => Pronominal(speech, bound) is { Value: ThirdPerson } ? Own(Language.SelfMeaning, null) : Pronominal(speech, bound),
         PossessedReflexive possessed => Own(possessed.Noun, Pronominal(speech, bound)),
+        AdjunctReflexive adjunct => new ReflexivePronoun(Pronominal(speech, bound), adjunct.Adjunct),
         PlainReflexive => Pronominal(speech, bound),
     };
 
@@ -1020,6 +1022,7 @@ public static class Syntax
     {
         NounPhrase phrase => phrase.Regard,
         Pronoun { Value: ThirdPerson third } => third.Regard,
+        ReflexivePronoun reflexive => RegardOf(reflexive.Pronoun),
         Gap { Head: { } head } => head.Regard,
         RelativeWord word => word.Head.Regard,
         Coordination c when c.Items.Select(RegardOf).Distinct().Count() == 1 => RegardOf(c.Items[0]),
@@ -2250,6 +2253,7 @@ public static class Syntax
         Pronoun p when HumbleFor(speech, p) is { } humble => humble.AgreesAs(p.Number),
         Pronoun p when HonoredFor(speech, p) is { } honored => honored.AgreesAs(p.Number),
         Pronoun p => (p.Person, p.Number),
+        ReflexivePronoun reflexive => Unhonored(speech, reflexive.Pronoun),
         DemonstrativePronoun d => (Person.Third, d.Number),
         QuestionWord or DemonstrativePlace => (Person.Third, Number.Singular),
         //a gap or relative pronoun agrees as its noun does, as in 'the dogs that sleep'
@@ -2285,6 +2289,7 @@ public static class Syntax
         //a polite 'you' whose form has a gender agrees in it, as Italian Lei is feminine
         Pronoun p when PoliteFor(speech, p) is { Gender: { } g } && speech.Language.Genders.Values.Contains(g) => g,
         Pronoun { Gender: { } g } when speech.Language.Genders.Values.Contains(g) => g,
+        ReflexivePronoun reflexive => GenderOf(speech, reflexive.Pronoun),
         Gap { Head: { } head } => GenderOf(speech, head),
         RelativeWord word => GenderOf(speech, word.Head),
         Coordination { Conjunction: Conjunction.Or } c => GenderOf(speech, c.Items[^1]),
@@ -2320,6 +2325,7 @@ public static class Syntax
         Pronoun { Value: ThirdPerson third } => Honors(speech, third.Regard),
         Pronoun { Value: SecondPerson } => speech.Hearer.Value is Particular particular && speech.Language.Politeness.Honors(particular.Standing),
         Pronoun { Value: FirstPerson } => false,
+        ReflexivePronoun reflexive => Honored(speech, reflexive.Pronoun),
         Gap { Head: { } head } => Honored(speech, head),
         Gap => false,
         RelativeWord word => Honored(speech, word.Head),
@@ -2393,6 +2399,7 @@ public static class Syntax
                 Noun noun => Possessed(speech, noun, Determined(speech, noun, Honorific(speech, phrase, noun, Modified(speech, noun, Features(nouns, [NumberOf(speech, noun), @case, localization]))))),
             }),
             Pronoun pronoun => pronouns.Inflect(FormOf(speech, pronoun), Features(pronouns, [@case, localization])),
+            ReflexivePronoun reflexive => Adjoined(pronouns.Inflect(FormOf(speech, reflexive.Pronoun), Features(pronouns, [@case, localization])), reflexive.Adjunct),
             //a demonstrative standing alone, or 'here' or 'there', inflects as a noun does
             DemonstrativePronoun demonstrative => nouns.Inflect(speech.Language.Demonstratives.Pronoun(demonstrative.Distance), Features(nouns, [demonstrative.Number, @case, localization])),
             DemonstrativePlace place => nouns.Inflect(speech.Language.Demonstratives.Place(place.Distance), Features(nouns, [Number.Singular, @case, localization])),
@@ -2405,6 +2412,20 @@ public static class Syntax
             //a gap and nobody say nothing; a relative pronoun inflects as a noun does, in its noun's number
             Gap or Impersonal => [],
             RelativeWord word => nouns.Inflect(word.Word, Features(nouns, [AgreementOf(speech, word.Head).Number, @case, localization])),
+        };
+    }
+
+    /*
+      a pronoun's words with its reflexive adjunct right after the pronoun, inside its case: an affix
+      next to its root, as Japanese kare-jishin-o 'he-REFL-ACC' has it, or a word leaning on it
+     */
+    private static IReadOnlyList<Word> Adjoined(IReadOnlyList<Word> words, Exponent adjunct)
+    {
+        var at = Exponent.Host(words);
+        return adjunct.Value switch
+        {
+            Bound bound => [.. words.Take(at), bound.On(words[at], Reach.Root), .. words.Skip(at + 1)],
+            Free free => [.. words.Take(at + 1), Word.Marker(free.Particle, Lean.Back), .. words.Skip(at + 1)],
         };
     }
 

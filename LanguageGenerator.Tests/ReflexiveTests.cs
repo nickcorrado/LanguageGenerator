@@ -81,6 +81,33 @@ public class ReflexiveTests
     }
 
     [Fact]
+    public void Realize_ThirdPersonReflexive_IsThePlainPronounInTheFirstAndSecond()
+    {
+        Assert.All(Languages(s => s.Fix(Settings.Reflexive, ReflexiveForm.ThirdPerson)), l =>
+        {
+            Assert.Contains(Language.SelfMeaning, Roots(Say(l, "see.PST  subject:woman.DEF  object:REFL")));
+            Assert.Contains(Language.SelfMeaning, Roots(Say(l, "see.PST  subject:3PL  object:REFL")));
+            Assert.Equal(Glosses(Say(l, "see.PST  subject:1SG  object:1SG")), Glosses(Say(l, "see.PST  subject:1SG  object:REFL")));
+            Assert.Equal(Glosses(Say(l, "see.PST  subject:2PL  object:2PL")), Glosses(Say(l, "see.PST  subject:2PL  object:REFL")));
+        });
+    }
+
+    [Theory]
+    [InlineData("1SG")]
+    [InlineData("2PL")]
+    [InlineData("3SG.F")]
+    public void Realize_AdjunctReflexive_IsTheSubjectsPronounWithTheAdjunct(string person)
+    {
+        Assert.All(Languages(s => s.Fix(Settings.Reflexive, ReflexiveForm.Adjunct)), l =>
+        {
+            var reflexive = string.Join(" ", Glosses(Say(l, $"see.PST  subject:{person}  object:REFL")));
+            var plain = string.Join(" ", Glosses(Say(l, $"see.PST  subject:{person}  object:{person}")));
+            Assert.Contains(Reflexivity.Reflexive.Gloss, reflexive);
+            Assert.Equal(plain, reflexive.Replace("-REFL", "").Replace("=REFL", "").Replace(" REFL", ""));
+        });
+    }
+
+    [Fact]
     public void Realize_ReflexiveOfAnActOnOnesOwnBody_TakesTheMiddleWhereThereIsOne()
     {
         Assert.All(Languages(s => s.Fix(Settings.Middle, true)), l =>

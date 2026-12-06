@@ -60,7 +60,7 @@ public union Determiner(Definiteness, Distance);
 /// object can be unspecified, there but not said.
 /// </summary>
 //what agrees with one depends on the language, so that's Syntax.AgreementOf's to say
-public union Argument(NounPhrase, Pronoun, DemonstrativePronoun, Coordination, QuestionWord, DemonstrativePlace, Complement, Quotation, Gap, RelativeWord, Shared, Impersonal, Promoted, Itself, EachOther, Unspecified);
+public union Argument(NounPhrase, Pronoun, DemonstrativePronoun, Coordination, QuestionWord, DemonstrativePlace, Complement, Quotation, Gap, RelativeWord, Shared, Impersonal, Promoted, Itself, EachOther, ReflexivePronoun, Unspecified);
 /// <summary>
 /// Nobody: the subject of a clause with none, as Russian mne strašno 'to me fearful' has, whose verb
 /// agrees as a third person singular. Nothing is said in its place.

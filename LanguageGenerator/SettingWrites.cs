@@ -655,11 +655,13 @@ internal static class SettingWrites
         : Causatives.CanLean(drawn.Lean, drawn.Causative, null) ? drawn with { Middle = null }
         : throw Unfit("No middle", "the language leans toward marking the uncaused side");
 
-    //a possessed noun and an affix are drawn, so only a draw that has one can keep it
+    //a possessed noun, an adjunct and an affix are drawn, so only a draw that has one can keep it
     public static Reflexives WithReflexive(Reflexives drawn, ReflexiveForm form) => form switch
     {
         ReflexiveForm.Own => drawn with { Reflexive = new OwnReflexive() },
+        ReflexiveForm.ThirdPerson => drawn with { Reflexive = new ThirdPersonReflexive() },
         ReflexiveForm.Possessed => drawn.Reflexive.Value is PossessedReflexive ? drawn : throw NoForm("A possessed reflexive"),
+        ReflexiveForm.Adjunct => drawn.Reflexive.Value is AdjunctReflexive ? drawn : throw NoForm("A reflexive adjunct"),
         ReflexiveForm.Plain => drawn with { Reflexive = new PlainReflexive() },
         _ => throw new ArgumentOutOfRangeException(nameof(form), form, null),
     };

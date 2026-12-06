@@ -201,7 +201,7 @@ public static class ClauseFile
         Complement { Value: Said said } => VerbsOf(said.Propositional),
         Complement { Value: Wanted wanted } => [.. wanted.StateOfAffairs.Events.SelectMany(VerbsOf), .. ArgumentsOf(wanted.StateOfAffairs).SelectMany(VerbsIn)],
         Quotation q => VerbsOf(q.Utterance),
-        Pronoun or DemonstrativePronoun or QuestionWord or DemonstrativePlace or Gap or RelativeWord or Shared or Impersonal or Promoted or Itself or EachOther or Unspecified => [],
+        Pronoun or DemonstrativePronoun or QuestionWord or DemonstrativePlace or Gap or RelativeWord or Shared or Impersonal or Promoted or Itself or EachOther or ReflexivePronoun or Unspecified => [],
     };
 
     //what an utterance says, then who it's said to
@@ -265,7 +265,7 @@ public static class ClauseFile
         Coordination c => c.Items.SelectMany(NounsIn),
         Complement c => ArgumentsOf(c).SelectMany(NounsIn),
         Quotation q => ArgumentsOf(q.Utterance).SelectMany(NounsIn),
-        Gap or RelativeWord or Shared or Impersonal or Promoted or Itself or EachOther or Unspecified => [],
+        Gap or RelativeWord or Shared or Impersonal or Promoted or Itself or EachOther or ReflexivePronoun or Unspecified => [],
     };
 
     /*
@@ -283,7 +283,7 @@ public static class ClauseFile
         Coordination c => c.Items.Sum(Gaps),
         Complement c => ArgumentsOf(c).Sum(Gaps),
         Quotation q => ArgumentsOf(q.Utterance).Sum(Gaps),
-        Pronoun or DemonstrativePronoun or QuestionWord or DemonstrativePlace or RelativeWord or Shared or Impersonal or Promoted or Itself or EachOther or Unspecified => 0,
+        Pronoun or DemonstrativePronoun or QuestionWord or DemonstrativePlace or RelativeWord or Shared or Impersonal or Promoted or Itself or EachOther or ReflexivePronoun or Unspecified => 0,
     };
 
     //a clause that isn't relative has no gap, which marks only where a relative clause's noun goes,
@@ -1213,7 +1213,7 @@ public static class ClauseFile
         NounPhrase { Head.Value: Noun noun } => [.. Given(noun.Possessor).SelectMany(Bound), .. noun.Adjectives.SelectMany(a => a.Arguments).SelectMany(Bound)],
         NounPhrase => [],
         Coordination c => c.Items.SelectMany(Bound),
-        Pronoun or DemonstrativePronoun or QuestionWord or DemonstrativePlace or Complement or Quotation or Gap or RelativeWord or Shared or Impersonal or Promoted => [],
+        Pronoun or DemonstrativePronoun or QuestionWord or DemonstrativePlace or Complement or Quotation or Gap or RelativeWord or Shared or Impersonal or Promoted or ReflexivePronoun => [],
     };
 
     /*
@@ -1278,7 +1278,7 @@ public static class ClauseFile
         //'everyone' agrees as one but means many, and the rest say no number, or are joined
         DemonstrativePronoun demonstrative => demonstrative.Number == Number.Singular,
         NounPhrase or Coordination or QuestionWord or DemonstrativePlace or Complement or Quotation or Gap or RelativeWord or Shared or Impersonal or Promoted
-            or Itself or EachOther or Unspecified => false,
+            or Itself or EachOther or ReflexivePronoun or Unspecified => false,
     };
 
     private static Argument ToDirectiveSubject(string verb, VerbFeatures features, ClauseRoles roles, NounPhrase? addressee, int number)

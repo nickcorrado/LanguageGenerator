@@ -365,7 +365,9 @@ public static class LanguageDescription
         output.WriteLine("Reflexives: " + reflexives.Reflexive.Value switch
         {
             OwnReflexive => $"a word of their own, {Noun(Language.SelfMeaning)}",
+            ThirdPersonReflexive => $"a word of their own in the third person, {Noun(Language.SelfMeaning)}, and the plain pronoun in the first and second",
             PossessedReflexive possessed => $"{Noun(possessed.Noun)} with the subject as its possessor",
+            AdjunctReflexive adjunct => $"the subject's pronoun with {On(adjunct.Adjunct, "it")}",
             PlainReflexive => "the subject's own pronoun",
         } + (causatives.Middle is not null ? ", or the middle on an act on one's own body, as 'wash'" : "") + "; reciprocals " + reflexives.Reciprocal.Value switch
         {
