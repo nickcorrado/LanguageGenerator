@@ -24,13 +24,13 @@ public static partial class Generator
       unmarked, as the masculine or the animate usually is. Whether verbs agree too, where they agree
       with their subject at all, is a guess at even odds
      */
-    public static GenderSystem GenerateGenders(Random rand, MorphologicalProfile morphology, Paradigms paradigms, Phonology phonology)
+    public static GenderSystem GenerateGenders(Random rand, MorphologicalProfile morphology, Paradigm verbs, Phonology phonology)
     {
         var kind = Sampling.Categorical(rand, NounGenderCounts);
         var assignment = Sampling.Categorical(rand, GenderAssignmentCounts);
         //the side is drawn before it's known whether there are markers, so that the draws after it stay the same
         var side = rand.NextDouble() < PrefixChance(morphology) ? Side.Before : Side.After;
-        var verbsAgree = rand.NextDouble() < 0.5 && paradigms.Verbs.Categories.Has<Person>();
+        var verbsAgree = rand.NextDouble() < 0.5 && verbs.Categories.Has<Person>();
         var system = new GenderSystem { Genders = kind, Assignment = assignment, Markers = null, VerbsAgree = false };
         if (kind == NounGenders.None || morphology.Fusion == Fusion.Isolating)
         {

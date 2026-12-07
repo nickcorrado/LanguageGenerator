@@ -133,6 +133,9 @@ Words without a root, particles, are clitics. Each leans on the word with a root
 | `tense` | `None`, `PresentPast`, `PresentPastFuture`, the tenses verbs inflect for |
 | `aspect` | `true` if verbs inflect for perfective and imperfective |
 | `verb-agreement` | `true` if verbs agree with their subject in person and number |
+| `declensions`, `conjugations` | `1` to `5`, how many inflection classes nouns or verbs fall into. More than one needs fusion that isn't `Isolating` and something to inflect for |
+| `declension-basis` | `None`, `Gender`, `Shape`, `Lexical`, what puts a noun in its declension: its gender, the sound its stem ends in, or the noun itself, and `None` just where there's one declension. `Gender` needs as many genders as declensions, and `Shape` sorts into three at most, or two where the syllable template has no coda |
+| `conjugation-basis` | `None`, `Shape`, `Lexical`, as for `declension-basis`, since a verb has no gender to follow |
 | `alignment` | `NominativeAccusative`, `ErgativeAbsolutive`, `None` |
 | `roles-companion-instrument`, `roles-recipient-goal`, `roles-goal-location`, `roles-source-possessor`, `roles-possessor-recipient`, `roles-instrument-location`, `roles-location-source`, `roles-instrument-source`, `roles-agent-instrument`, `roles-agent-source`, `roles-agent-location`, `roles-time-location`, `roles-route-location`, `roles-route-instrument`, `roles-route-source`, `roles-beneficiary-recipient`, `roles-beneficiary-goal` | `true` if the edge of the role map joins its two roles, so they share a marker |
 | `genitive-case`, `dative-case`, `locative-case`, `ablative-case`, `instrumental-case`, `comitative-case`, `allative-case`, `perlative-case`, `benefactive-case`, `vocative-case` | `true` if the language has the case. Core cases follow the alignment |

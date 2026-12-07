@@ -27,6 +27,34 @@ public static class LanguageDescription
         _ => "th",
     };
 
+    private static string Ordinal(InflectionClass @class) => $"{@class.Number}{OrdinalEnding(@class.Number)}";
+
+    //what a paradigm's classes are called: declensions for nouns, conjugations for verbs
+    private static string ClassName(Paradigm paradigm) => paradigm.PartOfSpeech switch
+    {
+        PartOfSpeech.Noun => "declension",
+        PartOfSpeech.Verb => "conjugation",
+        var other => throw new ArgumentException($"A {other} paradigm has one class, so it has no name for them.", nameof(paradigm)),
+    };
+
+    //a word's class, where its paradigm has more than one, as in ", 2nd declension"
+    private static string ClassNote(Language lang, Lexeme lexeme) => lexeme.PartOfSpeech switch
+    {
+        PartOfSpeech.Noun when lang.Paradigms.Nouns.Classes.Count > 1 => $", {Ordinal(lang.DeclensionOf(lexeme.Root.Meaning))} declension",
+        PartOfSpeech.Verb when lang.Paradigms.Verbs.Classes.Count > 1 => $", {Ordinal(lang.ConjugationOf(lexeme))} conjugation",
+        _ => "",
+    };
+
+    //what sorts a paradigm's words into its classes, as in "by gender: M 1st, F 2nd"
+    private static string Sorting(InflectionClasses classes) => classes switch
+    {
+        OneClass => "one class",
+        ClassesByGender byGender => $"by gender: {string.Join(", ", byGender.Classes.Select(c => $"{c.Key.Gloss} {Ordinal(c.Value)}"))}",
+        ClassesByShape { Count: 2 } => "by the sound a stem ends in: a front or open vowel 1st, anything else 2nd",
+        ClassesByShape => "by the sound a stem ends in: a front or open vowel 1st, another vowel 2nd, a consonant 3rd",
+        LexicalClasses => "each word its own",
+    };
+
     private static void WriteFeatures(Language lang, TextWriter output)
     {
         output.WriteLine($"{lang.Name}, 'the people' ({lang.Endonym.Gloss})");
@@ -74,7 +102,7 @@ public static class LanguageDescription
         {
             var form = phonology.Realize(new Word([lexeme.Root]));
             var nounGender = lexeme.PartOfSpeech == PartOfSpeech.Noun && lang.GenderOf(lexeme.Root.Meaning) is { } g ? $", {g.Gloss}" : "";
-            output.WriteLine($"{lexeme.Root.Meaning} ({lexeme.PartOfSpeech}{nounGender}): {form.Spell(orthography)} [{form.Transcribed()}]");
+            output.WriteLine($"{lexeme.Root.Meaning} ({lexeme.PartOfSpeech}{nounGender}{ClassNote(lang, lexeme)}): {form.Spell(orthography)} [{form.Transcribed()}]");
         }
 
         var order = lang.WordOrder;
@@ -550,23 +578,41 @@ public static class LanguageDescription
         var orthography = lang.Orthography;
         var pronouns = lang.Pronouns;
         /*
-          each paradigm, shown on the first word in its vocabulary that uses it, and the pronouns' on
-          1SG. Spelled surface forms come first, with the underlying form after them in IPA wherever a
-          sound change or cluster repair changed something. Where stress is free, each form's
-          transcription shows where its stress falls, on the first such word whose root stores no
-          accent, if any, so its affixes' accents decide
+          each paradigm's classes, each shown on the first word in its vocabulary in that class, or
+          the first in its paradigm where none is, and the pronouns' on 1SG. Spelled surface forms come
+          first, with the underlying form after them in IPA wherever a sound change or cluster repair
+          changed something. Where stress is free, each form's transcription shows where its stress
+          falls, on the first such word whose root stores no accent, if any, so its affixes' accents
+          decide
          */
         var free = phonology.Stress.Free;
-        var shown = lang.Paradigms.All.Select(p => (Paradigm: p, Lexeme: lang.Lexicon.Words.Where(l => l.PartOfSpeech == p.PartOfSpeech).OrderBy(l => l.Root.Accent is null ? 0 : 1).First()))
-            .Append((pronouns.Paradigm, pronouns.For(new(Person.First, Number.Singular))));
-        foreach (var (paradigm, lexeme) in shown)
+        InflectionClass ClassOf(Lexeme lexeme) => lexeme.PartOfSpeech == PartOfSpeech.Noun ? lang.DeclensionOf(lexeme.Root.Meaning) : lang.ConjugationOf(lexeme);
+        Lexeme Shown(Paradigm paradigm, InflectionClass @class)
+        {
+            var words = lang.Lexicon.Words.Where(l => l.PartOfSpeech == paradigm.PartOfSpeech).OrderBy(l => l.Root.Accent is null ? 0 : 1).ToList();
+            return words.FirstOrDefault(l => paradigm.Classes.Count == 1 || ClassOf(l) == @class) ?? words.First();
+        }
+        var shown = lang.Paradigms.All.SelectMany(p => p.Classes.All.Select(c => (Paradigm: p, Class: c, Lexeme: Shown(p, c))))
+            .Append((pronouns.Paradigm, InflectionClass.First, pronouns.For(new(Person.First, Number.Singular))));
+        foreach (var (paradigm, @class, lexeme) in shown)
         {
             output.WriteLine();
             var slots = paradigm.Slots.Count == 0 ? "no inflection" : string.Join(", ", paradigm.Slots);
-            output.WriteLine($"{paradigm.PartOfSpeech} paradigm: {slots}");
+            if (paradigm.Classes.Count == 1)
+            {
+                output.WriteLine($"{paradigm.PartOfSpeech} paradigm: {slots}");
+            }
+            else
+            {
+                if (@class == InflectionClass.First)
+                {
+                    output.WriteLine($"{paradigm.PartOfSpeech} paradigm: {slots}, in {paradigm.Classes.Count} {ClassName(paradigm)}s, {Sorting(paradigm.Classes)}");
+                }
+                output.WriteLine($"  {Ordinal(@class)} {ClassName(paradigm)}{(ClassOf(lexeme) == @class ? "" : ", on a word of another, since the vocabulary has none of its own")}:");
+            }
             foreach (var cell in paradigm.Cells)
             {
-                var forms = paradigm.Inflect(lexeme, cell).Select(phonology.Realize).ToList();
+                var forms = paradigm.Inflect(lexeme, @class, cell).Select(phonology.Realize).ToList();
                 var surface = string.Join(" ", forms.Select(f => f.Segmented(orthography)));
                 var changed = forms.Any(f => !f.Phonemes.SequenceEqual(f.Word.Morphemes.SelectMany(m => m.Form)));
                 var underlying = string.Join(" ", forms.Select(f => f.Word.Segmented(Orthography.Ipa)));

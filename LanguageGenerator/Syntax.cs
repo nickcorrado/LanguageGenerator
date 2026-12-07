@@ -992,7 +992,7 @@ public static class Syntax
     private static IReadOnlyList<Word> AsNoun(Speech speech, Lexeme verb, Case @case)
     {
         var nouns = speech.Language.Paradigms.Nouns;
-        var words = nouns.Inflect(verb with { PartOfSpeech = PartOfSpeech.Noun }, Features(nouns, [Number.Singular, @case])).ToList();
+        var words = nouns.Inflect(verb with { PartOfSpeech = PartOfSpeech.Noun }, nouns.ClassOf(verb.Stem, null), Features(nouns, [Number.Singular, @case])).ToList();
         var main = words.FindIndex(w => w.Root is not null);
         words[main] = words[main] with { Covert = null };
         return words;
@@ -2209,7 +2209,7 @@ public static class Syntax
     {
         var (person, number) = AgreementOf(speech, subject);
         var paradigm = speech.Language.Paradigms.Verbs;
-        var words = paradigm.Inflect(verb, Features(paradigm, [tense, aspect, person, number])).ToList();
+        var words = paradigm.Inflect(verb, speech.Language.ConjugationOf(verb), Features(paradigm, [tense, aspect, person, number])).ToList();
         var genders = speech.Language.Genders;
         var gender = genders.VerbsAgree ? GenderOf(speech, subject) : null;
         if (gender is not null)
@@ -2376,11 +2376,14 @@ public static class Syntax
     /*
       an adjective agreeing with a noun: it takes the noun's markers for these features, but only its
       affixes, since a particle belongs to the phrase and is said once, and a marker for its gender.
-      Its zero markers go unglossed, since the noun's gloss already shows them
+      It's in a declension of its own, by its stem or its meaning, or the one its gender is in where
+      declensions follow gender, as Latin bon-us is second declension and bon-a first. Its zero
+      markers go unglossed, since the noun's gloss already shows them
      */
     private static Word AgreeingAdjective(Speech speech, Lexeme adjective, IReadOnlyList<Grammeme> features, Gender? gender)
     {
-        var inflected = speech.Language.Paradigms.Nouns.Inflect(adjective with { PartOfSpeech = PartOfSpeech.Noun }, features);
+        var nouns = speech.Language.Paradigms.Nouns;
+        var inflected = nouns.Inflect(adjective with { PartOfSpeech = PartOfSpeech.Noun }, nouns.ClassOf(adjective.Stem, gender), features);
         var word = inflected.First(w => w.Root is not null) with { Covert = null };
         return gender is null ? word : speech.Language.Genders.Agree(word, gender, nextToRoot: true);
     }
@@ -2412,24 +2415,27 @@ public static class Syntax
                 IndefinitePronoun pronoun => Indefinite(speech, pronoun, @case, localization),
                 Noun noun => Possessed(speech, noun, Determined(speech, noun, Honorific(speech, phrase, LexemeOf(speech, noun), Compounded(speech, noun, Modified(speech, noun, Features(nouns, [NumberOf(speech, noun), @case, localization])))))),
                 //a name is one particular person or place, so it's singular, and takes no article
-                Name name when LexemeOf(speech, name) is var said => Honorific(speech, phrase, said, nouns.Inflect(said, Features(nouns, [Number.Singular, @case, localization]))),
+                Name name when LexemeOf(speech, name) is var said => Honorific(speech, phrase, said, nouns.Inflect(said, nouns.ClassOf(said.Stem, speech.Language.GenderOf(name)), Features(nouns, [Number.Singular, @case, localization]))),
             }),
-            Pronoun pronoun => pronouns.Inflect(FormOf(speech, pronoun), Features(pronouns, [@case, localization])),
-            ReflexivePronoun reflexive => Adjoined(pronouns.Inflect(FormOf(speech, reflexive.Pronoun), Features(pronouns, [@case, localization])), reflexive.Adjunct),
+            Pronoun pronoun => pronouns.Inflect(FormOf(speech, pronoun), InflectionClass.First, Features(pronouns, [@case, localization])),
+            ReflexivePronoun reflexive => Adjoined(pronouns.Inflect(FormOf(speech, reflexive.Pronoun), InflectionClass.First, Features(pronouns, [@case, localization])), reflexive.Adjunct),
             //a demonstrative standing alone, or 'here' or 'there', inflects as a noun does
-            DemonstrativePronoun demonstrative => nouns.Inflect(speech.Language.Demonstratives.Pronoun(demonstrative.Distance), Features(nouns, [demonstrative.Number, @case, localization])),
-            DemonstrativePlace place => nouns.Inflect(speech.Language.Demonstratives.Place(place.Distance), Features(nouns, [Number.Singular, @case, localization])),
+            DemonstrativePronoun demonstrative => Declined(nouns, speech.Language.Demonstratives.Pronoun(demonstrative.Distance), Features(nouns, [demonstrative.Number, @case, localization])),
+            DemonstrativePlace place => Declined(nouns, speech.Language.Demonstratives.Place(place.Distance), Features(nouns, [Number.Singular, @case, localization])),
             Coordination coordination => Joined(speech, coordination, @case, localization),
-            QuestionWord question => nouns.Inflect(speech.Language.Questions.Words[question.Word], Features(nouns, [Number.Singular, @case, localization])),
+            QuestionWord question => Declined(nouns, speech.Language.Questions.Words[question.Word], Features(nouns, [Number.Singular, @case, localization])),
             Complement or Quotation => throw new ArgumentException("A clause or a quotation can only be an object, which Object says.", nameof(argument)),
             Shared _ => throw new ArgumentException("A shared subject is the main clause's, which is said in its place.", nameof(argument)),
             Promoted _ => throw new ArgumentException("What a passive promotes is its subject, which is said in its place.", nameof(argument)),
             Itself or EachOther or Unspecified => throw new ArgumentException("A reflexive, a reciprocal or an unsaid object is recast before anything's said.", nameof(argument)),
             //a gap and nobody say nothing; a relative pronoun inflects as a noun does, in its noun's number
             Gap or Impersonal => [],
-            RelativeWord word => nouns.Inflect(word.Word, Features(nouns, [AgreementOf(speech, word.Head).Number, @case, localization])),
+            RelativeWord word => Declined(nouns, word.Word, Features(nouns, [AgreementOf(speech, word.Head).Number, @case, localization])),
         };
     }
+
+    //a word inflected as a noun that has no gender of its own, as a demonstrative or a question word has none
+    private static IReadOnlyList<Word> Declined(Paradigm nouns, Lexeme word, IReadOnlyList<Grammeme> features) => nouns.Inflect(word, nouns.ClassOf(word.Stem, null), features);
 
     /*
       a pronoun's words with its reflexive adjunct right after the pronoun, inside its case: an affix
@@ -2490,11 +2496,11 @@ public static class Syntax
         IReadOnlyList<Word> Marked(Exponent marker)
         {
             var word = speech.Language.Questions.Words[Indefinites.QuestionWordFor(pronoun.Kind)];
-            return Articles.Mark(nouns.Inflect(word, features), word.Root, marker.Marker, marker.Position);
+            return Articles.Mark(Declined(nouns, word, features), word.Root, marker.Marker, marker.Position);
         }
         return indefinites.SourceOf(pronoun.Kind) switch
         {
-            SpecialIndefinites special => nouns.Inflect(special.Words[(pronoun.Series, pronoun.Kind)], features),
+            SpecialIndefinites special => Declined(nouns, special.Words[(pronoun.Series, pronoun.Kind)], features),
             InterrogativeIndefinites interrogative => Marked(interrogative.Markers[pronoun.Series]),
             GenericNounIndefinites => Modified(speech, pronoun.AsNoun, features),
         };
@@ -2618,7 +2624,7 @@ public static class Syntax
     private static IReadOnlyList<Word> Modified(Speech speech, Noun noun, IReadOnlyList<Grammeme> features)
     {
         var nounLexeme = speech.Language.NounFor(noun.Meaning);
-        var inflected = speech.Language.Paradigms.Nouns.Inflect(nounLexeme, features);
+        var inflected = speech.Language.Paradigms.Nouns.Inflect(nounLexeme, speech.Language.DeclensionOf(noun.Meaning), features);
         if (noun.Adjectives.Count == 0 && noun.Count is null && noun.Ordinal is null && noun.Quantifier is null)
         {
             return inflected;

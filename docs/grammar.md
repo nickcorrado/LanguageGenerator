@@ -10,6 +10,18 @@ Constituent order, the head directionality of each phrase type, and where obliqu
 
 How fusional or isolating the language is, whether it prefixes or suffixes, which category values are zero-marked, and paradigms of exponents for nouns and verbs. Inflection goes outside a word's stem, its root with any derivational affixes on it, as Greenberg's universal 28 has it, so a marker that goes next to the root goes next to the stem, as an [agent noun](phonology.md#agent-nouns)'s plural goes outside its AGT.
 
+### Inflection classes
+
+A noun or verb paradigm can split into declensions or conjugations, up to five, as Latin's nouns fall into five declensions and its verbs into four conjugations. A class shares most of its exponents with the first and has its own in some cells, each overt affix's cell at even odds and at least one, as Latin's third and fourth declensions share the dative and ablative plural *-ibus*. Classes differ only in their affixes: a zero stays zero in every class, and a particle, which belongs to its phrase, is the same in all of them, so an isolating language has one class of each. How many there are is a guess, since neither WALS nor Grambank counts them: often several where a slot fuses categories, as Latin's and Russian's case and number endings do, and mostly one where each category has a slot of its own, as Turkish's do.
+
+What puts a word in its class is one of three things, which each language draws:
+
+- **Its gender,** for nouns, each gender's in one declension, as Russian's *-a* nouns are mostly feminine. Where there are more genders than declensions, the genders after the first ones share one, as Latin's neuters share the second declension with its masculines. An agreeing adjective takes the declension of the gender it agrees with, as Latin *bon-us domin-us* and *bon-a fēmin-a* do, and a word with no gender of its own, like a demonstrative, takes the first.
+- **The sound its stem ends in,** by the kinds of sound a gender that follows form goes by: a front or open vowel, another vowel, or a consonant, the last two together where there are two classes. A third needs a syllable template with a coda, or no root would end in a consonant.
+- **Nothing but the word,** as Latin's conjugations are, drawn from its meaning, with each class two thirds as common as the one before.
+
+A derivational affix fixes the class of what it makes, as every Latin *-tor* noun is third declension: a derived stem's class follows its outermost derivational affix, by its last sound or its own draw, so every [agent noun](phonology.md#agent-nouns) made with an affix is in one class. A [compound](phonology.md#compounds)'s class is its head's, as its gender is. Pronouns have one class, and take the first declension's case markers where they take the nouns'.
+
 ## Alignment and cases
 
 Nominative–accusative, ergative–absolutive or neither, in WALS's proportions, which cases exist, and whether each semantic role is marked by a case, an adposition or nothing.

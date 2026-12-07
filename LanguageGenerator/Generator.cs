@@ -80,9 +80,12 @@ public static partial class Generator
         var (regions, cases) = (roleRegions.Regions, caseSystem.Cases);
         //the words are coined apart from the plan, so they don't change when the plan is drawn again
         var configurations = CoinConfigurations(stages.For("configuration words"), plan, wordOrder, phonology);
+        //genders come between the paradigms, since whether verbs agree in gender depends on the verbs', and which declension a noun is in can depend on its gender
+        var verbParadigm = stages.Draw(Settings.VerbParadigmStage, rand => GenerateVerbParadigm(rand, morphology, wordOrder, phonology));
+        var genders = stages.Draw(Settings.GenderStage, rand => GenerateGenders(rand, morphology, verbParadigm, phonology));
         var paradigms = new Paradigms(
-            stages.Draw(Settings.NounParadigmStage, rand => GenerateNounParadigm(rand, morphology, wordOrder, alignment, cases, configurations.Localizations, phonology)),
-            stages.Draw(Settings.VerbParadigmStage, rand => GenerateVerbParadigm(rand, morphology, wordOrder, phonology)));
+            stages.Draw(Settings.NounParadigmStage, rand => GenerateNounParadigm(rand, morphology, wordOrder, alignment, cases, configurations.Localizations, genders, phonology)),
+            verbParadigm);
         var pronouns = stages.Draw(Settings.PronounStage, rand => GeneratePronouns(rand, paradigms, morphology, wordOrder, phonology));
         var negation = stages.Draw(Settings.NegationStage, rand => GenerateNegation(rand, morphology, phonology));
         var copula = stages.Draw(Settings.PredicationStage, rand => GeneratePredication(rand, phonology));
@@ -92,7 +95,6 @@ public static partial class Generator
         var copulaLikeVerbs = stages.Draw(Settings.CopulaLikeVerbStage, rand => GenerateCopulaLikeVerbs(rand, predication, existential, morphology, phonology));
         var experiencers = stages.Draw(Settings.ExperiencerStage, GenerateExperiencers);
         var adjectiveAgreement = stages.Draw(Settings.AdjectiveAgreementStage, rand => SelectAdjectiveAgreement(rand, predication));
-        var genders = stages.Draw(Settings.GenderStage, rand => GenerateGenders(rand, morphology, paradigms, phonology));
         var adpositions = GenerateAdpositions(stages.For("adpositions"), regions, cases, phonology);
         var duration = GenerateDuration(stages.For("duration"), adpositions, phonology);
         var roleMarkers = SelectRoleMarkers(stages.For("adposition government"), alignment, cases, regions, wordOrder, adpositions, duration, experiencers);

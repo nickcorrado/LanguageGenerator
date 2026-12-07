@@ -3,13 +3,112 @@
 //how words are built: fusion, affixation, zero marking and paradigms
 public static partial class Generator
 {
-    //case and number particles on nouns behave like adpositions, so they follow the same directionality
+    /*
+      case and number particles on nouns behave like adpositions, so they follow the same
+      directionality. The classes are drawn after the rest, so that the first class's exponents are
+      what the paradigm would have with no classes at all
+     */
     public static Paradigm GenerateNounParadigm(Random rand, MorphologicalProfile morphology, WordOrder wordOrder, MorphosyntacticAlignment alignment, IReadOnlyList<Case> cases,
-        IReadOnlyList<Localization> localizations, Phonology phonology) =>
-        GenerateParadigm(rand, PartOfSpeech.Noun, SelectNounCategories(rand, alignment, cases, localizations), morphology, wordOrder.AdpositionalPhraseDirectionality, phonology);
+        IReadOnlyList<Localization> localizations, GenderSystem genders, Phonology phonology)
+    {
+        var paradigm = GenerateParadigm(rand, PartOfSpeech.Noun, SelectNounCategories(rand, alignment, cases, localizations), morphology, wordOrder.AdpositionalPhraseDirectionality, phonology);
+        return Classed(rand, paradigm, SelectClasses(rand, paradigm, genders.Values, phonology), phonology);
+    }
 
-    public static Paradigm GenerateVerbParadigm(Random rand, MorphologicalProfile morphology, WordOrder wordOrder, Phonology phonology) =>
-        GenerateParadigm(rand, PartOfSpeech.Verb, SelectVerbCategories(rand), morphology, wordOrder.VerbPhraseDirectionality, phonology);
+    //a verb has no gender, so its classes can't follow one
+    public static Paradigm GenerateVerbParadigm(Random rand, MorphologicalProfile morphology, WordOrder wordOrder, Phonology phonology)
+    {
+        var paradigm = GenerateParadigm(rand, PartOfSpeech.Verb, SelectVerbCategories(rand), morphology, wordOrder.VerbPhraseDirectionality, phonology);
+        return Classed(rand, paradigm, SelectClasses(rand, paradigm, [], phonology), phonology);
+    }
+
+    /*
+      how many classes a paradigm has is a guess, since nobody counts them in a way that sets odds,
+      Grambank included: often several where a slot fuses categories, as Latin's and Russian's
+      case and number endings do, and mostly one where each category has its own, as Turkish's do.
+      Person fused with number alone doesn't count, since nearly every language fuses them. Classes
+      differ only in their affixes, since a particle belongs to its phrase, so a paradigm with no
+      overt affix has one
+     */
+    private static readonly (int Value, int Weight)[] FusedClassCounts = [(1, 25), (2, 25), (3, 25), (4, 15), (5, 10)];
+    private static readonly (int Value, int Weight)[] SeparateClassCounts = [(1, 65), (2, 20), (3, 10), (4, 3), (5, 2)];
+    //what sorts words into classes, among the bases that can sort this many, at even odds, a guess
+    private static readonly (InflectionClassBasis Value, int Weight)[] ClassBasisWeights =
+        [(InflectionClassBasis.Gender, 1), (InflectionClassBasis.Shape, 1), (InflectionClassBasis.Lexical, 1)];
+
+    /*
+      a paradigm's classes and what sorts words into them: gender, where there are as many genders
+      as classes or more, each of the first genders getting a class and any after it sharing one,
+      as Latin's neuters share the second declension with its masculines; the sound a stem ends in,
+      which tells apart three kinds of sound at most, and two where no syllable has a coda, since then
+      no root ends in a consonant; or each word's own
+     */
+    public static InflectionClasses SelectClasses(Random rand, Paradigm paradigm, IReadOnlyList<Gender> genders, Phonology phonology)
+    {
+        var affixes = paradigm.Slots.Where(s => s.Position is ExponentPosition.Prefix or ExponentPosition.Suffix).ToList();
+        if (!affixes.Any(s => s.Exponents.Any(e => e.Exponent.Form.Count > 0)))
+        {
+            return new OneClass();
+        }
+        var fused = affixes.Any(s => s.Categories.Count > 1 && s.Categories is not [{ Values: [Person, ..] }, { Values: [Number, ..] }]);
+        var count = Sampling.Categorical(rand, fused ? FusedClassCounts : SeparateClassCounts);
+        if (count == 1)
+        {
+            return new OneClass();
+        }
+        bool Sorts(InflectionClassBasis basis) => basis switch
+        {
+            InflectionClassBasis.Gender => genders.Count >= count,
+            InflectionClassBasis.Shape => count <= ClassesByShape.Most(phonology.SyllableRule.Template),
+            InflectionClassBasis.Lexical => true,
+            InflectionClassBasis.None => false,
+            _ => throw new ArgumentOutOfRangeException(nameof(basis), basis, null),
+        };
+        return Sampling.Categorical(rand, [.. ClassBasisWeights.Where(b => Sorts(b.Value))]) switch
+        {
+            InflectionClassBasis.Gender => new ClassesByGender(genders.Select((g, i) => (g, new InflectionClass(i < count ? i + 1 : rand.Next(1, count + 1)))).ToDictionary()),
+            InflectionClassBasis.Shape => new ClassesByShape(count),
+            InflectionClassBasis.Lexical => new LexicalClasses(count, rand.Next()),
+            var basis => throw new InvalidOperationException($"{basis} doesn't sort words into classes."),
+        };
+    }
+
+    /*
+      the paradigm with its classes: each after the first has an exponent of its own in some cells,
+      each overt affix's cell at even odds and at least one, a guess, and shares the first's in the
+      rest, as Latin's third and fourth declensions share the dative and ablative plural -ibus. A
+      zero stays zero in every class, as the rules for zero marking say, and a particle is the same
+      in every class
+     */
+    public static Paradigm Classed(Random rand, Paradigm paradigm, InflectionClasses classes, Phonology phonology)
+    {
+        var overt = paradigm.Slots.SelectMany((slot, i) => slot.Position is ExponentPosition.Prefix or ExponentPosition.Suffix
+            ? slot.Exponents.Select((e, j) => (Slot: i, Cell: j, e.Exponent)).Where(e => e.Exponent.Form.Count > 0).Select(e => (e.Slot, e.Cell))
+            : []).ToList();
+        var own = classes.All.Skip(1).ToDictionary(c => c, _ =>
+        {
+            var cells = overt.Where(_ => rand.NextDouble() < 0.5).ToHashSet();
+            return cells.Count > 0 ? cells : [overt[rand.Next(overt.Count)]];
+        });
+        var slots = paradigm.Slots.Select((slot, i) =>
+        {
+            var forms = new DistinctForms();
+            foreach (var exponent in slot.Exponents)
+            {
+                forms.Take(exponent.Exponent.Form);
+            }
+            var first = slot.Exponents;
+            List<(InflectionClass, IReadOnlyList<Grammeme>, Morpheme)> exponents = [.. first];
+            foreach (var @class in classes.All.Skip(1))
+            {
+                exponents.AddRange(first.Select((e, j) => (@class, e.Values, own[@class].Contains((i, j))
+                    ? (Morpheme)CoinAffix(rand, phonology, DrawExponentForm(rand, phonology, forms, bare: rand.NextDouble() < 0.3), e.Values)
+                    : e.Exponent)));
+            }
+            return new ExponentSlot { Categories = slot.Categories, Position = slot.Position, Exponents = exponents };
+        }).ToList();
+        return new Paradigm { PartOfSpeech = paradigm.PartOfSpeech, Categories = paradigm.Categories, Slots = slots, Classes = classes };
+    }
 
     /*
       innermost first: number sits closer to the root than case, as it overwhelmingly does.
@@ -125,7 +224,7 @@ public static partial class Generator
                 Exponents = GenerateExponents(rand, slotCategories, position, morphology.ZeroMarking, phonology),
             });
         }
-        return new Paradigm { PartOfSpeech = partOfSpeech, Categories = categories, Slots = slots };
+        return new Paradigm { PartOfSpeech = partOfSpeech, Categories = categories, Slots = slots, Classes = new OneClass() };
     }
 
     /*
@@ -133,28 +232,31 @@ public static partial class Generator
       leaves unmarked. Other forms are kept distinct within a slot where possible; if the phonology
       keeps producing repeats, the syncretism is allowed
      */
-    private static List<(IReadOnlyList<Grammeme> Values, Morpheme Exponent)> GenerateExponents(Random rand, IReadOnlyList<InflectionalCategory> categories, ExponentPosition position, ZeroMarking zeroMarking, Phonology phonology)
+    private static List<(InflectionClass Class, IReadOnlyList<Grammeme> Values, Morpheme Exponent)> GenerateExponents(Random rand, IReadOnlyList<InflectionalCategory> categories, ExponentPosition position, ZeroMarking zeroMarking, Phonology phonology)
     {
-        var exponents = new List<(IReadOnlyList<Grammeme>, Morpheme)>();
+        var exponents = new List<(InflectionClass, IReadOnlyList<Grammeme>, Morpheme)>();
         var forms = new DistinctForms();
         foreach (var values in Paradigm.Combinations(categories))
         {
             if (zeroMarking.IsZero(values))
             {
-                exponents.Add((values, position is ExponentPosition.Prefix or ExponentPosition.Suffix ? new Affix([], values, AffixAccent.None) : new Particle([], values)));
+                exponents.Add((InflectionClass.First, values, position is ExponentPosition.Prefix or ExponentPosition.Suffix ? new Affix([], values, AffixAccent.None) : new Particle([], values)));
                 continue;
             }
-            //affixes are often a bare consonant (English -s, -t), which is what gives sound changes and cluster
-            //repair work to do; particles are words of their own, so they're always a whole syllable
+            //particles are words of their own, so they're always a whole syllable
             var bare = position is ExponentPosition.Prefix or ExponentPosition.Suffix && rand.NextDouble() < 0.3;
-            var form = forms.Draw(() => bare
-                ? [phonology.Consonants[Sampling.TruncatedGeometric(rand, phonology.Consonants.Count, phonology.Dropoff.Consonants)]]
-                : [.. GenerateSyllable(rand, phonology.SyllableRule, phonology.Dropoff, needsOnset: false, codaCluster: false).Phonemes]);
+            var form = DrawExponentForm(rand, phonology, forms, bare);
             Morpheme exponent = position is ExponentPosition.Prefix or ExponentPosition.Suffix ? CoinAffix(rand, phonology, form, values) : new Particle(form, values);
-            exponents.Add((values, exponent));
+            exponents.Add((InflectionClass.First, values, exponent));
         }
         return exponents;
     }
+
+    //an exponent's form, kept apart from the slot's others where it can be: a bare consonant, as an affix often is (English -s, -t),
+    //which is what gives sound changes and cluster repair work to do, or else a syllable
+    private static List<Phoneme> DrawExponentForm(Random rand, Phonology phonology, DistinctForms forms, bool bare) => forms.Draw(() => bare
+        ? [phonology.Consonants[Sampling.TruncatedGeometric(rand, phonology.Consonants.Count, phonology.Dropoff.Consonants)]]
+        : [.. GenerateSyllable(rand, phonology.SyllableRule, phonology.Dropoff, needsOnset: false, codaCluster: false).Phonemes]);
 
     //WALS won't classify languages as fusional, agglutinative or analytic, but it does measure the
     //properties underneath, each drawn here in proportion to WALS's language counts

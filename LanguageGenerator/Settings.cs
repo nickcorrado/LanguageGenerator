@@ -302,6 +302,13 @@ public static class Settings
     public static Setting<Paradigm, NounNumber> NounNumber { get; } = NounParadigmStage.Declare("noun-number", Morphology,
         SettingWrites.NounNumberOf, SettingWrites.Unwritable<Paradigm, NounNumber>("A noun paradigm with other numbers"),
         Choice<NounNumber>.Of(Enum.GetValues<NounNumber>()));
+    /// <summary>How many declensions nouns fall into, as Latin's fall into five.</summary>
+    public static Setting<Paradigm, int> Declensions { get; } = NounParadigmStage.Declare("declensions", Morphology,
+        p => p.Classes.Count, SettingWrites.Unwritable<Paradigm, int>("A noun paradigm with another number of declensions"), new Count(1, 5));
+    /// <summary>What puts a noun in its declension: its gender, the sound its stem ends in, or the noun itself, or None where there's one.</summary>
+    public static Setting<Paradigm, InflectionClassBasis> DeclensionBasis { get; } = NounParadigmStage.Declare("declension-basis", Morphology,
+        p => p.Classes.Basis, SettingWrites.Unwritable<Paradigm, InflectionClassBasis>("A noun paradigm sorting its declensions another way"),
+        Choice<InflectionClassBasis>.Of(Enum.GetValues<InflectionClassBasis>()));
 
     public static Stage<Paradigm> VerbParadigmStage { get; } = new("verb paradigm", l => l.Paradigms.Verbs, null);
     /// <summary>Which tenses verbs inflect for.</summary>
@@ -314,6 +321,13 @@ public static class Settings
     /// <summary>Whether verbs agree with their subject in person and number.</summary>
     public static Setting<Paradigm, bool> VerbAgreement { get; } = VerbParadigmStage.Declare("verb-agreement", Morphology,
         p => p.Categories.Has<Person>(), SettingWrites.Unwritable<Paradigm, bool>("A verb paradigm with or without agreement"), YesNo);
+    /// <summary>How many conjugations verbs fall into, as Latin's fall into four.</summary>
+    public static Setting<Paradigm, int> Conjugations { get; } = VerbParadigmStage.Declare("conjugations", Morphology,
+        p => p.Classes.Count, SettingWrites.Unwritable<Paradigm, int>("A verb paradigm with another number of conjugations"), new Count(1, 5));
+    /// <summary>What puts a verb in its conjugation: the sound its stem ends in, or the verb itself, or None where there's one. A verb has no gender for it to follow.</summary>
+    public static Setting<Paradigm, InflectionClassBasis> ConjugationBasis { get; } = VerbParadigmStage.Declare("conjugation-basis", Morphology,
+        p => p.Classes.Basis, SettingWrites.Unwritable<Paradigm, InflectionClassBasis>("A verb paradigm sorting its conjugations another way"),
+        Choice<InflectionClassBasis>.Of(InflectionClassBasis.None, InflectionClassBasis.Shape, InflectionClassBasis.Lexical));
 
     //pronouns
 

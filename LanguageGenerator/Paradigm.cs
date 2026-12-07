@@ -46,6 +46,112 @@ public enum ExponentPosition
     FollowingParticle,
 }
 
+/// <summary>
+/// One of a paradigm's inflection classes, the words that inflect alike, numbered from the first, as
+/// Latin's first declension is.
+/// </summary>
+public readonly record struct InflectionClass(int Number)
+{
+    public static InflectionClass First { get; } = new(1);
+}
+
+/// <summary>
+/// What puts a word in one of a paradigm's inflection classes: its gender, the sound its stem ends
+/// in, or nothing but the word itself; or None, where the paradigm has one class.
+/// </summary>
+public enum InflectionClassBasis
+{
+    None,
+    Gender,
+    Shape,
+    Lexical,
+}
+
+/// <summary>
+/// A paradigm's inflection classes, as Latin's nouns fall into five declensions and its verbs into
+/// four conjugations, and what puts a word in one.
+/// </summary>
+/*
+  a derivational affix fixes the class of what it makes, as every Latin -tor noun is third
+  declension, so a derived stem's class follows its outermost derivational affix, and a compound's
+  follows its head. Where classes follow gender, a derived noun's gender already decides it
+ */
+public union InflectionClasses(OneClass, ClassesByGender, ClassesByShape, LexicalClasses)
+{
+    public int Count => this switch
+    {
+        OneClass => 1,
+        ClassesByGender byGender => byGender.Classes.Values.Distinct().Count(),
+        ClassesByShape byShape => byShape.Count,
+        LexicalClasses lexical => lexical.Count,
+    };
+
+    public InflectionClassBasis Basis => this switch
+    {
+        OneClass => InflectionClassBasis.None,
+        ClassesByGender => InflectionClassBasis.Gender,
+        ClassesByShape => InflectionClassBasis.Shape,
+        LexicalClasses => InflectionClassBasis.Lexical,
+    };
+
+    /// <summary>Every class, from the first.</summary>
+    public IEnumerable<InflectionClass> All => Enumerable.Range(1, Count).Select(n => new InflectionClass(n));
+
+    /// <summary>
+    /// The class of a word with this stem and gender. A word with no gender of its own, as a
+    /// demonstrative or a verb has none, is in the first where classes follow gender.
+    /// </summary>
+    public InflectionClass Of(Stem stem, Gender? gender) => this switch
+    {
+        OneClass => InflectionClass.First,
+        ClassesByGender byGender => gender is { } g ? byGender.Classes[g] : InflectionClass.First,
+        ClassesByShape byShape => byShape.Of(stem.OutermostDerivation is { Form: [.., var last] } ? last : stem.Final),
+        LexicalClasses lexical => lexical.Of(stem.OutermostDerivation is { } derivation ? Grammeme.JoinGlosses(derivation.Grammemes) : stem.Root.Meaning),
+    };
+}
+
+/// <summary>One class, where every word inflects alike, as Turkish's nouns do.</summary>
+public record OneClass;
+
+/// <summary>
+/// Classes by gender, each gender's nouns in one, as Russian's -a nouns are mostly feminine. An
+/// adjective that agrees takes the class of the gender it agrees with, as Latin bon-us and bon-a do.
+/// </summary>
+public record ClassesByGender(IReadOnlyDictionary<Gender, InflectionClass> Classes);
+
+/// <summary>
+/// Classes by the sound a stem ends in, as Latin's are named for their stems' vowels: a front or open
+/// vowel, another vowel, or a consonant, the last two together where there are two.
+/// </summary>
+public record ClassesByShape(int Count)
+{
+    /// <summary>How many classes shape can sort roots into: three, or two where no syllable has a coda, so no root ends in a consonant.</summary>
+    public static int Most(SyllableTemplate template) => template.Slots.Contains(Slot.Final) ? 3 : 2;
+
+    public InflectionClass Of(Phoneme? final) => (Endings.Of(final), Count) switch
+    {
+        (Ending.FrontOrOpenVowel, _) => new(1),
+        (_, 2) => new(2),
+        (Ending.OtherVowel, _) => new(2),
+        (Ending.Consonant, _) => new(3),
+        _ => throw new InvalidOperationException($"Classes by shape come in two or three, not {Count}."),
+    };
+}
+
+/// <summary>
+/// Classes that are each word's own, as Latin's conjugations are, from the word's meaning and the
+/// language's seed, so a word's class depends on nothing else. Each is half again as common as the
+/// one after it, a guess, as nobody counts how words spread over classes.
+/// </summary>
+public record LexicalClasses(int Count, int Seed)
+{
+    //each two thirds of the one before
+    private static readonly int[] Weights = [81, 54, 36, 24, 16];
+
+    public InflectionClass Of(string meaning) =>
+        new(Sampling.Categorical(Sampling.For(Seed, $"class {meaning}"), [.. Weights.Take(Count).Select((w, i) => (i + 1, w))]));
+}
+
 /// <summary>One place where a word's features are expressed.</summary>
 //a slot covering several categories is fusional: each of its exponents expresses a whole
 //combination of their values at once
@@ -53,11 +159,11 @@ public class ExponentSlot
 {
     public required IReadOnlyList<InflectionalCategory> Categories { get; init; }
     public required ExponentPosition Position { get; init; }
-    /// <summary>One exponent for every combination of the categories' values.</summary>
-    public required IReadOnlyList<(IReadOnlyList<Grammeme> Values, Morpheme Exponent)> Exponents { get; init; }
+    /// <summary>One exponent for every combination of the categories' values in every class of the paradigm.</summary>
+    public required IReadOnlyList<(InflectionClass Class, IReadOnlyList<Grammeme> Values, Morpheme Exponent)> Exponents { get; init; }
 
-    public Morpheme ExponentFor(IReadOnlyList<Grammeme> features) =>
-        Exponents.First(e => e.Values.All(features.Contains)).Exponent;
+    public Morpheme ExponentFor(InflectionClass @class, IReadOnlyList<Grammeme> features) =>
+        Exponents.First(e => e.Class == @class && e.Values.All(features.Contains)).Exponent;
 
     public override string ToString() => $"{Position} ({string.Join(" + ", Categories.Select(c => c.Name))})";
 }
@@ -83,6 +189,8 @@ public class Paradigm
     public required IReadOnlyList<InflectionalCategory> Categories { get; init; }
     /// <summary>Innermost first: the first slot sits closest to the root.</summary>
     public required IReadOnlyList<ExponentSlot> Slots { get; init; }
+    /// <summary>Its inflection classes, its declensions or conjugations, and what puts a word in one.</summary>
+    public required InflectionClasses Classes { get; init; }
 
     /// <summary>Every combination of feature values, one per cell of the paradigm table.</summary>
     public IEnumerable<IReadOnlyList<Grammeme>> Cells => Combinations(Categories);
@@ -97,12 +205,19 @@ public class Paradigm
         return cells;
     }
 
-    //the inflected word, plus any particles, in order
-    public IReadOnlyList<Word> Inflect(Lexeme lexeme, IReadOnlyList<Grammeme> features)
+    /// <summary>The class of a word with this stem and gender, or none, as Classes puts it.</summary>
+    public InflectionClass ClassOf(Stem stem, Gender? gender) => Classes.Of(stem, gender);
+
+    //the inflected word, plus any particles, in order, inflected as its class inflects
+    public IReadOnlyList<Word> Inflect(Lexeme lexeme, InflectionClass @class, IReadOnlyList<Grammeme> features)
     {
         if (lexeme.PartOfSpeech != PartOfSpeech)
         {
             throw new ArgumentException($"A {lexeme.PartOfSpeech} can't be inflected with the {PartOfSpeech} paradigm.", nameof(lexeme));
+        }
+        if (@class.Number < 1 || @class.Number > Classes.Count)
+        {
+            throw new ArgumentException($"The {PartOfSpeech} paradigm has {Classes.Count} classes, so none is number {@class.Number}.", nameof(@class));
         }
         foreach (var category in Categories)
         {
@@ -119,7 +234,7 @@ public class Paradigm
         //each slot goes outside the ones before it
         foreach (var slot in Slots)
         {
-            var exponent = slot.ExponentFor(features);
+            var exponent = slot.ExponentFor(@class, features);
             //a zero exponent adds nothing to say, only features to gloss
             if (exponent.Form.Count == 0)
             {
