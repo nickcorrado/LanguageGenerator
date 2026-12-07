@@ -6,7 +6,9 @@ namespace LanguageGenerator;
 /// draw already has, as a negative particle's form becomes a prefix's. A value that needs a form
 /// where the draw has none, as a passive where it drew none, can't be written; but every such value
 /// is drawn at least 2% of the time, so redrawing gives it long before the limit, and where no draw
-/// meets the whole spec, the draw that's kept is one whose missing values can all be written.
+/// meets the whole spec, the draw that's kept is one whose missing values can all be written. A
+/// stage whose values coin their forms in parts, as politeness does, takes a missing value with its
+/// part from another draw instead (see Part), so its values aren't written here.
 /// </summary>
 internal static class SettingWrites
 {
@@ -249,55 +251,12 @@ internal static class SettingWrites
         }
     }
 
-    //degrees of the polite 'you' written in: one from any, but not more, which would need forms the draw may not have
-    public static Politeness WithPolitePronouns(Politeness drawn, PoliteDegrees degrees) =>
-        drawn.PronounDegrees == degrees ? drawn
-        : degrees == PoliteDegrees.None ? drawn with { Pronouns = new OneYou() }
-        : throw NoForm($"A 'you' with {degrees} degrees of politeness");
-
-    //registers written in: none from any, but not more, which would need markers the draw may not have
-    public static Politeness WithPoliteVerbs(Politeness drawn, PoliteDegrees degrees) =>
-        drawn.VerbDegrees == degrees ? drawn
-        : degrees == PoliteDegrees.None ? drawn with { Verbs = new PlainVerbs() }
-        : throw NoForm($"A verb with {degrees} registers");
-
-    //an honored third person written in: none from any, but not one the draw has no forms for
-    public static Politeness WithHonoredPronoun(Politeness drawn, HonoredSource source) =>
-        drawn.HonoredSource == source ? drawn
-        : source == HonoredSource.None ? drawn with { Honoring = drawn.Honoring with { Pronoun = new PlainThird() } }
-        : throw NoForm($"An honored third person from {source}");
-
-    //a verb's mark for an honored subject written in: none, or the plural, which needs no form, from any, but not an affix the draw may not have
-    public static Politeness WithSubjectHonorific(Politeness drawn, SubjectHonorificMarking marking) =>
-        drawn.SubjectMarking == marking ? drawn
-        : marking == SubjectHonorificMarking.None ? drawn with { Honoring = drawn.Honoring with { Verb = new NoSubjectHonorific() } }
-        : marking == SubjectHonorificMarking.Plural ? drawn with { Honoring = drawn.Honoring with { Verb = new HonorificPlural() } }
-        : throw NoForm("An affix for an honored subject");
-
-    //a noun's mark for an honored person written in: none from any, but not a marker the draw may not have
-    public static Politeness WithNounHonorific(Politeness drawn, NounHonorificMarking marking) =>
-        drawn.NounMarking == marking ? drawn
-        : marking == NounHonorificMarking.None ? drawn with { Honoring = drawn.Honoring with { Noun = new NoNounHonorific() } }
-        : throw NoForm($"An honored person's noun marked by {marking}");
-
-    //a humble 'I' written in: none from any, but not one the draw has no forms for
-    public static Politeness WithHumblePronoun(Politeness drawn, HumbleSource source) =>
-        drawn.HumbleSource == source ? drawn
-        : source == HumbleSource.None ? drawn with { Humbling = drawn.Humbling with { Pronoun = new PlainI() } }
-        : throw NoForm($"A humble 'I' from {source}");
-
     //honorific and humble verbs written in, from any draw, since their words are coined as they're needed
     public static Politeness WithHonorificVerbs(Politeness drawn, int count) =>
         drawn with { Honoring = drawn.Honoring with { Words = [.. Politeness.HonorificMeanings.Take(count)] } };
 
     public static Politeness WithHumbleVerbs(Politeness drawn, int count) =>
         drawn with { Humbling = drawn.Humbling with { Words = [.. Politeness.HumbleMeanings.Take(count)] } };
-
-    //an affix for an act toward someone honored written in: none from any, but not one the draw has no form for
-    public static Politeness WithTargetHonorific(Politeness drawn, TargetHonorificMarking marking) =>
-        drawn.TargetMarking == marking ? drawn
-        : marking == TargetHonorificMarking.None ? drawn with { Humbling = drawn.Humbling with { Verb = new NoTargetHonorific() } }
-        : throw NoForm("An affix for an act toward someone honored");
 
     public static HortativeForms HortativesOf(Commands commands) => commands.Hortatives switch
     {

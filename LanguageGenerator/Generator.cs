@@ -242,10 +242,13 @@ public static partial class Generator
           draw can match and meets every condition, which keeps the odds of the rest conditional on
           them; and if none does within the limit, as for a value the odds never give, the closest
           draw is kept. Any fixed value the kept draw still lacks, as an inventory or a number always
-          would, is written into it, and it's mended to meet any condition it still doesn't. A draw
-          missing a value that can't be written, one that needs a form it has none for, is passed
-          over: otherwise the closest draw could lack a common value of that kind for having chased
-          rare ones, which a draw meeting as much of the spec would have
+          would, is written into it, and it's mended to meet any condition it still doesn't. A value
+          whose forms are coined with a part of the draw, as the polite 'you' is, is taken with that
+          part from the first draw that has every value fixed for it, so a value rare only in
+          combination with the rest still comes out right. A draw missing a value that can't be
+          written, one that needs a form it has none for, is passed over: otherwise the closest draw
+          could lack a common value of that kind for having chased rare ones, which a draw meeting as
+          much of the spec would have
          */
         public T DrawAlone<T>(Stage<T> stage, Func<Random, T> draw, int limit)
         {
@@ -262,9 +265,11 @@ public static partial class Generator
             var goal = redrawable.Count + conditions.Count;
             (T Written, int Meeting)? best = null;
             NoFormException? missed = null;
+            Dictionary<Part<T>, T> donors = [];
+            T Attempt(int attempt) => draw(Sampling.For(seed, attempt == 0 ? stage.Name : $"{stage.Name} #{attempt}"));
             for (int attempt = 0; (best?.Meeting ?? -1) < goal && attempt < limit; attempt++)
             {
-                var drawn = draw(Sampling.For(seed, attempt == 0 ? stage.Name : $"{stage.Name} #{attempt}"));
+                var drawn = Attempt(attempt);
                 if (Meeting(drawn) is var meeting && meeting > (best?.Meeting ?? -1))
                 {
                     /*
@@ -285,13 +290,37 @@ public static partial class Generator
             }
             return best is { } kept ? kept.Written : throw missed!;
 
-            //a draw with the fixed values it lacks written in, mended to meet its conditions
+            //a draw with the parts it lacks taken and the other fixed values it lacks written in, mended to meet its conditions
             T Written(T drawn)
             {
-                var written = settings.Aggregate(drawn, (d, s) => s.Matches(d, spec.Allowed(s)!) ? d : s.Write(d, spec.Allowed(s)!));
+                var taken = settings.Where(s => !s.Matches(drawn, spec.Allowed(s)!)).Select(s => s.Part).OfType<Part<T>>().Distinct()
+                    .Aggregate(drawn, (d, part) => part.Take(d, Donor(part)));
+                var written = settings.Aggregate(taken, (d, s) => s.Matches(d, spec.Allowed(s)!) ? d : s.Write(d, spec.Allowed(s)!));
                 return conditions.Aggregate(written, (d, c) => c.Holds(d, earlier) ? d
                     : c.Repair is { } repair ? repair(d)
                     : throw new InvalidOperationException($"Nothing mends what {stage.Name} draws to meet a condition: {c.Says}"));
+            }
+
+            /*
+              the first draw with every value fixed for a part, found once for the stage, since it
+              doesn't depend on the draw it's taken into. Each value is drawn now and then, so one
+              turns up long before the limit; none can only mean the odds never give it
+             */
+            T Donor(Part<T> part)
+            {
+                if (donors.TryGetValue(part, out var found))
+                {
+                    return found;
+                }
+                var its = settings.Where(s => s.Part == part).ToList();
+                for (int attempt = 0; attempt < limit; attempt++)
+                {
+                    if (Attempt(attempt) is var drawn && its.All(s => s.Matches(drawn, spec.Allowed(s)!)))
+                    {
+                        return donors[part] = drawn;
+                    }
+                }
+                throw new InvalidOperationException($"{part.Name} as the spec fixes it can't be taken from any draw of {stage.Name}, since none of {limit} has it.");
             }
         }
 

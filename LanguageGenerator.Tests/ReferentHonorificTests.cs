@@ -167,26 +167,6 @@ public class ReferentHonorificTests
         Assert.Equal(Glosses(language, "sleep  subject:1SG  hearer:above.distant"), Glosses(language, "sleep  subject:1SG  hearer:below.close"));
     }
 
-    [Fact]
-    public void Write_Honorifics_DropsThemButMakesNoForms()
-    {
-        var all = With(s => s.Fix(Settings.HonoredPronoun, HonoredSource.ThirdPlural).Fix(Settings.SubjectHonorific, SubjectHonorificMarking.Affix)
-            .Fix(Settings.NounHonorific, NounHonorificMarking.Affix).Fix(Settings.HumblePronoun, HumbleSource.OwnForm)).Politeness;
-        var none = With(s => s.Fix(Settings.HonoredPronoun, HonoredSource.None).Fix(Settings.SubjectHonorific, SubjectHonorificMarking.None)
-            .Fix(Settings.NounHonorific, NounHonorificMarking.None).Fix(Settings.HumblePronoun, HumbleSource.None)).Politeness;
-
-        Assert.IsType<PlainThird>(Settings.HonoredPronoun.Write(all, [HonoredSource.None]).Honoring.Pronoun.Value);
-        Assert.IsType<NoSubjectHonorific>(Settings.SubjectHonorific.Write(all, [SubjectHonorificMarking.None]).Honoring.Verb.Value);
-        Assert.IsType<NoNounHonorific>(Settings.NounHonorific.Write(all, [NounHonorificMarking.None]).Honoring.Noun.Value);
-        Assert.IsType<PlainI>(Settings.HumblePronoun.Write(all, [HumbleSource.None]).Humbling.Pronoun.Value);
-        //the plural needs no form, so it can be written into anything
-        Assert.IsType<HonorificPlural>(Settings.SubjectHonorific.Write(none, [SubjectHonorificMarking.Plural]).Honoring.Verb.Value);
-        Assert.Throws<NoFormException>(() => Settings.HonoredPronoun.Write(none, [HonoredSource.ThirdPlural]));
-        Assert.Throws<NoFormException>(() => Settings.SubjectHonorific.Write(none, [SubjectHonorificMarking.Affix]));
-        Assert.Throws<NoFormException>(() => Settings.NounHonorific.Write(none, [NounHonorificMarking.Title]));
-        Assert.Throws<NoFormException>(() => Settings.HumblePronoun.Write(none, [HumbleSource.Noun]));
-    }
-
     [Theory]
     [InlineData("""{ "fusion": "Isolating", "subject-honorific": "Affix" }""", "subject-honorific can only be an Affix")]
     [InlineData("""{ "fusion": "Isolating", "noun-honorific": "Affix" }""", "noun-honorific can only be an Affix")]

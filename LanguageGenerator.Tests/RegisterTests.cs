@@ -125,16 +125,6 @@ public class RegisterTests
         Assert.Equal(Glosses(language, Hearers.Familiar, DogSleeps), Glosses(language, Elder, DogSleeps));
     }
 
-    [Fact]
-    public void Write_PoliteVerbs_DropsThemButMakesNoMarkers()
-    {
-        var two = With(PoliteDegrees.Two, RegisterMarking.Affix).Politeness;
-        var none = GeneratedLanguages.With(s => s.Fix(Settings.PoliteVerbs, PoliteDegrees.None)).Politeness;
-
-        Assert.IsType<PlainVerbs>(Settings.PoliteVerbs.Write(two, [PoliteDegrees.None]).Verbs.Value);
-        Assert.Contains("can't be written in", Assert.Throws<NoFormException>(() => Settings.PoliteVerbs.Write(none, [PoliteDegrees.Two])).Message);
-    }
-
     [Theory]
     [InlineData("""{ "polite-verbs": "Two", "polite-verb-marker": "None" }""", "polite-verb-marker is None")]
     [InlineData("""{ "polite-verbs": "None", "polite-verb-marker": "Particle" }""", "polite-verb-marker is None")]

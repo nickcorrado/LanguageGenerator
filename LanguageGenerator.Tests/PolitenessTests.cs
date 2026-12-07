@@ -133,13 +133,28 @@ public class PolitenessTests
     }
 
     [Fact]
-    public void Write_PolitePronouns_DropsThemButMakesNoForms()
+    public void Take_EachPart_GivesJustItsSettingsTheOtherDrawsValues()
     {
-        var two = With(AddressRule.ByDistance, PoliteDegrees.Two, PoliteSource.SecondPlural).Politeness;
-        var one = GeneratedLanguages.With(s => s.Fix(Settings.PolitePronouns, PoliteDegrees.None)).Politeness;
+        var rich = GeneratedLanguages.With(s => s.Inflecting()
+            .Fix(Settings.PolitePronouns, PoliteDegrees.Three).Fix(Settings.PoliteSource, PoliteSource.OwnForm)
+            .Fix(Settings.PoliteVerbs, PoliteDegrees.Three).Fix(Settings.PoliteVerbMarker, RegisterMarking.Particle)
+            .Fix(Settings.HonoredPronoun, HonoredSource.OwnForm).Fix(Settings.SubjectHonorific, SubjectHonorificMarking.Affix)
+            .Fix(Settings.NounHonorific, NounHonorificMarking.Title).Fix(Settings.HumblePronoun, HumbleSource.Noun)
+            .Fix(Settings.TargetHonorific, TargetHonorificMarking.Affix));
+        var plain = GeneratedLanguages.With(s => s
+            .Fix(Settings.PolitePronouns, PoliteDegrees.None).Fix(Settings.PoliteVerbs, PoliteDegrees.None)
+            .Fix(Settings.HonoredPronoun, HonoredSource.None).Fix(Settings.SubjectHonorific, SubjectHonorificMarking.None)
+            .Fix(Settings.NounHonorific, NounHonorificMarking.None).Fix(Settings.HumblePronoun, HumbleSource.None));
+        var settings = Settings.PolitenessStage.Settings;
 
-        Assert.IsType<OneYou>(Settings.PolitePronouns.Write(two, [PoliteDegrees.None]).Pronouns.Value);
-        Assert.Contains("can't be written in", Assert.Throws<NoFormException>(() => Settings.PolitePronouns.Write(one, [PoliteDegrees.Two])).Message);
+        foreach (var (into, from) in new[] { (plain, rich), (rich, plain) })
+        {
+            foreach (var part in settings.Select(s => s.Part).OfType<Part<Politeness>>().Distinct())
+            {
+                var taken = part.Take(into.Politeness, from.Politeness);
+                Assert.All(settings, s => Assert.True(s.Matches(taken, [s.Read(s.Part == part ? from : into)]), $"{part.Name} taken, {s.Name} read"));
+            }
+        }
     }
 
     [Fact]

@@ -66,6 +66,24 @@ public class SpecTests
     }
 
     [Fact]
+    public void Generate_ValuesRareOnlyTogether_AreEachTakenFromADrawThatHasThem()
+    {
+        /*
+          three degrees of the polite 'you', a register particle and an affix for an act toward
+          someone honored are each drawn now and then, but about one draw in 35,000 has all three,
+          so on some seeds, as this one, no draw within the limit does. Each coins its forms along
+          with it, so none can be written in: each is taken from a draw that has it. The random-spec
+          test found this
+         */
+        var spec = LanguageSpec.Free.Inflecting()
+            .Fix(Settings.PolitePronouns, PoliteDegrees.Three)
+            .Fix(Settings.PoliteVerbMarker, RegisterMarking.Particle)
+            .Fix(Settings.TargetHonorific, TargetHonorificMarking.Affix);
+
+        AssertMeets(Generator.Generate(7, spec), spec);
+    }
+
+    [Fact]
     public void Generate_FixedInventory_IsUsedInItsOrderEvenAgainstTheUsualImplications()
     {
         //z without s, and g without k, which a drawn inventory never has

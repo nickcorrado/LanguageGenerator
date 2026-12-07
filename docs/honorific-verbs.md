@@ -76,7 +76,7 @@ The new draws come after the politeness stage's existing ones, so today's langua
 
 - **`honorific-verbs` and `humble-verbs`:** how many meanings from each list have a word. Words are coined on demand, so any count can be written in, whatever was drawn. The words for the lexicon's basic verbs are coined up front, as those verbs are, so the description has them to show.
 - **`humble-reach`:** whether humble words also defer to the hearer. It can be written in anywhere.
-- **`target-honorific`:** the affix. It's a marker coined with the others, so it can be written in only where it was drawn, and only beside an affix for an honored subject.
+- **`target-honorific`:** the affix, only beside an affix for an honored subject. It's coined with what it decides, so a draw without it takes it from another draw that has it, as the other politeness values are taken (see [Parts taken from another draw](configuration.md#drawing-a-stage-to-match)).
 
 ## Glosses
 

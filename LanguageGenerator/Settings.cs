@@ -333,38 +333,55 @@ public static class Settings
     //politeness
 
     public static Stage<Politeness> PolitenessStage { get; } = new("politeness", l => l.Politeness, null);
+    /*
+      the parts of politeness that coin their forms along with what they decide, so a value a draw
+      lacks is taken with its part from a draw that has it. They're taken apart from each other,
+      since each is drawn often enough alone, while a spec fixing several rare ones at once, as three
+      degrees of the polite 'you', a register particle and an affix for an act toward someone
+      honored, might be met by no draw within the limit
+     */
+    private static readonly Part<Politeness> PoliteYousPart = new("The polite 'you'", (drawn, from) => drawn with { Pronouns = from.Pronouns });
+    private static readonly Part<Politeness> RegistersPart = new("The verb's registers", (drawn, from) => drawn with { Verbs = from.Verbs });
+    private static readonly Part<Politeness> HonoredThirdPart = new("The honored third person",
+        (drawn, from) => drawn with { Honoring = drawn.Honoring with { Pronoun = from.Honoring.Pronoun } });
+    private static readonly Part<Politeness> SubjectHonorificsPart = new("The verb's mark for an honored subject",
+        (drawn, from) => drawn with { Honoring = drawn.Honoring with { Verb = from.Honoring.Verb } });
+    private static readonly Part<Politeness> NounHonorificsPart = new("The mark for an honored person's noun",
+        (drawn, from) => drawn with { Honoring = drawn.Honoring with { Noun = from.Honoring.Noun } });
+    private static readonly Part<Politeness> HumbleIPart = new("The humble 'I'",
+        (drawn, from) => drawn with { Humbling = drawn.Humbling with { Pronoun = from.Humbling.Pronoun } });
+    private static readonly Part<Politeness> TargetHonorificsPart = new("The affix for an act toward someone honored",
+        (drawn, from) => drawn with { Humbling = drawn.Humbling with { Verb = from.Humbling.Verb } });
     /// <summary>Which hearers get the polite one where there are two degrees: the distant, those above, or either.</summary>
     public static Setting<Politeness, AddressRule> AddressRule { get; } = PolitenessStage.Declare("address-rule", Nouns,
         p => p.Rule, (p, rule) => p with { Rule = rule }, Choice<AddressRule>.Of(Enum.GetValues<AddressRule>()));
     /// <summary>How many degrees of politeness the language's 'you' has: one, two or three.</summary>
     public static Setting<Politeness, PoliteDegrees> PolitePronouns { get; } = PolitenessStage.Declare("polite-pronouns", Nouns,
-        p => p.PronounDegrees, SettingWrites.WithPolitePronouns, Choice<PoliteDegrees>.Of(Enum.GetValues<PoliteDegrees>()));
+        p => p.PronounDegrees, PoliteYousPart, Choice<PoliteDegrees>.Of(Enum.GetValues<PoliteDegrees>()));
     /// <summary>What the polite 'you' is, or the highest of three: another pronoun borrowed, or a word of its own.</summary>
     public static Setting<Politeness, PoliteSource> PoliteSource { get; } = PolitenessStage.Declare("polite-source", Nouns,
-        p => p.Source, SettingWrites.Unwritable<Politeness, PoliteSource>("A polite 'you' from another source"),
-        Choice<PoliteSource>.Of(Enum.GetValues<PoliteSource>()));
+        p => p.Source, PoliteYousPart, Choice<PoliteSource>.Of(Enum.GetValues<PoliteSource>()));
     /// <summary>Whether a predicate adjective agrees with a polite 'you' by who's meant, as French vous êtes gentil does, or by its form.</summary>
     public static Setting<Politeness, bool> PolitePredicatesByMeaning { get; } = PolitenessStage.Declare("polite-predicates-by-meaning", Nouns,
         p => p.PredicatesByMeaning, (p, byMeaning) => p with { PredicatesByMeaning = byMeaning }, YesNo);
     /// <summary>How many registers the language's verb says to its hearer, beside the plain one: none, two or three.</summary>
     public static Setting<Politeness, PoliteDegrees> PoliteVerbs { get; } = PolitenessStage.Declare("polite-verbs", Clauses,
-        p => p.VerbDegrees, SettingWrites.WithPoliteVerbs, Choice<PoliteDegrees>.Of(Enum.GetValues<PoliteDegrees>()));
+        p => p.VerbDegrees, RegistersPart, Choice<PoliteDegrees>.Of(Enum.GetValues<PoliteDegrees>()));
     /// <summary>Whether a register is marked by an affix on the verb or a word at the sentence's edge.</summary>
     public static Setting<Politeness, RegisterMarking> PoliteVerbMarker { get; } = PolitenessStage.Declare("polite-verb-marker", Clauses,
-        p => p.VerbMarking, SettingWrites.Unwritable<Politeness, RegisterMarking>("Registers marked another way"),
-        Choice<RegisterMarking>.Of(Enum.GetValues<RegisterMarking>()));
+        p => p.VerbMarking, RegistersPart, Choice<RegisterMarking>.Of(Enum.GetValues<RegisterMarking>()));
     /// <summary>The third person for someone honored, if there's one: the third person plural, borrowed, or a word of its own.</summary>
     public static Setting<Politeness, HonoredSource> HonoredPronoun { get; } = PolitenessStage.Declare("honored-pronoun", Nouns,
-        p => p.HonoredSource, SettingWrites.WithHonoredPronoun, Choice<HonoredSource>.Of(Enum.GetValues<HonoredSource>()));
+        p => p.HonoredSource, HonoredThirdPart, Choice<HonoredSource>.Of(Enum.GetValues<HonoredSource>()));
     /// <summary>How the verb agrees with an honored subject, if it does: by an affix of its own, or as a plural.</summary>
     public static Setting<Politeness, SubjectHonorificMarking> SubjectHonorific { get; } = PolitenessStage.Declare("subject-honorific", Clauses,
-        p => p.SubjectMarking, SettingWrites.WithSubjectHonorific, Choice<SubjectHonorificMarking>.Of(Enum.GetValues<SubjectHonorificMarking>()));
+        p => p.SubjectMarking, SubjectHonorificsPart, Choice<SubjectHonorificMarking>.Of(Enum.GetValues<SubjectHonorificMarking>()));
     /// <summary>What marks an honored person's noun, if anything: an affix, or a title beside it.</summary>
     public static Setting<Politeness, NounHonorificMarking> NounHonorific { get; } = PolitenessStage.Declare("noun-honorific", Nouns,
-        p => p.NounMarking, SettingWrites.WithNounHonorific, Choice<NounHonorificMarking>.Of(Enum.GetValues<NounHonorificMarking>()));
+        p => p.NounMarking, NounHonorificsPart, Choice<NounHonorificMarking>.Of(Enum.GetValues<NounHonorificMarking>()));
     /// <summary>The humble 'I' a speaker says to a hearer they defer to, if there's one: a word of its own, or one from a noun.</summary>
     public static Setting<Politeness, HumbleSource> HumblePronoun { get; } = PolitenessStage.Declare("humble-pronoun", Nouns,
-        p => p.HumbleSource, SettingWrites.WithHumblePronoun, Choice<HumbleSource>.Of(Enum.GetValues<HumbleSource>()));
+        p => p.HumbleSource, HumbleIPart, Choice<HumbleSource>.Of(Enum.GetValues<HumbleSource>()));
     /// <summary>How many verbs have a word of their own for an honored subject's act, the first of the honorific meanings, as Korean jumusida is 'sleep'.</summary>
     public static Setting<Politeness, int> HonorificVerbs { get; } = PolitenessStage.Declare("honorific-verbs", Clauses,
         p => p.Honoring.Words.Count, SettingWrites.WithHonorificVerbs, new Count(0, Politeness.HonorificMeanings.Count));
@@ -376,7 +393,7 @@ public static class Settings
         p => p.Humbling.Reach, (p, reach) => p with { Humbling = p.Humbling with { Reach = reach } }, Choice<HumbleReach>.Of(Enum.GetValues<HumbleReach>()));
     /// <summary>Whether a verb takes an affix for an act toward someone honored, as Middle Korean -zop- was.</summary>
     public static Setting<Politeness, TargetHonorificMarking> TargetHonorific { get; } = PolitenessStage.Declare("target-honorific", Clauses,
-        p => p.TargetMarking, SettingWrites.WithTargetHonorific, Choice<TargetHonorificMarking>.Of(Enum.GetValues<TargetHonorificMarking>()));
+        p => p.TargetMarking, TargetHonorificsPart, Choice<TargetHonorificMarking>.Of(Enum.GetValues<TargetHonorificMarking>()));
 
     //predication
 

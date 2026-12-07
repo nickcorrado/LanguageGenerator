@@ -127,14 +127,13 @@ public class HonorificVerbTests
     }
 
     [Fact]
-    public void Write_VerbWords_FromAnyDraw_ButTheAffixMakesNoForm()
+    public void Write_VerbWords_FromAnyDraw()
     {
-        var none = With(s => s.Fix(Settings.HonorificVerbs, 0).Fix(Settings.HumbleVerbs, 0).Fix(Settings.TargetHonorific, TargetHonorificMarking.None)).Politeness;
+        var none = With(s => s.Fix(Settings.HonorificVerbs, 0).Fix(Settings.HumbleVerbs, 0)).Politeness;
 
         Assert.Equal(["eat", "sleep"], Settings.HonorificVerbs.Write(none, [2]).Honoring.Words);
         Assert.Equal(["give"], Settings.HumbleVerbs.Write(none, [1]).Humbling.Words);
         Assert.Equal(HumbleReach.TargetOrHearer, Settings.HumbleReach.Write(none, [HumbleReach.TargetOrHearer]).Humbling.Reach);
-        Assert.Throws<NoFormException>(() => Settings.TargetHonorific.Write(none, [TargetHonorificMarking.Affix]));
     }
 
     [Theory]

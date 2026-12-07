@@ -152,7 +152,16 @@ public sealed class Stage<T>(string name, Func<Language, T> from, Func<T>? blank
     internal Setting<T, TValue> Declare<TValue>(string setting, string group, Func<T, TValue> get, Func<T, TValue, T> set, ISettingValues<TValue> values)
         where TValue : notnull
     {
-        var declared = new Setting<T, TValue> { Name = setting, Group = group, From = From, Get = get, Set = set, Values = values };
+        var declared = new Setting<T, TValue> { Name = setting, Group = group, From = From, Get = get, Writing = new Setter<T, TValue>(set), Values = values };
+        Settings.Add(declared);
+        return declared;
+    }
+
+    //a setting whose value is taken with its part from another draw, since the part coins its forms along with it
+    internal Setting<T, TValue> Declare<TValue>(string setting, string group, Func<T, TValue> get, Part<T> part, ISettingValues<TValue> values)
+        where TValue : notnull
+    {
+        var declared = new Setting<T, TValue> { Name = setting, Group = group, From = From, Get = get, Writing = part, Values = values };
         Settings.Add(declared);
         return declared;
     }
