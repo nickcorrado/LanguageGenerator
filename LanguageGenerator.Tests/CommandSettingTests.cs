@@ -63,14 +63,4 @@ public class CommandSettingTests
         Assert.Contains(spec.Problems(), p => p.Contains("imperative for both numbers"));
         Assert.Throws<SpecException>(() => Generator.Generate(1, spec));
     }
-
-    [Fact]
-    public void Write_ProhibitiveNegator_IsTakenAwayButNeverMade()
-    {
-        var with = GeneratedLanguages.Sample.Select(l => l.Commands).First(c => c.Prohibitive is not null);
-
-        Assert.Null(Settings.ProhibitiveNegator.Write(with, [false]).Prohibitive);
-        Assert.Contains("can't be written in", Assert.Throws<NoFormException>(() =>
-            Settings.ProhibitiveNegator.Write(with with { Prohibitive = null }, [true])).Message);
-    }
 }

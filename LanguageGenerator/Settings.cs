@@ -416,6 +416,8 @@ public static class Settings
         p => p, (_, possession) => possession, Choice<PredicativePossession>.Of(Enum.GetValues<PredicativePossession>()));
 
     public static Stage<Existential> ExistentialStage { get; } = new("existential", l => l.Existential, null);
+    //the word for 'there isn't' is coined apart from the verb, which what goes in the subject's place and agreement depend on
+    private static readonly Part<Existential> NegativeExistentialPart = new("The word for 'there isn't'", (drawn, from) => drawn with { Negative = from.Negative });
     /// <summary>What says that something is, as in 'there is a map': the verb that says where, 'have', as Spanish hay is, or a word of its own, as Turkish var is.</summary>
     public static Setting<Existential, ExistentialVerbKind> ExistentialVerb { get; } = ExistentialStage.Declare("existential", Clauses,
         e => e.Kind, SettingWrites.WithExistentialVerb, Choice<ExistentialVerbKind>.Of(Enum.GetValues<ExistentialVerbKind>()));
@@ -427,15 +429,17 @@ public static class Settings
         e => e.Agrees, SettingWrites.WithExistentialAgreement, YesNo);
     /// <summary>Whether the language has a word of its own for 'there isn't', as Turkish yok is.</summary>
     public static Setting<Existential, bool> NegativeExistential { get; } = ExistentialStage.Declare("negative-existential", Clauses,
-        e => e.Negative is not null, SettingWrites.WithNegativeExistential, YesNo);
+        e => e.Negative is not null, NegativeExistentialPart, YesNo);
 
     public static Stage<CopulaLikeVerbs> CopulaLikeVerbStage { get; } = new("copula-like verbs", l => l.CopulaLikeVerbs, null);
+    private static readonly Part<CopulaLikeVerbs> InchoativePart = new("The affix for becoming", (drawn, from) => drawn with { Inchoative = from.Inchoative });
+    private static readonly Part<CopulaLikeVerbs> SenseVerbsPart = new("The verbs for the senses", (drawn, from) => drawn with { Senses = from.Senses });
     /// <summary>How becoming is said with an adjective, as in 'it grows thicker': a verb of its own, as German werden is, or an affix that makes a verb of the adjective, as Turkish -laş does.</summary>
     public static Setting<CopulaLikeVerbs, BecomingMarking> Becoming { get; } = CopulaLikeVerbStage.Declare("becoming", Clauses,
-        c => c.Inchoative is null ? BecomingMarking.Verb : BecomingMarking.Affix, SettingWrites.WithBecoming, Choice<BecomingMarking>.Of(Enum.GetValues<BecomingMarking>()));
+        c => c.Inchoative is null ? BecomingMarking.Verb : BecomingMarking.Affix, InchoativePart, Choice<BecomingMarking>.Of(Enum.GetValues<BecomingMarking>()));
     /// <summary>How many senses, down Viberg's hierarchy from sight, have a verb of their own for how something seems, as 'look' and 'sound' are.</summary>
     public static Setting<CopulaLikeVerbs, int> SenseVerbs { get; } = CopulaLikeVerbStage.Declare("sense-verbs", Clauses,
-        c => c.Senses.Count, SettingWrites.WithSenseVerbs, new Count(0, Enum.GetValues<Sense>().Length));
+        c => c.Senses.Count, SenseVerbsPart, new Count(0, Enum.GetValues<Sense>().Length));
 
     public static Stage<Experiencers> ExperiencerStage { get; } = new("experiencers", l => l.Experiencers, null);
     /// <summary>How an experiencer that isn't the subject is marked, as in Spanish me gusta 'to me pleases': as a recipient, a place, a possessor or an object.</summary>
@@ -453,6 +457,8 @@ public static class Settings
     //clauses
 
     public static Stage<Commands> CommandStage { get; } = new("commands", l => l.Commands, null);
+    //the prohibitive's negator is coined apart from the imperatives, which the hortatives depend on
+    private static readonly Part<Commands> ProhibitivePart = new("The prohibitive's negator", (drawn, from) => drawn with { Prohibitive = from.Prohibitive });
     /// <summary>Which numbers have an imperative of their own: both, one, the same one for both, or neither.</summary>
     public static Setting<Commands, ImperativeForms> Imperatives { get; } = CommandStage.Declare("imperatives", Clauses,
         SettingWrites.ImperativesOf, SettingWrites.WithImperatives, Choice<ImperativeForms>.Of(Enum.GetValues<ImperativeForms>()));
@@ -461,7 +467,7 @@ public static class Settings
         c => c.ProhibitiveUsesImperative, (c, uses) => c with { ProhibitiveUsesImperative = uses }, YesNo);
     /// <summary>Whether a prohibitive has a negator of its own, as Latin has nē beside nōn.</summary>
     public static Setting<Commands, bool> ProhibitiveNegator { get; } = CommandStage.Declare("prohibitive-negator", Clauses,
-        c => c.Prohibitive is not null, SettingWrites.WithProhibitiveNegator, YesNo);
+        c => c.Prohibitive is not null, ProhibitivePart, YesNo);
     /// <summary>Whether 'let's go' and 'let him go' are said like the imperative, or with a particle.</summary>
     public static Setting<Commands, HortativeForms> Hortatives { get; } = CommandStage.Declare("hortatives", Clauses,
         SettingWrites.HortativesOf, SettingWrites.Unwritable<Commands, HortativeForms>("Hortatives said another way"),
@@ -499,12 +505,14 @@ public static class Settings
         c => c.Lean, SettingWrites.WithAlternation, Choice<AlternationLean>.Of(Enum.GetValues<AlternationLean>()));
 
     public static Stage<Reflexives> ReflexiveStage { get; } = new("reflexives", l => l.Reflexives, null);
+    private static readonly Part<Reflexives> ReflexivePart = new("The reflexive", (drawn, from) => drawn with { Reflexive = from.Reflexive });
+    private static readonly Part<Reflexives> ReciprocalPart = new("The reciprocal", (drawn, from) => drawn with { Reciprocal = from.Reciprocal });
     /// <summary>How a reflexive, as 'himself' in 'he saw himself', is said as a word: one of its own, as Russian sebja; a noun with the subject as its possessor, as Basque bere burua 'his head'; or the subject's own pronoun.</summary>
     public static Setting<Reflexives, ReflexiveForm> Reflexive { get; } = ReflexiveStage.Declare("reflexive", Clauses,
-        r => r.Reflexive.Form, SettingWrites.WithReflexive, Choice<ReflexiveForm>.Of(Enum.GetValues<ReflexiveForm>()));
+        r => r.Reflexive.Form, ReflexivePart, Choice<ReflexiveForm>.Of(Enum.GetValues<ReflexiveForm>()));
     /// <summary>How a reciprocal, as 'each other' in 'they saw each other', is said: as the reflexive is, with a word of its own, or with an affix on the verb, as Swahili pend-an-a 'love each other'.</summary>
     public static Setting<Reflexives, ReciprocalForm> Reciprocal { get; } = ReflexiveStage.Declare("reciprocal", Clauses,
-        r => r.Reciprocal.Form, SettingWrites.WithReciprocal, Choice<ReciprocalForm>.Of(Enum.GetValues<ReciprocalForm>()));
+        r => r.Reciprocal.Form, ReciprocalPart, Choice<ReciprocalForm>.Of(Enum.GetValues<ReciprocalForm>()));
 
     public static Stage<Antipassive?> AntipassiveStage { get; } = new("antipassive", l => l.Antipassive, null);
     /// <summary>Whether the language has an antipassive, an affix on a transitive verb whose object goes unsaid, as Chukchi ine- is.</summary>
@@ -528,6 +536,12 @@ public static class Settings
     ];
 
     public static Stage<Aspects> AspectStage { get; } = new("aspects", l => l.Aspects, null);
+    //each aspect's marker is coined on its own, so each is a part
+    private static readonly Part<Aspects> PerfectPart = new("The perfect's marker", (drawn, from) => drawn with { Perfect = from.Perfect });
+    private static readonly Part<Aspects> ProgressivePart = new("The progressive's marker", (drawn, from) => drawn with { Progressive = from.Progressive });
+    private static readonly Part<Aspects> HabitualPart = new("The habitual's marker", (drawn, from) => drawn with { Habitual = from.Habitual });
+    private static readonly Part<Aspects> InceptivePart = new("The inceptive's marker", (drawn, from) => drawn with { Inceptive = from.Inceptive });
+    private static readonly Part<Aspects> CessativePart = new("The cessative's marker", (drawn, from) => drawn with { Cessative = from.Cessative });
     //the kinds each can be, which are the ways the generator's odds mark it
     private static readonly AspectKind[] PerfectKinds = [AspectKind.None, AspectKind.Affix, AspectKind.Particle, AspectKind.Have, AspectKind.Be, AspectKind.Finish];
     private static readonly AspectKind[] ProgressiveKinds = [AspectKind.None, AspectKind.Affix, AspectKind.Particle, AspectKind.Be, AspectKind.Sit];
@@ -536,19 +550,19 @@ public static class Settings
     private static readonly AspectKind[] PhaseKinds = [AspectKind.None, AspectKind.Affix, AspectKind.Particle];
     /// <summary>How the perfect is marked: not at all, by an affix, a particle, or an auxiliary 'have', 'be' or 'finish'.</summary>
     public static Setting<Aspects, AspectKind> Perfect { get; } = AspectStage.Declare("perfect", Clauses,
-        a => SettingWrites.KindOf(a.Perfect), (a, kind) => a with { Perfect = SettingWrites.WithAspectKind(a, a.Perfect, LanguageGenerator.RelativeTense.Perfect, kind) }, Choice<AspectKind>.Of(PerfectKinds));
+        a => SettingWrites.KindOf(a.Perfect), PerfectPart, Choice<AspectKind>.Of(PerfectKinds));
     /// <summary>How the progressive is marked: not at all, by an affix, a particle, or an auxiliary 'be' or 'sit'.</summary>
     public static Setting<Aspects, AspectKind> Progressive { get; } = AspectStage.Declare("progressive", Clauses,
-        a => SettingWrites.KindOf(a.Progressive), (a, kind) => a with { Progressive = SettingWrites.WithAspectKind(a, a.Progressive, LanguageGenerator.Viewpoint.Progressive, kind) }, Choice<AspectKind>.Of(ProgressiveKinds));
+        a => SettingWrites.KindOf(a.Progressive), ProgressivePart, Choice<AspectKind>.Of(ProgressiveKinds));
     /// <summary>How the habitual is marked: not at all, by an affix, a particle, or an auxiliary 'be'.</summary>
     public static Setting<Aspects, AspectKind> Habitual { get; } = AspectStage.Declare("habitual", Clauses,
-        a => SettingWrites.KindOf(a.Habitual), (a, kind) => a with { Habitual = SettingWrites.WithAspectKind(a, a.Habitual, LanguageGenerator.Recurrence.Habitual, kind) }, Choice<AspectKind>.Of(HabitualKinds));
+        a => SettingWrites.KindOf(a.Habitual), HabitualPart, Choice<AspectKind>.Of(HabitualKinds));
     /// <summary>How beginning to do something is marked on the verb: not at all, where it's said with 'begin', by an affix or by a particle.</summary>
     public static Setting<Aspects, AspectKind> Inceptive { get; } = AspectStage.Declare("inceptive", Clauses,
-        a => SettingWrites.KindOf(a.Inceptive), (a, kind) => a with { Inceptive = SettingWrites.WithAspectKind(a, a.Inceptive, Phase.Inceptive, kind) }, Choice<AspectKind>.Of(PhaseKinds));
+        a => SettingWrites.KindOf(a.Inceptive), InceptivePart, Choice<AspectKind>.Of(PhaseKinds));
     /// <summary>How ceasing to do something is marked on the verb: not at all, where it's said with 'stop', by an affix or by a particle.</summary>
     public static Setting<Aspects, AspectKind> Cessative { get; } = AspectStage.Declare("cessative", Clauses,
-        a => SettingWrites.KindOf(a.Cessative), (a, kind) => a with { Cessative = SettingWrites.WithAspectKind(a, a.Cessative, Phase.Cessative, kind) }, Choice<AspectKind>.Of(PhaseKinds));
+        a => SettingWrites.KindOf(a.Cessative), CessativePart, Choice<AspectKind>.Of(PhaseKinds));
     /// <summary>The settings of how each aspect is marked.</summary>
     public static IReadOnlyList<Setting<Aspects, AspectKind>> AspectMarkers { get; } = [Perfect, Progressive, Habitual, Inceptive, Cessative];
 
@@ -569,6 +583,8 @@ public static class Settings
         g => g.Assignment, SettingWrites.WithAssignment, Choice<GenderAssignment>.Of(Enum.GetValues<GenderAssignment>()));
 
     public static Stage<NumeralSystem> NumeralStage { get; } = new("numerals", l => l.Numerals, null);
+    //the ordinals are coined apart from the cardinals, whose words the base decides
+    private static readonly Part<NumeralSystem> OrdinalsPart = new("The ordinals", (drawn, from) => drawn with { Ordinals = from.Ordinals });
     /// <summary>How numbers are built past the first few words: on tens, on twenties, or not at all.</summary>
     public static Setting<NumeralSystem, NumeralBase> NumeralBase { get; } = NumeralStage.Declare("numeral-base", Nouns,
         n => n.Base, SettingWrites.Unwritable<NumeralSystem, NumeralBase>("Numerals on another base"), Choice<NumeralBase>.Of(Enum.GetValues<NumeralBase>()));
@@ -577,7 +593,7 @@ public static class Settings
         n => n.BeforeNoun, (n, before) => n with { BeforeNoun = before }, YesNo);
     /// <summary>How 'first', 'second' and the rest are said.</summary>
     public static Setting<NumeralSystem, OrdinalType> Ordinals { get; } = NumeralStage.Declare("ordinals", Nouns,
-        n => SettingWrites.TypeOf(n.Ordinals), SettingWrites.Unwritable<NumeralSystem, OrdinalType>("Ordinals of another type"), Choice<OrdinalType>.Of(Enum.GetValues<OrdinalType>()));
+        n => SettingWrites.TypeOf(n.Ordinals), OrdinalsPart, Choice<OrdinalType>.Of(Enum.GetValues<OrdinalType>()));
 
     public static Stage<Demonstratives> DemonstrativeStage { get; } = new("demonstratives", l => l.Demonstratives, null);
     /// <summary>How many distances demonstratives tell apart, as WALS 41A has it.</summary>

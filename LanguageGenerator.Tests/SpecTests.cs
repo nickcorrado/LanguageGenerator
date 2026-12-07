@@ -84,6 +84,30 @@ public class SpecTests
     }
 
     [Fact]
+    public void Take_EveryPart_GivesJustItsSettingsTheOtherDrawsValues()
+    {
+        var take = typeof(SpecTests).GetMethod(nameof(AssertTakesJustItsSettings), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
+        foreach (var stage in Settings.Stages)
+        {
+            take.MakeGenericMethod(stage.GetType().GetGenericArguments()[0]).Invoke(null, [stage]);
+        }
+    }
+
+    //each part of a stage taken from one sample language into the next changes the settings it's for, and no other
+    private static void AssertTakesJustItsSettings<T>(Stage<T> stage)
+    {
+        var languages = GeneratedLanguages.Sample.Take(40).ToList();
+        foreach (var (into, from) in languages.Zip(languages.Skip(1)))
+        {
+            foreach (var part in stage.Settings.Select(s => s.Part).OfType<Part<T>>().Distinct())
+            {
+                var taken = part.Take(stage.From(into), stage.From(from));
+                Assert.All(stage.Settings, s => Assert.True(s.Matches(taken, [s.Read(s.Part == part ? from : into)]), $"{part.Name} taken, {s.Name} read"));
+            }
+        }
+    }
+
+    [Fact]
     public void Generate_FixedInventory_IsUsedInItsOrderEvenAgainstTheUsualImplications()
     {
         //z without s, and g without k, which a drawn inventory never has

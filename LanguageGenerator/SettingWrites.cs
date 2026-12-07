@@ -7,8 +7,9 @@ namespace LanguageGenerator;
 /// where the draw has none, as a passive where it drew none, can't be written; but every such value
 /// is drawn at least 2% of the time, so redrawing gives it long before the limit, and where no draw
 /// meets the whole spec, the draw that's kept is one whose missing values can all be written. A
-/// stage whose values coin their forms in parts, as politeness does, takes a missing value with its
-/// part from another draw instead (see Part), so its values aren't written here.
+/// stage whose values coin their forms in separate parts, as politeness and the aspects do, takes a
+/// missing value with its part from another draw instead (see Part), so those values aren't written
+/// here, and a spec fixing several of them needs each drawn now and then, not all in one draw.
 /// </summary>
 internal static class SettingWrites
 {
@@ -89,21 +90,6 @@ internal static class SettingWrites
         agrees && drawn.PivotIsObject ? throw Unfit("An existential that agrees", "the existential is 'have'")
             : !agrees && drawn.Subject == ExistentialSubject.Pivot ? throw Unfit("An existential that doesn't agree", "what's said to be is in the subject's place")
             : drawn with { Agrees = agrees };
-
-    public static Existential WithNegativeExistential(Existential drawn, bool has) =>
-        has ? (drawn.Negative is not null ? drawn : throw NoForm("A negative existential")) : drawn with { Negative = null };
-
-    //the verb for becoming stays either way, since a noun or a place can't take the affix
-    public static CopulaLikeVerbs WithBecoming(CopulaLikeVerbs drawn, BecomingMarking marking) => marking switch
-    {
-        BecomingMarking.Verb => drawn with { Inchoative = null },
-        BecomingMarking.Affix => drawn.Inchoative is not null ? drawn : throw NoForm("An inchoative affix"),
-        _ => throw new ArgumentOutOfRangeException(nameof(marking), marking, null),
-    };
-
-    //fewer verbs for the senses keeps the first of those drawn; more need forms the draw didn't coin
-    public static CopulaLikeVerbs WithSenseVerbs(CopulaLikeVerbs drawn, int count) =>
-        count <= drawn.Senses.Count ? drawn with { Senses = [.. drawn.Senses.Take(count)] } : throw NoForm($"{count} verbs for the senses");
 
     private static bool IsAffix(Article article) => article.Position is ExponentPosition.Prefix or ExponentPosition.Suffix;
 
@@ -263,9 +249,6 @@ internal static class SettingWrites
         HortativeMarkers => HortativeForms.LikeImperative,
         HortativeParticle => HortativeForms.WithParticle,
     };
-
-    public static Commands WithProhibitiveNegator(Commands drawn, bool has) =>
-        has ? (drawn.Prohibitive is not null ? drawn : throw NoForm("A prohibitive negator")) : drawn with { Prohibitive = null };
 
     public static ClauseAnd ClauseAndOf(Conjunctions conjunctions) => conjunctions switch
     {
@@ -622,25 +605,6 @@ internal static class SettingWrites
         : Causatives.CanLean(drawn.Lean, drawn.Causative, null) ? drawn with { Middle = null }
         : throw Unfit("No middle", "the language leans toward marking the uncaused side");
 
-    //a possessed noun, an adjunct and an affix are drawn, so only a draw that has one can keep it
-    public static Reflexives WithReflexive(Reflexives drawn, ReflexiveForm form) => form switch
-    {
-        ReflexiveForm.Own => drawn with { Reflexive = new OwnReflexive() },
-        ReflexiveForm.ThirdPerson => drawn with { Reflexive = new ThirdPersonReflexive() },
-        ReflexiveForm.Possessed => drawn.Reflexive.Value is PossessedReflexive ? drawn : throw NoForm("A possessed reflexive"),
-        ReflexiveForm.Adjunct => drawn.Reflexive.Value is AdjunctReflexive ? drawn : throw NoForm("A reflexive adjunct"),
-        ReflexiveForm.Plain => drawn with { Reflexive = new PlainReflexive() },
-        _ => throw new ArgumentOutOfRangeException(nameof(form), form, null),
-    };
-
-    public static Reflexives WithReciprocal(Reflexives drawn, ReciprocalForm form) => form switch
-    {
-        ReciprocalForm.Reflexive => drawn with { Reciprocal = new LikeReflexive() },
-        ReciprocalForm.Own => drawn with { Reciprocal = new OwnReciprocal() },
-        ReciprocalForm.Affix => drawn.Reciprocal.Value is AffixReciprocal ? drawn : throw NoForm("A reciprocal affix"),
-        _ => throw new ArgumentOutOfRangeException(nameof(form), form, null),
-    };
-
     public static Antipassive? WithAntipassive(Antipassive? drawn, bool has) => has ? drawn ?? throw NoForm("An antipassive") : null;
 
     public static Causatives WithAlternation(Causatives drawn, AlternationLean lean) =>
@@ -661,46 +625,6 @@ internal static class SettingWrites
         Bound b => new Free(new Particle(b.Affix.Form, grammemes), b.Side),
         _ => throw NoForm(value),
     };
-
-    /*
-      an aspect's marker keeps its form and side between an affix and a word of its own. An
-      auxiliary, which has no form to keep, goes on the side of the verb its marker was on, or else
-      where the language's other aspects' words go, 'finish' aside, which always follows. A marker
-      that was none has no form to give an affix or a word
-     */
-    public static AspectMarking? WithAspectKind(Aspects aspects, AspectMarking? drawn, Grammeme meaning, AspectKind kind)
-    {
-        if (KindOf(drawn) == kind)
-        {
-            return drawn;
-        }
-        Exponent? exponent = drawn?.Value switch
-        {
-            Bound b => b,
-            Free f => f,
-            _ => null,
-        };
-        var value = $"The {meaning.Name.ToLowerInvariant()} as {kind.ToString().ToLowerInvariant()}";
-        static Side? WordSide(AspectMarking? marking) => marking?.Value switch
-        {
-            Free f => f.Side,
-            AspectAuxiliary { Verb: not AspectVerb.Finish } a => a.BeforeVerb ? Side.Before : Side.After,
-            _ => null,
-        };
-        AspectAuxiliary Auxiliary(AspectVerb verb) => AspectAuxiliary.Of(verb,
-            (exponent?.Side ?? WordSide(drawn) ?? aspects.All.Select(WordSide).FirstOrDefault(s => s is not null) ?? throw NoForm(value)) == Side.Before);
-        return kind switch
-        {
-            AspectKind.None => null,
-            AspectKind.Affix => AsAffix(exponent, [meaning], value),
-            AspectKind.Particle => AsParticle(exponent, [meaning], value),
-            AspectKind.Have => Auxiliary(AspectVerb.Have),
-            AspectKind.Be => Auxiliary(AspectVerb.Be),
-            AspectKind.Finish => Auxiliary(AspectVerb.Finish),
-            AspectKind.Sit => Auxiliary(AspectVerb.Sit),
-            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
-        };
-    }
 
     /// <summary>The kind a marking is, as a spec names it.</summary>
     public static AspectKind KindOf(AspectMarking? marking) => marking is not { } m ? AspectKind.None : m switch
