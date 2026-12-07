@@ -354,7 +354,18 @@ public static class LanguageDescription
             { Exponent.Position: ExponentPosition.PrecedingParticle } p => $"Passive: {p.Exponent.Marker.Spell(orthography)} before the verb",
             var p => $"Passive: {p.Exponent.Marker.Spell(orthography)} after the verb",
         });
-        output.WriteLine($"Agent nouns, as 'hunter': {(lang.AgentNouns.Affix is { } agent ? $"{OnVerb(agent)} on the verb" : "a root of their own")}");
+        output.WriteLine("Compounds, as 'watchtower': " + lang.Compounds switch
+        {
+            CompoundWords words => $"one word, the modifier {(words.ModifierFirst ? "before" : "after")} its head{(words.Linker is { } linker ? $", linked with {Spelled(ExponentPosition.Suffix, linker)}-" : "")}",
+            CompoundPhrases => "a phrase, the modifier said as a possessor",
+            OwnRoots => "a root of their own",
+        });
+        output.WriteLine("Agent nouns, as 'hunter': " + lang.AgentNouns switch
+        {
+            AffixAgent agent => $"{OnVerb(agent.Affix)} on the verb",
+            CompoundAgent => $"a compound with 'person', {SpelledWord(lang.WordCoiner.Noun(Language.PersonMeaning))}",
+            OwnAgent => "a root of their own",
+        });
         var causatives = lang.Causatives;
         var make = $"'make' {SpelledWord(lang.WordCoiner.Verb(Language.MakeMeaning))}";
         output.WriteLine((causatives.Causative is { } causative ? $"Causatives: {OnVerb(causative)}, or {make} where indirect" : $"Causatives: {make}")

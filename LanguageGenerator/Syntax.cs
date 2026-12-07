@@ -2410,7 +2410,7 @@ public static class Syntax
             NounPhrase phrase => Relativized(speech, phrase, phrase.Head switch
             {
                 IndefinitePronoun pronoun => Indefinite(speech, pronoun, @case, localization),
-                Noun noun => Possessed(speech, noun, Determined(speech, noun, Honorific(speech, phrase, LexemeOf(speech, noun), Modified(speech, noun, Features(nouns, [NumberOf(speech, noun), @case, localization]))))),
+                Noun noun => Possessed(speech, noun, Determined(speech, noun, Honorific(speech, phrase, LexemeOf(speech, noun), Compounded(speech, noun, Modified(speech, noun, Features(nouns, [NumberOf(speech, noun), @case, localization])))))),
                 //a name is one particular person or place, so it's singular, and takes no article
                 Name name when LexemeOf(speech, name) is var said => Honorific(speech, phrase, said, nouns.Inflect(said, Features(nouns, [Number.Singular, @case, localization]))),
             }),
@@ -2566,6 +2566,42 @@ public static class Syntax
         }
         var owner = possession.MarksPossessor ? Marked(speech, possessor, Role.Possessor) : Inflect(speech, possessor, Citation(speech), Localization.None);
         return possession.PossessorFirst ? [.. owner, .. possessed] : [.. possessed, .. owner];
+    }
+
+    /*
+      a compound said as a phrase: its head with the noun that modifies it said as a possessor, right
+      beside the head, inside its adjectives, as French tour de guet 'tower of watch' and Turkish göz
+      doktor-u 'eye doctor-3SG.POSS' have it. Where the language marks the possessed noun, the head
+      agrees with its modifier as third person singular, unless the phrase has a possessor of its own,
+      whom it agrees with instead, as in Turkish benim göz doktor-um 'my eye doctor-1SG', and the
+      modifier is plain, as göz is
+     */
+    private static IReadOnlyList<Word> Compounded(Speech speech, Noun noun, IReadOnlyList<Word> words)
+    {
+        if (speech.Language.PhraseModifier(noun.Meaning) is not { } meaning)
+        {
+            return words;
+        }
+        var possession = speech.Language.Possession;
+        List<Word> compound = [.. words];
+        var root = speech.Language.NounFor(noun.Meaning).Root;
+        var at = compound.FindIndex(w => w.Root == root);
+        Argument modifier = new NounPhrase(new Noun(meaning, Number.Singular, [], null, null, null, null, null), null, new Unregarded());
+        IReadOnlyList<Word> said;
+        if (possession.Agreement is { } agreement)
+        {
+            if (!noun.Possessor.HasValue)
+            {
+                compound[at] = agreement.Agree(compound[at], Person.Third, Number.Singular);
+            }
+            said = Inflect(speech, modifier, Citation(speech), Localization.None);
+        }
+        else
+        {
+            said = possession.MarksPossessor ? Marked(speech, modifier, Role.Possessor) : Inflect(speech, modifier, Citation(speech), Localization.None);
+        }
+        compound.InsertRange(possession.PossessorFirst ? at : at + 1, said);
+        return compound;
     }
 
     /*

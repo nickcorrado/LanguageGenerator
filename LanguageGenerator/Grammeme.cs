@@ -427,6 +427,15 @@ public record Derivation(string Name, string Gloss) : Grammeme(Name, Gloss)
 }
 
 /// <summary>
+/// Joins a compound's two roots and means nothing itself, as German -s- does in Liebe-s-brief
+/// 'love letter', glossed LNK as grammars of compounds commonly gloss it.
+/// </summary>
+public record Linking(string Name, string Gloss) : Grammeme(Name, Gloss)
+{
+    public static Linking Linker { get; } = new("Linker", "LNK");
+}
+
+/// <summary>
 /// How polite a 'you' is, as French vous is beside tu, glossed after its person and number, as in
 /// 2SG.POL, or a register on the verb, as Japanese -masu is.
 /// </summary>

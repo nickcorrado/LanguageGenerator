@@ -70,7 +70,7 @@ public partial class GlossTests
     private static readonly NounList NoNouns = NounList.None;
 
     //a noun file that says only what these nouns name, with no names in it
-    private static NounList Known(Dictionary<string, SemanticClass> classes) => new(classes, new Dictionary<string, Pronunciation>(), new Dictionary<string, Derived>());
+    private static NounList Known(Dictionary<string, SemanticClass> classes) => new(classes, new Dictionary<string, Pronunciation>(), new Dictionary<string, Formation>());
 
     [Fact]
     public async Task ClassifyNouns_TagsWhatTheModelListsAndTheRestAreThings()

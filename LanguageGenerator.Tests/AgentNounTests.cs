@@ -15,12 +15,12 @@ public class AgentNounTests
     [Fact]
     public void Realize_AnAgentNoun_IsItsVerbWithTheAffix_InsideItsInflection()
     {
-        var languages = GeneratedLanguages.Sample.Where(l => l.AgentNouns.Affix is not null).ToList();
+        var languages = GeneratedLanguages.Sample.Where(l => l.AgentNouns is AffixAgent).ToList();
         Assert.NotEmpty(languages);
         Assert.All(languages, l =>
         {
             var language = Classified(l);
-            var affix = language.AgentNouns.Affix!;
+            var affix = Assert.IsType<AffixAgent>(language.AgentNouns.Value).Affix;
             var hunt = language.WordCoiner.Verb("hunt").Root;
             var sentence = HuntersSleep(language);
             var word = sentence.Words[IndexOf(sentence, hunt)];

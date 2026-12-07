@@ -2,8 +2,9 @@ namespace LanguageGenerator;
 
 /// <summary>
 /// A list of what nouns name, one noun to a line, as in "crow ANIM", of how names are said, as in
-/// "Marta F /ˈmɑɹtə/", and of what nouns are made from, as in "hunter HUM hunt-AGT": the format
-/// between the front end and the generator, like <see cref="ClauseFile"/>.
+/// "Marta F /ˈmɑɹtə/", and of what nouns are made from, as in "hunter HUM hunt-AGT" and
+/// "watchtower THING watch.V+tower": the format between the front end and the generator, like
+/// <see cref="ClauseFile"/>.
 /// </summary>
 /*
   it says what a noun means, not what gender it has: a clause file can be translated into any
@@ -12,7 +13,8 @@ namespace LanguageGenerator;
   one. Tags say what the word itself entails, so 'mother' is F but 'hunter' is HUM, even of a woman.
   A name, written with a capital as a clause file writes it, takes its pronunciation too, which
   each language says with its own sounds. A noun made from a verb takes the verb and its derivation,
-  which each language says its own way, if it has one. Lines starting with # are comments
+  and a compound its two words, which each language says its own way, if it has one. Lines starting
+  with # are comments
  */
 public static class NounFile
 {
@@ -33,11 +35,18 @@ public static class NounFile
         [Derivation.Agent.Gloss] = Derivation.Agent,
     };
 
+    //the parts of speech a compound's modifier can be besides a noun, by their tags
+    private static readonly Dictionary<string, PartOfSpeech> MemberTags = new()
+    {
+        ["V"] = PartOfSpeech.Verb,
+        ["ADJ"] = PartOfSpeech.Adjective,
+    };
+
     public static NounList Parse(string text)
     {
         var classes = new Dictionary<string, SemanticClass>();
         var pronunciations = new Dictionary<string, Pronunciation>();
-        var derivations = new Dictionary<string, Derived>();
+        var formations = new Dictionary<string, Formation>();
         var lines = text.ReplaceLineEndings("\n").Split('\n');
         for (int i = 0; i < lines.Length; i++)
         {
@@ -61,7 +70,7 @@ public static class NounFile
             //a third field that follows no tag is a noun of two words, which a noun file can't have
             if (!named && (parts is not ([_, _] or [_, _, _]) || parts is [_, var second, _] && !Tags.ContainsKey(second)))
             {
-                throw new ClauseFormatException($"'{line}' should be a noun and a tag, as in crow ANIM, and what it's made from, if anything, as in hunter HUM hunt-AGT.", number);
+                throw new ClauseFormatException($"'{line}' should be a noun and a tag, as in crow ANIM, and what it's made from, if anything, as in hunter HUM hunt-AGT or watchtower THING watch.V+tower.", number);
             }
             if (!Tags.TryGetValue(parts[1], out var meaning))
             {
@@ -85,15 +94,38 @@ public static class NounFile
             }
             else if (parts is [_, _, var madeFrom])
             {
-                var derived = ParseDerived(madeFrom, number);
-                if (derivations.TryGetValue(noun, out var before) && before != derived)
+                Formation formation = madeFrom.Contains('+') ? ParseCompounded(madeFrom, number) : ParseDerived(madeFrom, number);
+                if (formations.TryGetValue(noun, out var before) && !before.Equals(formation))
                 {
-                    throw new ClauseFormatException($"'{noun}' is made both from {before} and from {derived}.", number);
+                    throw new ClauseFormatException($"'{noun}' is made both from {before.Written} and from {formation.Written}.", number);
                 }
-                derivations[noun] = derived;
+                formations[noun] = formation;
             }
         }
-        return new(classes, pronunciations, derivations);
+        return new(classes, pronunciations, formations);
+    }
+
+    //a compound's two words, as in watch.V+tower: a modifier, tagged if it isn't a noun, and the noun it modifies
+    private static Compounded ParseCompounded(string text, int number)
+    {
+        if (text.Split('+') is not [var modifier, var head] || modifier.Length == 0 || head.Length == 0)
+        {
+            throw new ClauseFormatException($"'{text}' should be a compound's two words joined with +, as in watch.V+tower.", number);
+        }
+        if (head.Contains('.'))
+        {
+            throw new ClauseFormatException($"'{head}' is a compound's head, which is a noun, so it takes no tag.", number);
+        }
+        var dot = modifier.IndexOf('.');
+        if (dot < 0)
+        {
+            return new(new(modifier.ToLowerInvariant(), PartOfSpeech.Noun), head.ToLowerInvariant());
+        }
+        if (!MemberTags.TryGetValue(modifier[(dot + 1)..], out var partOfSpeech))
+        {
+            throw new ClauseFormatException($"'{modifier[(dot + 1)..]}' isn't a part of speech a compound's modifier can be. The tags are {string.Join(", ", MemberTags.Keys)}, and a noun takes none.", number);
+        }
+        return new(new(modifier[..dot].ToLowerInvariant(), partOfSpeech), head.ToLowerInvariant());
     }
 
     //what a noun is made from, as in hunt-AGT: a verb, and the derivation's gloss after its last hyphen
@@ -119,22 +151,51 @@ public static class NounFile
     //what follows a noun's tag: a name's pronunciation, or what a noun is made from
     private static string Rest(NounList nouns, string noun) =>
         nouns.Pronunciations.TryGetValue(noun, out var said) ? $" {said}"
-        : nouns.Derivations.TryGetValue(noun, out var derived) ? $" {derived}"
+        : nouns.Formations.TryGetValue(noun, out var formation) ? $" {formation.Written}"
         : "";
 }
 
 /// <summary>
 /// What a noun file says: what each noun names, how each name is said, and what each noun made
-/// from a verb is made from.
+/// from other words is made from.
 /// </summary>
 public record NounList(IReadOnlyDictionary<string, SemanticClass> Classes, IReadOnlyDictionary<string, Pronunciation> Pronunciations,
-    IReadOnlyDictionary<string, Derived> Derivations)
+    IReadOnlyDictionary<string, Formation> Formations)
 {
-    public static NounList None { get; } = new(new Dictionary<string, SemanticClass>(), new Dictionary<string, Pronunciation>(), new Dictionary<string, Derived>());
+    public static NounList None { get; } = new(new Dictionary<string, SemanticClass>(), new Dictionary<string, Pronunciation>(), new Dictionary<string, Formation>());
+}
+
+/// <summary>
+/// What a noun is made from, as its meaning has it: a verb with a derivation, as 'hunter' is, or a
+/// compound's two words, as 'watchtower' is. Each language says it its own way.
+/// </summary>
+public union Formation(Derived, Compounded)
+{
+    /// <summary>How a noun file writes it: hunt-AGT, watch.V+tower.</summary>
+    public string Written => this switch
+    {
+        Derived d => $"{d.Base}-{d.Derivation.Gloss}",
+        Compounded c => $"{c.Modifier.Written}+{c.Head}",
+    };
 }
 
 /// <summary>A noun made from a verb, as 'hunter' is made from 'hunt' as its agent, written hunt-AGT.</summary>
-public record Derived(string Base, Derivation Derivation)
+public record Derived(string Base, Derivation Derivation);
+
+/// <summary>
+/// A compound: a noun, its head, with a word that modifies it, in English order, as 'watchtower' is
+/// a tower for watching, written watch.V+tower.
+/// </summary>
+public record Compounded(Member Modifier, string Head);
+
+/// <summary>A compound's modifier: a noun, a verb, written watch.V, or an adjective, written black.ADJ.</summary>
+public record Member(string Meaning, PartOfSpeech PartOfSpeech)
 {
-    public override string ToString() => $"{Base}-{Derivation.Gloss}";
+    public string Written => PartOfSpeech switch
+    {
+        PartOfSpeech.Noun => Meaning,
+        PartOfSpeech.Verb => $"{Meaning}.V",
+        PartOfSpeech.Adjective => $"{Meaning}.ADJ",
+        _ => throw new InvalidOperationException($"A compound's modifier can't be a {PartOfSpeech}."),
+    };
 }

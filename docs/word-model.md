@@ -56,7 +56,7 @@ record Stem(ValueList<Morpheme> Morphemes)   // a root, with derivational affixe
 
 - **A derivational affix is an `Affix` with a `Derivation`,** as the manner adverb's ADV and the inchoative's INCH already were. Nothing that reads an affix as inflection meets one, since a paradigm coins its own affixes for its categories, and a derivational one is put on by the lexicon or by syntax. A word's stem is found from its morphemes, as its root and the derivational affixes beside it, so it doesn't matter who put them there.
 - **Inflection goes outside the stem,** as Greenberg's universal 28 has it: where derivation and inflection are on the same side of the root, derivation is nearer. So `Reach.Root` means the stem's edge, and so do the places that look for a word's root to put something beside it, as articles, possessive agreement and phrasal agreement do. Features with no form go in brackets after the stem, as in `hunt-AGT[SG]`.
-- **The head is the root a word is about,** the one `Word.Root` gives, for a compound's two roots, which lands with compounds. Until then a stem has one root.
+- **The head is the root a word is about,** the one `Word.Root` gives. A compound's other root is a `Modifier`, a morpheme that holds a root but isn't one, so everything that looks for a word's root, to inflect it, agree with it or put an article beside it, finds the head, and gender follows how the head ends. Phonology still sees the modifier's sounds, its accent and its place for harmony.
 - **Stress needs nothing new.** It's counted over the whole word, and where it's free, a derivational affix has an accent as an inflectional one does, and the first accent in the word wins. An affix that overrides the root's, as English *-ity* does, is the roadmap's.
 
 ## Derivation
@@ -79,7 +79,7 @@ A derived noun's line ends with what it's made from, the verb it's made from and
 Each language draws how it says an agent, as a setting:
 
 - **An affix,** glossed AGT, as Latin *-tor* and Turkish *-(y)IcI* are: a prefix or a suffix as its affixation leans, coined as an inflectional affix is, so *hunter* is `hunt-AGT` and *the hunters* `hunt-AGT-PL`.
-- **A compound with its word for 'person',** as Mandarin *liè-rén* 'hunt-person' is, once there are [compounds](#compounds).
+- **A compound with its word for 'person',** as Mandarin *liè-rén* 'hunt-person' is, where its [compounds](#compounds) are one word.
 - **None,** where the language has no agent nouns of its own, so *hunter* is a root of its own, coined from its meaning as any word is.
 
 Nothing like WALS counts these across a sample, so the odds are guesses; Štekauer, Valera and Körtvélyessy's survey of word formation is the place to look for better ones.
@@ -95,12 +95,12 @@ lockpick THING lock+pick
 
 A compound's line ends with its members, in English order, so the last is its head. A member is a noun unless it says it's a verb, `.V`, or an adjective, `.ADJ`. Each language draws how it builds them:
 
-- **One word of two roots,** with the modifier on the side its genitive goes, a guess, as Mandarin *liè-rén* and English *watchtower* put it first, and Indonesian *kamar tidur* 'room sleep', 'bedroom', after.
+- **One word of two roots,** with the modifier before its head, as Mandarin *liè-rén* and English *watchtower* put it, or after it, as Indonesian *kamar tidur* 'room sleep', 'bedroom', does, mostly before where adjectives are, as Bauer finds. One setting says both the form and the order, since order means nothing for the others.
 - **A linking element** between them, as German *Liebe-s-brief* 'love letter' has, for some of those.
 - **A phrase,** as French *tour de guet* 'tower of watch' is: the head with the modifier as a genitive, as Syntax already says a possessor. A verb member can't be a genitive until there are nominalizations, so a compound with one is a root of its own there.
 - **A root of its own.**
 
-An agent as a compound with 'person' lands here too. The roadmap's nouns modifying nouns, as `(key small iron)` is, would take the same choice in a noun phrase.
+An agent noun can be a compound with 'person' where compounds are one word. The roadmap's nouns modifying nouns, as `(key small iron)` is, would take the same choice in a noun phrase.
 
 ## Inflection classes
 
@@ -171,7 +171,7 @@ How a shared word is glossed, by the meaning in the sentence or by the sense, as
 ```
 Lexeme = Stem, PartOfSpeech, Stems by slot
   Stem = Root | Root with derivational affixes | Roots compounded, with a head
-Morpheme = Root | Affix | Particle
+Morpheme = Root | Modifier | Affix | Particle
 Expression = Affixal(Side) | Separate(Side) | Reduplication(Side, Extent) | Ablaut(Shift) | Mutation(Shift)
 in the noun file:  hunt-AGT, an agent; watch.V+tower, a compound
 in the language:   RootLength; how agents and compounds are said; its declensions and conjugations and how a word gets one; its colexified senses
@@ -209,6 +209,8 @@ Each lands with what it says, so no type is in the code with nothing to build it
 Frequency: the table from Google Books Ngram, made by `tools/Frequencies.cs` with its notice, `WordFrequencies` ranking each meaning, and `RootLength`, the line root length follows.
 
 Agent nouns: `Stem` in `Lexeme`, with inflection outside it, AGT, the noun file's `hunt-AGT` and the prompt that writes it, `Language.NounFor`, which builds a derived noun's stem, and the `agent-nouns` stage, an affix or a root of its own.
+
+Compounds: the `Modifier` morpheme and the LNK linker, the noun file's `watch.V+tower` and the prompt that writes it, `Formation` for what a noun is made from, the `compounds` stage, one word on either side with an optional linker, a phrase that Syntax says with its modifier as a possessor, or a root of its own, and an agent noun as a compound with 'person'.
 
 ## Names
 

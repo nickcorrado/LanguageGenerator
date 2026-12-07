@@ -47,14 +47,21 @@ public sealed record AffixAccent
     public static AffixAccent Before { get; } = new(AffixAccentKind.Before, 0);
     public static AffixAccent Own(int vowel) => new(AffixAccentKind.Own, vowel);
 }
+/// <summary>
+/// A compound's root that isn't its head, as watch is in watch-tower: a root of the language's
+/// own, glossed by its meaning, but not the root the word is about.
+/// </summary>
+//it isn't a Root, so a word's root is still its head, which inflection goes on and gender follows
+public record Modifier(Root Root);
 /// <summary>A free morpheme expressing grammemes, standing as a word of its own.</summary>
 public record Particle(IReadOnlyList<Phoneme> Form, IReadOnlyList<Grammeme> Grammemes);
 
-public union Morpheme(Root, Affix, Particle)
+public union Morpheme(Root, Modifier, Affix, Particle)
 {
     public IReadOnlyList<Phoneme> Form => this switch
     {
         Root r => r.Form,
+        Modifier m => m.Root.Form,
         Affix a => a.Form,
         Particle p => p.Form,
     };
@@ -64,6 +71,7 @@ public union Morpheme(Root, Affix, Particle)
     public string Gloss => this switch
     {
         Root r => r.Meaning,
+        Modifier m => m.Root.Meaning,
         Affix a => Grammeme.JoinGlosses(a.Grammemes),
         Particle p => Grammeme.JoinGlosses(p.Grammemes),
     };

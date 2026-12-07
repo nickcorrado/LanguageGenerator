@@ -64,6 +64,7 @@ public record Commands(Morpheme? Singular, Morpheme? Plural, ExponentPosition Po
             Affix a => a.Grammemes,
             Particle p => p.Grammemes,
             Root => [],
+            Modifier => throw new ArgumentException("A compound's modifier can't mark a command.", nameof(marker)),
         })]
         : Position switch
         {

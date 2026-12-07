@@ -7,18 +7,19 @@
 /// </summary>
 public record Word(IReadOnlyList<Morpheme> Morphemes, IReadOnlyList<Grammeme>? Covert = null)
 {
-    /// <summary>The word's root, if it has one: a particle's word doesn't.</summary>
+    /// <summary>The word's root, if it has one: a particle's word doesn't. A compound's is its head.</summary>
     public Root? Root => Morphemes.Select(m => m.Value).OfType<Root>().FirstOrDefault();
 
     /// <summary>
     /// Where the word's stem is among its morphemes: its root and the derivational affixes beside
-    /// it, which inflection goes outside of.
+    /// it, and a compound's modifier and linker, which inflection goes outside of.
     /// </summary>
     /*
       Greenberg's universal 28: where derivation and inflection are on the same side of the root,
       derivation is nearer it. So the stem is found from the derivational affixes next to the root
-      or to another one, whoever put them there. An adverb made from a graded adjective, as Hungarian
-      gyors-abb-an 'quick-CMPR-ADV' is, has its derivation outside the grade, and its stem is the root
+      or to another one, whoever put them there, and a compound's other root and what links them are
+      inside it too. An adverb made from a graded adjective, as Hungarian gyors-abb-an
+      'quick-CMPR-ADV' is, has its derivation outside the grade, and its stem is the root
      */
     public Range Stem
     {
@@ -30,12 +31,12 @@ public record Word(IReadOnlyList<Morpheme> Morphemes, IReadOnlyList<Grammeme>? C
                 throw new InvalidOperationException("A word with no root has no stem.");
             }
             var start = root;
-            while (start > 0 && IsDerivational(Morphemes[start - 1]))
+            while (start > 0 && InStem(Morphemes[start - 1]))
             {
                 start--;
             }
             var end = root + 1;
-            while (end < Morphemes.Count && IsDerivational(Morphemes[end]))
+            while (end < Morphemes.Count && InStem(Morphemes[end]))
             {
                 end++;
             }
@@ -43,7 +44,12 @@ public record Word(IReadOnlyList<Morpheme> Morphemes, IReadOnlyList<Grammeme>? C
         }
     }
 
-    private static bool IsDerivational(Morpheme morpheme) => morpheme.Value is Affix affix && affix.Grammemes.All(g => g is Derivation);
+    private static bool InStem(Morpheme morpheme) => morpheme switch
+    {
+        Modifier => true,
+        Affix affix => affix.Grammemes.All(g => g is Derivation or Linking),
+        Root _ or Particle _ => false,
+    };
 
     /// <summary>
     /// Which way a word without a root leans for its stress and sound, as a clitic: onto the word
@@ -103,11 +109,18 @@ public record Lexeme(Stem Stem, PartOfSpeech PartOfSpeech)
 
 /// <summary>
 /// What a word is inflected from: a root, with any derivational affixes on it, as English hunt-er
-/// is made from hunt.
+/// is made from hunt, and with a compound's modifier, as watch-tower is made from tower.
 /// </summary>
 public record Stem(ValueList<Morpheme> Morphemes)
 {
+    /// <summary>The root the stem is about: a compound's head.</summary>
     public Root Root => Morphemes.Select(m => m.Value).OfType<Root>().Single();
+
+    /// <summary>
+    /// The sound its head ends in, which a gender that follows form follows: its last, unless a
+    /// compound's modifier comes after its head, as French timbre-poste 'stamp-post' has it.
+    /// </summary>
+    public Phoneme? Final => Morphemes.Reverse().SkipWhile(m => m is Modifier or Affix { Grammemes: [Linking] }).SelectMany(m => m.Form.Reverse()).FirstOrDefault();
 }
 
 public enum PartOfSpeech

@@ -15,7 +15,7 @@ public class QuestionTests
     //where a yes-no question's marker is: the word with its particle or affix
     private static int MarkerAt(Rendering sentence) => sentence.Words.ToList().FindIndex(w => w.Word.Morphemes.Any(m => m switch
     {
-        Root => false,
+        Root or Modifier => false,
         Affix a => a.Grammemes.Contains(Mood.Interrogative),
         Particle p => p.Grammemes.Contains(Mood.Interrogative),
     }));

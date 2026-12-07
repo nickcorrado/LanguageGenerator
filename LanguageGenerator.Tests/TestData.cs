@@ -293,7 +293,7 @@ internal static class TestNouns
     public static SemanticClass Of(string meaning) => All.GetValueOrDefault(meaning, SemanticClass.Thing);
 
     //a language that knows these nouns, or these verbs, as a text with only that file would make it
-    public static Language WithNouns(this Language language, IReadOnlyDictionary<string, SemanticClass> nouns) => language.Classified(new NounList(nouns, new Dictionary<string, Pronunciation>(), new Dictionary<string, Derived>()), new Dictionary<string, VerbClass>());
+    public static Language WithNouns(this Language language, IReadOnlyDictionary<string, SemanticClass> nouns) => language.Classified(new NounList(nouns, new Dictionary<string, Pronunciation>(), new Dictionary<string, Formation>()), new Dictionary<string, VerbClass>());
     public static Language WithVerbs(this Language language, IReadOnlyDictionary<string, VerbClass> verbs) => language.Classified(NounList.None, verbs);
 }
 

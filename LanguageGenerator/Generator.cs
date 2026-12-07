@@ -109,7 +109,8 @@ public static partial class Generator
         var manner = GenerateManner(stages.For("manner"), morphology, phonology);
         var similative = stages.Draw(Settings.SimilativeStage, rand => GenerateSimilative(rand, comparison, morphology, wordOrder, phonology));
         var passive = stages.Draw(Settings.PassiveStage, rand => GeneratePassive(rand, alignment, morphology, phonology));
-        var agentNouns = stages.Draw(Settings.AgentNounStage, rand => GenerateAgentNouns(rand, morphology, phonology));
+        var compounds = stages.Draw(Settings.CompoundStage, rand => GenerateCompounds(rand, morphology, wordOrder, phonology));
+        var agentNouns = stages.Draw(Settings.AgentNounStage, rand => GenerateAgentNouns(rand, morphology, compounds, phonology));
         var causatives = stages.Draw(Settings.CausativeStage, rand => GenerateCausatives(rand, morphology, phonology));
         var reflexives = stages.Draw(Settings.ReflexiveStage, rand => GenerateReflexives(rand, morphology, phonology));
         var antipassive = stages.Draw(Settings.AntipassiveStage, rand => GenerateAntipassive(rand, alignment, morphology, phonology));
@@ -173,6 +174,7 @@ public static partial class Generator
             Intensifier = intensifier,
             Manner = manner,
             Passive = passive,
+            Compounds = compounds,
             AgentNouns = agentNouns,
             Causatives = causatives,
             Reflexives = reflexives,

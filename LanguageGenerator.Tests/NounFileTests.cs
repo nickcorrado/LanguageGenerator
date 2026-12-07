@@ -50,6 +50,12 @@ public class NounFileTests
     [InlineData("hunter HUM hunt", "Line 1", "a verb and a derivation")]
     [InlineData("hunter HUM hunt-DO", "Line 1", "'DO' isn't a derivation")]
     [InlineData("hunter HUM hunt-AGT\nhunter HUM chase-AGT", "Line 2", "made both from")]
+    [InlineData("watchtower THING watch.V+tower\nwatchtower THING watch+tower", "Line 2", "made both from watch.V+tower and from watch+tower")]
+    [InlineData("hunter HUM hunt-AGT\nhunter HUM hunt.V+man", "Line 2", "made both from hunt-AGT and from hunt.V+man")]
+    [InlineData("watchtower THING watch+guard+tower", "Line 1", "two words joined with +")]
+    [InlineData("watchtower THING +tower", "Line 1", "two words joined with +")]
+    [InlineData("watchtower THING watch.V+tower.N", "Line 1", "takes no tag")]
+    [InlineData("watchtower THING watch.VERB+tower", "Line 1", "'VERB' isn't a part of speech")]
     public void Parse_BadLines_SayWhatsWrong(string text, string line, string message)
     {
         var error = Assert.Throws<ClauseFormatException>(() => NounFile.Parse(text));
@@ -101,14 +107,16 @@ public class NounFileTests
     [Fact]
     public void Write_RoundTrips_InAlphabeticalOrder_WithNamesSaid()
     {
-        var nouns = NounFile.Parse("river THING\nwidow F\nMarta F /ˈmɑɹtə/\nhunter HUM Hunt-AGT");
+        var nouns = NounFile.Parse("river THING\nwidow F\nMarta F /ˈmɑɹtə/\nhunter HUM Hunt-AGT\nwatchtower THING Watch.V+Tower\nlockpick THING lock+pick");
 
         var text = NounFile.Write(nouns);
 
-        Assert.Equal("Marta F /ˈmɑɹtə/\nhunter HUM hunt-AGT\nriver THING\nwidow F\n", text);
+        Assert.Equal("Marta F /ˈmɑɹtə/\nhunter HUM hunt-AGT\nlockpick THING lock+pick\nriver THING\nwatchtower THING watch.V+tower\nwidow F\n", text);
         Assert.Equal(nouns.Classes, NounFile.Parse(text).Classes);
         Assert.Equal(nouns.Pronunciations, NounFile.Parse(text).Pronunciations);
-        Assert.Equal(new Derived("hunt", Derivation.Agent), NounFile.Parse(text).Derivations["hunter"]);
+        Assert.Equal(new Derived("hunt", Derivation.Agent), NounFile.Parse(text).Formations["hunter"]);
+        Assert.Equal(new Compounded(new("watch", PartOfSpeech.Verb), "tower"), NounFile.Parse(text).Formations["watchtower"]);
+        Assert.Equal(new Compounded(new("lock", PartOfSpeech.Noun), "pick"), NounFile.Parse(text).Formations["lockpick"]);
     }
 
     [Fact]
@@ -140,7 +148,7 @@ public class NounFileTests
     [Fact]
     public void ClassOf_IsWhatTheFileSays_OrElseAThing()
     {
-        var classes = WordClasses.None.With(new NounList(new Dictionary<string, SemanticClass> { ["widow"] = SemanticClass.Female, ["dog"] = SemanticClass.Animal }, new Dictionary<string, Pronunciation>(), new Dictionary<string, Derived>()), new Dictionary<string, VerbClass>());
+        var classes = WordClasses.None.With(new NounList(new Dictionary<string, SemanticClass> { ["widow"] = SemanticClass.Female, ["dog"] = SemanticClass.Animal }, new Dictionary<string, Pronunciation>(), new Dictionary<string, Formation>()), new Dictionary<string, VerbClass>());
 
         Assert.Equal(SemanticClass.Female, classes.ClassOf("widow"));
         Assert.Equal(SemanticClass.Animal, classes.ClassOf("dog"));

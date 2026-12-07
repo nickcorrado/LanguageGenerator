@@ -488,8 +488,16 @@ public static class Settings
     public static Setting<Passive?, bool> HasPassive { get; } = PassiveStage.Declare("passive", Clauses,
         p => p is not null, SettingWrites.WithPassive, YesNo);
 
+    public static Stage<Compounds> CompoundStage { get; } = new("compounds", l => l.Compounds, null);
+    /// <summary>How a compound, as 'watchtower', is said: one word with the modifier before its head, as English watch-tower, or after it, as Indonesian kamar tidur 'room sleep'; a phrase, as French tour de guet 'tower of watch'; or a root of its own.</summary>
+    public static Setting<Compounds, CompoundForm> Compound { get; } = CompoundStage.Declare("compounds", Morphology,
+        c => c.Form, SettingWrites.WithCompounds, Choice<CompoundForm>.Of(Enum.GetValues<CompoundForm>()));
+    /// <summary>Whether a compound's two roots have a linker between them, as German Liebe-s-brief 'love letter' has -s-.</summary>
+    public static Setting<Compounds, bool> CompoundLinker { get; } = CompoundStage.Declare("compound-linker", Morphology,
+        c => c is CompoundWords { Linker: not null }, SettingWrites.WithLinker, YesNo);
+
     public static Stage<AgentNouns> AgentNounStage { get; } = new("agent-nouns", l => l.AgentNouns, null);
-    /// <summary>How a noun for one who does something is said, as 'hunter': with an affix on the verb, as Latin vena-tor 'hunt-AGT', or with a root of its own.</summary>
+    /// <summary>How a noun for one who does something is said, as 'hunter': with an affix on the verb, as Latin vena-tor 'hunt-AGT', as a compound with 'person', as Mandarin liè-rén 'hunt-person', or with a root of its own.</summary>
     public static Setting<AgentNouns, AgentNounForm> AgentNoun { get; } = AgentNounStage.Declare("agent-nouns", Morphology,
         a => a.Form, SettingWrites.WithAgentNouns, Choice<AgentNounForm>.Of(Enum.GetValues<AgentNounForm>()));
 
@@ -757,7 +765,7 @@ public static class Settings
     [
         VowelStage, ConsonantStage, AllophoneStage, SyllableStage, StressStage, ClusterRepairStage, SyllableContactStage, DropoffStage, SoundChangeStage, SyllableChangeStage, SandhiStage, WordOrderStage, MorphologyStage, AlignmentStage,
         RoleRegionStage, CaseStage, ConfigurationRegionStage, ConfigurationPlanStage, NounParadigmStage, VerbParadigmStage, PronounStage, PolitenessStage, PredicationStage, LocationalCopulaStage, PredicativePossessionStage, ExistentialStage, CopulaLikeVerbStage, ExperiencerStage, AdjectiveAgreementStage,
-        CommandStage, NegationStage, QuestionStage, PassiveStage, AgentNounStage, CausativeStage, ReflexiveStage, AntipassiveStage, ModalStage, AspectStage, PossessionStage, GenderStage, NumeralStage, DemonstrativeStage, ArticleStage, IndefiniteStage, ConjunctionStage, SubordinationStage, ComplementationStage, RelativizationStage, ComparisonStage, DegreeStage, SimilativeStage,
+        CommandStage, NegationStage, QuestionStage, PassiveStage, CompoundStage, AgentNounStage, CausativeStage, ReflexiveStage, AntipassiveStage, ModalStage, AspectStage, PossessionStage, GenderStage, NumeralStage, DemonstrativeStage, ArticleStage, IndefiniteStage, ConjunctionStage, SubordinationStage, ComplementationStage, RelativizationStage, ComparisonStage, DegreeStage, SimilativeStage,
     ];
 
     /// <summary>Every setting, in the order they're declared.</summary>
@@ -767,7 +775,7 @@ public static class Settings
         .. SyllableContactStage.Settings, .. DropoffStage.Settings, .. SoundChangeStage.Settings, .. SyllableChangeStage.Settings, .. SandhiStage.Settings, .. WordOrderStage.Settings, .. MorphologyStage.Settings, .. AlignmentStage.Settings, .. RoleRegionStage.Settings,
         .. CaseStage.Settings, .. ConfigurationRegionStage.Settings, .. ConfigurationPlanStage.Settings, .. NounParadigmStage.Settings,
         .. VerbParadigmStage.Settings, .. PronounStage.Settings, .. PolitenessStage.Settings, .. PredicationStage.Settings, .. LocationalCopulaStage.Settings, .. PredicativePossessionStage.Settings, .. ExistentialStage.Settings, .. CopulaLikeVerbStage.Settings, .. ExperiencerStage.Settings, .. AdjectiveAgreementStage.Settings,
-        .. CommandStage.Settings, .. NegationStage.Settings, .. QuestionStage.Settings, .. PassiveStage.Settings, .. AgentNounStage.Settings, .. CausativeStage.Settings, .. ReflexiveStage.Settings, .. AntipassiveStage.Settings, .. ModalStage.Settings, .. AspectStage.Settings, .. PossessionStage.Settings, .. GenderStage.Settings,
+        .. CommandStage.Settings, .. NegationStage.Settings, .. QuestionStage.Settings, .. PassiveStage.Settings, .. CompoundStage.Settings, .. AgentNounStage.Settings, .. CausativeStage.Settings, .. ReflexiveStage.Settings, .. AntipassiveStage.Settings, .. ModalStage.Settings, .. AspectStage.Settings, .. PossessionStage.Settings, .. GenderStage.Settings,
         .. NumeralStage.Settings, .. DemonstrativeStage.Settings, .. ArticleStage.Settings, .. IndefiniteStage.Settings, .. ConjunctionStage.Settings, .. SubordinationStage.Settings, .. ComplementationStage.Settings, .. RelativizationStage.Settings, .. ComparisonStage.Settings,
         .. DegreeStage.Settings, .. SimilativeStage.Settings,
     ];

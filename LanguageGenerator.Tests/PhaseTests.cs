@@ -97,7 +97,7 @@ public class PhaseTests
             {
                 Affix a => a.Grammemes,
                 Particle p => p.Grammemes,
-                Root => [],
+                Root or Modifier => [],
             }).Select(g => g.Gloss).Where(glosses.Contains).ToList();
             //a negation can have two markers, as French ne … pas does, so it counts once
             List<string> counted = [.. said.Where(g => g != "NEG"), .. said.Contains("NEG") ? ["NEG"] : Array.Empty<string>()];

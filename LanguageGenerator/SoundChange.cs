@@ -65,7 +65,21 @@ public readonly record struct Site(Segment Segment, Segment? Previous, Segment? 
     public Phoneme Sound => Segment.Phoneme;
     public bool BetweenVowels => Previous?.Phoneme is Vowel && Next?.Phoneme is Vowel;
 
-    public IEnumerable<Phoneme> RootSounds => Word.Where(s => s.Morpheme.Value is Root).Select(s => s.Phoneme);
+    /*
+      the sounds of the root this one goes with: a compound's modifier's own, or the word's root for
+      anything else, so each root of a compound is a harmony domain of its own and its affixes
+      follow the head, as Finnish and Turkish compounds have it
+     */
+    public IEnumerable<Phoneme> RootSounds
+    {
+        get
+        {
+            var position = Segment.Position;
+            return Segment.Morpheme is Modifier
+                ? Word.Where(s => s.Position == position).Select(s => s.Phoneme)
+                : Word.Where(s => s.Morpheme is Root).Select(s => s.Phoneme);
+        }
+    }
 }
 
 /// <summary>

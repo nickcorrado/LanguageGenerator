@@ -187,6 +187,7 @@ public record Phonology
             var accent = morpheme switch
             {
                 Root root => root.Accent ?? -1,
+                Modifier modifier => modifier.Root.Accent ?? -1,
                 Affix affix => affix.Accent.Kind == AffixAccentKind.Own ? affix.Accent.Vowel : -1,
                 Particle => -1,
             };

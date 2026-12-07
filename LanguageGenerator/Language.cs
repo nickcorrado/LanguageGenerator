@@ -62,6 +62,8 @@ public record Language
     public required Exponent? Manner { get; init; }
     /// <summary>How the language marks a passive verb, or null where it has no passive.</summary>
     public required Passive? Passive { get; init; }
+    /// <summary>How the language says a compound, as 'watchtower': as one word, as a phrase, or as a root of its own.</summary>
+    public required Compounds Compounds { get; init; }
     /// <summary>How the language makes a noun for one who does something, as 'hunter', from its verb.</summary>
     public required AgentNouns AgentNouns { get; init; }
     public required Causatives Causatives { get; init; }
@@ -116,18 +118,53 @@ public record Language
         _ => throw new ArgumentOutOfRangeException(nameof(verb), verb, null),
     };
 
-    /*
-      the language's noun for a meaning: made from its verb where a noun file says it's made that way
-      and the language has the derivation, as 'hunter' is hunt-AGT, and otherwise a root of its own.
-      The derivation goes on the verb's stem, outside anything already deriving it
-     */
-    public Lexeme NounFor(string meaning) => Classes.DerivationOf(meaning) is { } derived && AffixFor(derived.Derivation) is { } affix
-        ? new(new Stem([.. affix.On(new Word([.. WordCoiner.Verb(derived.Base).Stem.Morphemes]), Reach.Root).Morphemes]), PartOfSpeech.Noun)
+    /// <summary>The meaning of the noun an agent noun is a compound with, where the language makes them so.</summary>
+    public const string PersonMeaning = "person";
+
+    /// <summary>
+    /// The language's noun for a meaning: made from other words where a noun file says it's made
+    /// from them and the language makes it so, as 'hunter' is hunt-AGT and 'watchtower' watch-tower,
+    /// and otherwise a root of its own. A compound said as a phrase is its head, which Syntax says
+    /// with its modifier.
+    /// </summary>
+    public Lexeme NounFor(string meaning) => Classes.FormationOf(meaning) is { } formation
+        ? formation switch
+        {
+            Derived derived => Derive(meaning, derived),
+            Compounded compounded => Compound(meaning, compounded),
+        }
         : WordCoiner.Noun(meaning);
 
-    //the affix the language makes nouns with this derivation with, or null where it has none
-    private Bound? AffixFor(Derivation derivation) =>
-        derivation == Derivation.Agent ? AgentNouns.Affix : throw new ArgumentException($"A noun can't be made with {derivation.Name}.", nameof(derivation));
+    //an agent noun as the language makes them: the verb's stem with its affix outside anything already deriving it, a compound with 'person', or a root of its own
+    private Lexeme Derive(string meaning, Derived derived) => derived.Derivation == Derivation.Agent
+        ? AgentNouns switch
+        {
+            AffixAgent agent => new(new Stem([.. agent.Affix.On(new Word([.. WordCoiner.Verb(derived.Base).Stem.Morphemes]), Reach.Root).Morphemes]), PartOfSpeech.Noun),
+            CompoundAgent => new(CompoundWords.Join(WordCoiner.Verb(derived.Base).Root, WordCoiner.Noun(PersonMeaning).Stem), PartOfSpeech.Noun),
+            OwnAgent => WordCoiner.Noun(meaning),
+        }
+        : throw new ArgumentException($"A noun can't be made with {derived.Derivation.Name}.", nameof(derived));
+
+    //a compound as the language says it: one word, its head for a phrase, which needs a noun as its modifier, or a root of its own
+    private Lexeme Compound(string meaning, Compounded compounded) => Compounds switch
+    {
+        CompoundWords words => new(words.Join(WordCoiner[compounded.Modifier.Meaning, compounded.Modifier.PartOfSpeech].Root, WordCoiner.Noun(compounded.Head).Stem), PartOfSpeech.Noun),
+        CompoundPhrases => compounded.Modifier.PartOfSpeech == PartOfSpeech.Noun ? WordCoiner.Noun(compounded.Head) : WordCoiner.Noun(meaning),
+        OwnRoots => WordCoiner.Noun(meaning),
+    };
+
+    //the language's compounds as words, which an agent compound needs
+    private CompoundWords CompoundWords => Compounds is CompoundWords words ? words
+        : throw new InvalidOperationException("An agent noun can only be a compound where compounds are words.");
+
+    /// <summary>
+    /// The noun that modifies a compound's head as its possessor, where the language says this
+    /// noun as a phrase, as French tour de guet 'tower of watch' has guet, or null where it doesn't.
+    /// </summary>
+    public string? PhraseModifier(string noun) =>
+        Compounds is CompoundPhrases && Classes.FormationOf(noun) is { } formation && formation is Compounded { Modifier: { PartOfSpeech: PartOfSpeech.Noun } modifier }
+            ? modifier.Meaning
+            : null;
 
     //a noun's gender, from what it names and from its stem, as the noun file and the language make it
     public Gender? GenderOf(string noun) => Genders.Of(NounFor(noun), Classes.ClassOf(noun));
@@ -153,7 +190,7 @@ public record Language
     public string Name => Orthography.Capitalized(Endonym.Spell(Orthography));
 
     /// <summary>The word Name spells, for its gloss, said with the clitics its phrase leans on it, and to no one in particular.</summary>
-    public RenderedWord Endonym => Phonology.RealizePhrase(Syntax.Cited(this, new General(), new NounPhrase(new Noun("person", Number.Plural, [], null, null, null, null, null), null, new Unregarded())))
+    public RenderedWord Endonym => Phonology.RealizePhrase(Syntax.Cited(this, new General(), new NounPhrase(new Noun(PersonMeaning, Number.Plural, [], null, null, null, null, null), null, new Unregarded())))
         .SelectMany(g => g.Words.Select(w => new RenderedWord(g, w))).First(w => w.Word.Root is not null);
 
     /// <summary>
