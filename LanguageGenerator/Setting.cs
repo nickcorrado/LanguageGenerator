@@ -36,14 +36,42 @@ public interface ISetting<T> : ISetting
     /// draw would hardly ever match, and which is only ever set directly.
     /// </summary>
     bool Redrawable { get; }
+    /// <summary>
+    /// The part of the stage's result its value is taken with from another draw that has it, or null
+    /// for a value written straight in.
+    /// </summary>
+    Part<T>? Part { get; }
     bool Matches(T drawn, IReadOnlyList<object> allowed);
     /// <summary>
     /// The stage's result with the first allowed value that takes in place of what was drawn: a stage
     /// can refuse a value that would contradict what it was drawn from, as a plan for configurations
-    /// refuses a spatial case in a language that can't have one.
+    /// refuses a spatial case in a language that can't have one. A value taken from another draw
+    /// can't be written in alone.
     /// </summary>
     T Write(T drawn, IReadOnlyList<object> allowed);
 }
+
+/// <summary>
+/// A part of what a stage draws, which the values of some of its settings are read from alone and
+/// which is coined along with them, as the polite 'you' of politeness is. Where a draw lacks one
+/// of those values, the part is taken whole, with its forms, from another draw that has every value
+/// fixed for it, so a value needs only to be drawn now and then itself, not together with every
+/// other the spec fixes. A part's settings read nothing outside it, so taking it changes no other.
+/// </summary>
+public sealed class Part<T>(string name, Func<T, T, T> take)
+{
+    /// <summary>What the part is, as a draw that can't be given it is told.</summary>
+    public string Name { get; } = name;
+
+    /// <summary>What was drawn, with this part as another draw has it.</summary>
+    public T Take(T drawn, T from) => take(drawn, from);
+}
+
+/// <summary>How a setting's value gets into a draw that lacks it: set straight in, or taken with its part from another draw.</summary>
+public union Writing<TStage, TValue>(Setter<TStage, TValue>, Part<TStage>);
+
+/// <summary>A value set straight into what was drawn, which may throw NoFormException where that needs a form the draw has none for.</summary>
+public sealed record Setter<TStage, TValue>(Func<TStage, TValue, TStage> Set);
 
 /// <summary>
 /// A setting whose value, a TValue, is part of what a stage draws, a TStage: read from it, and
@@ -55,12 +83,17 @@ public sealed class Setting<TStage, TValue> : ISetting<TStage> where TValue : no
     public required string Group { get; init; }
     public required Func<Language, TStage> From { get; init; }
     public required Func<TStage, TValue> Get { get; init; }
-    public required Func<TStage, TValue, TStage> Set { get; init; }
+    public required Writing<TStage, TValue> Writing { get; init; }
     public required ISettingValues<TValue> Values { get; init; }
 
     public IReadOnlyList<string>? ValueNames => Values.Names;
     public IReadOnlyList<object>? AllValues => Values.All is { } all ? [.. all.Select(v => (object)v)] : null;
     public bool Redrawable => Values.All is not null;
+    public Part<TStage>? Part => Writing switch
+    {
+        Setter<TStage, TValue> => null,
+        Part<TStage> part => part,
+    };
 
     public IReadOnlyList<object> Parse(JsonElement json) => [.. Values.Parse(json, Name).Select(v => (object)v)];
     public object? Format(IReadOnlyList<object> allowed) => Values.Format([.. allowed.Cast<TValue>()]);
@@ -70,14 +103,19 @@ public sealed class Setting<TStage, TValue> : ISetting<TStage> where TValue : no
     public bool Matches(TStage drawn, IReadOnlyList<object> allowed) => allowed.Any(a => Values.Same(Get(drawn), (TValue)a));
     public TStage Write(TStage drawn, IReadOnlyList<object> allowed)
     {
+        var set = Writing switch
+        {
+            Setter<TStage, TValue> setter => setter.Set,
+            Part<TStage> part => throw new NoFormException($"{part.Name} is taken from a draw that has it, so {Name} can't be written in alone."),
+        };
         foreach (var value in allowed)
         {
-            if (Set(drawn, (TValue)value) is var written && Matches(written, allowed))
+            if (set(drawn, (TValue)value) is var written && Matches(written, allowed))
             {
                 return written;
             }
         }
-        return Set(drawn, (TValue)allowed[0]);
+        return set(drawn, (TValue)allowed[0]);
     }
 }
 

@@ -95,15 +95,13 @@ public class PredicationSettingTests
     }
 
     [Fact]
-    public void Write_ExistentialWords_AreTakenAwayButNeverMade()
+    public void Write_ExistentialWord_IsTakenAwayButNeverMade()
     {
-        var with = GeneratedLanguages.Sample.Select(l => l.Existential).First(e => e.Verb.Value is OwnExistential && e.Negative is not null);
-        var without = with with { Verb = new LocationalExistential(), Negative = null };
+        var with = GeneratedLanguages.Sample.Select(l => l.Existential).First(e => e.Verb.Value is OwnExistential);
+        var without = with with { Verb = new LocationalExistential() };
 
         Assert.Equal(ExistentialVerbKind.Locational, Settings.ExistentialVerb.Write(with, [ExistentialVerbKind.Locational]).Kind);
-        Assert.Null(Settings.NegativeExistential.Write(with, [false]).Negative);
         Assert.Throws<NoFormException>(() => Settings.ExistentialVerb.Write(without, [ExistentialVerbKind.Own]));
-        Assert.Throws<NoFormException>(() => Settings.NegativeExistential.Write(without, [true]));
     }
 
     [Fact]
