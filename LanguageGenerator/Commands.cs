@@ -65,12 +65,14 @@ public record Commands(Morpheme? Singular, Morpheme? Plural, ExponentPosition Po
             Particle p => p.Grammemes,
             Root => [],
             Modifier => throw new ArgumentException("A compound's modifier can't mark a command.", nameof(marker)),
+            Reduplicant => throw new ArgumentException("A reduplicant can't mark a command.", nameof(marker)),
         })]
         : Position switch
         {
             ExponentPosition.Prefix => [new Word([marker, .. verb.Stem.Morphemes])],
             ExponentPosition.Suffix => [new Word([.. verb.Stem.Morphemes, marker])],
             ExponentPosition.PrecedingParticle => [Word.Marker(marker, Lean.Forward), new Word([.. verb.Stem.Morphemes])],
-            _ => [new Word([.. verb.Stem.Morphemes]), Word.Marker(marker, Lean.Back)],
+            ExponentPosition.FollowingParticle => [new Word([.. verb.Stem.Morphemes]), Word.Marker(marker, Lean.Back)],
+            _ => throw new InvalidOperationException($"No command is marked at {Position}."),
         };
 }

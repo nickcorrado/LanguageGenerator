@@ -73,7 +73,8 @@ public static partial class Generator
             {
                 ExponentPosition.Prefix => ExponentPosition.PrecedingParticle,
                 ExponentPosition.Suffix => ExponentPosition.FollowingParticle,
-                _ => position,
+                ExponentPosition.PrecedingParticle or ExponentPosition.FollowingParticle => position,
+                _ => throw new ArgumentOutOfRangeException(nameof(position), position, null),
             };
         }
         var isAffix = position is ExponentPosition.Prefix or ExponentPosition.Suffix;

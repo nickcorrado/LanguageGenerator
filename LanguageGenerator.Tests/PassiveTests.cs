@@ -75,7 +75,7 @@ public class PassiveTests
             var marked = l.RoleMarkers[Role.Agent] switch
             {
                 { Adposition: { } a } => IndexOf(sentence, a.Lexeme.Root) >= 0,
-                { Case: { } c } => sentence.Words.Any(w => w.Gloss.Split('-', '.', '[', ']').Contains(c.Gloss)),
+                { Case: { } c } => sentence.Words.Any(w => w.Gloss.GlossParts().Contains(c.Gloss)),
                 _ => false,
             };
 

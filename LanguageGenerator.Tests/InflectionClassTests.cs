@@ -20,10 +20,10 @@ public class InflectionClassTests
             Position = ExponentPosition.Suffix,
             Exponents =
             [
-                (new(1), [Number.Singular], Suffix([], Number.Singular)),
-                (new(1), [Number.Plural], Suffix([Consonant.t, Vowel.i], Number.Plural)),
-                (new(2), [Number.Singular], Suffix([], Number.Singular)),
-                (new(2), [Number.Plural], Suffix([Consonant.n, Vowel.o], Number.Plural)),
+                new(new(1), [Number.Singular], Suffix([], Number.Singular), []),
+                new(new(1), [Number.Plural], Suffix([Consonant.t, Vowel.i], Number.Plural), []),
+                new(new(2), [Number.Singular], Suffix([], Number.Singular), []),
+                new(new(2), [Number.Plural], Suffix([Consonant.n, Vowel.o], Number.Plural), []),
             ],
         };
         return new Paradigm { PartOfSpeech = PartOfSpeech.Noun, Categories = [NumberCategory], Slots = [slot], Classes = new LexicalClasses(2, 0) };
@@ -91,7 +91,7 @@ public class InflectionClassTests
         });
     }
 
-    //classes differ only in their affixes, the first class's being the paradigm's as it'd be with none
+    //classes differ in their affixes or an ablaut of their own, the first class's being the paradigm's as it'd be with none
     [Fact]
     public void Generate_ClassesAfterTheFirst_EachHaveAnAffixOfTheirOwn_AndShareTheFirstsZerosAndParticles()
     {
@@ -104,7 +104,9 @@ public class InflectionClassTests
             {
                 var own = paradigm.Slots.SelectMany(s => Paradigm.Combinations(s.Categories).Select(cell => (Slot: s, Cell: cell)))
                     .Where(c => !In(c.Slot, @class, c.Cell).Form.SequenceEqual(In(c.Slot, InflectionClass.First, c.Cell).Form)).ToList();
-                Assert.NotEmpty(own);
+                var ownAblaut = paradigm.Slots.SelectMany(s => s.Exponents).Any(e => e.Class == @class && e.Processes.Any(p => p.Value is Ablaut)
+                    && !paradigm.Slots.SelectMany(s => s.Exponents).Any(f => f.Class == InflectionClass.First && f.Processes.Any(p => p.Value is Ablaut)));
+                Assert.True(own.Count > 0 || ownAblaut, $"Class {@class.Number} of a {paradigm.PartOfSpeech} paradigm has nothing of its own.");
                 Assert.All(own, c =>
                 {
                     Assert.True(c.Slot.Position is ExponentPosition.Prefix or ExponentPosition.Suffix, $"A {paradigm.PartOfSpeech} particle differs in class {@class.Number}.");

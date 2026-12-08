@@ -55,8 +55,14 @@ public sealed record AffixAccent
 public record Modifier(Root Root);
 /// <summary>A free morpheme expressing grammemes, standing as a word of its own.</summary>
 public record Particle(IReadOnlyList<Phoneme> Form, IReadOnlyList<Grammeme> Grammemes);
+/// <summary>
+/// A copy of part of a stem or all of it, before or after it, expressing grammemes, as Tagalog su-
+/// in su-sulat 'will write' copies sulat's first consonant and vowel (see Reduplication).
+/// </summary>
+//it has no accent of its own, so the stem's, or the rule's, decides where the stress goes
+public record Reduplicant(IReadOnlyList<Phoneme> Form, IReadOnlyList<Grammeme> Grammemes, Side Side);
 
-public union Morpheme(Root, Modifier, Affix, Particle)
+public union Morpheme(Root, Modifier, Affix, Particle, Reduplicant)
 {
     public IReadOnlyList<Phoneme> Form => this switch
     {
@@ -64,6 +70,7 @@ public union Morpheme(Root, Modifier, Affix, Particle)
         Modifier m => m.Root.Form,
         Affix a => a.Form,
         Particle p => p.Form,
+        Reduplicant r => r.Form,
     };
 
     // https://www.eva.mpg.de/lingua/resources/glossing-rules.php
@@ -74,6 +81,7 @@ public union Morpheme(Root, Modifier, Affix, Particle)
         Modifier m => m.Root.Meaning,
         Affix a => Grammeme.JoinGlosses(a.Grammemes),
         Particle p => Grammeme.JoinGlosses(p.Grammemes),
+        Reduplicant r => Grammeme.JoinGlosses(r.Grammemes),
     };
 
     public string Spell(Orthography orthography) => orthography.Spell(Form);

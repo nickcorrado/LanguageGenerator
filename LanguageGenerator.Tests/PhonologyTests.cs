@@ -252,7 +252,7 @@ public class PhonologyTests
             var orthography = language.Orthography;
             foreach (var surface in GeneratedLanguages.AllWords(language).Select(language.Phonology.Realize))
             {
-                Assert.Equal(surface.Spell(orthography), surface.Segmented(orthography).Replace("-", "").Replace("∅", ""));
+                Assert.Equal(surface.Spell(orthography), surface.Segmented(orthography).Replace("-", "").Replace("~", "").Replace("∅", ""));
                 Assert.Equal(surface.Spell(orthography), surface.Syllabified(orthography).Replace(".", ""));
                 Assert.Equal(surface.Realized, surface.Syllables.SelectMany(s => s.Phonemes));
             }

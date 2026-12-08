@@ -189,7 +189,7 @@ public record Phonology
                 Root root => root.Accent ?? -1,
                 Modifier modifier => modifier.Root.Accent ?? -1,
                 Affix affix => affix.Accent.Kind == AffixAccentKind.Own ? affix.Accent.Vowel : -1,
-                Particle => -1,
+                Particle or Reduplicant => -1,
             };
             //an affix that stresses the syllable before it marks the last vowel before it, if any
             if (morpheme.Value is Affix { Accent.Kind: AffixAccentKind.Before } && segments.FindLastIndex(s => s.Phoneme is Vowel) is >= 0 and var before)
@@ -202,6 +202,7 @@ public record Phonology
                 segments.Add(new Segment(phoneme, phoneme, morpheme, position, phoneme is Vowel && vowels++ == accent, false));
             }
         }
+        segments = Changed(segments, words[host], hostPositions.Min());
         foreach (var change in SoundChanges)
         {
             segments = change.Apply(segments, this);
@@ -222,6 +223,52 @@ public record Phonology
             syllables = Syllabify(Said(segments), out _)!;
         }
         return new SurfaceForm(word, segments, syllables) { Words = words, StressedSyllable = stressed, StressMarked = marked, LinksToNext = false };
+    }
+
+    /*
+      the segments with the host's stem changes made, before any sound change, so the sound changes
+      apply to what they make as to any form: an ablaut on its root's last vowel, and a mutation on
+      the first sound of its stem, where each maps that sound to another. Each makes a phoneme, so
+      the sound is said and spelled as that phoneme is, and keeps its place and accent
+     */
+    private static List<Segment> Changed(List<Segment> segments, Word host, int start)
+    {
+        //a word with no root, as a particle is, has no stem to change
+        if (host.Changes.Count == 0)
+        {
+            return segments;
+        }
+        var result = segments.ToList();
+        var root = start + host.Morphemes.ToList().FindIndex(m => m.Value is Root);
+        var stem = start + host.Stem.Start.Value;
+        void Change(int at, Phoneme? sound)
+        {
+            if (sound is not null)
+            {
+                result[at] = result[at] with { Phoneme = sound, Realizes = sound };
+            }
+        }
+        foreach (var change in host.Changes)
+        {
+            switch (change)
+            {
+                case Ablaut ablaut:
+                    var vowel = result.FindLastIndex(s => s.Position == root && s.Phoneme is Vowel);
+                    if (vowel >= 0)
+                    {
+                        Change(vowel, ablaut.Vowels.GetValueOrDefault((Vowel)result[vowel].Phoneme));
+                    }
+                    break;
+                case Mutation mutation:
+                    var first = result.FindIndex(s => s.Position == stem);
+                    if (first >= 0 && result[first].Phoneme is Consonant consonant)
+                    {
+                        Change(first, mutation.Consonants.GetValueOrDefault(consonant));
+                    }
+                    break;
+            }
+        }
+        return result;
     }
 
     /*
@@ -615,7 +662,7 @@ public record SurfaceForm(Word Word, IReadOnlyList<Segment> Segments, IReadOnlyL
       morphemes and = between a host and its clitics, as the Leipzig rules have it. A morpheme that
       lost all of its sounds to a sound change or cluster repair shows as ∅
      */
-    public string Segmented(Orthography orthography) => string.Join("=", Words.Select((word, w) => string.Join("-", Phonology.PositionsOf(Words, w).Order().Select(position =>
+    public string Segmented(Orthography orthography) => string.Join("=", Words.Select((word, w) => Word.Joined(word.Morphemes, Phonology.PositionsOf(Words, w).Order().Select(position =>
         Segments.Any(s => s.Position == position)
             ? string.Concat(Enumerable.Range(0, Segments.Count).Where(i => Segments[i].Position == position).Select(i => Spell(orthography, i)))
             : "∅"))));

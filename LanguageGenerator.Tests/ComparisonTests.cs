@@ -70,7 +70,7 @@ public class ComparisonTests
             var marked = l.RoleMarkers[((LocationalComparison)l.Comparison.Value!).Role] switch
             {
                 { Adposition: { } a } => IndexOf(sentence, a.Lexeme.Root) >= 0,
-                { Case: { } c } => sentence.Words[IndexOf(sentence, "cat")].Gloss.Split('-', '.', '[', ']').Contains(c.Gloss)
+                { Case: { } c } => sentence.Words[IndexOf(sentence, "cat")].Gloss.GlossParts().Contains(c.Gloss)
                     || sentence.Words.Any(w => w.Word.Morphemes.Any(m => m.Value is Particle { Grammemes: var g } && g.Contains(c))),
                 _ => true,
             };
@@ -191,7 +191,7 @@ public class ComparisonTests
             var sentence = BiggerAlone(l);
 
             Assert.True(Marked(l, sentence));
-            Assert.Contains(sentence.Words, w => w.Gloss.Split('-', '.', '[', ']').Contains("CMPR"));
+            Assert.Contains(sentence.Words, w => w.Gloss.GlossParts().Contains("CMPR"));
             Assert.Equal(-1, IndexOf(sentence, "cat"));
         });
 
@@ -321,7 +321,7 @@ public class ComparisonTests
             var joined = new AdjectiveCoordination(Conjunction.And, [new("big", new Comparative(null, null)), new("old", new Comparative(null, null))]);
             var sentence = Syntax.Realize(l, Hearers.Familiar, DogIsBig.WithEvent(e => e with { Predicate = new Being(joined, new Plain()) }), "x");
 
-            Assert.Equal(2, sentence.Words.Sum(w => w.Gloss.Split('-', '.', '[', ']').Count(g => g == "CMPR")));
+            Assert.Equal(2, sentence.Words.Sum(w => w.Gloss.GlossParts().Count(g => g == "CMPR")));
         });
 
     [Fact]
@@ -507,7 +507,7 @@ public class ComparisonTests
 
             Assert.Single(sentence.Words, w => w.Word.Root?.Meaning == "big");
             Assert.True(IndexOf(sentence, "cat") >= 0);
-            Assert.DoesNotContain(sentence.Words, w => w.Gloss.Split('-', '.', '=', '[', ']').Contains("NEG"));
+            Assert.DoesNotContain(sentence.Words, w => w.Gloss.GlossParts().Contains("NEG"));
         });
         Assert.NotEmpty(languages);
     }

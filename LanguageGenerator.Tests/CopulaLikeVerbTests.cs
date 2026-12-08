@@ -14,7 +14,7 @@ public class CopulaLikeVerbTests
 
     private static IReadOnlyList<string> Roots(Rendering sentence) => [.. sentence.Words.Select(w => w.Word.Root?.Meaning).OfType<string>()];
 
-    private static IReadOnlyList<string> Glosses(Rendering sentence) => [.. sentence.Words.SelectMany(w => w.Gloss.Split('-', '.', '=', '[', ']'))];
+    private static IReadOnlyList<string> Glosses(Rendering sentence) => [.. sentence.Words.SelectMany(w => w.Gloss.GlossParts())];
 
     public static TheoryData<string, object, Type> Copular => new()
     {

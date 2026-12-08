@@ -393,6 +393,10 @@ public static class Syntax
                 return [Word.Marker(marker, Lean.Forward), .. clause.Words];
             case ExponentPosition.FollowingParticle:
                 return [.. clause.Words, Word.Marker(marker, Lean.Back)];
+            case ExponentPosition.Prefix or ExponentPosition.Suffix:
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(position), position, null);
         }
         List<Word> words = [.. clause.Words];
         var at = words.FindLastIndex(w => w.Root is { } r && r == clause.Finite);
@@ -2376,6 +2380,8 @@ public static class Syntax
     /*
       an adjective agreeing with a noun: it takes the noun's markers for these features, but only its
       affixes, since a particle belongs to the phrase and is said once, and a marker for its gender.
+      It copies or changes its stem as a noun of its declension would, as Tagalog maganda
+      'beautiful' has magaganda and Arabic kabīr 'big' has kibār.
       It's in a declension of its own, by its stem or its meaning, or the one its gender is in where
       declensions follow gender, as Latin bon-us is second declension and bon-a first. Its zero
       markers go unglossed, since the noun's gloss already shows them

@@ -91,6 +91,10 @@ public record Articles(Article? Definite, Article? Indefinite, bool DefiniteFrom
                 return [Word.Marker(marker, Lean.Forward), .. phrase];
             case ExponentPosition.FollowingParticle:
                 return [.. phrase, Word.Marker(marker, Lean.Back)];
+            case ExponentPosition.Prefix or ExponentPosition.Suffix:
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(position), position, null);
         }
 
         List<Word> words = [.. phrase];

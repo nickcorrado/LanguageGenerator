@@ -3,10 +3,17 @@
 /// <summary>
 /// A word as a sequence of morphemes, in its underlying form; Phonology.Realize gives the surface
 /// form. Covert holds features the word has but no morpheme expresses, like the singular of most
-/// nouns.
+/// nouns, and Changes the changes to its stem that express others, as English sang is sing with
+/// its vowel changed for the past.
 /// </summary>
 public record Word(IReadOnlyList<Morpheme> Morphemes, IReadOnlyList<Grammeme>? Covert = null)
 {
+    /// <summary>
+    /// What's changed in its stem's sounds to say some of its features, which Phonology makes before
+    /// any sound change. Only inflection changes a stem, so a word made any other way has none.
+    /// </summary>
+    public IReadOnlyList<StemChange> Changes { get; init; } = [];
+
     /// <summary>The word's root, if it has one: a particle's word doesn't. A compound's is its head.</summary>
     public Root? Root => Morphemes.Select(m => m.Value).OfType<Root>().FirstOrDefault();
 
@@ -48,7 +55,7 @@ public record Word(IReadOnlyList<Morpheme> Morphemes, IReadOnlyList<Grammeme>? C
     {
         Modifier => true,
         Affix affix => affix.Grammemes.All(g => g is Derivation or Linking),
-        Root _ or Particle _ => false,
+        Root _ or Particle _ or Reduplicant _ => false,
     };
 
     /// <summary>
@@ -78,19 +85,33 @@ public record Word(IReadOnlyList<Morpheme> Morphemes, IReadOnlyList<Grammeme>? C
       Segmented and Gloss are the second and third lines of an interlinear gloss, and line up
       morpheme for morpheme
      */
-    public string Segmented(Orthography orthography) => string.Join("-", Morphemes.Select(m => m.Spell(orthography)));
+    public string Segmented(Orthography orthography) => Joined(Morphemes, Morphemes.Select(m => m.Spell(orthography)));
+
     /*
       Leipzig rule 6: features with no form of their own go in brackets on the stem, as in boy[NOM.SG],
-      so after its last morpheme, as in hunt-er[SG]
+      so after its last morpheme, as in hunt-er[SG]; and rule 4D: features a change to the stem says
+      go after a backslash there, as in sing\PST for sang, before any in brackets
      */
     public string Gloss
     {
         get
         {
-            var last = Covert is { Count: > 0 } ? Stem.End.Value - 1 : -1;
-            return string.Join("-", Morphemes.Select((m, i) => i == last ? $"{m.Gloss}[{Grammeme.JoinGlosses(Covert!)}]" : m.Gloss));
+            var last = Covert is { Count: > 0 } || Changes.Count > 0 ? Stem.End.Value - 1 : -1;
+            var changed = string.Concat(Changes.Select(c => $"\\{Grammeme.JoinGlosses(c.Grammemes)}"));
+            var covert = Covert is { Count: > 0 } ? $"[{Grammeme.JoinGlosses(Covert)}]" : "";
+            return Joined(Morphemes, Morphemes.Select((m, i) => i == last ? $"{m.Gloss}{changed}{covert}" : m.Gloss));
         }
     }
+
+    /*
+      a word's morphemes, or what stands for each, with a hyphen between two, or Leipzig rule 10's
+      tilde between a reduplicant and the stem it copies, as in su~sulat 'FUT~write'
+     */
+    internal static string Joined(IReadOnlyList<Morpheme> morphemes, IEnumerable<string> parts) =>
+        string.Concat(parts.Select((part, i) => i == 0 ? part : Joiner(morphemes[i - 1], morphemes[i]) + part));
+
+    private static string Joiner(Morpheme left, Morpheme right) =>
+        left.Value is Reduplicant { Side: Side.Before } || right.Value is Reduplicant { Side: Side.After } ? "~" : "-";
 }
 
 /// <summary>Which word a clitic leans on: the one after it, a proclitic, or the one before, an enclitic.</summary>

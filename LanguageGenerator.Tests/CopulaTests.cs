@@ -44,7 +44,7 @@ public class CopulaTests
         foreach (var language in GeneratedLanguages.Sample.Where(l => l.Paradigms.Nouns.Categories.Has<Case>()))
         {
             var sentence = DogIsPerson(language, Tense.Past);
-            string Cases(int word) => string.Join(" ", sentence.Words[word].Gloss.Split('-', '.', '[', ']').Where(g => language.Cases.Any(c => c.Gloss == g) || g == "DIR"));
+            string Cases(int word) => string.Join(" ", sentence.Words[word].Gloss.GlossParts().Where(g => language.Cases.Any(c => c.Gloss == g) || g == "DIR"));
 
             Assert.Equal(Cases(IndexOf(sentence, "dog")), Cases(IndexOf(sentence, "person")));
         }
@@ -102,9 +102,9 @@ public class CopulaTests
             Assert.Equal("big", DogIsBig(l, Tense.Past).Words[IndexOf(DogIsBig(l, Tense.Past), "big")].Gloss));
     }
 
-    //a word's affixes, by gloss, leaving out gender markers
-    private static string Affixes(Word word) =>
-        string.Join("-", word.Morphemes.Where(m => m.Value is not Root and not Affix { Grammemes: [Gender] }).Select(m => m.Gloss));
+    //what a word says, by whatever means its declension has, leaving out gender markers
+    private static string SaidBesidesGender(Word word) =>
+        string.Join(" ", ValuesSaid(word with { Morphemes = [.. word.Morphemes.Where(m => m.Value is not Affix { Grammemes: [Gender] })] }));
 
     private static List<string> GenderGlosses(Word word) =>
         [.. word.Morphemes.Where(m => m.Value is Affix { Grammemes: [Gender] }).Select(m => m.Gloss)];
@@ -125,7 +125,7 @@ public class CopulaTests
                 var big = sentence.Words[IndexOf(sentence, "big")].Word;
                 var gender = l.GenderOf(noun);
 
-                Assert.Equal(Affixes(subject), Affixes(big));
+                Assert.Equal(SaidBesidesGender(subject), SaidBesidesGender(big));
                 Assert.Equal(gender is not null && l.Genders.Markers?.Affixes[gender].Form.Count > 0 ? [gender.Gloss] : [], GenderGlosses(big));
             }
         });
@@ -143,7 +143,7 @@ public class CopulaTests
             var plural = Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Being(new Adjective("old", null), new Plain()), BareNoun("stone", Number.Plural), [], []), Tense.Past, null, false), "x");
             var old = sentence.Words[IndexOf(sentence, "old")].Word;
 
-            Assert.Equal(Affixes(plural.Words[IndexOf(plural, "old")].Word), Affixes(old));
+            Assert.Equal(SaidBesidesGender(plural.Words[IndexOf(plural, "old")].Word), SaidBesidesGender(old));
             Assert.Equal(feminine is not null && l.Genders.Markers?.Affixes[feminine].Form.Count > 0 ? ["F"] : [], GenderGlosses(old));
         });
     }
@@ -186,7 +186,7 @@ public class CopulaTests
                     Assert.Contains(sentence.Words, w => w.Word.Root == a.Lexeme.Root);
                     break;
                 case { Case: { } c }:
-                    Assert.Contains(sentence.Words, w => w.Gloss.Split('-', '.', '[', ']').Contains(c.Gloss));
+                    Assert.Contains(sentence.Words, w => w.Gloss.GlossParts().Contains(c.Gloss));
                     break;
             }
         }

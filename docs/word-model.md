@@ -116,19 +116,20 @@ Neither WALS nor Grambank counts classes in a way that sets odds, so these are g
 
 ## Markers that aren't affixes
 
-`ExponentPosition` becomes a union of how a feature is said, with a side as data of the cases that have one:
+A paradigm's cell says its values by its marker and by processes on the stem, beside the marker or in its place, so a `CellExponent` holds its `Process`es beside its exponent:
 
 ```
-union Expression(Affixal(Side), Separate(Side), Reduplication(Side, Extent), Ablaut(Shift), Mutation(Shift))
+union Process(Reduplication(Side, Extent, Grammemes), Ablaut(Vowels, Grammemes), Mutation(Consonants, Grammemes))
 enum Extent { Partial, Full }
 ```
 
-- **Reduplication** copies part of the stem or all of it, as Tagalog *su-sulat* 'will write' and Indonesian *rumah-rumah* 'houses' do, for one category at a time, at WALS 27A's odds.
-- **Ablaut** changes the stem's vowel, as *sing* has *sang*, mostly as one class's marker, as English strong verbs are a class. It goes before the sound changes, which then apply as to any form.
-- **Mutation** changes the stem's first consonant, as Fula marks number on nouns, or with a particle, as Welsh *ei gath* 'his cat' softens *cath* after *ei*.
-- **Bound and free markers get separate types** along the way, as the roadmap says, since `Gender.Agree` and `Possession.Agree` take anything but a prefix as a suffix and `Commands` puts anything it doesn't name after the verb. That's 73 uses across 18 files.
+- **Reduplication** copies part of the stem or all of it, as Tagalog *su-sulat* 'will write' and Indonesian *rumah-rumah* 'houses' do, at WALS 27A's odds. The copy is a `Reduplicant`, a morpheme of its own beside the stem, glossed with a tilde.
+- **Ablaut** puts a vowel in the root, as *sing* has *sang*, and **mutation** changes the stem's first consonant, as Fula marks number on nouns. Both are a `StemChange` in the word's `Changes`, which go before the sound changes and are glossed with a backslash.
+- **A process belongs to a cell, not a slot,** since a slot's marker can stay beside it, as German *Gäst-e* keeps its suffix, and a class can have an ablaut of its own, as English strong verbs are a class.
 
-Tone and stress as markers wait for tone, and clitics in second place are the roadmap's.
+So `ExponentPosition` stays where a marker goes, and the union of how a feature is said, with bound and free markers apart, isn't needed. What made the free ones a hazard was code taking a position it didn't name as a suffix or as after the verb, so those switches name every position and throw on the rest.
+
+Tone and stress as markers wait for tone, suppletion for irregular words, and clitics in second place and mutation after a word, as Welsh *ei gath* 'his cat' softens *cath* after *ei*, are the roadmap's.
 
 ## Irregular words
 
@@ -171,8 +172,9 @@ How a shared word is glossed, by the meaning in the sentence or by the sense, as
 ```
 Lexeme = Stem, PartOfSpeech, Stems by slot
   Stem = Root | Root with derivational affixes | Roots compounded, with a head
-Morpheme = Root | Modifier | Affix | Particle
-Expression = Affixal(Side) | Separate(Side) | Reduplication(Side, Extent) | Ablaut(Shift) | Mutation(Shift)
+Morpheme = Root | Modifier | Affix | Particle | Reduplicant
+CellExponent = Class, Values, Exponent, Processes
+  Process = Reduplication(Side, Extent) | Ablaut(Vowels) | Mutation(Consonants)
 in the noun file:  hunt-AGT, an agent; watch.V+tower, a compound
 in the language:   RootLength; how agents and compounds are said; its declensions and conjugations and how a word gets one; its colexified senses
 ```
@@ -200,7 +202,7 @@ Each lands with what it says, so no type is in the code with nothing to build it
 2. **Agent nouns.** `Stem` and AGT, the noun file's make-up and the prompt that writes it, and a stage deciding between an affix and none. Hollow's agent nouns gloss again, by deleting their noun-file lines.
 3. **Compounds.** A stem of two roots with a head, the noun file's members, a stage deciding how compounds are built, and an agent as a compound with 'person'. Hollow's compounds gloss again.
 4. **Inflection classes.** Classes in each paradigm, how a word gets one, and a derivation fixing its class, with the `declensions` and `conjugations` settings.
-5. **Markers that aren't affixes.** `Expression` in place of `ExponentPosition`, bound and free markers apart, and reduplication, ablaut and mutation.
+5. **Markers that aren't affixes.** Reduplication, ablaut and mutation as processes on a paradigm's cells.
 6. **Irregular words.** Stems by slot, named by cells and derivations, suppletion, irregular comparatives, and common words in odd classes, by rank.
 7. **Colexification.** The mapping to concepts, which concepts each language joins, and the coiner seeded by sense. It leans on nothing but frequency, so it can come any time after the first.
 
@@ -214,9 +216,10 @@ Compounds: the `Modifier` morpheme and the LNK linker, the noun file's `watch.V+
 
 Inflection classes: `InflectionClasses` in each paradigm, one class or classes by gender, by shape or each word's own, exponents keyed by class and cell, `DeclensionOf` and `ConjugationOf`, and the `declensions`, `conjugations`, `declension-basis` and `conjugation-basis` settings.
 
+Markers that aren't affixes: `Process` on each `CellExponent`, the `Reduplicant` morpheme, a word's `Changes`, ablaut as a kind of fusion, a class's own ablaut, and the `reduplication`, `mutation`, `plural-process` and `imperfective-reduplication` settings.
+
 ## Names
 
 - **`Derived`,** what a noun file says a noun is made from, is a stand-in, and reads poorly beside `Derivation`.
-- **`Expression`** for what replaces `ExponentPosition`, and **`Separate`** for a marker that's a word of its own, are stand-ins; `Free` is taken by today's particle exponent, which the change may rename.
 - **`WordClasses`** holds pronunciations and make-up, so it's no longer only classes; `WordFacts` or `Glossary` might suit.
 - **`RootLength`** is fine if it stays a line.

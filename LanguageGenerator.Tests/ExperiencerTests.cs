@@ -16,7 +16,7 @@ public class ExperiencerTests
 
     //the glosses of a word and the clitics said with it, as a case can be
     private static IReadOnlyList<string> Glosses(Rendering sentence, RenderedWord word) =>
-        [.. sentence.Words.Where(w => w.Group == word.Group).SelectMany(w => w.Gloss.Split('-', '.', '=', '[', ']'))];
+        [.. sentence.Words.Where(w => w.Group == word.Group).SelectMany(w => w.Gloss.GlossParts())];
 
     //verbs of emotion, for a language to invert one of
     private static readonly string[] Emotions = ["like", "love", "fear", "hate", "enjoy", "admire"];
@@ -115,7 +115,7 @@ public class ExperiencerTests
         {
             var (language, verb) = x;
             var sentence = Say(language, $"{verb}  subject:1SG  object:fish.DEF");
-            var me = sentence.Words.Single(w => w.Gloss.Split('-', '.', '=', '[', ']').Contains("1SG") && w.Word.Root?.Meaning != verb);
+            var me = sentence.Words.Single(w => w.Gloss.GlossParts().Contains("1SG") && w.Word.Root?.Meaning != verb);
             var fish = sentence.Words.Single(w => w.Word.Root?.Meaning == "fish");
             switch (language.RoleMarkers[Role.Recipient])
             {

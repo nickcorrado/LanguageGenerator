@@ -18,6 +18,7 @@ public class QuestionTests
         Root or Modifier => false,
         Affix a => a.Grammemes.Contains(Mood.Interrogative),
         Particle p => p.Grammemes.Contains(Mood.Interrogative),
+        Reduplicant r => r.Grammemes.Contains(Mood.Interrogative),
     }));
 
     private static IReadOnlyList<Questions> Drawn(Language language, int count)

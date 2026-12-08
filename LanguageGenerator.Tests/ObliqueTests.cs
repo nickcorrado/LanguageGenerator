@@ -83,7 +83,7 @@ public class ObliqueTests
                 switch (language.RoleMarkers[role])
                 {
                     case { Case: { } c, Adposition: null }:
-                        Assert.Contains(sentence.Words, w => w.Gloss.Split('-', '.', '[', ']').Contains(c.Gloss));
+                        Assert.Contains(sentence.Words, w => w.Gloss.GlossParts().Contains(c.Gloss));
                         break;
                     case { Adposition: { } a }:
                         //the adposition is at the phrase's edge, with nothing of the clause's between it and the noun

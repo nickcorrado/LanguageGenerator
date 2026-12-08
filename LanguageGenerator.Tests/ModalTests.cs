@@ -17,6 +17,7 @@ public class ModalTests
         Modifier => false,
         Affix a => a.Grammemes.Any(g => g is Modality),
         Particle p => p.Grammemes.Any(g => g is Modality),
+        Reduplicant r => r.Grammemes.Any(g => g is Modality),
     }));
 
     private static bool IsNegated(Word word) => word.Morphemes.Any(m => m.Value is Affix { Grammemes: var g } && g.Contains(Polarity.Negative));
@@ -93,9 +94,9 @@ public class ModalTests
             var eat = l.WordCoiner.Verb("eat").Root;
 
             Assert.Equal([eat], sentence.Words[IndexOf(sentence, eat)].Word.Morphemes.Select(m => m.Value as Root));
-            //the modal verb is inflected just as the plain verb was
+            //the modal verb says what the plain verb said, though its conjugation may say it otherwise, as can\PST beside eat-PST
             Assert.Equal(plain.Words.Count, sentence.Words.Count - 1);
-            Assert.Equal(plain.Words[IndexOf(plain, eat)].Gloss.Replace("eat", "can"), sentence.Words[ModalAt(sentence)].Gloss);
+            Assert.Equal(plain.Words[IndexOf(plain, eat)].Gloss.Replace("eat", "can").GlossParts().Order().Distinct(), sentence.Words[ModalAt(sentence)].Gloss.GlossParts().Order().Distinct());
         });
     }
 
@@ -232,6 +233,7 @@ public class ModalTests
         Modifier => false,
         Affix a => a.Grammemes.Contains(modality),
         Particle p => p.Grammemes.Contains(modality),
+        Reduplicant r => r.Grammemes.Contains(modality),
     });
 
     [Fact]

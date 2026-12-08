@@ -15,9 +15,9 @@ public class ParadigmTests
         {
             Categories = categories,
             Position = position,
-            Exponents = [.. Paradigm.Combinations(categories).Select(values => (InflectionClass.First, values, position is ExponentPosition.Prefix or ExponentPosition.Suffix
-                ? (Morpheme)new Affix(forms.Dequeue(), values, AffixAccent.None)
-                : new Particle(forms.Dequeue(), values)))],
+            Exponents = [.. Paradigm.Combinations(categories).Select(values => new CellExponent(InflectionClass.First, values, position is ExponentPosition.Prefix or ExponentPosition.Suffix
+                ? new Affix(forms.Dequeue(), values, AffixAccent.None)
+                : new Particle(forms.Dequeue(), values), []))],
         };
     }
 
@@ -83,7 +83,7 @@ public class ParadigmTests
         {
             Categories = [NumberCategory],
             Position = ExponentPosition.Suffix,
-            Exponents = [(InflectionClass.First, [Number.Singular], new Affix([], [Number.Singular], AffixAccent.None)), (InflectionClass.First, [Number.Plural], new Affix([Consonant.t, Vowel.i], [Number.Plural], AffixAccent.None))],
+            Exponents = [new(InflectionClass.First, [Number.Singular], new Affix([], [Number.Singular], AffixAccent.None), []), new(InflectionClass.First, [Number.Plural], new Affix([Consonant.t, Vowel.i], [Number.Plural], AffixAccent.None), [])],
         };
         var paradigm = Nouns(number, Slot(ExponentPosition.Suffix, CaseCategory));
 
@@ -98,7 +98,7 @@ public class ParadigmTests
         {
             Categories = [NumberCategory],
             Position = ExponentPosition.FollowingParticle,
-            Exponents = [(InflectionClass.First, [Number.Singular], new Particle([], [Number.Singular])), (InflectionClass.First, [Number.Plural], new Particle([Consonant.t, Vowel.i], [Number.Plural]))],
+            Exponents = [new(InflectionClass.First, [Number.Singular], new Particle([], [Number.Singular]), []), new(InflectionClass.First, [Number.Plural], new Particle([Consonant.t, Vowel.i], [Number.Plural]), [])],
         };
         var paradigm = Nouns(number, Slot(ExponentPosition.FollowingParticle, CaseCategory));
 
@@ -135,8 +135,9 @@ public class ParadigmTests
     [Fact]
     public void GenerateParadigm_GeneratedLanguages_HaveZeroExponentsExactlyWhereTheirRulesSay()
     {
+        //or where a process says the cell in the marker's place
         Assert.All(GeneratedLanguages.Sample, l => Assert.All(l.Paradigms.All.SelectMany(p => p.Slots).SelectMany(s => s.Exponents), e =>
-            Assert.Equal(l.MorphologicalProfile.ZeroMarking.IsZero(e.Values), e.Exponent.Form.Count == 0)));
+            Assert.Equal(l.MorphologicalProfile.ZeroMarking.IsZero(e.Values) || e.Exponent.Form.Count == 0 && e.Processes.Count > 0, e.Exponent.Form.Count == 0)));
     }
 
     [Fact]
@@ -146,7 +147,7 @@ public class ParadigmTests
             .Where(e => e.Values.Contains(Number.Plural)).ToList();
 
         Assert.NotEmpty(plurals);
-        Assert.All(plurals, e => Assert.NotEmpty(e.Exponent.Form));
+        Assert.All(plurals, e => Assert.True(e.Exponent.Form.Count > 0 || e.Processes.Count > 0));
     }
 
     [Fact]
@@ -233,8 +234,10 @@ public class ParadigmTests
         {
             var multiCategory = l.Paradigms.All.SelectMany(p => p.Slots)
                 .Any(s => s.Categories.Count(c => !c.Is<Number>()) + (s.Categories.Has<Number>() && !s.Categories.Has<Person>() ? 1 : 0) > 1);
+            //an ablaut or a mutation fuses its values into the stem
+            var stemChange = l.Paradigms.All.SelectMany(p => p.Slots).SelectMany(s => s.Exponents).SelectMany(e => e.Processes).Any(p => p.Value is Ablaut or Mutation);
             var expected = l.MorphologicalProfile.Fusion == Fusion.Isolating ? MorphologicalType.Analytic
-                : multiCategory ? MorphologicalType.Fusional
+                : multiCategory || stemChange ? MorphologicalType.Fusional
                 : MorphologicalType.Agglutinative;
             Assert.Equal(expected, l.MorphologicalType);
         });

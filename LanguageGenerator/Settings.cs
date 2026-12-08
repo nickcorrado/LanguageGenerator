@@ -231,6 +231,12 @@ public static class Settings
         m => m.ZeroMarking.Present, (m, b) => m with { ZeroMarking = m.ZeroMarking with { Present = b } }, YesNo);
     public static Setting<MorphologicalProfile, ThirdPersonZero> ZeroThirdPerson { get; } = MorphologyStage.Declare("zero-third-person", Morphology,
         m => m.ZeroMarking.ThirdPerson, (m, z) => m with { ZeroMarking = m.ZeroMarking with { ThirdPerson = z } }, Choice<ThirdPersonZero>.Of(Enum.GetValues<ThirdPersonZero>()));
+    /// <summary>Which reduplication the language has, which a plural or an imperfective may be said by.</summary>
+    public static Setting<MorphologicalProfile, ProductiveReduplication> Reduplication { get; } = MorphologyStage.Declare("reduplication", Morphology,
+        m => m.Reduplication, (m, r) => m with { Reduplication = r }, Choice<ProductiveReduplication>.Of(Enum.GetValues<ProductiveReduplication>()));
+    /// <summary>Whether the language can mark a word by changing its first consonant, as Fula marks the plural.</summary>
+    public static Setting<MorphologicalProfile, bool> InitialMutation { get; } = MorphologyStage.Declare("mutation", Morphology,
+        m => m.InitialMutation, (m, b) => m with { InitialMutation = b }, YesNo);
 
     //roles
 
@@ -309,6 +315,10 @@ public static class Settings
     public static Setting<Paradigm, InflectionClassBasis> DeclensionBasis { get; } = NounParadigmStage.Declare("declension-basis", Morphology,
         p => p.Classes.Basis, SettingWrites.Unwritable<Paradigm, InflectionClassBasis>("A noun paradigm sorting its declensions another way"),
         Choice<InflectionClassBasis>.Of(Enum.GetValues<InflectionClassBasis>()));
+    /// <summary>What says the first declension's plural besides its marker: a copy of the stem, a change to its vowel or to its first consonant, or nothing.</summary>
+    public static Setting<Paradigm, ProcessKind> PluralProcess { get; } = NounParadigmStage.Declare("plural-process", Morphology,
+        SettingWrites.PluralProcessOf, SettingWrites.Unwritable<Paradigm, ProcessKind>("A noun paradigm saying its plural another way"),
+        Choice<ProcessKind>.Of(Enum.GetValues<ProcessKind>()));
 
     public static Stage<Paradigm> VerbParadigmStage { get; } = new("verb paradigm", l => l.Paradigms.Verbs, null);
     /// <summary>Which tenses verbs inflect for.</summary>
@@ -328,6 +338,10 @@ public static class Settings
     public static Setting<Paradigm, InflectionClassBasis> ConjugationBasis { get; } = VerbParadigmStage.Declare("conjugation-basis", Morphology,
         p => p.Classes.Basis, SettingWrites.Unwritable<Paradigm, InflectionClassBasis>("A verb paradigm sorting its conjugations another way"),
         Choice<InflectionClassBasis>.Of(InflectionClassBasis.None, InflectionClassBasis.Shape, InflectionClassBasis.Lexical));
+    /// <summary>Whether verbs say the imperfective by reduplication, as Tagalog says what's ongoing.</summary>
+    public static Setting<Paradigm, bool> ImperfectiveReduplication { get; } = VerbParadigmStage.Declare("imperfective-reduplication", Morphology,
+        p => p.Slots.Any(s => s.Exponents.Any(e => e.Values.Contains(LanguageGenerator.Viewpoint.Imperfective) && e.Processes.Any(x => x.Value is Reduplication))),
+        SettingWrites.Unwritable<Paradigm, bool>("A verb paradigm saying its imperfective another way"), YesNo);
 
     //pronouns
 

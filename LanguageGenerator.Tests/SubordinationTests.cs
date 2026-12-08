@@ -130,7 +130,7 @@ public class SubordinationTests
             {
                 //a case particle can come before the verb, and the main clause has only core cases
                 case { Case: { } c, Adposition: null }:
-                    Assert.Contains(c.Gloss, string.Join(" ", sentence.Words.Select(w => w.Gloss)).Split('-', '.', ' ', '[', ']'));
+                    Assert.Contains(c.Gloss, string.Join(" ", sentence.Words.Select(w => w.Gloss)).GlossParts());
                     break;
                 case { Adposition: { } a }:
                     Assert.InRange(IndexOf(sentence, a.Lexeme.Root), sleep - 1, sleep + 1);

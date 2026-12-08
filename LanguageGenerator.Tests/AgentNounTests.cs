@@ -31,7 +31,7 @@ public class AgentNounTests
             Assert.Contains(affix.Side == Side.Before ? "AGT-hunt" : "hunt-AGT", word.Gloss);
             var stem = word.Word.Stem;
             Assert.Equal(2, stem.End.Value - stem.Start.Value);
-            Assert.All(morphemes.Take(stem.Start.Value).Concat(morphemes.Skip(stem.End.Value)), m => Assert.IsNotType<Derivation>(Assert.IsType<Affix>(m.Value).Grammemes[0]));
+            Assert.All(morphemes.Take(stem.Start.Value).Concat(morphemes.Skip(stem.End.Value)), m => Assert.False(m.Value is Affix { Grammemes: [Derivation, ..] }));
         });
     }
 
