@@ -46,10 +46,10 @@ public class ProcessTests
     private static string Said(Word word) => Plain.Realize(word).Segmented(Orthography.Ipa);
 
     [Theory]
-    [InlineData(Side.Before, Extent.Partial, "ka~kaba-no", "PL~dog-NOM")]
-    [InlineData(Side.After, Extent.Partial, "kaba~ba-no", "dog~PL-NOM")]
-    [InlineData(Side.Before, Extent.Full, "kaba~kaba-no", "PL~dog-NOM")]
-    public void Inflect_Reduplication_CopiesTheStemBesideIt(Side side, Extent extent, string segmented, string gloss)
+    [InlineData(Side.Before, ReduplicationExtent.Partial, "ka~kaba-no", "PL~dog-NOM")]
+    [InlineData(Side.After, ReduplicationExtent.Partial, "kaba~ba-no", "dog~PL-NOM")]
+    [InlineData(Side.Before, ReduplicationExtent.Full, "kaba~kaba-no", "PL~dog-NOM")]
+    public void Inflect_Reduplication_CopiesTheStemBesideIt(Side side, ReduplicationExtent extent, string segmented, string gloss)
     {
         var word = Plural(Nouns(new Reduplication(side, extent, [Number.Plural]), pluralSuffix: false), Dog);
 
@@ -59,7 +59,7 @@ public class ProcessTests
     [Fact]
     public void Inflect_PartialReduplicationOfAVowelFirstStem_CopiesTheVowel()
     {
-        var word = Plural(Nouns(new Reduplication(Side.Before, Extent.Partial, [Number.Plural]), pluralSuffix: false), Eye);
+        var word = Plural(Nouns(new Reduplication(Side.Before, ReduplicationExtent.Partial, [Number.Plural]), pluralSuffix: false), Eye);
 
         Assert.Equal("a~aku-no", word.Segmented(Orthography.Ipa));
     }

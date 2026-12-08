@@ -4,7 +4,7 @@ namespace LanguageGenerator;
 /// How much of a stem a reduplication copies: a syllable's worth, as Tagalog su-sulat 'will write'
 /// does, or all of it, as Indonesian rumah-rumah 'houses' does.
 /// </summary>
-public enum Extent
+public enum ReduplicationExtent
 {
     Partial,
     Full,
@@ -35,7 +35,7 @@ public enum ProcessKind
 /// A cell said by copying part of the stem or all of it, before or after it, as Tagalog su-sulat
 /// 'will write' copies the first consonant and vowel of sulat.
 /// </summary>
-public record Reduplication(Side Side, Extent Extent, IReadOnlyList<Grammeme> Grammemes)
+public record Reduplication(Side Side, ReduplicationExtent Extent, IReadOnlyList<Grammeme> Grammemes)
 {
     /*
       a partial copy before the stem is its first consonant, if it starts with one, and its first
@@ -48,9 +48,9 @@ public record Reduplication(Side Side, Extent Extent, IReadOnlyList<Grammeme> Gr
         var sounds = stem.Morphemes.SelectMany(m => m.Form).ToList();
         IReadOnlyList<Phoneme> copied = (Extent, Side) switch
         {
-            (Extent.Full, _) => sounds,
-            (Extent.Partial, Side.Before) => [.. sounds.Take(1).OfType<Consonant>(), sounds.First(s => s is Vowel)],
-            (Extent.Partial, Side.After) => sounds[LastSyllable(sounds)..],
+            (ReduplicationExtent.Full, _) => sounds,
+            (ReduplicationExtent.Partial, Side.Before) => [.. sounds.Take(1).OfType<Consonant>(), sounds.First(s => s is Vowel)],
+            (ReduplicationExtent.Partial, Side.After) => sounds[LastSyllable(sounds)..],
             _ => throw new InvalidOperationException($"No reduplication copies {Extent} {Side}."),
         };
         return new Reduplicant(new ValueList<Phoneme>(copied), Grammemes, Side);

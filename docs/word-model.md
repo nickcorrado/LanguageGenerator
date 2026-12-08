@@ -120,7 +120,7 @@ A paradigm's cell says its values by its marker and by processes on the stem, be
 
 ```
 union Process(Reduplication(Side, Extent, Grammemes), Ablaut(Vowels, Grammemes), Mutation(Consonants, Grammemes))
-enum Extent { Partial, Full }
+enum ReduplicationExtent { Partial, Full }
 ```
 
 - **Reduplication** copies part of the stem or all of it, as Tagalog *su-sulat* 'will write' and Indonesian *rumah-rumah* 'houses' do, at WALS 27A's odds. The copy is a `Reduplicant`, a morpheme of its own beside the stem, glossed with a tilde.

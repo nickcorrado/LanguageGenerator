@@ -93,8 +93,8 @@ public static partial class Generator
     //often than after it, as Rubino finds copies most often at the start of their base: both guesses
     private static Reduplication ReduplicationFor(Random rand, ProductiveReduplication productive, IReadOnlyList<Grammeme> grammemes) => productive switch
     {
-        ProductiveReduplication.FullOnly => new(rand.NextDouble() < 0.8 ? Side.Before : Side.After, Extent.Full, grammemes),
-        ProductiveReduplication.FullAndPartial => new(rand.NextDouble() < 0.8 ? Side.Before : Side.After, rand.NextDouble() < 0.6 ? Extent.Partial : Extent.Full, grammemes),
+        ProductiveReduplication.FullOnly => new(rand.NextDouble() < 0.8 ? Side.Before : Side.After, ReduplicationExtent.Full, grammemes),
+        ProductiveReduplication.FullAndPartial => new(rand.NextDouble() < 0.8 ? Side.Before : Side.After, rand.NextDouble() < 0.6 ? ReduplicationExtent.Partial : ReduplicationExtent.Full, grammemes),
         ProductiveReduplication.None => throw new ArgumentException("A language without reduplication can't say anything by it.", nameof(productive)),
         _ => throw new ArgumentOutOfRangeException(nameof(productive), productive, null),
     };

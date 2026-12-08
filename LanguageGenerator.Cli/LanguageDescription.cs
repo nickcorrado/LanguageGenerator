@@ -639,7 +639,7 @@ public static class LanguageDescription
     {
         string Said(Process process) => process switch
         {
-            Reduplication r => $"{(r.Extent == Extent.Full ? "full" : "partial")} reduplication {(r.Side == Side.Before ? "before" : "after")} the stem",
+            Reduplication r => $"{(r.Extent == ReduplicationExtent.Full ? "full" : "partial")} reduplication {(r.Side == Side.Before ? "before" : "after")} the stem",
             Ablaut a => a.Vowels.Values.GroupBy(v => v).MaxBy(g => g.Count())!.Key is var to
                 ? $"ablaut (→{orthography.Spell(to)}, {orthography.Spell(to)}→{orthography.Spell(a.Vowels[to])})"
                 : throw new InvalidOperationException("An ablaut maps every vowel."),
