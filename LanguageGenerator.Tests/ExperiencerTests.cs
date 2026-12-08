@@ -120,7 +120,7 @@ public class ExperiencerTests
             switch (language.RoleMarkers[Role.Recipient])
             {
                 case { Adposition: { } to }:
-                    Assert.Contains(sentence.Words, w => w.Word.Root == to.Lexeme.Root);
+                    Assert.Contains(sentence.Words, w => w.Word.Realizes(to.Lexeme.Root));
                     break;
                 case { Case: { } dative }:
                     Assert.Contains(dative.Gloss, Glosses(sentence, me));
@@ -189,7 +189,7 @@ public class ExperiencerTests
             switch (language.RoleMarkers[Role.Recipient])
             {
                 case { Adposition: { } to }:
-                    Assert.Contains(sentence.Words, w => w.Word.Root == to.Lexeme.Root);
+                    Assert.Contains(sentence.Words, w => w.Word.Realizes(to.Lexeme.Root));
                     break;
                 case { Case: { } dative }:
                     Assert.Contains(dative.Gloss, Glosses(sentence, cat));

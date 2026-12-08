@@ -18,10 +18,16 @@ public static partial class Generator
         [(PredicativeAdjectives.Verbal, 151), (PredicativeAdjectives.Nonverbal, 132)];
     private static readonly (bool Value, int Languages)[] ZeroCopulaCounts = [(false, 211), (true, 175)];
 
-    public static Predication GeneratePredication(Random rand, Phonology phonology) => new(
-        Sampling.Categorical(rand, PredicativeAdjectiveCounts),
-        Sampling.Categorical(rand, ZeroCopulaCounts),
-        new Lexeme(new Stem([CoinRoot(rand, phonology, GenerateForm(rand, phonology, 0, maxSyllables: 1), "COP")]), PartOfSpeech.Verb));
+    public static Predication GeneratePredication(Random rand, Paradigm verbs, Phonology phonology)
+    {
+        var adjectives = Sampling.Categorical(rand, PredicativeAdjectiveCounts);
+        var zero = Sampling.Categorical(rand, ZeroCopulaCounts);
+        var copula = new Stem([CoinRoot(rand, phonology, GenerateForm(rand, phonology, 0, maxSyllables: 1), "COP")]);
+        //it's 'be', the verb Veselinova finds supplete most, as English is and was and Latin est and fuit do, so it keeps stems as 'be' would
+        var stems = StoredStems(rand, PartOfSpeech.Verb, WordFrequencies.English.RankOf("be", PartOfSpeech.Verb), copula, [.. verbs.StemSpace.Slots.Skip(1)],
+            () => GenerateForm(rand, phonology, 0, maxSyllables: 1), phonology);
+        return new(adjectives, zero, new Lexeme(copula, PartOfSpeech.Verb, stems.Count == 0 ? Irregularity.None : new Irregularity([.. stems], null)));
+    }
 
     //WALS 119A
     private static readonly (bool Value, int Languages)[] LocationalCopulaCounts = [(true, 269), (false, 117)];
@@ -37,7 +43,7 @@ public static partial class Generator
         var forms = new DistinctForms(draws: 11);
         forms.Take(predication.Copula.Root.Form);
         var form = forms.Draw(() => GenerateForm(rand, phonology, 0, maxSyllables: 1));
-        return predication with { LocationalCopula = new Lexeme(new Stem([CoinRoot(rand, phonology, form, "be.at")]), PartOfSpeech.Verb) };
+        return predication with { LocationalCopula = new Lexeme(new Stem([CoinRoot(rand, phonology, form, "be.at")]), PartOfSpeech.Verb, Irregularity.None) };
     }
 
     /*
@@ -118,7 +124,7 @@ public static partial class Generator
         {
             forms.Take(locational.Root.Form);
         }
-        Lexeme Coin(string gloss) => new(new Stem([CoinRoot(rand, phonology, forms.Draw(() => GenerateForm(rand, phonology, 0, maxSyllables: 1)), gloss)]), PartOfSpeech.Verb);
+        Lexeme Coin(string gloss) => new(new Stem([CoinRoot(rand, phonology, forms.Draw(() => GenerateForm(rand, phonology, 0, maxSyllables: 1)), gloss)]), PartOfSpeech.Verb, Irregularity.None);
         ExistentialVerb verb = kind switch
         {
             ExistentialVerbKind.Locational => new LocationalExistential(),
@@ -156,7 +162,7 @@ public static partial class Generator
         {
             forms.Take(lexeme.Root.Form);
         }
-        Lexeme Coin(string gloss) => new(new Stem([CoinRoot(rand, phonology, forms.Draw(() => GenerateForm(rand, phonology, 0.3, maxSyllables: 2)), gloss)]), PartOfSpeech.Verb);
+        Lexeme Coin(string gloss) => new(new Stem([CoinRoot(rand, phonology, forms.Draw(() => GenerateForm(rand, phonology, 0.3, maxSyllables: 2)), gloss)]), PartOfSpeech.Verb, Irregularity.None);
         var become = Coin("become");
         Bound? inchoative = morphology.Fusion != Fusion.Isolating && rand.NextDouble() < InchoativeShare
             ? new Bound(CoinAffix(rand, phonology, MarkerForm(rand, true, phonology), [Derivation.Inchoative]), rand.NextDouble() < PrefixChance(morphology) ? Side.Before : Side.After)

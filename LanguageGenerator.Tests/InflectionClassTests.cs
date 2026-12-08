@@ -7,7 +7,7 @@ public class InflectionClassTests
     private static readonly Root Sit = new([Consonant.s, Vowel.i, Consonant.t], "sit", null, false, false);
     private static readonly Root Hunt = new([Consonant.h, Vowel.u, Consonant.n, Consonant.t], "hunt", null, false, false);
     private static readonly Affix AgentPrefix = new([Consonant.k, Vowel.a], [Derivation.Agent], AffixAccent.None);
-    private static readonly Lexeme Dog = new(new Stem([new Root([Consonant.k, Vowel.a, Consonant.b, Vowel.a], "dog", null, false, false)]), PartOfSpeech.Noun);
+    private static readonly Lexeme Dog = new(new Stem([new Root([Consonant.k, Vowel.a, Consonant.b, Vowel.a], "dog", null, false, false)]), PartOfSpeech.Noun, Irregularity.None);
     private static readonly InflectionalCategory NumberCategory = new("Number", [Number.Singular, Number.Plural]);
 
     //a noun paradigm with a zero singular and a plural -ti in the first class and -no in the second
@@ -26,7 +26,7 @@ public class InflectionClassTests
                 new(new(2), [Number.Plural], Suffix([Consonant.n, Vowel.o], Number.Plural), []),
             ],
         };
-        return new Paradigm { PartOfSpeech = PartOfSpeech.Noun, Categories = [NumberCategory], Slots = [slot], Classes = new LexicalClasses(2, 0) };
+        return new Paradigm { PartOfSpeech = PartOfSpeech.Noun, Categories = [NumberCategory], Slots = [slot], Classes = new LexicalClasses(2, 0), StemSpace = StemSpace.Plain };
     }
 
     private static string Segmented(IReadOnlyList<Word> words) => string.Join(" ", words.Select(w => w.Segmented(Orthography.Ipa)));

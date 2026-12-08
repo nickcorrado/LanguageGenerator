@@ -135,8 +135,10 @@ Words without a root, particles, are clitics. Each leans on the word with a root
 | `tense` | `None`, `PresentPast`, `PresentPastFuture`, the tenses verbs inflect for |
 | `aspect` | `true` if verbs inflect for perfective and imperfective |
 | `verb-agreement` | `true` if verbs agree with their subject in person and number |
-| `plural-process` | `None`, `Reduplication`, `Ablaut`, `Mutation`, what the first declension's plural does to the stem besides its marker. Not `None` needs `noun-number` that isn't `None`, `Reduplication` needs `reduplication` that isn't `None`, and `Mutation` needs `mutation` |
+| `plural-process` | `None`, `Reduplication`, `Ablaut`, `Mutation`, what the first declension's plural does to the stem besides its marker. Not `None` needs `noun-number` that isn't `None`, `Reduplication` needs `reduplication` that isn't `None`, `Ablaut` needs two short vowels that aren't diphthongs, and `Mutation` needs `mutation` |
 | `imperfective-reduplication` | `true` if the imperfective copies the verb's stem. Needs `reduplication` that isn't `None` and `aspect` |
+| `verb-stems` | `None`, `Tense`, `Aspect`, `TenseAndAspect`, which stems verbs have besides the plain one: a past stem, a perfective stem or both. Not `None` needs fusion that isn't `Isolating`, `Tense` and `TenseAndAspect` need `tense` that isn't `None`, and `Aspect` and `TenseAndAspect` need `aspect` |
+| `plural-stem` | `true` if nouns have a stem for the plural besides the plain one. Needs fusion that isn't `Isolating` and `noun-number` that isn't `None` |
 | `declensions`, `conjugations` | `1` to `5`, how many inflection classes nouns or verbs fall into. More than one needs fusion that isn't `Isolating` and something to inflect for |
 | `declension-basis` | `None`, `Gender`, `Shape`, `Lexical`, what puts a noun in its declension: its gender, the sound its stem ends in, or the noun itself, and `None` just where there's one declension. `Gender` needs as many genders as declensions, and `Shape` sorts into three at most, or two where the syllable template has no coda |
 | `conjugation-basis` | `None`, `Shape`, `Lexical`, as for `declension-basis`, since a verb has no gender to follow |

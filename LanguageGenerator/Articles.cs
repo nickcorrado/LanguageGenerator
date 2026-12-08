@@ -98,7 +98,7 @@ public record Articles(Article? Definite, Article? Indefinite, bool DefiniteFrom
         }
 
         List<Word> words = [.. phrase];
-        var at = words.FindIndex(w => w.Root == noun);
+        var at = words.FindIndex(w => w.Realizes(noun));
         var morphemes = words[at].Morphemes.ToList();
         static bool IsInner(Morpheme m) => m.Value is Affix { Grammemes: [Number] } or Affix { Grammemes: [Definiteness, ..] };
         var stem = words[at].Stem;

@@ -7,14 +7,15 @@ public static partial class Generator
       case and number particles on nouns behave like adpositions, so they follow the same
       directionality. What the plural does to the stem is drawn next, and the classes after the
       rest, so that the first class's exponents are what the paradigm would have with no classes
-      at all
+      at all, and last the stems each class builds
      */
     public static Paradigm GenerateNounParadigm(Random rand, MorphologicalProfile morphology, WordOrder wordOrder, MorphosyntacticAlignment alignment, IReadOnlyList<Case> cases,
         IReadOnlyList<Localization> localizations, GenderSystem genders, Phonology phonology)
     {
         var paradigm = GenerateParadigm(rand, PartOfSpeech.Noun, SelectNounCategories(rand, alignment, cases, localizations), morphology, wordOrder.AdpositionalPhraseDirectionality, phonology);
         paradigm = Processed(rand, paradigm, SelectPluralProcess(rand, paradigm, morphology, phonology), stemChangeReplaces: false);
-        return Classed(rand, paradigm, SelectClasses(rand, paradigm, genders.Values, phonology), phonology);
+        paradigm = Classed(rand, paradigm, SelectClasses(rand, paradigm, genders.Values, phonology), phonology);
+        return Spaced(rand, paradigm, SelectNounStemSlots(rand, paradigm, morphology), morphology, phonology);
     }
 
     //a verb has no gender, so its classes can't follow one
@@ -22,7 +23,94 @@ public static partial class Generator
     {
         var paradigm = GenerateParadigm(rand, PartOfSpeech.Verb, SelectVerbCategories(rand), morphology, wordOrder.VerbPhraseDirectionality, phonology);
         paradigm = Processed(rand, paradigm, SelectVerbProcesses(rand, paradigm, morphology, phonology), stemChangeReplaces: true);
-        return Classed(rand, paradigm, SelectClasses(rand, paradigm, [], phonology), phonology);
+        paradigm = Classed(rand, paradigm, SelectClasses(rand, paradigm, [], phonology), phonology);
+        return Spaced(rand, paradigm, SelectVerbStemSlots(rand, paradigm, morphology), morphology, phonology);
+    }
+
+    /*
+      a verb's second stem goes by tense or aspect about as often as WALS 79A finds suppletion by
+      them, a stem of its own being where suppletion goes: of 193 languages, 36 by tense, 10 by aspect,
+      24 by both and 123 by neither. Where the paradigm lacks a category, it's drawn from the rest.
+      None in an isolating language, as Veselinova finds none in Southeast Asia. Tense's is the past,
+      as went is, and aspect's the perfective, as Latin's perfect stem is; with both, a cell with
+      both is built on the perfective's
+     */
+    private static readonly (VerbStems Value, int Weight)[] VerbStemCounts =
+        [(VerbStems.None, 123), (VerbStems.Tense, 36), (VerbStems.Aspect, 10), (VerbStems.TenseAndAspect, 24)];
+
+    private static IReadOnlyList<StemSlot> SelectVerbStemSlots(Random rand, Paradigm verbs, MorphologicalProfile morphology)
+    {
+        var tense = verbs.Categories.Any(c => c.Values.Contains(Tense.Past));
+        var aspect = verbs.Categories.Has<Viewpoint>();
+        bool Possible(VerbStems kind) => kind switch
+        {
+            VerbStems.None => true,
+            VerbStems.Tense => tense,
+            VerbStems.Aspect => aspect,
+            VerbStems.TenseAndAspect => tense && aspect,
+            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
+        };
+        var kind = morphology.Fusion == Fusion.Isolating ? VerbStems.None : Sampling.Categorical(rand, [.. VerbStemCounts.Where(k => Possible(k.Value))]);
+        return kind switch
+        {
+            VerbStems.None => [StemSlot.Plain],
+            VerbStems.Tense => [StemSlot.Plain, new([Tense.Past])],
+            VerbStems.Aspect => [StemSlot.Plain, new([Viewpoint.Perfective])],
+            VerbStems.TenseAndAspect => [StemSlot.Plain, new([Viewpoint.Perfective]), new([Tense.Past])],
+            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
+        };
+    }
+
+    /*
+      a noun's plural stem, as English man has men and person people, is a guess, since no survey
+      counts noun suppletion: rarer than a verb's by tense, as Veselinova finds verbs supplete more
+      than nouns do
+     */
+    private const double PluralStemChance = 0.15;
+
+    private static IReadOnlyList<StemSlot> SelectNounStemSlots(Random rand, Paradigm nouns, MorphologicalProfile morphology) =>
+        morphology.Fusion != Fusion.Isolating && nouns.Categories.Any(c => c.Values.Contains(Number.Plural)) && rand.NextDouble() < PluralStemChance
+            ? [StemSlot.Plain, new([Number.Plural])]
+            : [StemSlot.Plain];
+
+    /*
+      how each class builds each stem besides the plain one, as Latin's conjugations build their
+      perfects with -v-, -u- or -s-, by reduplication, as mo-mord- 'bit', or by nothing, as vert-
+      'turned': a formative on the side affixes go, a copy where the language reduplicates, a vowel
+      of its own where its cells don't already say the slot's values by one, or nothing, each class
+      apart. The odds are guesses
+     */
+    private const double FormativeChance = 0.35;
+    private const double StemReduplicationChance = 0.1;
+    private const double StemAblautChance = 0.2;
+
+    private static Paradigm Spaced(Random rand, Paradigm paradigm, IReadOnlyList<StemSlot> slots, MorphologicalProfile morphology, Phonology phonology)
+    {
+        var formations = new List<SlotFormation>();
+        foreach (var slot in slots.Skip(1))
+        {
+            foreach (var @class in paradigm.Classes.All)
+            {
+                var ablauted = paradigm.Slots.SelectMany(s => s.Exponents).Any(e => e.Class == @class && e.Values.Any(slot.Values.Contains) && e.Processes.Any(p => p.Value is Ablaut));
+                var roll = rand.NextDouble();
+                if (roll < FormativeChance)
+                {
+                    formations.Add(new SlotFormation(@class, slot, new Formative([.. MarkerForm(rand, true, phonology)], rand.NextDouble() < PrefixChance(morphology) ? Side.Before : Side.After)));
+                }
+                else if ((roll -= FormativeChance) < StemReduplicationChance)
+                {
+                    if (morphology.Reduplication != ProductiveReduplication.None)
+                    {
+                        formations.Add(new SlotFormation(@class, slot, ReduplicationFor(rand, morphology.Reduplication, slot.Values)));
+                    }
+                }
+                else if (roll - StemReduplicationChance < StemAblautChance && !ablauted && Ablauts(rand, phonology, [slot.Values[0]]) is { Count: > 0 } ablauts)
+                {
+                    formations.Add(new SlotFormation(@class, slot, (Ablaut)ablauts[slot.Values[0]].Value));
+                }
+            }
+        }
+        return new Paradigm { PartOfSpeech = paradigm.PartOfSpeech, Categories = paradigm.Categories, Slots = paradigm.Slots, Classes = paradigm.Classes, StemSpace = new StemSpace(slots, formations) };
     }
 
     /*
@@ -176,7 +264,7 @@ public static partial class Generator
             Position = slot.Position,
             Exponents = WithProcesses(slot, slot.Exponents, processes, replaced),
         }).ToList();
-        return new Paradigm { PartOfSpeech = paradigm.PartOfSpeech, Categories = paradigm.Categories, Slots = slots, Classes = paradigm.Classes };
+        return new Paradigm { PartOfSpeech = paradigm.PartOfSpeech, Categories = paradigm.Categories, Slots = slots, Classes = paradigm.Classes, StemSpace = paradigm.StemSpace };
     }
 
     private static bool Replaces(Random rand, Process process, bool ablautReplaces) => process switch
@@ -302,7 +390,7 @@ public static partial class Generator
             }
             return new ExponentSlot { Categories = slot.Categories, Position = slot.Position, Exponents = exponents };
         }).ToList();
-        return new Paradigm { PartOfSpeech = paradigm.PartOfSpeech, Categories = paradigm.Categories, Slots = slots, Classes = classes };
+        return new Paradigm { PartOfSpeech = paradigm.PartOfSpeech, Categories = paradigm.Categories, Slots = slots, Classes = classes, StemSpace = paradigm.StemSpace };
     }
 
     private const double ClassAblautChance = 0.15;
@@ -421,7 +509,7 @@ public static partial class Generator
                 Exponents = GenerateExponents(rand, slotCategories, position, morphology.ZeroMarking, phonology),
             });
         }
-        return new Paradigm { PartOfSpeech = partOfSpeech, Categories = categories, Slots = slots, Classes = new OneClass() };
+        return new Paradigm { PartOfSpeech = partOfSpeech, Categories = categories, Slots = slots, Classes = new OneClass(), StemSpace = StemSpace.Plain };
     }
 
     /*

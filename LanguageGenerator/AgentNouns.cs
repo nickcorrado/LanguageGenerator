@@ -26,8 +26,11 @@ public union AgentNouns(AffixAgent, CompoundAgent, OwnAgent)
     };
 }
 
-/// <summary>An affix on the verb's stem, as Latin -tor and Turkish -(y)IcI are.</summary>
-public record AffixAgent(Bound Affix);
+/// <summary>
+/// An affix on one of the verb's stems, as Turkish -(y)IcI is on its plain stem and Latin -tor on
+/// the stem of its perfect participle, scrīp-tor 'writer' beside scrīp-tus 'written'.
+/// </summary>
+public record AffixAgent(Bound Affix, StemSlot Base);
 
 /// <summary>
 /// A compound of the verb with the word for 'person', built as the language builds compounds, as

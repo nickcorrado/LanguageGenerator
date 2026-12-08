@@ -40,7 +40,7 @@ So nothing should depend on hand-curating the vocabulary: a language has to be a
 
 ### Grammar
 
-- **[Word order](docs/grammar.md#word-order) and [morphology](docs/grammar.md#morphology):** constituent order, head directionality and where obliques go; how fusional or isolating the language is, whether it prefixes or suffixes, and its paradigms, with their declensions and conjugations and what they do to the stem by reduplication, ablaut or mutation.
+- **[Word order](docs/grammar.md#word-order) and [morphology](docs/grammar.md#morphology):** constituent order, head directionality and where obliques go; how fusional or isolating the language is, whether it prefixes or suffixes, and its paradigms, with their declensions and conjugations, what they do to the stem by reduplication, ablaut or mutation, the stems their cells are built on, and the common words that keep stems of their own.
 - **[Alignment and cases](docs/grammar.md#alignment-and-cases):** nominative–accusative, ergative–absolutive or neither, and roles marked by cases or adpositions that divide a semantic map of roles among them.
 - **[Noun phrases](docs/grammar.md#noun-phrases):** gender, pronouns with a polite 'you' and a humble 'I', honorifics for whoever's spoken of, numerals and ordinals, possessors, articles, demonstratives, quantifiers and indefinites, and adjectives.
 - **[Verbs](docs/grammar.md#verbs):** negation, commands, hortatives and jussives, and prohibitives, registers for the hearer, honorific and humble verbs, passives, causatives and the pairs like *the key turns* and *she turns the key*, reflexives, reciprocals and antipassives, the perfect, progressive and habitual, and modals, situational and epistemic, stacked in their scope order.

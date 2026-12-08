@@ -518,12 +518,12 @@ public static class Syntax
     private static (IReadOnlyList<Word> Taken, List<Word> Left)? TakePhrase(IReadOnlyList<Word> words, Root root, IReadOnlyList<Word> phrase)
     {
         var rest = words.ToList();
-        var found = rest.FindIndex(w => w.Root == root);
+        var found = rest.FindIndex(w => w.Realizes(root));
         if (found < 0)
         {
             return null;
         }
-        var at = found - phrase.ToList().FindIndex(w => w.Root == root);
+        var at = found - phrase.ToList().FindIndex(w => w.Realizes(root));
         var taken = rest.GetRange(at, phrase.Count);
         rest.RemoveRange(at, phrase.Count);
         return (taken, rest);
@@ -1274,7 +1274,7 @@ public static class Syntax
                 //made from the graded adjective, as Hungarian gyors-abb-an 'quick-CMPR-ADV' is, so its marker goes outside the grade's
                 var root = speech.Language.WordCoiner.Adjective(manner.Adjective.Meaning).Root;
                 var graded = Graded(speech, [new Word([root])], root, manner.Adjective);
-                var words = speech.Language.Manner is { } marker ? marker.Place(graded, graded.ToList().FindIndex(w => w.Root == root), Reach.Edge) : graded;
+                var words = speech.Language.Manner is { } marker ? marker.Place(graded, graded.ToList().FindIndex(w => w.Realizes(root)), Reach.Edge) : graded;
                 return WithStandards(speech, words, Standards(manner.Adjective));
             }
             //a question asks with it, and moves it where questions move their words
@@ -1670,14 +1670,35 @@ public static class Syntax
         { Value: Intensified } => WithMarker(words, root, speech.Language.Intensifier),
         //a standard's own adjective, said where it's the verb, as other degrees of it are
         { Value: DegreeGap } => words,
-        { Value: Comparative compared } => WithMarker(WithMarker(words, root, compared.Differential is { Value: Much } ? speech.Language.Intensifier : (Exponent?)null), root,
+        { Value: Comparative compared } => Compared(speech, WithMarker(words, root, compared.Differential is { Value: Much } ? speech.Language.Intensifier : (Exponent?)null), root, adjective,
             compared.Standard.HasValue && !speech.Language.Degree.WithStandard ? null : (Exponent?)speech.Language.Degree.Marker),
     };
 
     //an adjective's words with a marker of degree, if it has one: an affix next to its root, inside
     //any agreement or tense, or a word beside it
     private static IReadOnlyList<Word> WithMarker(IReadOnlyList<Word> words, Root adjective, Exponent? degree) =>
-        degree is { } marker ? marker.Place(words, words.ToList().FindIndex(w => w.Root == adjective), Reach.Root) : words;
+        degree is { } marker ? marker.Place(words, words.ToList().FindIndex(w => w.Realizes(adjective)), Reach.Root) : words;
+
+    /*
+      an adjective's words with the comparative's marker, and under an affix, the comparative stem the
+      adjective keeps, if any, as good has bett- in bett-er and Latin bonus mel- in mel-ior: Bobaljik
+      finds only an affixed comparative ever suppletive. The affix says the comparative, so the stem
+      is glossed by its meaning alone, good-CMPR
+     */
+    private static IReadOnlyList<Word> Compared(Speech speech, IReadOnlyList<Word> words, Root root, Adjective adjective, Exponent? marker)
+    {
+        var marked = WithMarker(words, root, marker);
+        var lexeme = speech.Language.WordCoiner.Adjective(adjective.Meaning);
+        if (marker?.Value is not Bound || lexeme.Irregularity.StemIn(StemSlot.Comparative) is not { } stored)
+        {
+            return marked;
+        }
+        var at = marked.ToList().FindIndex(w => w.Realizes(root));
+        var word = marked[at];
+        var stem = word.Stem;
+        Word compared = word with { Morphemes = [.. word.Morphemes.Take(stem.Start.Value), .. stored.Stem.Morphemes, .. word.Morphemes.Skip(stem.End.Value)], Lexeme = word.Lexeme ?? lexeme };
+        return [.. marked.Take(at), compared, .. marked.Skip(at + 1)];
+    }
 
     /*
       a standard of comparison beside what's compared, marked as the language marks one: in its
@@ -2478,7 +2499,7 @@ public static class Syntax
         {
             return words;
         }
-        var at = words.ToList().FindIndex(w => w.Root == noun.Root);
+        var at = words.ToList().FindIndex(w => w.Realizes(noun.Root));
         return marker switch
         {
             Bound bound => [.. words.Take(at), bound.On(words[at], Reach.Root), .. words.Skip(at + 1)],
@@ -2568,7 +2589,7 @@ public static class Syntax
         if (possession.Agreement is { } agreement)
         {
             var root = speech.Language.NounFor(noun.Meaning).Root;
-            var at = possessed.FindIndex(w => w.Root == root);
+            var at = possessed.FindIndex(w => w.Realizes(root));
             var (person, number) = AgreementOf(speech, possessor);
             possessed[at] = agreement.Agree(possessed[at], person, number);
         }
@@ -2597,7 +2618,7 @@ public static class Syntax
         var possession = speech.Language.Possession;
         List<Word> compound = [.. words];
         var root = speech.Language.NounFor(noun.Meaning).Root;
-        var at = compound.FindIndex(w => w.Root == root);
+        var at = compound.FindIndex(w => w.Realizes(root));
         Argument modifier = new NounPhrase(new Noun(meaning, Number.Singular, [], null, null, null, null, null), null, new Unregarded());
         IReadOnlyList<Word> said;
         if (possession.Agreement is { } agreement)

@@ -32,6 +32,25 @@ A cell of a paradigm can say its values by doing something to the stem, beside i
 
 An agreeing adjective copies or changes its stem as a noun of its declension would, as Tagalog *maganda* 'beautiful' has *magaganda* and Arabic *kabīr* 'big' has *kibār*. The language description names each process on the paradigm or class it's in.
 
+### Stem slots and irregular words
+
+A paradigm can have a stem besides the plain one, which some of its cells are built on, as Latin's perfects are built on *amāv-*, *monu-* and *scrīps-*. Stems are kept by slot, as Aronoff and Bonami and Boyé argue, since what picks a stem needn't share features with what else picks it:
+
+- **A verb paradigm** has a past stem, a perfective stem or both, about as often as WALS 79A finds verbs suppletive by tense or aspect: of 193 languages, 36 by tense, 10 by aspect, 24 by both and 123 by neither, drawn among what the paradigm has. With both, a cell that's past and perfective is built on the perfective's. An isolating language has none, as Veselinova finds none in Southeast Asia.
+- **A noun paradigm** has a plural stem 15% of the time where nouns have a plural and words inflect, a guess, as no survey counts noun suppletion, set below the verbs' since Veselinova finds verbs supplete more.
+- **Each class builds each stem its own way:** with a formative on the side affixes go, 35% of the time, as Latin's perfects take *-v-*, *-u-* or *-s-*; by a copy of the stem, 10% where the language reduplicates, as *mo-mord-* 'bit'; by an [ablaut](#reduplication-ablaut-and-mutation), 20% where its cells don't already say the stem's values by one; or not at all, using the plain stem. What builds a stem says nothing its cells don't, so it's part of the stem, glossed by the root's meaning, as *amāv-it* is 'love-3SG.PRF'.
+- **An agent noun** made with an affix goes on another verb stem 20% of the time, as Latin *-tor* goes on the stem of the perfect participle.
+
+A common word can keep what its class wouldn't give it, as Bybee finds common words keep what rarer ones level away, with chances falling with its rank in [frequency](word-model.md#frequency) and nothing past the thousandth:
+
+- **A suppletive stem,** a root of its own in a slot, as *go* has *went*: for a verb 60% of the time at the top, falling by a factor of e every 25 ranks, so a language with a past stem has a few suppletive verbs, the commonest likeliest, as Veselinova finds one to ten; for a noun 15%, falling by a factor of e every 40 ranks, as *person* has *people*.
+- **A stem with a vowel of its own,** as *sing* has *sang* where its class makes the past some other way: for a verb 25%, falling by a factor of e every 200 ranks, and for a noun 10%, every 150, as *foot* has *feet*.
+- **A suppletive comparative,** for an adjective, only where the comparative is an affix, as Bobaljik finds no suppletive comparative that's a word: 60%, falling by a factor of e every 50 ranks, so 'good' and 'many' are likeliest. It keeps its affix, as *bett-er* and Latin *mel-ior* do.
+- **A class against its stem's shape,** 15% of the time, falling by a factor of e every 200 ranks, where classes go by shape.
+- **The copula** keeps stems as 'be', the commonest verb, would, as English *is* has *was* and Latin *est* has *fuit*, each a syllable, as the copula is.
+
+A stored stem is glossed as a portmanteau with its slot's values where nothing else in the word says them, `go.PST`, or with a backslash where only its vowel differs, `sing\PST`; where an affix says them, as Latin *tul-ī* 'carry-1SG.PRF' has one, by its meaning alone, so each value is glossed once. A word records the lexeme it realizes, so syntax finds *went* as *go*'s. A compound keeps its head's stems, each with its modifier on it, as *firemen* has *men*. The language description gives each class's way of building each stem and each word's kept stems.
+
 ## Alignment and cases
 
 Nominative–accusative, ergative–absolutive or neither, in WALS's proportions, which cases exist, and whether each semantic role is marked by a case, an adposition or nothing.

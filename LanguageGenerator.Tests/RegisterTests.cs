@@ -69,7 +69,7 @@ public class RegisterTests
     {
         var language = With(PoliteDegrees.Two, RegisterMarking.Affix, s => s.Fix(Settings.PolarQuestions, PolarQuestion.Prefix, PolarQuestion.Suffix));
 
-        var verb = Syntax.Realize(language, Stranger, Asked(DogSleeps, null), "").Words.Single(w => w.Word.Root == language.WordCoiner.Verb("sleep").Root).Word;
+        var verb = Syntax.Realize(language, Stranger, Asked(DogSleeps, null), "").Words.Single(w => w.Word.Realizes(language.WordCoiner.Verb("sleep").Root)).Word;
         var glosses = verb.Morphemes.Select(m => m.Gloss).ToList();
         var (root, register, question) = (verb.Morphemes.ToList().FindIndex(m => m.Value is Root), glosses.FindIndex(g => g.Contains("POL")), glosses.FindIndex(g => g.Contains('Q')));
 
@@ -83,8 +83,8 @@ public class RegisterTests
         var language = With(PoliteDegrees.Two, RegisterMarking.Affix, s => s.Fix(Settings.ZeroCopula, true).Fix(Settings.PredicativeAdjectives, PredicativeAdjectives.Nonverbal));
         var copula = language.Predication.Copula.Root;
 
-        Assert.Contains(Syntax.Realize(language, Stranger, DogIsBig, "").Words, w => w.Word.Root == copula);
-        Assert.DoesNotContain(Syntax.Realize(language, Hearers.Familiar, DogIsBig, "").Words, w => w.Word.Root == copula);
+        Assert.Contains(Syntax.Realize(language, Stranger, DogIsBig, "").Words, w => w.Word.Realizes(copula));
+        Assert.DoesNotContain(Syntax.Realize(language, Hearers.Familiar, DogIsBig, "").Words, w => w.Word.Realizes(copula));
     }
 
     [Fact]

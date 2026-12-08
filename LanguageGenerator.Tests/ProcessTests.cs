@@ -6,8 +6,8 @@ namespace LanguageGenerator.Tests;
 //reduplication, ablaut and mutation: what a paradigm's cell does to the stem besides its marker
 public class ProcessTests
 {
-    private static readonly Lexeme Dog = new(new Stem([new Root([Consonant.k, Vowel.a, Consonant.b, Vowel.a], "dog", null, false, false)]), PartOfSpeech.Noun);
-    private static readonly Lexeme Eye = new(new Stem([new Root([Vowel.a, Consonant.k, Vowel.u], "eye", null, false, false)]), PartOfSpeech.Noun);
+    private static readonly Lexeme Dog = new(new Stem([new Root([Consonant.k, Vowel.a, Consonant.b, Vowel.a], "dog", null, false, false)]), PartOfSpeech.Noun, Irregularity.None);
+    private static readonly Lexeme Eye = new(new Stem([new Root([Vowel.a, Consonant.k, Vowel.u], "eye", null, false, false)]), PartOfSpeech.Noun, Irregularity.None);
     private static readonly InflectionalCategory NumberCategory = new("Number", [Number.Singular, Number.Plural]);
     private static readonly InflectionalCategory CaseCategory = new("Case", [Case.Nominative]);
 
@@ -37,6 +37,7 @@ public class ProcessTests
             },
         ],
         Classes = new OneClass(),
+        StemSpace = StemSpace.Plain,
     };
 
     private static Word Plural(Paradigm paradigm, Lexeme noun) => paradigm.Inflect(noun, InflectionClass.First, [Number.Plural, Case.Nominative]).Single();

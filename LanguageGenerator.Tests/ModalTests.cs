@@ -247,7 +247,7 @@ public class ModalTests
 
     //the glosses of the word with the verb's root, in order
     private static IReadOnlyList<string> VerbGlosses(Rendering sentence, Language language, string verb) =>
-        sentence.Words.First(w => w.Word.Root == language.WordCoiner.Verb(verb).Root).Word.Gloss.Split('-');
+        sentence.Words.First(w => w.Word.Realizes(language.WordCoiner.Verb(verb).Root)).Word.Gloss.Split('-');
 
     [Fact]
     public void Realize_NegationUnderAModalAffix_GoesInsideIt()

@@ -17,21 +17,28 @@ namespace LanguageGenerator;
 public class WordCoiner
 {
     private readonly Func<string, PartOfSpeech, Root> coin;
+    //what a word with this meaning, part of speech and plain stem keeps that its class wouldn't give it
+    private readonly Func<string, PartOfSpeech, Stem, Irregularity> irregularity;
     /*
       the roots coined so far, which threads can share: two asking for a new meaning at once coin the
       same root, and the one stored first is the one both get
      */
     private readonly ConcurrentDictionary<(string Meaning, PartOfSpeech PartOfSpeech), Lexeme> lexemes = new();
 
-    public WordCoiner(Func<string, PartOfSpeech, Root> coin)
+    public WordCoiner(Func<string, PartOfSpeech, Root> coin, Func<string, PartOfSpeech, Stem, Irregularity> irregularity)
     {
         this.coin = coin;
+        this.irregularity = irregularity;
     }
 
     //the lexeme with this meaning, like "dog", coining it if it's new. A meaning that's more than
     //one part of speech, like fire, is a separate lexeme for each
     public Lexeme this[string meaning, PartOfSpeech partOfSpeech] =>
-        lexemes.GetOrAdd((meaning, partOfSpeech), key => new Lexeme(new Stem([coin(key.Meaning, key.PartOfSpeech)]), key.PartOfSpeech));
+        lexemes.GetOrAdd((meaning, partOfSpeech), key =>
+        {
+            var stem = new Stem([coin(key.Meaning, key.PartOfSpeech)]);
+            return new Lexeme(stem, key.PartOfSpeech, irregularity(key.Meaning, key.PartOfSpeech, stem));
+        });
 
     public Lexeme Noun(string meaning) => this[meaning, PartOfSpeech.Noun];
     public Lexeme Verb(string meaning) => this[meaning, PartOfSpeech.Verb];

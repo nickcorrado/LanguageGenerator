@@ -53,6 +53,15 @@ internal static class SettingWrites
         _ => Tenses.PresentPastFuture,
     };
 
+    public static VerbStems VerbStemsOf(Paradigm verbs) =>
+        (verbs.StemSpace.Slots.Any(s => s.Values.Contains(Tense.Past)), verbs.StemSpace.Slots.Any(s => s.Values.Contains(Viewpoint.Perfective))) switch
+        {
+            (false, false) => VerbStems.None,
+            (true, false) => VerbStems.Tense,
+            (false, true) => VerbStems.Aspect,
+            (true, true) => VerbStems.TenseAndAspect,
+        };
+
     public static PronounSystem WithDropsSubjects(PronounSystem drawn, bool drops) => new()
     {
         FirstPersonPlural = drawn.FirstPersonPlural,
@@ -567,7 +576,7 @@ internal static class SettingWrites
         {
             ComparisonKind.Locational => new LocationalComparison(Role.Source),
             ComparisonKind.Conjoined => new ConjoinedComparison(),
-            ComparisonKind.Exceed => new ExceedComparison(new Lexeme(new Stem([(root ?? throw NoForm("Exceed comparison")) with { Meaning = "exceed" }]), PartOfSpeech.Verb)),
+            ComparisonKind.Exceed => new ExceedComparison(new Lexeme(new Stem([(root ?? throw NoForm("Exceed comparison")) with { Meaning = "exceed" }]), PartOfSpeech.Verb, Irregularity.None)),
             _ => drawn.Value is ParticleComparison ? drawn
                 : throw NoForm("Particle comparison"),
         };
@@ -717,7 +726,7 @@ internal static class SettingWrites
             markers[m] = kind switch
             {
                 ModalKind.Affix => new Bound(new Affix(form.Form, [m], form.Accent), affixSide),
-                ModalKind.Verb => new ModalVerb(new Lexeme(new Stem([new Root(form.Form, ModalityMap.VerbGloss(m), RootAccentOf(form.Accent), false, false)]), PartOfSpeech.Verb), beforeVerb),
+                ModalKind.Verb => new ModalVerb(new Lexeme(new Stem([new Root(form.Form, ModalityMap.VerbGloss(m), RootAccentOf(form.Accent), false, false)]), PartOfSpeech.Verb, Irregularity.None), beforeVerb),
                 _ => new Free(new Particle(form.Form, [m]), beforeVerb ? Side.Before : Side.After),
             };
         }
