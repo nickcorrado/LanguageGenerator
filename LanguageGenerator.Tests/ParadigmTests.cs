@@ -15,14 +15,14 @@ public class ParadigmTests
         {
             Categories = categories,
             Position = position,
-            Exponents = [.. Paradigm.Combinations(categories).Select(values => (values, position is ExponentPosition.Prefix or ExponentPosition.Suffix
+            Exponents = [.. Paradigm.Combinations(categories).Select(values => (InflectionClass.First, values, position is ExponentPosition.Prefix or ExponentPosition.Suffix
                 ? (Morpheme)new Affix(forms.Dequeue(), values, AffixAccent.None)
                 : new Particle(forms.Dequeue(), values)))],
         };
     }
 
     private static Paradigm Nouns(params ExponentSlot[] slots) =>
-        new() { PartOfSpeech = PartOfSpeech.Noun, Categories = [NumberCategory, CaseCategory], Slots = slots };
+        new() { PartOfSpeech = PartOfSpeech.Noun, Categories = [NumberCategory, CaseCategory], Slots = slots, Classes = new OneClass() };
 
     private static (string Segmented, string Gloss) Show(IReadOnlyList<Word> words) =>
         (string.Join(" ", words.Select(w => w.Segmented(Orthography.Ipa))), string.Join(" ", words.Select(w => w.Gloss)));
@@ -32,7 +32,7 @@ public class ParadigmTests
     {
         var paradigm = Nouns(Slot(ExponentPosition.Suffix, NumberCategory, CaseCategory));
 
-        Assert.Equal(("kaba-mə", "dog-PL.ACC"), Show(paradigm.Inflect(Dog, [Number.Plural, Case.Accusative])));
+        Assert.Equal(("kaba-mə", "dog-PL.ACC"), Show(paradigm.Inflect(Dog, InflectionClass.First, [Number.Plural, Case.Accusative])));
     }
 
     [Fact]
@@ -40,7 +40,7 @@ public class ParadigmTests
     {
         var paradigm = Nouns(Slot(ExponentPosition.Suffix, NumberCategory), Slot(ExponentPosition.Suffix, CaseCategory));
 
-        Assert.Equal(("kaba-no-ti", "dog-PL-NOM"), Show(paradigm.Inflect(Dog, [Number.Plural, Case.Nominative])));
+        Assert.Equal(("kaba-no-ti", "dog-PL-NOM"), Show(paradigm.Inflect(Dog, InflectionClass.First, [Number.Plural, Case.Nominative])));
     }
 
     [Fact]
@@ -48,7 +48,7 @@ public class ParadigmTests
     {
         var paradigm = Nouns(Slot(ExponentPosition.Prefix, NumberCategory), Slot(ExponentPosition.Suffix, CaseCategory));
 
-        Assert.Equal(("no-kaba-ti", "PL-dog-NOM"), Show(paradigm.Inflect(Dog, [Number.Plural, Case.Nominative])));
+        Assert.Equal(("no-kaba-ti", "PL-dog-NOM"), Show(paradigm.Inflect(Dog, InflectionClass.First, [Number.Plural, Case.Nominative])));
     }
 
     [Fact]
@@ -56,7 +56,7 @@ public class ParadigmTests
     {
         var paradigm = Nouns(Slot(ExponentPosition.FollowingParticle, NumberCategory), Slot(ExponentPosition.FollowingParticle, CaseCategory));
 
-        Assert.Equal(("kaba ti no", "dog SG ACC"), Show(paradigm.Inflect(Dog, [Number.Singular, Case.Accusative])));
+        Assert.Equal(("kaba ti no", "dog SG ACC"), Show(paradigm.Inflect(Dog, InflectionClass.First, [Number.Singular, Case.Accusative])));
     }
 
     [Fact]
@@ -64,16 +64,16 @@ public class ParadigmTests
     {
         var paradigm = Nouns(Slot(ExponentPosition.PrecedingParticle, NumberCategory), Slot(ExponentPosition.PrecedingParticle, CaseCategory));
 
-        Assert.Equal(("no ti kaba", "ACC SG dog"), Show(paradigm.Inflect(Dog, [Number.Singular, Case.Accusative])));
+        Assert.Equal(("no ti kaba", "ACC SG dog"), Show(paradigm.Inflect(Dog, InflectionClass.First, [Number.Singular, Case.Accusative])));
     }
 
     [Fact]
     public void Inflect_PersonAndNumberInOneSlot_GlossesThemTogether()
     {
         InflectionalCategory person = new("Person", [Person.Third]), number = new("Number", [Number.Singular]), tense = new("Tense", [Tense.Past]);
-        var paradigm = new Paradigm { PartOfSpeech = PartOfSpeech.Verb, Categories = [person, number, tense], Slots = [Slot(ExponentPosition.Suffix, person, number, tense)] };
+        var paradigm = new Paradigm { PartOfSpeech = PartOfSpeech.Verb, Categories = [person, number, tense], Slots = [Slot(ExponentPosition.Suffix, person, number, tense)], Classes = new OneClass() };
 
-        Assert.Equal(("si-ti", "see-3SG.PST"), Show(paradigm.Inflect(See, [Person.Third, Number.Singular, Tense.Past])));
+        Assert.Equal(("si-ti", "see-3SG.PST"), Show(paradigm.Inflect(See, InflectionClass.First, [Person.Third, Number.Singular, Tense.Past])));
     }
 
     [Fact]
@@ -83,12 +83,12 @@ public class ParadigmTests
         {
             Categories = [NumberCategory],
             Position = ExponentPosition.Suffix,
-            Exponents = [([Number.Singular], new Affix([], [Number.Singular], AffixAccent.None)), ([Number.Plural], new Affix([Consonant.t, Vowel.i], [Number.Plural], AffixAccent.None))],
+            Exponents = [(InflectionClass.First, [Number.Singular], new Affix([], [Number.Singular], AffixAccent.None)), (InflectionClass.First, [Number.Plural], new Affix([Consonant.t, Vowel.i], [Number.Plural], AffixAccent.None))],
         };
         var paradigm = Nouns(number, Slot(ExponentPosition.Suffix, CaseCategory));
 
-        Assert.Equal(("kaba-no", "dog[SG]-ACC"), Show(paradigm.Inflect(Dog, [Number.Singular, Case.Accusative])));
-        Assert.Equal(("kaba-ti-ti", "dog-PL-NOM"), Show(paradigm.Inflect(Dog, [Number.Plural, Case.Nominative])));
+        Assert.Equal(("kaba-no", "dog[SG]-ACC"), Show(paradigm.Inflect(Dog, InflectionClass.First, [Number.Singular, Case.Accusative])));
+        Assert.Equal(("kaba-ti-ti", "dog-PL-NOM"), Show(paradigm.Inflect(Dog, InflectionClass.First, [Number.Plural, Case.Nominative])));
     }
 
     [Fact]
@@ -98,11 +98,11 @@ public class ParadigmTests
         {
             Categories = [NumberCategory],
             Position = ExponentPosition.FollowingParticle,
-            Exponents = [([Number.Singular], new Particle([], [Number.Singular])), ([Number.Plural], new Particle([Consonant.t, Vowel.i], [Number.Plural]))],
+            Exponents = [(InflectionClass.First, [Number.Singular], new Particle([], [Number.Singular])), (InflectionClass.First, [Number.Plural], new Particle([Consonant.t, Vowel.i], [Number.Plural]))],
         };
         var paradigm = Nouns(number, Slot(ExponentPosition.FollowingParticle, CaseCategory));
 
-        Assert.Equal(("kaba no", "dog[SG] ACC"), Show(paradigm.Inflect(Dog, [Number.Singular, Case.Accusative])));
+        Assert.Equal(("kaba no", "dog[SG] ACC"), Show(paradigm.Inflect(Dog, InflectionClass.First, [Number.Singular, Case.Accusative])));
     }
 
     public static TheoryData<bool, bool, bool, ThirdPersonZero, Grammeme[], bool> ZeroCases => new()
@@ -158,19 +158,19 @@ public class ParadigmTests
     [Fact]
     public void Inflect_MissingACategoryValue_Throws()
     {
-        Assert.Throws<ArgumentException>(() => Nouns().Inflect(Dog, [Number.Plural]));
+        Assert.Throws<ArgumentException>(() => Nouns().Inflect(Dog, InflectionClass.First, [Number.Plural]));
     }
 
     [Fact]
     public void Inflect_TwoValuesForOneCategory_Throws()
     {
-        Assert.Throws<ArgumentException>(() => Nouns().Inflect(Dog, [Number.Plural, Number.Singular, Case.Nominative]));
+        Assert.Throws<ArgumentException>(() => Nouns().Inflect(Dog, InflectionClass.First, [Number.Plural, Number.Singular, Case.Nominative]));
     }
 
     [Fact]
     public void Inflect_WrongPartOfSpeech_Throws()
     {
-        Assert.Throws<ArgumentException>(() => Nouns().Inflect(See, [Number.Plural, Case.Nominative]));
+        Assert.Throws<ArgumentException>(() => Nouns().Inflect(See, InflectionClass.First, [Number.Plural, Case.Nominative]));
     }
 
     private static bool IsParticle(ExponentSlot slot) => slot.Position is ExponentPosition.PrecedingParticle or ExponentPosition.FollowingParticle;
@@ -263,12 +263,12 @@ public class ParadigmTests
     [Fact]
     public void GenerateParadigm_GeneratedLanguages_KeepExponentsAlmostAlwaysDistinctWithinASlot()
     {
-        //zero exponents are all alike on purpose, so only overt ones count
-        static bool Repeats(ExponentSlot slot)
+        //zero exponents are all alike on purpose, so only overt ones count, and a class shares the first's on purpose, so each class is counted apart
+        static bool Repeats(ExponentSlot slot) => slot.Exponents.GroupBy(e => e.Class).Any(inClass =>
         {
-            var overt = slot.Exponents.Where(e => e.Exponent.Form.Count > 0).ToList();
+            var overt = inClass.Where(e => e.Exponent.Form.Count > 0).ToList();
             return overt.Select(e => string.Join(" ", e.Exponent.Form.Select(p => p.IpaSymbol))).Distinct().Count() < overt.Count;
-        }
+        });
         var repeating = GeneratedLanguages.Sample.Count(l => l.Paradigms.All.SelectMany(p => p.Slots).Any(Repeats));
 
         /*

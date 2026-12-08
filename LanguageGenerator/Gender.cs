@@ -76,21 +76,22 @@ public class GenderSystem
      */
     public Gender? Of(Lexeme noun, SemanticClass meaning)
     {
-        var final = noun.Stem.Final;
+        var ending = Endings.Of(noun.Stem.Final);
         var formal = Assignment == GenderAssignment.SemanticAndFormal;
         return Genders switch
         {
             NounGenders.None => null,
-            NounGenders.AnimateInanimate => meaning != SemanticClass.Thing || formal && final is Consonant ? Gender.Animate : Gender.Inanimate,
+            NounGenders.AnimateInanimate => meaning != SemanticClass.Thing || formal && ending == Ending.Consonant ? Gender.Animate : Gender.Inanimate,
             _ => meaning switch
             {
                 SemanticClass.Male or SemanticClass.Human => Gender.Masculine,
                 SemanticClass.Female => Gender.Feminine,
-                _ when formal => final switch
+                _ when formal => ending switch
                 {
-                    Vowel { Backness: VowelFrontness.Front } or Vowel { Height: VowelHeight.Open } => Gender.Feminine,
-                    Vowel => Gender.Masculine,
-                    _ => Genders == NounGenders.MasculineFeminineNeuter ? Gender.Neuter : Gender.Masculine,
+                    Ending.FrontOrOpenVowel => Gender.Feminine,
+                    Ending.OtherVowel => Gender.Masculine,
+                    Ending.Consonant => Genders == NounGenders.MasculineFeminineNeuter ? Gender.Neuter : Gender.Masculine,
+                    _ => throw new ArgumentOutOfRangeException(nameof(noun), ending, null),
                 },
                 //everything that isn't a person shares one gender
                 _ => Genders == NounGenders.MasculineFeminineNeuter ? Gender.Neuter : Gender.Masculine,

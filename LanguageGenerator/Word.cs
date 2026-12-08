@@ -121,6 +121,46 @@ public record Stem(ValueList<Morpheme> Morphemes)
     /// compound's modifier comes after its head, as French timbre-poste 'stamp-post' has it.
     /// </summary>
     public Phoneme? Final => Morphemes.Reverse().SkipWhile(m => m is Modifier or Affix { Grammemes: [Linking] }).SelectMany(m => m.Form.Reverse()).FirstOrDefault();
+
+    /// <summary>
+    /// The derivational affix farthest from its root, which made the stem what it is, as -er made
+    /// hunt-er a noun; null where nothing derives it.
+    /// </summary>
+    public Affix? OutermostDerivation
+    {
+        get
+        {
+            var morphemes = Morphemes.Select(m => m.Value).ToList();
+            var root = morphemes.FindIndex(m => m is Root);
+            return morphemes.Select((m, i) => (Morpheme: m, Distance: Math.Abs(i - root)))
+                .Where(m => m.Morpheme is Affix { Grammemes: [Derivation] })
+                .OrderByDescending(m => m.Distance).Select(m => (Affix)m.Morpheme).FirstOrDefault();
+        }
+    }
+}
+
+/// <summary>
+/// The kind of sound a stem ends in, which a gender or an inflection class that follows form
+/// follows, as Spanish -a nouns are feminine and Latin's declensions are named for their stems'
+/// vowels.
+/// </summary>
+public enum Ending
+{
+    //a front vowel or an open one, as -a and -e are
+    FrontOrOpenVowel,
+    OtherVowel,
+    //any consonant, or nothing at all
+    Consonant,
+}
+
+public static class Endings
+{
+    public static Ending Of(Phoneme? final) => final switch
+    {
+        Vowel { Backness: VowelFrontness.Front } or Vowel { Height: VowelHeight.Open } => Ending.FrontOrOpenVowel,
+        Vowel => Ending.OtherVowel,
+        _ => Ending.Consonant,
+    };
 }
 
 public enum PartOfSpeech

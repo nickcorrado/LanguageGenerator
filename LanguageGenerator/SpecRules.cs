@@ -158,6 +158,36 @@ public static class SpecRules
         SpecRule.Together(Settings.Fusion, Settings.Negation,
             (fusion, negation) => fusion != Fusion.Isolating || negation is not (NegationStrategy.Prefix or NegationStrategy.Suffix),
             "Negation can only be a prefix or suffix where words take affixes, so fusion can't be Isolating."),
+        //classes differ in their affixes, so an isolating language has one of each
+        SpecRule.Together(Settings.Fusion, Settings.Declensions, (fusion, count) => fusion != Fusion.Isolating || count == 1,
+            "Declensions differ in their affixes, so more than one needs words that take affixes, and fusion can't be Isolating."),
+        SpecRule.Together(Settings.Fusion, Settings.Conjugations, (fusion, count) => fusion != Fusion.Isolating || count == 1,
+            "Conjugations differ in their affixes, so more than one needs words that take affixes, and fusion can't be Isolating."),
+        SpecRule.Together(Settings.Declensions, Settings.DeclensionBasis, ClassesSorted,
+            "declension-basis is None just where there's one declension, and Shape sorts nouns into three at most."),
+        new SpecRule.Narrowing("Shape sorts words into three classes only where a syllable can have a coda, and otherwise into two.", NarrowShapeClassesToCodas),
+        SpecRule.Together(Settings.Conjugations, Settings.ConjugationBasis, ClassesSorted,
+            "conjugation-basis is None just where there's one conjugation, and Shape sorts verbs into three at most."),
+        SpecRule.Together(Settings.Genders, Settings.DeclensionBasis, (genders, basis) => basis != InflectionClassBasis.Gender || genders != NounGenders.None,
+            "Declensions can only follow gender where nouns have one, so genders can't be None."),
+        new SpecRule.Narrowing("Declensions that follow gender can't outnumber the genders.", NarrowGenderDeclensions),
+        //the genders are drawn before the nouns' paradigm, so declensions that follow gender need enough of them
+        SpecRule.On(Settings.GenderStage, spec => spec.Allowed(Settings.DeclensionBasis) is [InflectionClassBasis.Gender]
+            && (spec.Allowed(Settings.Declensions) ?? Settings.Declensions.AllValues!).Cast<int>().Min() is var least
+            ? [new Condition<GenderSystem>(Settings.GenderStage, $"Declensions that follow gender need {least} genders or more.", (genders, _) => genders.Values.Count >= least, null)]
+            : []),
+        //the syllables are drawn before the paradigms, so three classes by shape need a template with a coda
+        SpecRule.On(Settings.SyllableStage, spec => new[] { (Settings.Declensions, Settings.DeclensionBasis), (Settings.Conjugations, Settings.ConjugationBasis) }
+            .Any(classes => spec.Allowed(classes.Item2) is [InflectionClassBasis.Shape] && spec.Allowed(classes.Item1) is [3])
+            ? [new Condition<SyllableShape>(Settings.SyllableStage, "Three classes by shape need a syllable template with a coda, so that a root can end in a consonant.",
+                (shape, _) => ClassesByShape.Most(shape.Template) == 3, null)]
+            : []),
+        new SpecRule.Narrowing("More than one conjugation needs something for verbs to inflect for: tense, aspect or agreement.", NarrowConjugationsToCategories),
+        new SpecRule.Narrowing("More than one declension needs something for nouns to inflect for: number or a case.", NarrowDeclensionsToCategories),
+        //the cases are drawn before the nouns' paradigm, so declensions where nouns have no number need a case to differ in
+        SpecRule.On(Settings.CaseStage, spec => spec.Allowed(Settings.NounNumber) is [NounNumber.None] && !(spec.Allowed(Settings.Declensions) ?? Settings.Declensions.AllValues!).Contains(1)
+            ? [new Condition<CaseSystem>(Settings.CaseStage, "More than one declension, where nouns have no number, needs a case.", (system, _) => system.Cases.Count > 0, null)]
+            : []),
         SpecRule.Together(Settings.Fusion, Settings.CompoundLinker,
             (fusion, linker) => fusion != Fusion.Isolating || !linker,
             "A compound's linker is an affix, so it needs words that take affixes, and fusion can't be Isolating."),
@@ -364,6 +394,48 @@ public static class SpecRules
     /// The spec with its rules applied: each setting narrowed until no rule narrows any further, and
     /// the conditions the narrowed spec puts on what stages draw, with anything that can't be met.
     /// </summary>
+    //a basis sorts just where there's more than one class, and shape three kinds of sound at most
+    private static bool ClassesSorted(int count, InflectionClassBasis basis) =>
+        (count == 1) == (basis == InflectionClassBasis.None) && (basis != InflectionClassBasis.Shape || count <= 3);
+
+    //where nothing but shape can sort a paradigm's classes, a third needs roots that end in a consonant
+    private static LanguageSpec? NarrowShapeClassesToCodas(LanguageSpec spec) =>
+        new[] { (Settings.Declensions, Settings.DeclensionBasis), (Settings.Conjugations, Settings.ConjugationBasis) }.Aggregate((LanguageSpec?)spec, (narrowed, classes) =>
+            narrowed is null || narrowed.Allowed(classes.Item2) is not [InflectionClassBasis.Shape] ? narrowed
+            : ((SpecRule.Narrowing)SpecRule.Together(Settings.SyllableTemplate, classes.Item1, (template, count) => count <= ClassesByShape.Most(template), "")).Narrow(narrowed));
+
+    private static int GenderCount(NounGenders genders) => genders switch
+    {
+        NounGenders.None => 0,
+        NounGenders.MasculineFeminine or NounGenders.AnimateInanimate => 2,
+        NounGenders.MasculineFeminineNeuter => 3,
+        _ => throw new ArgumentOutOfRangeException(nameof(genders), genders, null),
+    };
+
+    //where nothing but gender can sort the declensions, there are as many genders as declensions or more
+    private static LanguageSpec? NarrowGenderDeclensions(LanguageSpec spec) => spec.Allowed(Settings.DeclensionBasis) is [InflectionClassBasis.Gender]
+        ? ((SpecRule.Narrowing)SpecRule.Together(Settings.Genders, Settings.Declensions, (genders, count) => count <= GenderCount(genders), "")).Narrow(spec)
+        : spec;
+
+    //a verb paradigm with nothing to inflect for has one conjugation
+    private static LanguageSpec? NarrowConjugationsToCategories(LanguageSpec spec) =>
+        spec.Allowed(Settings.Tenses) is [Tenses.None] && spec.Allowed(Settings.Viewpoint) is [false] && spec.Allowed(Settings.VerbAgreement) is [false]
+            ? OneClass(spec, Settings.Conjugations)
+            : spec;
+
+    //a noun paradigm with no number and no case has one declension: with no alignment, a noun has a case only where it has one besides the core
+    private static LanguageSpec? NarrowDeclensionsToCategories(LanguageSpec spec) =>
+        spec.Allowed(Settings.NounNumber) is [NounNumber.None] && spec.Allowed(Settings.Alignment) is [MorphosyntacticAlignment.None] && Settings.CaseSettings.All(c => spec.Allowed(c) is [false])
+            ? OneClass(spec, Settings.Declensions)
+            : spec;
+
+    private static LanguageSpec? OneClass(LanguageSpec spec, Setting<Paradigm, int> classes) => (spec.Allowed(classes) ?? classes.AllValues!).Cast<int>().ToList() switch
+    {
+        [1] => spec,
+        var counts when counts.Contains(1) => spec.With(classes, [1]),
+        _ => null,
+    };
+
     public static Implications Close(LanguageSpec spec)
     {
         var narrowed = spec;

@@ -349,11 +349,14 @@ internal static class GeneratedLanguages
         {
             foreach (var lexeme in lexemes.Where(l => l.PartOfSpeech == paradigm.PartOfSpeech))
             {
-                foreach (var cell in paradigm.Cells)
+                foreach (var @class in paradigm.Classes.All)
                 {
-                    foreach (var word in paradigm.Inflect(lexeme, cell))
+                    foreach (var cell in paradigm.Cells)
                     {
-                        yield return word;
+                        foreach (var word in paradigm.Inflect(lexeme, @class, cell))
+                        {
+                            yield return word;
+                        }
                     }
                 }
             }

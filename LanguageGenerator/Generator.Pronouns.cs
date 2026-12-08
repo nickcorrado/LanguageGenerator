@@ -68,9 +68,15 @@ public static partial class Generator
         var nouns = paradigms.Nouns;
         static bool Takes(InflectionalCategory category) => category.Is<Case>() || category.Is<Localization>();
         List<InflectionalCategory> categories = [.. nouns.Categories.Where(Takes)];
-        List<ExponentSlot> slots = [.. nouns.Slots.Where(s => s.Categories.All(Takes))];
+        //pronouns form one class of their own, and take the first declension's markers
+        List<ExponentSlot> slots = [.. nouns.Slots.Where(s => s.Categories.All(Takes)).Select(s => new ExponentSlot
+        {
+            Categories = s.Categories,
+            Position = s.Position,
+            Exponents = [.. s.Exponents.Where(e => e.Class == InflectionClass.First)],
+        })];
         var paradigm = slots.Sum(s => s.Categories.Count) == categories.Count
-            ? new Paradigm { PartOfSpeech = PartOfSpeech.Pronoun, Categories = categories, Slots = slots }
+            ? new Paradigm { PartOfSpeech = PartOfSpeech.Pronoun, Categories = categories, Slots = slots, Classes = new OneClass() }
             : GenerateParadigm(rand, PartOfSpeech.Pronoun, categories, morphology, wordOrder.AdpositionalPhraseDirectionality, phonology);
 
         var agrees = paradigms.Verbs.Categories.Has<Person>();

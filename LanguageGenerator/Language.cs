@@ -171,6 +171,14 @@ public record Language
 
     public Gender? GenderOf(Name name) => Genders.Of(NameFor(name), Classes.ClassOf(name.Written));
 
+    /// <summary>A noun's inflection class, its declension, from its gender, its stem or its meaning, as the language sorts its nouns.</summary>
+    public InflectionClass DeclensionOf(string noun) => Paradigms.Nouns.ClassOf(NounFor(noun).Stem, GenderOf(noun));
+
+    public InflectionClass DeclensionOf(Name name) => Paradigms.Nouns.ClassOf(NameFor(name).Stem, GenderOf(name));
+
+    /// <summary>A verb's inflection class, its conjugation, from its stem or its meaning, as the language sorts its verbs.</summary>
+    public InflectionClass ConjugationOf(Lexeme verb) => Paradigms.Verbs.ClassOf(verb.Stem, null);
+
     //this language, knowing what a text's nouns name, how its names are said, what its nouns are made from and what its verbs mean, as its noun and verb files say
     public Language Classified(NounList nouns, IReadOnlyDictionary<string, VerbClass> verbs) =>
         this with { Classes = Classes.With(nouns, verbs) };

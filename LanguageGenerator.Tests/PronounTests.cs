@@ -157,7 +157,10 @@ public class PronounTests
 
         Assert.NotEmpty(sharing);
         Assert.Contains(sharing, l => l.Paradigms.Nouns.Categories.Has<Localization>());
-        Assert.All(sharing, l => Assert.Equal(l.Paradigms.Nouns.Slots.Where(s => s.Categories.Any(Spatial)), l.Pronouns.Paradigm.Slots));
+        //a pronoun takes the first declension's markers
+        static IEnumerable<string> Markers(IEnumerable<ExponentSlot> slots) => slots.Select(s =>
+            $"{s}: {string.Join(", ", s.Exponents.Where(e => e.Class == InflectionClass.First).Select(e => $"{e.Exponent.Gloss} {string.Concat(e.Exponent.Form.Select(p => p.IpaSymbol))}"))}");
+        Assert.All(sharing, l => Assert.Equal(Markers(l.Paradigms.Nouns.Slots.Where(s => s.Categories.Any(Spatial))), Markers(l.Pronouns.Paradigm.Slots)));
     }
 
     [Fact]

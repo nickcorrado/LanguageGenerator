@@ -108,11 +108,11 @@ Declensions and conjugations:
 
 - **How many** each paradigm has is drawn, one for many languages, as Turkish has, and up to five, as Latin's declensions are.
 - **A class shares most of its exponents** with the first and has its own in some cells, as Latin's third and fourth declensions share the dative and ablative plural *-ibus*. So `ExponentSlot`'s exponents are keyed by class and cell.
-- **Which class a word is in** follows one of three rules, which each language draws: its gender, as Russian's *-a* nouns are mostly feminine; its root's shape, as a vowel or a consonant at the end; or nothing, seeded by the meaning, as Latin's conjugations are. Gender comes from the noun file, so a word's class is `Language.ClassOf(lexeme)`, as its gender is `GenderOf`, not a field of the lexeme.
-- **A derivational affix fixes the class** of what it makes, as every Latin *-tor* noun is third declension, so `ClassOf` looks at a stem's outermost derivational affix first.
-- **An agreeing adjective** takes a class of its own as a word, by its shape or its meaning, since it borrows the nouns' paradigm.
+- **Which class a word is in** follows one of three rules, which each language draws: its gender, as Russian's *-a* nouns are mostly feminine; its stem's shape, by the same kinds of final sound a gender that follows form uses; or nothing, seeded by the meaning, as Latin's conjugations are. Gender comes from the noun file, so a noun's class is `Language.DeclensionOf(noun)`, as its gender is `GenderOf`, not a field of the lexeme. `ClassOf` was already a noun's semantic class, so a verb's is `ConjugationOf`.
+- **A derivational affix fixes the class** of what it makes, as every Latin *-tor* noun is third declension, so `Paradigm.ClassOf` looks at a stem's outermost derivational affix first. A compound's class is its head's, as its gender is.
+- **An agreeing adjective** takes the class of the gender it agrees with, where classes follow gender, as Latin *bon-us* and *bon-a* do, and otherwise a class of its own as a word, by its shape or its meaning, since it borrows the nouns' paradigm.
 
-Nobody counts classes in a way that sets odds directly, so these are guesses; Grambank is worth checking first. The settings are `declensions` and `conjugations`, so as not to be confused with a noun class, which is a gender.
+Neither WALS nor Grambank counts classes in a way that sets odds, so these are guesses. The settings are `declensions` and `conjugations`, so as not to be confused with a noun class, which is a gender, with `declension-basis` and `conjugation-basis` for the rule.
 
 ## Markers that aren't affixes
 
@@ -211,6 +211,8 @@ Frequency: the table from Google Books Ngram, made by `tools/Frequencies.cs` wit
 Agent nouns: `Stem` in `Lexeme`, with inflection outside it, AGT, the noun file's `hunt-AGT` and the prompt that writes it, `Language.NounFor`, which builds a derived noun's stem, and the `agent-nouns` stage, an affix or a root of its own.
 
 Compounds: the `Modifier` morpheme and the LNK linker, the noun file's `watch.V+tower` and the prompt that writes it, `Formation` for what a noun is made from, the `compounds` stage, one word on either side with an optional linker, a phrase that Syntax says with its modifier as a possessor, or a root of its own, and an agent noun as a compound with 'person'.
+
+Inflection classes: `InflectionClasses` in each paradigm, one class or classes by gender, by shape or each word's own, exponents keyed by class and cell, `DeclensionOf` and `ConjugationOf`, and the `declensions`, `conjugations`, `declension-basis` and `conjugation-basis` settings.
 
 ## Names
 
