@@ -12,7 +12,7 @@ public class PossessionTests
     private static readonly NounPhrase ThePerson = BareNoun("person", Number.Singular);
     private static readonly Pronoun Me = new FirstPerson(Number.Singular, null, null);
 
-    private static IEnumerable<string> Glosses(Rendering sentence) => sentence.Words.SelectMany(w => w.Gloss.Split('-', '.', '[', ']'));
+    private static IEnumerable<string> Glosses(Rendering sentence) => sentence.Words.SelectMany(w => w.Gloss.GlossParts());
 
     [Fact]
     public void GeneratePossession_MarkingThePossessed_HasAnAffixForEachPersonAndNumber()

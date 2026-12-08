@@ -76,8 +76,9 @@ public class AdjectiveTests
             //besides any gender marker, which GenderTests checks
             var sentence = Sleep(l, BigOldDogs);
             Word WithoutGender(Word w) => w with { Morphemes = [.. w.Morphemes.Where(m => m.Value is not Affix { Grammemes: [Gender] })] };
-            Assert.Equal(Affixes(WordOf(sentence, "dog")), Affixes(WithoutGender(WordOf(sentence, "big"))));
-            Assert.Equal(Affixes(WordOf(sentence, "dog")), Affixes(WithoutGender(WordOf(sentence, "old"))));
+            //and by whatever means its declension has, as an affix where the noun's has an ablaut
+            Assert.Equal(ValuesSaid(WordOf(sentence, "dog")), ValuesSaid(WithoutGender(WordOf(sentence, "big"))));
+            Assert.Equal(ValuesSaid(WordOf(sentence, "dog")), ValuesSaid(WithoutGender(WordOf(sentence, "old"))));
         });
     }
 

@@ -124,15 +124,19 @@ Words without a root, particles, are clitics. Each leans on the word with a root
 | `degree-word-order` | `AdjectiveDegree`, `DegreeAdjective`, for 'big very' or 'very big' |
 | `oblique-position` | `BeforeVerbAndObject`, `BetweenObjectAndVerb`, `AfterVerbAndObject` |
 | `mirrors-adjectives` | `true` if adjectives after the noun mirror their order before it, `false` if they keep it |
-| `fusion` | `Concatenative`, `Mixed`, `Isolating` |
+| `fusion` | `Concatenative`, `Ablaut`, `Mixed`, `Isolating`, where `Ablaut` says some things by a vowel in the root beside affixes |
 | `affixation` | `StronglySuffixing`, `WeaklySuffixing`, `Equal`, `WeaklyPrefixing`, `StronglyPrefixing` |
 | `case-with-number`, `tam-with-agreement`, `tense-with-aspect`, `case-with-localization` | `true` if the two share one marker |
 | `zero-singular`, `zero-core-case`, `zero-present` | `true` if the singular, the intransitive subject's case or the present has no marker |
 | `zero-third-person` | `None`, `Singular`, `All` |
+| `reduplication` | `None`, `FullOnly`, `FullAndPartial`, whether paradigms can copy the whole stem or part of it |
+| `mutation` | `true` if paradigms can change a stem's first consonant |
 | `noun-number` | `None`, `SingularPlural`, `SingularDualPlural`, the numbers nouns inflect for |
 | `tense` | `None`, `PresentPast`, `PresentPastFuture`, the tenses verbs inflect for |
 | `aspect` | `true` if verbs inflect for perfective and imperfective |
 | `verb-agreement` | `true` if verbs agree with their subject in person and number |
+| `plural-process` | `None`, `Reduplication`, `Ablaut`, `Mutation`, what the first declension's plural does to the stem besides its marker. Not `None` needs `noun-number` that isn't `None`, `Reduplication` needs `reduplication` that isn't `None`, and `Mutation` needs `mutation` |
+| `imperfective-reduplication` | `true` if the imperfective copies the verb's stem. Needs `reduplication` that isn't `None` and `aspect` |
 | `declensions`, `conjugations` | `1` to `5`, how many inflection classes nouns or verbs fall into. More than one needs fusion that isn't `Isolating` and something to inflect for |
 | `declension-basis` | `None`, `Gender`, `Shape`, `Lexical`, what puts a noun in its declension: its gender, the sound its stem ends in, or the noun itself, and `None` just where there's one declension. `Gender` needs as many genders as declensions, and `Shape` sorts into three at most, or two where the syllable template has no coda |
 | `conjugation-basis` | `None`, `Shape`, `Lexical`, as for `declension-basis`, since a verb has no gender to follow |

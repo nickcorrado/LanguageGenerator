@@ -108,7 +108,7 @@ public class ExistentialTests
 
         Assert.Contains("NEG.EXIST", Roots(sentence));
         Assert.DoesNotContain("EXIST", Roots(sentence));
-        Assert.DoesNotContain(sentence.Words, w => w.Gloss.Split('-', '.').Contains("NEG") && w.Word.Root?.Meaning != "NEG.EXIST");
+        Assert.DoesNotContain(sentence.Words, w => w.Gloss.GlossParts().Contains("NEG") && w.Word.Root?.Meaning != "NEG.EXIST");
     }
 
     [Fact]
@@ -118,7 +118,7 @@ public class ExistentialTests
         var sentence = Say(language, "exist.PST.NEG  subject:dog  location:house  hearer:below.close");
 
         Assert.Contains("EXIST", Roots(sentence));
-        Assert.Contains(sentence.Words, w => w.Gloss.Split('-', '.').Contains("NEG"));
+        Assert.Contains(sentence.Words, w => w.Gloss.GlossParts().Contains("NEG"));
     }
 
     [Fact]

@@ -122,7 +122,8 @@ public static class LanguageDescription
             { Position: ExponentPosition.Prefix } => $"{name} prefix {Forms(article, "", "-")}",
             { Position: ExponentPosition.Suffix } => $"{name} suffix {Forms(article, "-", "")}",
             { Position: ExponentPosition.PrecedingParticle } => $"{name} article {Forms(article, "", "")} before the noun",
-            _ => $"{name} article {Forms(article, "", "")} after the noun",
+            { Position: ExponentPosition.FollowingParticle } => $"{name} article {Forms(article, "", "")} after the noun",
+            _ => throw new ArgumentOutOfRangeException(nameof(article), article.Position, null),
         };
         var articles = lang.Articles;
         var definite = articles.DefiniteFromDemonstrative ? $"the demonstrative as the definite article, {DescribeArticle(articles.Definite, "definite")}" : DescribeArticle(articles.Definite, "definite");
@@ -133,7 +134,7 @@ public static class LanguageDescription
         var adnominal = string.Join(", ", demonstratives.Forms.Select(f =>
         {
             var spelled = f.Value.Spell(orthography);
-            var form = demonstratives.Position switch { ExponentPosition.Prefix => $"{spelled}-", ExponentPosition.Suffix => $"-{spelled}", _ => spelled };
+            var form = Placed(demonstratives.Position, spelled);
             return $"{form} ({string.Join(".", new Grammeme?[] { f.Key.Distance, f.Key.Gender, f.Key.Number }.OfType<Grammeme>().Select(g => g.Gloss))})";
         }));
         var where = demonstratives.Position switch
@@ -164,7 +165,7 @@ public static class LanguageDescription
             var markers = string.Join(", ", interrogative.Markers.Select(m =>
             {
                 var spelled = m.Value.Marker.Spell(orthography);
-                var form = m.Value.Position switch { ExponentPosition.Prefix => $"{spelled}-", ExponentPosition.Suffix => $"-{spelled}", _ => spelled };
+                var form = Placed(m.Value.Position, spelled);
                 return $"{form} ({m.Key.ToString().ToLowerInvariant()})";
             }));
             var markerWhere = interrogative.Markers.Values.First().Position switch
@@ -229,12 +230,7 @@ public static class LanguageDescription
         }
 
         //spelled as they're written, not realized: an affix can be a lone consonant, which isn't a word
-        string Spelled(ExponentPosition position, Morpheme marker) => marker.Form.Count == 0 ? "∅" : position switch
-        {
-            ExponentPosition.Prefix => $"{marker.Spell(orthography)}-",
-            ExponentPosition.Suffix => $"-{marker.Spell(orthography)}",
-            _ => marker.Spell(orthography),
-        };
+        string Spelled(ExponentPosition position, Morpheme marker) => marker.Form.Count == 0 ? "∅" : Placed(position, marker.Spell(orthography));
         string Negator(Negation negation) => $"{negation} ({string.Join(" ... ", negation.Markers.Select(m => Spelled(m.Position, m.Marker)))})";
         output.WriteLine($"Negation: {Negator(lang.Negation)}");
         var commands = lang.Commands;
@@ -380,7 +376,8 @@ public static class LanguageDescription
             { Exponent.Position: ExponentPosition.Prefix } p => $"Passive: prefix {p.Exponent.Marker.Spell(orthography)}-",
             { Exponent.Position: ExponentPosition.Suffix } p => $"Passive: suffix -{p.Exponent.Marker.Spell(orthography)}",
             { Exponent.Position: ExponentPosition.PrecedingParticle } p => $"Passive: {p.Exponent.Marker.Spell(orthography)} before the verb",
-            var p => $"Passive: {p.Exponent.Marker.Spell(orthography)} after the verb",
+            { Exponent.Position: ExponentPosition.FollowingParticle } p => $"Passive: {p.Exponent.Marker.Spell(orthography)} after the verb",
+            var p => throw new ArgumentOutOfRangeException(nameof(lang), p.Exponent.Position, null),
         });
         output.WriteLine("Compounds, as 'watchtower': " + lang.Compounds switch
         {
@@ -434,12 +431,7 @@ public static class LanguageDescription
         var subordinators = string.Join(", ", lang.Subordination.Markers.Select(m =>
         {
             var marker = m.Value.Marker.Spell(orthography);
-            var form = m.Value.Position switch
-            {
-                ExponentPosition.Suffix => $"-{marker}",
-                ExponentPosition.PrecedingParticle => $"{marker} …",
-                _ => $"… {marker}",
-            };
+            var form = AtClauseEdge(m.Value.Position, marker);
             var balance = m.Value.Balance switch { Balance.Deranked => ", bare verb", Balance.Either => ", bare verb if the subject is shared", _ => "" };
             var role = m.Value.MarkedAs is { } r && m.Value.Balance != Balance.Balanced ? $", marked like the {r.ToString().ToLowerInvariant()} when bare" : "";
             return $"{m.Key.ToString().ToLowerInvariant()} {form} ({(m.Value.BeforeMain ? "first" : "after")}{balance}{role})";
@@ -449,18 +441,13 @@ public static class LanguageDescription
         string Complements(ComplementKind kind)
         {
             var marking = complementation.MarkingOf(kind);
-            var form = marking.Marker is not { } complementizer ? "unmarked" : complementizer.Position switch
-            {
-                ExponentPosition.Suffix => $"-{complementizer.Marker.Spell(orthography)}",
-                ExponentPosition.PrecedingParticle => $"{complementizer.Marker.Spell(orthography)} …",
-                _ => $"… {complementizer.Marker.Spell(orthography)}",
-            };
+            var form = marking.Marker is not { } complementizer ? "unmarked" : AtClauseEdge(complementizer.Position, complementizer.Marker.Spell(orthography));
             var balance = marking.Balance switch { Balance.Deranked => ", bare verb", Balance.Either => ", bare verb if the subject is shared", _ => "" };
             var role = marking.MarkedAs is { } r && marking.Balance != Balance.Balanced ? $", marked like the {(r == Role.DirectObject ? "object" : r.ToString().ToLowerInvariant())} when bare" : "";
             return $"{form}{balance}{role}";
         }
         var quotative = complementation.QuotativeMarker is var (quote, at)
-            ? at switch { ExponentPosition.Suffix => $"-{quote.Spell(orthography)}", ExponentPosition.PrecedingParticle => $"{quote.Spell(orthography)} …", _ => $"… {quote.Spell(orthography)}" }
+            ? AtClauseEdge(at, quote.Spell(orthography))
             : "unmarked";
         var want = complementation.Desiderative?.Value switch
         {
@@ -598,9 +585,10 @@ public static class LanguageDescription
         {
             output.WriteLine();
             var slots = paradigm.Slots.Count == 0 ? "no inflection" : string.Join(", ", paradigm.Slots);
+            var processes = Processes(paradigm, @class, orthography);
             if (paradigm.Classes.Count == 1)
             {
-                output.WriteLine($"{paradigm.PartOfSpeech} paradigm: {slots}");
+                output.WriteLine($"{paradigm.PartOfSpeech} paradigm: {slots}{processes}");
             }
             else
             {
@@ -608,7 +596,7 @@ public static class LanguageDescription
                 {
                     output.WriteLine($"{paradigm.PartOfSpeech} paradigm: {slots}, in {paradigm.Classes.Count} {ClassName(paradigm)}s, {Sorting(paradigm.Classes)}");
                 }
-                output.WriteLine($"  {Ordinal(@class)} {ClassName(paradigm)}{(ClassOf(lexeme) == @class ? "" : ", on a word of another, since the vocabulary has none of its own")}:");
+                output.WriteLine($"  {Ordinal(@class)} {ClassName(paradigm)}{processes}{(ClassOf(lexeme) == @class ? "" : ", on a word of another, since the vocabulary has none of its own")}:");
             }
             foreach (var cell in paradigm.Cells)
             {
@@ -621,6 +609,45 @@ public static class LanguageDescription
                 output.WriteLine($"  {surface,-24} {gloss,-20}{stress}{(changed ? $" /{underlying}/" : "")}");
             }
         }
+    }
+
+    //a spelled marker as an affix shows it, with a hyphen on the side its stem goes, and a particle as it is
+    private static string Placed(ExponentPosition position, string spelled) => position switch
+    {
+        ExponentPosition.Prefix => $"{spelled}-",
+        ExponentPosition.Suffix => $"-{spelled}",
+        ExponentPosition.PrecedingParticle or ExponentPosition.FollowingParticle => spelled,
+        _ => throw new ArgumentOutOfRangeException(nameof(position), position, null),
+    };
+
+    //a spelled marker of a whole clause, with … for the clause it goes before or after
+    private static string AtClauseEdge(ExponentPosition position, string spelled) => position switch
+    {
+        ExponentPosition.Prefix => $"{spelled}-",
+        ExponentPosition.Suffix => $"-{spelled}",
+        ExponentPosition.PrecedingParticle => $"{spelled} …",
+        ExponentPosition.FollowingParticle => $"… {spelled}",
+        _ => throw new ArgumentOutOfRangeException(nameof(position), position, null),
+    };
+
+    /*
+      what a class's cells do to the stem besides their markers, as "; PL by ablaut (→a, a→e)": an
+      ablaut by the vowel it puts in the root and the one it puts in where the root has that one
+      already, and a mutation by each consonant it changes
+     */
+    private static string Processes(Paradigm paradigm, InflectionClass @class, Orthography orthography)
+    {
+        string Said(Process process) => process switch
+        {
+            Reduplication r => $"{(r.Extent == ReduplicationExtent.Full ? "full" : "partial")} reduplication {(r.Side == Side.Before ? "before" : "after")} the stem",
+            Ablaut a => a.Vowels.Values.GroupBy(v => v).MaxBy(g => g.Count())!.Key is var to
+                ? $"ablaut (→{orthography.Spell(to)}, {orthography.Spell(to)}→{orthography.Spell(a.Vowels[to])})"
+                : throw new InvalidOperationException("An ablaut maps every vowel."),
+            Mutation m => $"mutation ({string.Join(", ", m.Consonants.Select(c => $"{orthography.Spell(c.Key)}→{orthography.Spell(c.Value)}"))})",
+        };
+        var said = paradigm.Slots.SelectMany(s => s.Exponents).Where(e => e.Class == @class).SelectMany(e => e.Processes)
+            .Distinct().Select(p => $"{Grammeme.JoinGlosses(p.Grammemes)} by {Said(p)}").Distinct().ToList();
+        return said.Count == 0 ? "" : $"; {string.Join("; ", said)}";
     }
 
     private static string LeanOf(AlternationLean lean) => lean switch

@@ -455,6 +455,16 @@ internal static class SettingWrites
     };
 
     //the side of the possessed noun its affixes go on, which is a suffix's where it has none
+    //the first declension's: a later one's ablaut, as English strong verbs have theirs, is its class's own
+    public static ProcessKind PluralProcessOf(Paradigm nouns) =>
+        nouns.Slots.SelectMany(s => s.Exponents).Where(e => e.Class == InflectionClass.First && e.Values.Contains(Number.Plural)).SelectMany(e => e.Processes)
+            .Select(p => p switch
+            {
+                Reduplication => ProcessKind.Reduplication,
+                Ablaut => ProcessKind.Ablaut,
+                Mutation => ProcessKind.Mutation,
+            }).FirstOrDefault(ProcessKind.None);
+
     public static ExponentPosition PossessiveAffixesOf(Possession possession) =>
         possession.Agreement is { Side: Side.Before } ? ExponentPosition.Prefix : ExponentPosition.Suffix;
 
@@ -671,6 +681,7 @@ internal static class SettingWrites
         Affix a => a.Accent,
         Particle => AffixAccent.None,
         Modifier => throw new ArgumentException("A compound's modifier can't be a marker.", nameof(source)),
+        Reduplicant => throw new ArgumentException("A reduplicant can't be a marker.", nameof(source)),
     };
 
     //and back, for a root made from an affix: only an accent on its own vowel is one a root can store

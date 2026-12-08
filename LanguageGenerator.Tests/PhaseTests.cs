@@ -97,6 +97,7 @@ public class PhaseTests
             {
                 Affix a => a.Grammemes,
                 Particle p => p.Grammemes,
+                Reduplicant r => r.Grammemes,
                 Root or Modifier => [],
             }).Select(g => g.Gloss).Where(glosses.Contains).ToList();
             //a negation can have two markers, as French ne … pas does, so it counts once

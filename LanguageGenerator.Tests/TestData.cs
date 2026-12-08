@@ -40,9 +40,19 @@ internal static class Templates
     public static SyllableTemplate Onsetless { get; } = new(Slot.Vowel, Slot.Final);
 }
 
-//finding words in a realized sentence, by meaning or by root
+//finding words in a realized sentence, by meaning or by root, and the parts of their glosses
 internal static class Sentences
 {
+    //a gloss's parts, split at every boundary Leipzig marks: - . = ~ \ [ ], and between words
+    /*
+      what a word says besides its root, by gloss and sorted, whether by an affix, a copy of its
+      stem or a change to it, leaving out what it says by nothing
+     */
+    public static IReadOnlyList<string> ValuesSaid(Word word) =>
+        [.. word.Morphemes.Where(m => m.Value is not Root).Select(m => m.Gloss).Concat(word.Changes.Select(c => Grammeme.JoinGlosses(c.Grammemes))).SelectMany(GlossParts).Distinct().Order()];
+
+    public static string[] GlossParts(this string gloss) => gloss.Split('-', '.', '=', '~', '\\', '[', ']', ' ');
+
     public static int IndexOf(Rendering sentence, string meaning) => sentence.Words.ToList().FindIndex(w => w.Word.Root?.Meaning == meaning);
     public static int IndexOf(Rendering sentence, Root root) => sentence.Words.ToList().FindIndex(w => w.Word.Root == root);
 }

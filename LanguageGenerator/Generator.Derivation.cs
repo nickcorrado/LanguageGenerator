@@ -46,7 +46,7 @@ public static partial class Generator
      */
     private static double AgentAffixChance(MorphologicalProfile morphology) => morphology.Fusion switch
     {
-        Fusion.Concatenative => 0.85,
+        Fusion.Concatenative or Fusion.Ablaut => 0.85,
         Fusion.Mixed => 0.6,
         Fusion.Isolating => 0,
         _ => throw new ArgumentOutOfRangeException(nameof(morphology), morphology.Fusion, null),

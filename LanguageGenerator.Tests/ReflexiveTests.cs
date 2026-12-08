@@ -18,7 +18,7 @@ public class ReflexiveTests
 
     //the glosses of the word whose root means this, split into its morphemes' glosses
     private static IReadOnlyList<string> GlossesOf(Rendering sentence, string meaning) =>
-        [.. sentence.Words.Where(w => w.Group == sentence.Words.First(r => r.Word.Root?.Meaning == meaning).Group).SelectMany(w => w.Gloss.Split('-', '.', '=', '[', ']'))];
+        [.. sentence.Words.Where(w => w.Group == sentence.Words.First(r => r.Word.Root?.Meaning == meaning).Group).SelectMany(w => w.Gloss.GlossParts())];
 
     //the glosses of every word but those said with the verb whose root means this
     private static IReadOnlyList<string> AllBut(Rendering sentence, string verb)

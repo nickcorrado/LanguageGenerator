@@ -205,10 +205,12 @@ public record Language
     /// The classic three-way label, for display only, read off what the paradigms actually do.
     /// </summary>
     //analytic if markers stand alone, fusional if any marker expresses more than one category
-    //(person and number together don't count, since nearly every language fuses those)
+    //(person and number together don't count, since nearly every language fuses those), or if any
+    //changes the stem, as ablaut does, which is fusion of a marker with its host
     public MorphologicalType MorphologicalType =>
         MorphologicalProfile.Fusion == Fusion.Isolating ? MorphologicalType.Analytic
-        : Paradigms.All.SelectMany(p => p.Slots).Any(s => s.Categories.Count(c => !(c.Is<Number>() && s.Categories.Has<Person>())) > 1) ? MorphologicalType.Fusional
+        : Paradigms.All.SelectMany(p => p.Slots).Any(s => s.Categories.Count(c => !(c.Is<Number>() && s.Categories.Has<Person>())) > 1
+            || s.Exponents.Any(e => e.Processes.Any(p => p.Value is Ablaut or Mutation))) ? MorphologicalType.Fusional
         : MorphologicalType.Agglutinative;
 }
 
@@ -222,13 +224,16 @@ public enum MorphologicalType
 }
 
 /// <summary>
-/// Whether grammatical markers are bound to words or stand alone. Not to be confused with fusional
-/// morphology, which is about exponence.
+/// Whether grammatical markers are bound to words or stand alone, or change the word's stem, as
+/// ablaut does. Not to be confused with fusional morphology, which is about exponence.
 /// </summary>
-//WALS 20A
+//WALS 20A, whose values pairing tone with another strategy count as that strategy, since tone isn't modeled
 public enum Fusion
 {
     Concatenative,
+    //concatenative, with tense said by changing the stem's vowel as well, as Hebrew and Beja do,
+    //which WALS 20A calls ablaut/concatenative
+    Ablaut,
     Mixed,
     Isolating,
 }
@@ -302,14 +307,16 @@ public record ZeroMarking(bool Singular, bool CoreCase, bool Present, ThirdPerso
 }
 
 /// <summary>
-/// How a language builds words, along the dimensions typologists actually measure.
+/// How a language builds words, along the dimensions typologists actually measure, and whether it
+/// can mark a word by changing its first consonant, as Fula and the Celtic languages do, which
+/// nobody counts.
 /// </summary>
-public record MorphologicalProfile(Fusion Fusion, Exponence Exponence, Affixation Affixation, ZeroMarking ZeroMarking)
+public record MorphologicalProfile(Fusion Fusion, Exponence Exponence, Affixation Affixation, ZeroMarking ZeroMarking, ProductiveReduplication Reduplication, bool InitialMutation)
 {
     public override string ToString()
     {
         (bool Fused, string Name)[] pairs = [(Exponence.CaseWithNumber, "case+number"), (Exponence.TamWithAgreement, "TAM+agreement"), (Exponence.TenseWithAspect, "tense+aspect")];
         var fused = pairs.Where(p => p.Fused).Select(p => p.Name).ToList();
-        return $"{Fusion}, {Affixation}, fuses {(fused.Count == 0 ? "nothing" : string.Join(", ", fused))}, {ZeroMarking}";
+        return $"{Fusion}, {Affixation}, fuses {(fused.Count == 0 ? "nothing" : string.Join(", ", fused))}, {ZeroMarking}, reduplication {Reduplication}{(InitialMutation ? ", initial mutation" : "")}";
     }
 }

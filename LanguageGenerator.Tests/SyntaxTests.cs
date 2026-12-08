@@ -14,10 +14,10 @@ public class SyntaxTests
         Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Doing("see", BareNoun("dog", Number.Plural)), BareNoun("person", Number.Singular), [], []), Tense.Present, null, false), "the person sees the dogs");
 
     //every gloss label in the sentence, including covert ones in brackets
-    private static HashSet<string> Glosses(Rendering sentence) => [.. sentence.Words.SelectMany(w => w.Gloss.Split('-', '.', '[', ']'))];
+    private static HashSet<string> Glosses(Rendering sentence) => [.. sentence.Words.SelectMany(w => w.Gloss.GlossParts())];
 
     private static int Position(Rendering sentence, string meaning) =>
-        sentence.Words.ToList().FindIndex(w => w.Gloss.Split('-', '.', '[', ']').Contains(meaning));
+        sentence.Words.ToList().FindIndex(w => w.Gloss.GlossParts().Contains(meaning));
 
     private static bool HasCategory(Paradigm paradigm, string category) =>
         paradigm.Categories.Any(c => c.Name == category);

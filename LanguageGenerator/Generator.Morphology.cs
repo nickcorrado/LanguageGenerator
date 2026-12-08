@@ -5,13 +5,15 @@ public static partial class Generator
 {
     /*
       case and number particles on nouns behave like adpositions, so they follow the same
-      directionality. The classes are drawn after the rest, so that the first class's exponents are
-      what the paradigm would have with no classes at all
+      directionality. What the plural does to the stem is drawn next, and the classes after the
+      rest, so that the first class's exponents are what the paradigm would have with no classes
+      at all
      */
     public static Paradigm GenerateNounParadigm(Random rand, MorphologicalProfile morphology, WordOrder wordOrder, MorphosyntacticAlignment alignment, IReadOnlyList<Case> cases,
         IReadOnlyList<Localization> localizations, GenderSystem genders, Phonology phonology)
     {
         var paradigm = GenerateParadigm(rand, PartOfSpeech.Noun, SelectNounCategories(rand, alignment, cases, localizations), morphology, wordOrder.AdpositionalPhraseDirectionality, phonology);
+        paradigm = Processed(rand, paradigm, SelectPluralProcess(rand, paradigm, morphology, phonology), stemChangeReplaces: false);
         return Classed(rand, paradigm, SelectClasses(rand, paradigm, genders.Values, phonology), phonology);
     }
 
@@ -19,8 +21,189 @@ public static partial class Generator
     public static Paradigm GenerateVerbParadigm(Random rand, MorphologicalProfile morphology, WordOrder wordOrder, Phonology phonology)
     {
         var paradigm = GenerateParadigm(rand, PartOfSpeech.Verb, SelectVerbCategories(rand), morphology, wordOrder.VerbPhraseDirectionality, phonology);
+        paradigm = Processed(rand, paradigm, SelectVerbProcesses(rand, paradigm, morphology, phonology), stemChangeReplaces: true);
         return Classed(rand, paradigm, SelectClasses(rand, paradigm, [], phonology), phonology);
     }
+
+    /*
+      what the plural does to the stem besides its marker, if anything, as guesses after WALS 33A,
+      which finds 8 of 1066 languages marking the plural mainly by reduplication, 6 by a change to
+      the stem and 60 by several means, as German Gäst-e changes the stem and adds a suffix: a
+      mutation most of the time where the language has one, since number is what Fula's marks; an
+      ablaut half the time where tense is said by one, as Arabic's and Beja's broken plurals are;
+      and otherwise either rarely
+     */
+    private static IReadOnlyDictionary<Grammeme, Process> SelectPluralProcess(Random rand, Paradigm paradigm, MorphologicalProfile morphology, Phonology phonology)
+    {
+        if (!paradigm.Categories.Any(c => c.Values.Contains(Number.Plural)))
+        {
+            return new Dictionary<Grammeme, Process>();
+        }
+        var kind = morphology.InitialMutation && rand.NextDouble() < 0.8 ? ProcessKind.Mutation
+            : morphology.Fusion == Fusion.Ablaut && rand.NextDouble() < 0.5 ? ProcessKind.Ablaut
+            : morphology.Reduplication != ProductiveReduplication.None && rand.NextDouble() < 0.01 ? ProcessKind.Reduplication
+            : rand.NextDouble() < 0.006 ? ProcessKind.Ablaut
+            : ProcessKind.None;
+        return kind switch
+        {
+            ProcessKind.None => new Dictionary<Grammeme, Process>(),
+            ProcessKind.Reduplication => new Dictionary<Grammeme, Process> { [Number.Plural] = ReduplicationFor(rand, morphology.Reduplication, [Number.Plural]) },
+            ProcessKind.Ablaut => Ablauts(rand, phonology, [Number.Plural]),
+            ProcessKind.Mutation => MutationFor(rand, phonology, [Number.Plural]) is { } mutation
+                ? new Dictionary<Grammeme, Process> { [Number.Plural] = mutation }
+                : new Dictionary<Grammeme, Process>(),
+            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
+        };
+    }
+
+    /*
+      a language whose tense is said by ablaut, as Hebrew's is, says every tense but the present by
+      one, or its perfective where it has no tense, as Arabic's perfect is; and one with
+      reduplication says its imperfective by it some of the time, a guess, as Rubino finds aspect,
+      continued or repeated action, among what reduplication says of verbs
+     */
+    private static IReadOnlyDictionary<Grammeme, Process> SelectVerbProcesses(Random rand, Paradigm paradigm, MorphologicalProfile morphology, Phonology phonology)
+    {
+        var processes = new Dictionary<Grammeme, Process>();
+        if (morphology.Fusion == Fusion.Ablaut)
+        {
+            foreach (var (value, ablaut) in Ablauts(rand, phonology, AblautValues(paradigm)))
+            {
+                processes[value] = ablaut;
+            }
+        }
+        if (morphology.Reduplication != ProductiveReduplication.None && paradigm.Categories.Has<Viewpoint>() && rand.NextDouble() < 0.15)
+        {
+            processes[Viewpoint.Imperfective] = ReduplicationFor(rand, morphology.Reduplication, [Viewpoint.Imperfective]);
+        }
+        return processes;
+    }
+
+    //the values an ablaut says where it says any: a noun's plural, and a verb's tenses but the present or, with no tense, its perfective
+    private static IReadOnlyList<Grammeme> AblautValues(Paradigm paradigm) => paradigm.PartOfSpeech switch
+    {
+        PartOfSpeech.Noun => paradigm.Categories.Any(c => c.Values.Contains(Number.Plural)) ? [Number.Plural] : [],
+        PartOfSpeech.Verb => paradigm.Categories.FirstOrDefault(c => c.Is<Tense>()) is { } tense ? [.. tense.Values.Where(v => v != Tense.Present)]
+            : paradigm.Categories.Has<Viewpoint>() ? [Viewpoint.Perfective]
+            : [],
+        _ => throw new ArgumentException($"A {paradigm.PartOfSpeech} paradigm has no values an ablaut says.", nameof(paradigm)),
+    };
+
+    //partial reduplication more often than full where both are productive, and before the stem more
+    //often than after it, as Rubino finds copies most often at the start of their base: both guesses
+    private static Reduplication ReduplicationFor(Random rand, ProductiveReduplication productive, IReadOnlyList<Grammeme> grammemes) => productive switch
+    {
+        ProductiveReduplication.FullOnly => new(rand.NextDouble() < 0.8 ? Side.Before : Side.After, ReduplicationExtent.Full, grammemes),
+        ProductiveReduplication.FullAndPartial => new(rand.NextDouble() < 0.8 ? Side.Before : Side.After, rand.NextDouble() < 0.6 ? ReduplicationExtent.Partial : ReduplicationExtent.Full, grammemes),
+        ProductiveReduplication.None => throw new ArgumentException("A language without reduplication can't say anything by it.", nameof(productive)),
+        _ => throw new ArgumentOutOfRangeException(nameof(productive), productive, null),
+    };
+
+    /*
+      an ablaut for each of these values, each putting a vowel of its own in the root, commoner
+      vowels likelier, and another where the root already has that one, which is none of the
+      others' vowels, so each value's form differs from every other's and from the plain root's. A
+      long vowel or a diphthong becomes the long one where the language has it. None where the
+      language has too few vowels for that
+     */
+    private static Dictionary<Grammeme, Process> Ablauts(Random rand, Phonology phonology, IReadOnlyList<Grammeme> values)
+    {
+        var plain = phonology.Vowels.Where(v => !v.Long && !v.IsDiphthong).ToList();
+        if (values.Count == 0 || plain.Count < values.Count + 1)
+        {
+            return [];
+        }
+        Vowel Draw(IReadOnlyList<Vowel> taken)
+        {
+            var left = plain.Except(taken).ToList();
+            return left[Sampling.TruncatedGeometric(rand, left.Count, phonology.Dropoff.Vowels)];
+        }
+        var targets = new List<Vowel>();
+        foreach (var _ in values)
+        {
+            targets.Add(Draw(targets));
+        }
+        return values.Select((value, i) =>
+        {
+            var otherwise = Draw(targets);
+            var vowels = phonology.Vowels.ToDictionary(v => v, v =>
+            {
+                var quality = v.IsDiphthong ? v.Start! : v.Long ? v.Shortened! : v;
+                var to = quality == targets[i] ? otherwise : targets[i];
+                return v.Heavy && to.Lengthened is { } longer && phonology.Vowels.Contains(longer) ? longer : to;
+            });
+            return (Value: value, Ablaut: (Process)new Ablaut(vowels, [value]));
+        }).ToDictionary(a => a.Value, a => a.Ablaut);
+    }
+
+    /*
+      a mutation of a stem's first consonant: voicing, as Welsh's soft mutation makes p, t and k b,
+      d and g; spirantization, as Fula's plural makes p f; nasalization, as Welsh's nasal mutation
+      makes p m; or hardening, as Fula's singular makes f p. Each changes the consonants the
+      language has a counterpart for, and one is drawn among those that change two or more, at even
+      odds, a guess, or none where none does
+     */
+    private static Mutation? MutationFor(Random rand, Phonology phonology, IReadOnlyList<Grammeme> grammemes)
+    {
+        Func<Consonant, Consonant?>[] kinds =
+        [
+            c => c.IsObstruent && !c.Voiced ? c.With(voiced: true) : null,
+            c => c.Manner == ConsonantManner.Plosive ? c.With(manner: ConsonantManner.Fricative) : null,
+            c => c.Manner == ConsonantManner.Plosive ? c.With(manner: ConsonantManner.Nasal, voiced: true) : null,
+            c => c.Manner == ConsonantManner.Fricative ? c.With(manner: ConsonantManner.Plosive) : null,
+        ];
+        var mutations = kinds.Select(kind => phonology.Consonants.Select(c => (From: c, To: kind(c))).Where(m => m.To is { } to && phonology.Consonants.Contains(to))
+            .ToDictionary(m => m.From, m => m.To!)).Where(m => m.Count >= 2).ToList();
+        return mutations.Count == 0 ? null : new Mutation(mutations[rand.Next(mutations.Count)], grammemes);
+    }
+
+    /*
+      the paradigm with each of these values said by its process too, in every cell with the value:
+      where it has a slot of its own, a reduplication takes the place of its marker, as Indonesian
+      rumah-rumah 'houses' has nothing but the copy, and so does an ablaut where ablauts replace
+      markers, as Hebrew's tense has none apart from its stem, or half the time otherwise, as English
+      sang has no suffix but German Gäst-e keeps one. A mutation never does, as Fula's plural keeps
+      its suffix, since it leaves every word starting with a sound it doesn't change unmarked, as
+      Welsh words starting with n never mutate. In a slot it's fused in, the cell keeps its marker
+      for the rest, as Latin cu-curr-ī keeps its ending
+     */
+    private static Paradigm Processed(Random rand, Paradigm paradigm, IReadOnlyDictionary<Grammeme, Process> processes, bool stemChangeReplaces)
+    {
+        var replaced = processes.Where(p => Replaces(rand, p.Value, stemChangeReplaces)).Select(p => p.Key).ToHashSet();
+        var slots = paradigm.Slots.Select(slot => new ExponentSlot
+        {
+            Categories = slot.Categories,
+            Position = slot.Position,
+            Exponents = WithProcesses(slot, slot.Exponents, processes, replaced),
+        }).ToList();
+        return new Paradigm { PartOfSpeech = paradigm.PartOfSpeech, Categories = paradigm.Categories, Slots = slots, Classes = paradigm.Classes };
+    }
+
+    private static bool Replaces(Random rand, Process process, bool ablautReplaces) => process switch
+    {
+        Reduplication => true,
+        Ablaut => ablautReplaces || rand.NextDouble() < 0.5,
+        Mutation => false,
+    };
+
+    private static List<CellExponent> WithProcesses(ExponentSlot slot, IEnumerable<CellExponent> cells, IReadOnlyDictionary<Grammeme, Process> processes, IReadOnlySet<Grammeme> replaced) =>
+    [
+        .. cells.Select(cell => cell.Values.Where(processes.ContainsKey).ToList() is { Count: > 0 } said
+            ? cell with
+            {
+                Exponent = slot.Categories.Count == 1 && said.Any(replaced.Contains) ? Zero(slot.Position, cell.Values) : cell.Exponent,
+                Processes = [.. cell.Processes, .. said.Select(v => processes[v])],
+            }
+            : cell),
+    ];
+
+    //a marker with no form, which only glosses what it says
+    private static Morpheme Zero(ExponentPosition position, IReadOnlyList<Grammeme> values) => position switch
+    {
+        ExponentPosition.Prefix or ExponentPosition.Suffix => new Affix([], values, AffixAccent.None),
+        ExponentPosition.PrecedingParticle or ExponentPosition.FollowingParticle => new Particle([], values),
+        _ => throw new ArgumentOutOfRangeException(nameof(position), position, null),
+    };
 
     /*
       how many classes a paradigm has is a guess, since nobody counts them in a way that sets odds,
@@ -78,17 +261,26 @@ public static partial class Generator
       each overt affix's cell at even odds and at least one, a guess, and shares the first's in the
       rest, as Latin's third and fourth declensions share the dative and ablative plural -ibus. A
       zero stays zero in every class, as the rules for zero marking say, and a particle is the same
-      in every class
+      in every class. Where the first class says its plural or its tenses without an ablaut, a
+      class after it does with one some of the time, a guess, as English strong verbs say the
+      past by their vowel where the rest take -ed, with its marker or without, and then needs no
+      affix of its own to be a class apart
      */
     public static Paradigm Classed(Random rand, Paradigm paradigm, InflectionClasses classes, Phonology phonology)
     {
         var overt = paradigm.Slots.SelectMany((slot, i) => slot.Position is ExponentPosition.Prefix or ExponentPosition.Suffix
             ? slot.Exponents.Select((e, j) => (Slot: i, Cell: j, e.Exponent)).Where(e => e.Exponent.Form.Count > 0).Select(e => (e.Slot, e.Cell))
             : []).ToList();
-        var own = classes.All.Skip(1).ToDictionary(c => c, _ =>
+        var ablautValues = AblautValues(paradigm);
+        var free = ablautValues.Count > 0 && !paradigm.Slots.Any(s => s.Exponents.Any(e => e.Processes.Count > 0 && e.Values.Any(ablautValues.Contains)));
+        var ablauts = classes.All.Skip(1).ToDictionary(c => c, _ => free && rand.NextDouble() < ClassAblautChance
+            ? Ablauts(rand, phonology, ablautValues) : new Dictionary<Grammeme, Process>());
+        var replaced = classes.All.Skip(1).ToDictionary(c => c, c => ablauts[c].Where(a => Replaces(rand, a.Value, ablautReplaces: false)).Select(a => a.Key).ToHashSet());
+        var own = classes.All.Skip(1).ToDictionary(c => c, c =>
         {
-            var cells = overt.Where(_ => rand.NextDouble() < 0.5).ToHashSet();
-            return cells.Count > 0 ? cells : [overt[rand.Next(overt.Count)]];
+            var cells = overt.Where(_ => rand.NextDouble() < 0.5)
+                .Where(cell => !paradigm.Slots[cell.Slot].Exponents[cell.Cell].Values.Any(ablauts[c].ContainsKey)).ToHashSet();
+            return cells.Count > 0 || ablauts[c].Count > 0 ? cells : [overt[rand.Next(overt.Count)]];
         });
         var slots = paradigm.Slots.Select((slot, i) =>
         {
@@ -98,17 +290,22 @@ public static partial class Generator
                 forms.Take(exponent.Exponent.Form);
             }
             var first = slot.Exponents;
-            List<(InflectionClass, IReadOnlyList<Grammeme>, Morpheme)> exponents = [.. first];
+            List<CellExponent> exponents = [.. first];
             foreach (var @class in classes.All.Skip(1))
             {
-                exponents.AddRange(first.Select((e, j) => (@class, e.Values, own[@class].Contains((i, j))
-                    ? (Morpheme)CoinAffix(rand, phonology, DrawExponentForm(rand, phonology, forms, bare: rand.NextDouble() < 0.3), e.Values)
-                    : e.Exponent)));
+                var cells = first.Select((e, j) => e with
+                {
+                    Class = @class,
+                    Exponent = own[@class].Contains((i, j)) ? CoinAffix(rand, phonology, DrawExponentForm(rand, phonology, forms, bare: rand.NextDouble() < 0.3), e.Values) : e.Exponent,
+                });
+                exponents.AddRange(WithProcesses(slot, cells, ablauts[@class], replaced[@class]));
             }
             return new ExponentSlot { Categories = slot.Categories, Position = slot.Position, Exponents = exponents };
         }).ToList();
         return new Paradigm { PartOfSpeech = paradigm.PartOfSpeech, Categories = paradigm.Categories, Slots = slots, Classes = classes };
     }
+
+    private const double ClassAblautChance = 0.15;
 
     /*
       innermost first: number sits closer to the root than case, as it overwhelmingly does.
@@ -176,7 +373,7 @@ public static partial class Generator
     //how often a new marker is a separate word rather than an affix
     private static double ParticleChance(MorphologicalProfile morphology) => morphology.Fusion switch
     {
-        Fusion.Concatenative => 0,
+        Fusion.Concatenative or Fusion.Ablaut => 0,
         Fusion.Mixed => 0.5,
         Fusion.Isolating => 1,
         _ => throw new ArgumentOutOfRangeException(nameof(morphology), morphology.Fusion, null),
@@ -232,22 +429,22 @@ public static partial class Generator
       leaves unmarked. Other forms are kept distinct within a slot where possible; if the phonology
       keeps producing repeats, the syncretism is allowed
      */
-    private static List<(InflectionClass Class, IReadOnlyList<Grammeme> Values, Morpheme Exponent)> GenerateExponents(Random rand, IReadOnlyList<InflectionalCategory> categories, ExponentPosition position, ZeroMarking zeroMarking, Phonology phonology)
+    private static List<CellExponent> GenerateExponents(Random rand, IReadOnlyList<InflectionalCategory> categories, ExponentPosition position, ZeroMarking zeroMarking, Phonology phonology)
     {
-        var exponents = new List<(InflectionClass, IReadOnlyList<Grammeme>, Morpheme)>();
+        var exponents = new List<CellExponent>();
         var forms = new DistinctForms();
         foreach (var values in Paradigm.Combinations(categories))
         {
             if (zeroMarking.IsZero(values))
             {
-                exponents.Add((InflectionClass.First, values, position is ExponentPosition.Prefix or ExponentPosition.Suffix ? new Affix([], values, AffixAccent.None) : new Particle([], values)));
+                exponents.Add(new(InflectionClass.First, values, Zero(position, values), []));
                 continue;
             }
             //particles are words of their own, so they're always a whole syllable
             var bare = position is ExponentPosition.Prefix or ExponentPosition.Suffix && rand.NextDouble() < 0.3;
             var form = DrawExponentForm(rand, phonology, forms, bare);
             Morpheme exponent = position is ExponentPosition.Prefix or ExponentPosition.Suffix ? CoinAffix(rand, phonology, form, values) : new Particle(form, values);
-            exponents.Add((InflectionClass.First, values, exponent));
+            exponents.Add(new(InflectionClass.First, values, exponent, []));
         }
         return exponents;
     }
@@ -264,22 +461,36 @@ public static partial class Generator
     /*
        https://wals.info/combinations/20A_83A: fusion by the order of object and verb. Isolating
       morphology is far commoner in VO languages; the OV counts are small, but 26A's languages with
-      little affixation lean the same way (35 OV to 100 VO). Neither tone nor ablaut is modeled, so
-      values pairing one with another strategy count as that strategy, and the exclusively tonal
-      languages are left out, as are those with no dominant order
+      little affixation lean the same way (35 OV to 100 VO). Tone isn't modeled, so values pairing
+      it with another strategy count as that strategy, and the exclusively tonal languages are left
+      out, as are those with no dominant order. Ablaut/concatenative is Beja among OV languages and
+      Egyptian Arabic, Middle Atlas Berber and Hebrew among VO ones
      */
     private static readonly (Fusion Value, int Languages)[] ObjectVerbFusionCounts =
     [
-        (Fusion.Concatenative, 70 + 1 + 0),
+        (Fusion.Concatenative, 70 + 0),
+        (Fusion.Ablaut, 1),
         (Fusion.Mixed, 5),
         (Fusion.Isolating, 3 + 0),
     ];
     private static readonly (Fusion Value, int Languages)[] VerbObjectFusionCounts =
     [
-        (Fusion.Concatenative, 38 + 3 + 2),
+        (Fusion.Concatenative, 38 + 2),
+        (Fusion.Ablaut, 3),
         (Fusion.Mixed, 7),
         (Fusion.Isolating, 12 + 1),
     ];
+
+    // https://wals.info/feature/27A, of 368 languages
+    private static readonly (ProductiveReduplication Value, int Languages)[] ReduplicationCounts =
+    [
+        (ProductiveReduplication.None, 55),
+        (ProductiveReduplication.FullOnly, 35),
+        (ProductiveReduplication.FullAndPartial, 278),
+    ];
+
+    //a guess: the Celtic languages, Fula, Nivkh and a few in West Africa mark words by their first consonant
+    private const double InitialMutationChance = 0.03;
 
     /*
        https://wals.info/combinations/26A_83A: affixation by the order of object and verb, which makes
@@ -326,7 +537,9 @@ public static partial class Generator
             Singular: rand.NextDouble() < 0.9,
             CoreCase: rand.NextDouble() < 0.8,
             Present: rand.NextDouble() < 0.6,
-            ThirdPerson: Sampling.Categorical(rand, ThirdPersonZeroCounts)));
+            ThirdPerson: Sampling.Categorical(rand, ThirdPersonZeroCounts)),
+        Sampling.Categorical(rand, ReduplicationCounts),
+        rand.NextDouble() < InitialMutationChance);
 
     /*
        https://wals.info/feature/103A, among the 284 languages with person marking on verbs. The 21

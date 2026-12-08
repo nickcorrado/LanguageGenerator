@@ -134,7 +134,7 @@ public class AdverbTests
                 var sentence = Realized(l, s);
                 Assert.Equal(side, Intensifier(l, sentence, "big"));
                 //where the phrase's affixes go on its edge, 'very' can be the edge
-                Assert.Contains("INTS", sentence.Words[IndexOf(sentence, "big") + side].Gloss.Split('-', '.'));
+                Assert.Contains("INTS", sentence.Words[IndexOf(sentence, "big") + side].Gloss.GlossParts());
             });
             Assert.DoesNotContain(Realized(l, DogIsBig).Words, w => w.Gloss == "INTS");
         });

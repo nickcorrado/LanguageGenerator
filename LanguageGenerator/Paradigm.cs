@@ -33,10 +33,10 @@ public enum Tenses
 }
 
 /// <summary>
-/// Where a marker of grammatical features, its exponent, goes relative to the word it marks.
+/// Where a marker of grammatical features, its exponent, goes relative to the word it marks: an
+/// affix on it or a particle beside it, before it or after it.
 /// </summary>
-//Gender's and Possession's Agree take anything but Prefix as Suffix, and Commands puts any value it
-//doesn't name after the verb as a particle, so a new value needs them changed too
+//what a paradigm's cell does to the stem besides, as reduplication and ablaut do, is a Process
 public enum ExponentPosition
 {
     Prefix,
@@ -152,18 +152,28 @@ public record LexicalClasses(int Count, int Seed)
         new(Sampling.Categorical(Sampling.For(Seed, $"class {meaning}"), [.. Weights.Take(Count).Select((w, i) => (i + 1, w))]));
 }
 
+/// <summary>
+/// What one cell of a slot is in one class: its marker, an affix or a particle with no form at all
+/// where the cell is unmarked, and anything it does to the stem besides, as English sang is sing
+/// with its vowel changed and German Gäst-e is Gast with its vowel changed and a suffix.
+/// </summary>
+public record CellExponent(InflectionClass Class, IReadOnlyList<Grammeme> Values, Morpheme Exponent, IReadOnlyList<Process> Processes);
+
 /// <summary>One place where a word's features are expressed.</summary>
 //a slot covering several categories is fusional: each of its exponents expresses a whole
 //combination of their values at once
 public class ExponentSlot
 {
     public required IReadOnlyList<InflectionalCategory> Categories { get; init; }
+    /// <summary>Where its markers go: every one of them is an affix or a particle, on one side.</summary>
     public required ExponentPosition Position { get; init; }
     /// <summary>One exponent for every combination of the categories' values in every class of the paradigm.</summary>
-    public required IReadOnlyList<(InflectionClass Class, IReadOnlyList<Grammeme> Values, Morpheme Exponent)> Exponents { get; init; }
+    public required IReadOnlyList<CellExponent> Exponents { get; init; }
 
-    public Morpheme ExponentFor(InflectionClass @class, IReadOnlyList<Grammeme> features) =>
-        Exponents.First(e => e.Class == @class && e.Values.All(features.Contains)).Exponent;
+    public CellExponent CellFor(InflectionClass @class, IReadOnlyList<Grammeme> features) =>
+        Exponents.First(e => e.Class == @class && e.Values.All(features.Contains));
+
+    public Morpheme ExponentFor(InflectionClass @class, IReadOnlyList<Grammeme> features) => CellFor(@class, features).Exponent;
 
     public override string ToString() => $"{Position} ({string.Join(" + ", Categories.Select(c => c.Name))})";
 }
@@ -229,22 +239,46 @@ public class Paradigm
 
         List<Morpheme> morphemes = [.. lexeme.Stem.Morphemes];
         var covert = new List<Grammeme>();
+        var changes = new List<StemChange>();
         var before = new List<Word>();
         var after = new List<Word>();
-        //each slot goes outside the ones before it
+        //each slot goes outside the ones before it, and a copy of the stem inside its slot's marker
         foreach (var slot in Slots)
         {
-            var exponent = slot.ExponentFor(@class, features);
-            //a zero exponent adds nothing to say, only features to gloss
+            var cell = slot.CellFor(@class, features);
+            foreach (var process in cell.Processes)
+            {
+                switch (process)
+                {
+                    case Reduplication reduplication when reduplication.Side == Side.Before:
+                        morphemes.Insert(0, reduplication.Of(lexeme.Stem));
+                        break;
+                    case Reduplication reduplication:
+                        morphemes.Add(reduplication.Of(lexeme.Stem));
+                        break;
+                    case Ablaut ablaut:
+                        changes.Add(ablaut);
+                        break;
+                    case Mutation mutation:
+                        changes.Add(mutation);
+                        break;
+                }
+            }
+            var exponent = cell.Exponent;
+            //a zero exponent adds nothing to say, only features to gloss, unless its process says them
             if (exponent.Form.Count == 0)
             {
-                covert.AddRange(exponent switch
+                if (cell.Processes.Count == 0)
                 {
-                    Affix a => a.Grammemes,
-                    Particle p => p.Grammemes,
-                    Root => [],
-                    Modifier => throw new InvalidOperationException("A compound's modifier can't be an exponent."),
-                });
+                    covert.AddRange(exponent switch
+                    {
+                        Affix a => a.Grammemes,
+                        Particle p => p.Grammemes,
+                        Root => [],
+                        Modifier => throw new InvalidOperationException("A compound's modifier can't be an exponent."),
+                        Reduplicant => throw new InvalidOperationException("A reduplicant is made by a cell's process, never its exponent."),
+                    });
+                }
                 continue;
             }
             switch (slot.Position)
@@ -263,6 +297,6 @@ public class Paradigm
                     break;
             }
         }
-        return [.. before, new Word(morphemes, covert), .. after];
+        return [.. before, new Word(morphemes, covert) { Changes = changes }, .. after];
     }
 }

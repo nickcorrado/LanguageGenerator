@@ -15,7 +15,7 @@ public class SpatialTests
 
     private static ClauseFormatException Error(string gloss) => Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse($"x\n  {gloss}"));
 
-    private static string[] Glosses(Rendering sentence) => string.Join(" ", sentence.Words.Select(w => w.Gloss)).Split('-', '.', ' ', '[', ']');
+    private static string[] Glosses(Rendering sentence) => string.Join(" ", sentence.Words.Select(w => w.Gloss)).GlossParts();
 
     [Theory]
     [InlineData("goal.in", Role.Goal, Configuration.In)]

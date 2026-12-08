@@ -30,6 +30,6 @@ public class EndonymTests
             && l.Paradigms.Nouns.Slots.Any(s => s.Categories.Has<Number>() && s.Position is ExponentPosition.Prefix or ExponentPosition.Suffix)).ToList();
 
         Assert.NotEmpty(marking);
-        Assert.All(marking, l => Assert.Contains("PL", l.Endonym.Gloss.Split('-', '.', '[', ']')));
+        Assert.All(marking, l => Assert.Contains("PL", l.Endonym.Gloss.GlossParts()));
     }
 }

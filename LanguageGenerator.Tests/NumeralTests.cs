@@ -127,7 +127,7 @@ public class NumeralTests
         var sentence = Syntax.Realize(decimalLanguage, Hearers.Familiar, Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("dog", Number.Plural, [], 37, null, null, null, null), null, new Unregarded()), [], []), Tense.Past, Viewpoint.Perfective, false), "x");
 
         //a language that marks the noun phrase at its edge can put the marking on a numeral, as in ten-PL-NOM
-        var glosses = sentence.Words.SelectMany(w => w.Gloss.Split('-', '[', ']')).Where(g => g is "three" or "ten" or "seven").ToList();
+        var glosses = sentence.Words.SelectMany(w => w.Gloss.GlossParts()).Where(g => g is "three" or "ten" or "seven").ToList();
         Assert.Equal(decimalLanguage.Numerals.LargestFirst ? ["three", "ten", "seven"] : ["seven", "three", "ten"], glosses);
     }
 
