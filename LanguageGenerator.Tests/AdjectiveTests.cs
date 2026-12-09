@@ -6,7 +6,7 @@ namespace LanguageGenerator.Tests;
 
 public class AdjectiveTests
 {
-    private static readonly NounPhrase BigOldDogs = new NounPhrase(new Noun("dog", Number.Plural, [new("big", null), new("old", null)], null, null, null, null, null), null, new Unregarded());
+    private static readonly NounPhrase BigOldDogs = new NounPhrase(new Noun("dog", Number.Plural, [new("big", null), new("old(aged)", null)], null, null, null, null, null), null, new Unregarded());
 
     private static Rendering Sleep(Language l, NounPhrase subject) =>
         Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Doing("sleep", null), subject, [], []), Tense.Present, null, false), "the big old dogs are sleeping");

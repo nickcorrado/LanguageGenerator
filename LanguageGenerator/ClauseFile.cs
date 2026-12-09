@@ -639,6 +639,11 @@ public static class ClauseFile
         said = new Spoken(roles.Hearer, addressee);
         var standard = roles.Standard;
         var copula = CopulaOf(verb, roles);
+        //a copula says what its subject is with a word of the grammar's own, so it names no meaning
+        if (copula is null)
+        {
+            CheckMeaning(verb, PartOfSpeech.Verb, number);
+        }
         if (roles.Arguments.ContainsKey("agent") && !features.Passive)
         {
             throw new ClauseFormatException($"Only a passive verb takes an agent:, as in {verb}.PASS subject:light agent:figure for 'the light is {verb}ed by a figure'.", number);
@@ -1841,7 +1846,7 @@ public static class ClauseFile
         Grade? grade = features.Contains(Degree.Comparative) ? new Comparative(null, intensive ? new Much() : (Differential?)null)
             : intensive ? new Intensified()
             : (Grade?)null;
-        return new Adjective(meaning, grade);
+        return new Adjective(CheckMeaning(meaning, PartOfSpeech.Adjective, number), grade);
     }
 
     //how something is done, as an adjective: manner:careful is 'carefully', and manner:slow.INTS
@@ -2037,7 +2042,7 @@ public static class ClauseFile
         {
             throw new ClauseFormatException($"'{meaning}' can't take {features[0].Gloss}: an adverb takes no glosses. For 'very slowly', write manner:slow.INTS.", number);
         }
-        return new Adverb(meaning, kind);
+        return new Adverb(CheckMeaning(meaning, PartOfSpeech.Adverb, number), kind);
     }
 
     //a word, a noun phrase or a coordination; a clause in brackets is only ever an object, which
@@ -2140,7 +2145,7 @@ public static class ClauseFile
                     throw new ClauseFormatException($"'{noun}' can't take {feature.Gloss} ({feature.Name}) yet: nouns have only number, definiteness and a demonstrative.", number);
             }
         }
-        return new NounPhrase(new Noun(noun, count ?? Number.Singular, [], null, null, null, determiner, null), null, new Unregarded());
+        return new NounPhrase(new Noun(CheckMeaning(noun, PartOfSpeech.Noun, number), count ?? Number.Singular, [], null, null, null, determiner, null), null, new Unregarded());
 
         ClauseFormatException BothDeterminers(Definiteness article) =>
             new($"'{noun}' takes a demonstrative or {article.Gloss}, not both: a demonstrative already makes it definite.", number);
@@ -2240,6 +2245,23 @@ public static class ClauseFile
             throw new ClauseFormatException($"'{word}' isn't a name: a name is one word, letters with hyphens or apostrophes between them, as Jean-Luc and O'Brien are.", number);
         }
         return new Name(word);
+    }
+
+    /*
+      a word's meaning as this part of speech, which has to be one the word can have: one of its
+      senses where it has more than one, as day(not-night) is, and otherwise the word alone
+     */
+    internal static string CheckMeaning(string meaning, PartOfSpeech partOfSpeech, int number)
+    {
+        try
+        {
+            Concepts.Clics.MeaningOf(meaning, partOfSpeech);
+        }
+        catch (FormatException e)
+        {
+            throw new ClauseFormatException(e.Message, number);
+        }
+        return meaning;
     }
 
     //a meaning and the glosses after it, as in dog.PL. Case doesn't matter in a meaning, so dog and

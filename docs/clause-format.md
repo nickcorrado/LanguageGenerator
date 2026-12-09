@@ -11,6 +11,10 @@ The verb comes first, then its arguments as `role:noun`. A line with no verb is 
 
 Words are English meanings, whatever their case, which the language coins roots for as needed, but a word with a capital where a noun goes is a [name](#names).
 
+### Words
+
+A word means its commonest English sense, and another sense is written as a word that says it, as `shore` for the bank of a river. Some words have senses that languages often say with words of their own, and those take their sense in parentheses right after them, before any glosses, with hyphens for spaces, as Concepticon writes them: `day(not-night).PL` and `day(24-hours)`, `old(aged)` and `old(used)`, `think(reflect)` and `think(believe)`. A word that has a sense marked by nothing, as `hair` beside `hair(head)` and `hair(body)`, is that sense bare, and one with only marked senses always takes one, so a bare `day` is an error that lists them. A word's part of speech decides, so a noun's `smoke` is the smoke itself and a verb's the smoking. The words with senses are the nouns, verbs and adjectives Concepticon tells apart that CLICS counts colexifications of (see [Colexification](phonology.md#colexification)), and the glosser's prompt lists them. A verb that Concepticon tells apart only by whether it takes an object, as *boil*, is one word here, which takes `CAUS` or `REFL`. A verb saying what its subject is, as `smell  adjective:good` does, is the grammar's own word and takes no sense, but `smell(perceive)` with an object and `smell(stink)` with nothing are verbs like any other. A noun or verb file names a word as its clauses do.
+
 Features left out take their unmarked values: present, imperfective, singular, and exclusive for 'we'. A value the language doesn't distinguish falls back on the nearest one it does, so a dual becomes a plural in a language without one.
 
 Anything the generator can't express yet, like a superlative, is an error naming the line, never silently dropped.

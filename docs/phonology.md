@@ -135,6 +135,8 @@ Any meaning has a word: asking for one the language has no word for yet coins a 
 
 The words a language has whatever a text says are its lexicon: a few basic words, so there are words to show, as 'dog', 'see' and 'big', with the honorific and humble words for the basic verbs, and the words its grammar uses, as a relational noun for 'under', the nouns its indefinites are made from, an aspect's auxiliary, 'make', and 'have' where it says what someone has. A word coined for a text is never added to it, so which words a text has asked for can't be seen, and translating changes nothing about the language. Neither do a text's noun and verb files, which are said with a copy of the language that knows them.
 
+Which meanings share a word follows [colexification](#colexification).
+
 A root is redrawn if it would sound like a closed-class word that fills the same slot (a noun like a pronoun, an adjective like a numeral, a verb like a copula), since those would be confused. Homophones in different slots, like English *there* and *their*, are left alone, as languages leave them.
 
 ### Borrowed words
@@ -175,3 +177,11 @@ A noun made of two words whose meanings still make up its own, as *watchtower* i
 - **With a root of its own** for each, coined from the compound's meaning as any word is.
 
 Bauer finds the modifier first in 9 of the 10 languages of his sample with adjectives before the noun, but in only 11 of the 21 with them after it, so its side follows the noun phrase's. Nothing counts the rest, so they're guesses: compounds are one word in 75% of languages, a phrase in 15% and roots of their own in 10%, and a quarter of the languages that take affixes and make them one word have a linker, as Germanic, Slavic and Greek do.
+
+### Colexification
+
+Languages divide meaning differently: Russian *ruka* is both 'hand' and 'arm', and many languages have one word for 'tree' and 'wood', or 'moon' and 'month'. So each language draws which meanings it says with one word, from CLICS⁴, which counts the meanings languages colexify across some 3,400 of them. Its concepts are Concepticon's concept sets, and those that are nouns, verbs or adjectives are the meanings that can be shared; any other meaning has a word of its own, as most of a text's do.
+
+Each pair of concepts languages of three or more families colexify is drawn at how often they do: the share of each family's languages that do, averaged over the families with words for both, so that a family CLICS has many languages of counts as one with few. That puts 'hand' and 'arm' together a third of the time, 'moon' and 'month' two thirds of it, and 'think' as reflecting and as believing nearly always. Four pairs follow WALS instead: 'hand' and 'arm' (129A, 228 of 617 languages), 'finger' and 'hand' (130A, 72 of 593), 'green' and 'blue' (134A, 85 of 118) and 'red' and 'yellow' (135A, 15 of 117). CLICS's own rates for the first two come within a few points of WALS's, and its colours come from wordlists rather than studies of colour naming. The most often colexified pairs are drawn first, and a pair joins two groups only if CLICS counts every concept of one with every concept of the other, so drawing 'tree' with 'wood' and 'wood' with 'forest' makes 'tree' and 'forest' one word only if some languages say those two with one word too. Meanings the grammar says with closed-class words of its own, as 'be' is the copula and 'be able' a modal, share no word, since the lexicon never coins one for them.
+
+Meanings that share a word get one root, coined from the commonest of them as it would have been anyway, and as long as its rank says; any other root is as it was. Each is glossed by what the sentence means, as `hand` in one sentence and `arm` in another, as a grammar glosses a root. A clause names a meaning by its word, with a sense in parentheses where a word has more than one of its part of speech, as `day(not-night)` (see [Words](clause-format.md#words)); the gloss leaves the sense out.

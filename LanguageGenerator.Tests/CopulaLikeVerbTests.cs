@@ -47,7 +47,7 @@ public class CopulaLikeVerbTests
     [Theory]
     [InlineData("look  subject:2SG  object:map.DEF")]
     [InlineData("look  subject:2SG")]
-    [InlineData("smell  subject:dog.DEF  object:bread")]
+    [InlineData("smell(perceive)  subject:dog.DEF  object:bread")]
     [InlineData("remain  subject:3PL")]
     public void Parse_CopulaLikeVerbSayingNothingOfItsSubject_IsAVerbLikeAnyOther(string gloss)
     {

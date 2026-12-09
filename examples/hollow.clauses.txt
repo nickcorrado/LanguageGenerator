@@ -39,7 +39,7 @@
 
 # > The village of Hollow sits at the edge of the old forest.
 Hollow sits at the edge of the old forest
-  sit  subject:Hollow  location:(edge.DEF  possessor:(forest.DEF old))  hearer:equal.distant
+  sit  subject:Hollow  location:(edge.DEF possessor:(forest.DEF old(aged)))  hearer:equal.distant
 
 # > Few travelers come here now.
 few travelers come here now
@@ -68,7 +68,7 @@ the gate is open
 
 # > An old woman sits beside it, mending a net.
 an old woman sits beside it, mending a net
-  and  subject:(woman.NDF old standing:equal.distant)  [sit  location.beside:3SG.N]  [mend.PROG  object:net.NDF]  hearer:equal.distant
+  and  subject:(woman.NDF old(aged) standing:equal.distant)  [sit  location.beside:3SG.N]  [mend.PROG  object:net.NDF]  hearer:equal.distant
 
 # > "You're late," she says.
 "you are late," she says
@@ -96,7 +96,7 @@ go to the inn
 
 # > Ask for Marta.
 ask for Marta
-  ask.IMP  object:(Marta standing:equal.distant)  hearer:below.distant
+  ask(request).IMP  object:(Marta standing:equal.distant)  hearer:below.distant
 
 # > Don't drink the red wine."
 don't drink the red wine
@@ -156,16 +156,16 @@ you eat it
   eat  subject:2SG  object:3SG.N  hearer:equal.distant
 
 # > "Three of our children have gone missing," she says.
-three of our children have disappeared, she says
-  say  subject:(3SG.F standing:equal.distant)  quote:[disappear.PRF  subject:(child 3 possessor:1PL.EXCL standing:below.close)  hearer:equal.distant]  hearer:equal.distant
+our three children have disappeared, she says
+  say  subject:(3SG.F standing:equal.distant)  quote:[disappear.PRF  subject:(child(young-human) 3 possessor:1PL.EXCL standing:below.close)  hearer:equal.distant]  hearer:equal.distant
 
 # > "The first disappeared at the harvest.
 the first child disappeared at the harvest
-  disappear.PST.PFV  subject:(child.DEF 1st standing:below.close)  time:harvest.DEF  hearer:equal.distant
+  disappear.PST.PFV  subject:(child(young-human).DEF 1st standing:below.close)  time:harvest.DEF  hearer:equal.distant
 
 # > The second vanished a month later.
 the second child vanished
-  vanish.PST.PFV  subject:(child.DEF 2nd standing:below.close)  hearer:equal.distant
+  vanish.PST.PFV  subject:(child(young-human).DEF 2nd standing:below.close)  hearer:equal.distant
 
 # > Last night, my sister's son did not come home."
 last night, my sister's son did not come home
@@ -217,7 +217,7 @@ she puts a small iron key on the table
 
 # > "This opens the old watchtower.
 this opens the old watchtower
-  open.CAUS  subject:PROX  causee:(watchtower.DEF old)  hearer:equal.distant
+  open.CAUS  subject:PROX  causee:(watchtower.DEF old(aged))  hearer:equal.distant
 
 # > My husband kept it before he died.
 my husband kept it before he died
@@ -251,7 +251,7 @@ nobody who goes into the forest at night comes back
 
 # > New quest: The Missing Children.
 new quest: the missing children
-  label:(quest new)  noun:(child.PL.DEF missing)  hearer:general
+  label:(quest new)  noun:(child(young-human).PL.DEF missing)  hearer:general
 
 # > Find the watchtower and recover the map.
 find the watchtower and recover the map
@@ -306,8 +306,8 @@ the map is rolled inside a leather tube
   roll.CAUS.PASS  subject:map.DEF  location.in:(tube.NDF leather)  hearer:equal.distant
 
 # > Someone has drawn a red circle around the old stone circle in the deep woods.
-someone has drawn a red circle around the old stone circle that is in the deep woods
-  draw.PRF  subject:someone  object:(circle.NDF red)  location.around:(circle.DEF old stone relative:[be  subject:_  location.in:(wood.PL.DEF deep)])  hearer:equal.distant
+someone has drawn a red circle around the old stone circle that is in the deep forest
+  draw.PRF  subject:someone  object:(circle.NDF red)  location.around:(circle.DEF old(aged) stone relative:[be  subject:_  location.in:(forest.DEF deep)])  hearer:equal.distant
 
 # > Beneath it, in a shaking hand, someone has written three words: Do not sing.
 beneath it someone has written "do not sing" shakily
@@ -330,8 +330,8 @@ a pale figure stands in the doorway
   stand  subject:(figure.NDF pale standing:below.distant)  location.in:doorway.DEF  hearer:equal.distant
 
 # > It wears the clothes of a child, but its face is wrong.
-it wears the clothes of a child, but its face is wrong
-  wear  subject:(3SG.N standing:below.distant)  object:(clothes possessor:child.NDF)  hearer:equal.distant
+it wears the clothes of a child
+  wear  subject:(3SG.N standing:below.distant)  object:(clothes.PL possessor:child(young-human).NDF)  hearer:equal.distant
   but  be  subject:(face possessor:(3SG.N standing:below.distant))  adjective:wrong
 
 # > It tilts its head and begins to hum.
@@ -374,7 +374,7 @@ item: rusty key
 
 # > An old iron key.
 an old iron key
-  noun:(key.NDF old iron)  hearer:general
+  noun:(key.NDF old(aged) iron)  hearer:equal.distant
 
 # > It opens a door somewhere in the north.
 it opens a door that is in the north
@@ -415,7 +415,7 @@ item: crow feather
 
 # > The old woman gave you this.
 the old woman gave you this
-  give.PST.PFV  subject:(woman.DEF old standing:equal.distant)  recipient:2SG  object:PROX  hearer:equal.distant
+  give.PST.PFV  subject:(woman.DEF old(aged) standing:equal.distant)  object:PROX  recipient:2SG  hearer:equal.distant
 
 # > It feels warmer than it should.
 it feels warmer than it should be
@@ -514,7 +514,7 @@ the forest begins where the fields end
 
 # > The trees here are older than the village, older than the kingdom.
 the trees here are older than the village and older than the kingdom
-  and  subject:(tree.PL.DEF relative:[be  subject:_  location:here])  [be  adjective:old.CMPR  standard:village.DEF]  [be  adjective:old.CMPR  standard:kingdom.DEF]  hearer:equal.distant
+  and  subject:(tree.PL.DEF relative:[be  subject:_  location:here])  [be  adjective:old(aged).CMPR  standard:village.DEF]  [be  adjective:old(aged).CMPR  standard:kingdom.DEF]  hearer:equal.distant
 
 # > Their branches close over the path and shut out the sun.
 their branches close over the path and block the sun
@@ -530,7 +530,7 @@ your footsteps sound very loud
 
 # > You follow the map for most of the day.
 you follow the map for most of the day
-  follow  subject:2SG  object:map.DEF  duration:(day.DEF most)  hearer:equal.distant
+  follow  subject:2SG  object:map.DEF  duration:(day(not-night).DEF most)  hearer:equal.distant
 
 # > The path splits twice.
 the path splits
@@ -542,8 +542,8 @@ you go at the first fork because the moss grows thicker
   because  become  subject:moss.DEF  adjective:thick.CMPR
 
 # > At the second fork you find a child's shoe, and you stop for a while.
-you find a child's shoe at the second fork and stop for a while
-  and  subject:2SG  [find  object:(shoe possessor:child.NDF)  location:(fork.DEF 2nd)]  [stop  duration:while.NDF]  hearer:equal.distant
+at the second fork you find a child's shoe and stop for a while
+  and  subject:2SG  [find  object:(shoe possessor:child(young-human).NDF)  location:(fork.DEF 2nd)]  [stop  duration:while.NDF]  hearer:equal.distant
 
 # > By evening you reach a river.
 you reach a river in the evening
@@ -667,20 +667,20 @@ the stone circle stands in a clearing where nothing grows
   stand  subject:(circle.DEF stone)  location.in:(clearing.NDF relative:[grow  subject:nothing  location:_])  hearer:equal.distant
 
 # > Nine stones lean inward like old men sharing a secret.
-nine stones lean like old men who share a secret
-  lean  subject:(stone 9)  like:(man.PL old relative:[share  subject:_  object:secret.NDF])  hearer:equal.distant
+nine stones lean like old men sharing a secret
+  lean  subject:(stone 9)  like:(man.PL old(aged) relative:[share  subject:_  object:secret.NDF])  hearer:equal.distant
 
 # > The children stand in front of the stones, one to each.
 the children stand in front of the stones
-  stand  subject:(child.PL.DEF standing:below.distant)  location.front:stone.PL.DEF  hearer:equal.distant
+  stand  subject:(child(young-human).PL.DEF standing:below.distant)  location.front:stone.PL.DEF  hearer:equal.distant
 
 # > In the middle of the circle, a woman is waiting.
 a woman is waiting in the middle of the circle
   wait.PROG  subject:(woman.NDF standing:equal.distant)  location:(middle.DEF possessor:circle.DEF)  hearer:equal.distant
 
 # > It is the old woman from the gate.
-it is the old woman who was at the gate
-  be  subject:3SG.N  noun:(woman.DEF old standing:equal.distant relative:[be.PST  subject:_  location:gate.DEF])  hearer:equal.distant
+it is the old woman from the gate
+  be  subject:3SG.N  noun:(woman.DEF old(aged) relative:[come  subject:_  source:gate.DEF])  hearer:equal.distant
 
 # > "I told you that you were late," she says.
 "I told you that you were late," she says
@@ -723,11 +723,11 @@ then they forgot, and the forest began to take what it was owed
 
 # > "They are children."
 they are children
-  be  subject:(3PL standing:below.distant)  noun:child.PL  hearer:above.distant
+  be  subject:(3PL standing:below.distant)  noun:child(young-human).PL  hearer:above.distant
 
 # > "So was I."
 I was a child
-  be.PST  subject:1SG  noun:child.NDF  hearer:below.distant
+  be.PST  subject:1SG  noun:child(young-human).NDF  hearer:below.distant
 
 # > She lifts the net she was mending.
 she lifts the net she was mending
@@ -739,8 +739,8 @@ it shines like water
 
 # > "Nine must stand here until the next nine come.
 nine children must stand here until the next nine children come
-  stand.OBLIG  subject:(child 9 standing:below.close)  location:here  hearer:below.distant
-  until  come  subject:(child.DEF 9 next)
+  stand.OBLIG  subject:(child(young-human) 9 standing:below.close)  location:here  hearer:below.distant
+  until  come  subject:(child(young-human) 9 next)
 
 # > That is the bargain.
 that is the bargain
@@ -782,15 +782,15 @@ your decision will change the ending of the story
   change.CAUS.FUT  subject:(decision possessor:2SG)  causee:(ending possessor:story.DEF)  hearer:equal.distant
 
 # > If you take the net, the children will go home, and you will remain in the circle forever.
-if you take the net, the children will go home, and you will remain in the circle forever
-  go.FUT  subject:(child.PL.DEF standing:below.distant)  goal:home  hearer:equal.distant
+the children will go home and you will remain in the circle forever if you take the net
+  go.FUT  subject:(child(young-human).PL.DEF standing:below.distant)  goal:home  hearer:equal.distant
   and  remain.FUT  subject:2SG  location.in:circle.DEF  time:always
   if  take  subject:2SG  object:net.DEF
 
 # > If you refuse, you must fight the old woman.
 you must fight the old woman if you refuse
-  fight.OBLIG  subject:2SG  object:(woman.DEF old standing:equal.distant)  hearer:equal.distant
-  if  refuse  subject:2SG
+  fight.OBLIG  subject:2SG  object:(woman.DEF old(aged) standing:equal.distant)  hearer:equal.distant
+  if  refuse  subject:2SG  object:UNSP
 
 # > If you have the crow feather, you can offer a third choice.
 you can offer a third choice if you have the crow feather
@@ -803,7 +803,7 @@ you lift the crow feather
 
 # > The old woman's face changes for the first time.
 the old woman's face changes first
-  change  subject:(face possessor:(woman.DEF old standing:equal.distant))  when:first  hearer:equal.distant
+  change  subject:(face possessor:(woman.DEF old(aged) standing:equal.distant))  when:first  hearer:equal.distant
 
 # > For a moment she looks young.
 for a moment she looks young

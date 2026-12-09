@@ -17,7 +17,7 @@ The grammar has gone a long way past the words. A word is `Lexeme(Root, PartOfSp
 The clause model's, which this follows:
 
 - **Meaning, not form.** That a hunter is one who hunts is meaning, and the text says it. Whether a language says it with an affix, as Latin *vēnā-tor* does, a compound, as Mandarin *liè-rén* 'hunt-person' does, or a root of its own, is its choice.
-- **Each distinction once, at the level the literature puts it.** The law of abbreviation follows Zipf and Bentz and Ferrer-i-Cancho, the order of derivation and inflection Greenberg's universal 28, reduplication WALS 27A, suppletion WALS 79A and Bobaljik, irregularity's place in frequent words Bybee, and colexification WALS 129A–135A and CLICS.
+- **Each distinction once, at the level the literature puts it.** The law of abbreviation follows Zipf and Bentz and Ferrer-i-Cancho, the order of derivation and inflection Greenberg's universal 28, reduplication WALS 27A, suppletion WALS 79A and Bobaljik, irregularity's place in frequent words Bybee, and colexification CLICS and WALS 129A, 130A, 134A and 135A.
 
 And two of its own:
 
@@ -171,24 +171,25 @@ union StemBuilding(Formative, Reduplication, Ablaut)
 
 Each language draws which meanings share a word:
 
-- **Meanings map to concepts,** by a bundled mapping from English glosses to Concepticon's concepts (CC BY). A meaning it lacks is a concept of its own.
-- **Which concepts share a word** is drawn from WALS where it counts them, 129A for 'hand' and 'arm', 130A for 'finger' and 'hand', 133A–135A for colours, and from CLICS's counts for the rest, as 'tree' and 'wood', 'moon' and 'month', or 'hear' and 'understand'.
-- **The coiner seeds a root by the language's sense,** not the English meaning, so 'hand' and 'arm' get the same root wherever they share one, and a root still depends only on the language and the meaning. A shared sense's rank is its commonest meaning's.
-- **A derived word follows its base's sense.**
-
-How a shared word is glossed, by the meaning in the sentence or by the sense, as `hand` for both, is to settle when it's built.
+- **Meanings are concepts where CLICS counts them.** The concepts are CLICS⁴'s nouns, verbs and adjectives, each a Concepticon concept set, bundled with how often each pair of them is colexified. A meaning CLICS doesn't count is its English word, as most of a text's are, which no other meaning shares.
+- **A clause names a concept by its word,** and by its sense where the word has more than one of a part of speech, as `day(not-night)` and `day(24-hours)`. A bare word is the sense marked by nothing, as `hair` is beside `hair(head)`, or its only one, as a noun's `smoke` is SMOKE (EXHAUST), and with neither it can't be read. Where Concepticon tells a verb's halves apart only by whether it takes an object, as BOIL (SOMETHING) is beside BOIL (OF LIQUID), a clause says one verb, with CAUS or REFL, so the other half is left out.
+- **Which concepts share a word** is drawn pair by pair, at the share of each family's languages that colexify the pair, averaged over families, for the pairs languages of three or more families colexify. WALS's counts stand in for four it counts: 129A for 'hand' and 'arm', 130A for 'finger' and 'hand', 134A for 'green' and 'blue' and 135A for 'red' and 'yellow'. Pairs are drawn the most often colexified first, and a pair joins two groups only if CLICS counts every two concepts across them, so 'tree' with 'wood' and 'wood' with 'forest' make 'tree' and 'forest' one word only if CLICS counts that pair too. Meanings the grammar says with closed-class words, as the copula says 'be', share none.
+- **The coiner seeds a root by the language's sense,** named for its commonest meaning, so 'hand' and 'arm' get the same root wherever they share one, and a root still depends only on the language and the meaning. A shared sense's rank is its commonest meaning's, and so is whatever it keeps that's irregular.
+- **A derived word follows its base's sense,** since it's made from its base's word.
+- **A shared word is glossed by what the sentence means,** as `arm` in one and `hand` in another, as grammars gloss a root, and a sense's parentheses are left out, so `day(not-night)` is glossed `day`.
 
 ## The whole
 
 ```
 Lexeme = Stem, PartOfSpeech, Irregularity: stems kept by slot, a class of its own
+Meaning = Concept | EnglishWord, a clause's word read as its part of speech
 Paradigm = Categories, Slots, Classes, Stem slots, with each class's way of making each
   Stem = Root | Root with derivational affixes | Roots compounded, with a head
 Morpheme = Root | Modifier | Affix | Particle | Reduplicant
 CellExponent = Class, Values, Exponent, Processes
   Process = Reduplication(Side, Extent) | Ablaut(Vowels) | Mutation(Consonants)
 in the noun file:  hunt-AGT, an agent; watch.V+tower, a compound
-in the language:   RootLength; how agents and compounds are said; its declensions and conjugations and how a word gets one; its colexified senses
+in the language:   RootLength; how agents and compounds are said; its declensions and conjugations and how a word gets one; its Colexification, groups of concepts said with one word
 ```
 
 ## What the model provides for
@@ -202,7 +203,7 @@ in the language:   RootLength; how agents and compounds are said; its declension
 | Place and personal names that mean something | Compounds and derivations of the lexicon's words |
 | Principal parts in a dictionary, *X*, gen. *Y* | Inflection classes and stems |
 | One honorific word for several plain ones, Japanese *irassharu* 'be, go, come' | Colexification of honorific meanings |
-| *I'm cold* with an experiencer | Colexification telling a sensation's *cold* from a property's |
+| *I'm cold* with an experiencer | A concept for the sensation beside the property, as Concepticon's COLD (FEELING COLD), which CLICS doesn't count |
 | A verb in a compound said as a phrase | Nominalizations |
 | An affix that moves the stress, *electrícity* | A derivational affix's accent |
 
@@ -231,6 +232,8 @@ Inflection classes: `InflectionClasses` in each paradigm, one class or classes b
 Markers that aren't affixes: `Process` on each `CellExponent`, the `Reduplicant` morpheme, a word's `Changes`, ablaut as a kind of fusion, a class's own ablaut, and the `reduplication`, `mutation`, `plural-process` and `imperfective-reduplication` settings.
 
 Irregular words: `StemSpace` on each paradigm, its slots named by cells and each class's `SlotFormation` by formative, reduplication or ablaut; a lexeme's `Irregularity`, with suppletive and ablauted `StoredStem`s and a class against its stem's shape, all by rank; `Word.Lexeme`, which finds a word by what it realizes; the portmanteau gloss where nothing else says a slot's values; suppletive comparatives where the comparative is an affix; a copula that keeps stems as 'be' would; an agent affix on a verb's other stem; a compound keeping its head's stems; and the `verb-stems` and `plural-stem` settings.
+
+Colexification: CLICS⁴'s concepts and pairs, made by `tools/Colexifications.cs` with their notice; `Concepts`, which reads a clause's word as a `Concept` or an `EnglishWord`, with a sense in parentheses where a word has more than one; `Colexification`, the groups of concepts each language says with one word, drawn at CLICS's rates and WALS's for four pairs; `WordSense`, which seeds and ranks a root by its commonest meaning; the parser checking every word's sense; and the prompt listing the words that take one.
 
 ## Names
 

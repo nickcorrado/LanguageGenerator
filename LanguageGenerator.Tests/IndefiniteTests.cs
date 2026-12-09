@@ -93,7 +93,7 @@ public class IndefiniteTests
     [InlineData("sleep  subject:(dog.PL some 3)  hearer:below.close", "Only all goes with a number")]
     [InlineData("sleep  subject:(dog.PL all most)  hearer:below.close", "more than one quantifier")]
     [InlineData("sleep  subject:(dog all.PL)  hearer:below.close", "takes no glosses")]
-    [InlineData("sleep  subject:(nobody old)  hearer:below.close", "takes only a relative clause")]
+    [InlineData("sleep  subject:(nobody old(aged))  hearer:below.close", "takes only a relative clause")]
     [InlineData("sleep  subject:dog.INDF  hearer:below.close", "write NDF")]
     public void Parse_BadIndefinites_SayWhy(string gloss, string message) => Assert.Contains(message, Error($"x\n  {gloss}").Message);
 

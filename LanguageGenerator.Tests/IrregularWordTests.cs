@@ -141,7 +141,12 @@ public class IrregularWordTests
         Assert.All(kept, k =>
         {
             var (l, word) = k;
-            Assert.InRange(WordFrequencies.English.RankOf(word.Root.Meaning, word.PartOfSpeech), 1, 1000);
+            //a word is as common as the commonest meaning it's said for
+            Assert.InRange(Names.Glossed(word.Root.Meaning, word.PartOfSpeech).Min(name => Concepts.Clics.MeaningOf(name, word.PartOfSpeech) switch
+            {
+                Concept concept => l.WordCoiner.Colexification.With(concept).Min(c => WordFrequencies.English.RankOf(c.RootGloss, c.PartOfSpeech)),
+                EnglishWord english => WordFrequencies.English.RankOf(english.Name, word.PartOfSpeech),
+            }), 1, 1000);
             var paradigm = word.PartOfSpeech == PartOfSpeech.Noun ? l.Paradigms.Nouns : l.Paradigms.Verbs;
             Assert.All(word.Irregularity.Stems, s => Assert.Contains(s.Slot, word.PartOfSpeech == PartOfSpeech.Adjective
                 ? l.Degree.Marker.Value is Bound ? [StemSlot.Comparative] : []
@@ -157,8 +162,8 @@ public class IrregularWordTests
     //this language with a word that keeps a stem of its own, whatever it kept before
     private static Language Keeping(Language l, string meaning, PartOfSpeech partOfSpeech, StemSlot slot, Stem stem) => l with
     {
-        WordCoiner = new WordCoiner((m, p) => l.WordCoiner[m, p].Root,
-            (m, p, _) => (m, p) == (meaning, partOfSpeech) ? new Irregularity([new StoredStem(slot, stem, StoredStemKind.Suppletive)], null) : l.WordCoiner[m, p].Irregularity),
+        WordCoiner = new WordCoiner(l.WordCoiner.Colexification, (s, p, gloss) => l.WordCoiner[s.Name, p].Root with { Meaning = gloss },
+            (s, p, _) => (s.Name, p) == (meaning, partOfSpeech) ? new Irregularity([new StoredStem(slot, stem, StoredStemKind.Suppletive)], null) : l.WordCoiner[s.Name, p].Irregularity),
     };
 
     private static Stem Suppletive(string meaning) => new([new Root([Consonant.m, Vowel.i, Consonant.t], meaning, null, false, false)]);

@@ -127,7 +127,8 @@ public static partial class Generator
         //the word coiner comes last, once there are closed classes for it to avoid
         var coinerSeed = stages.For("lexicon").Next();
         var rootLength = SelectRootLength(SelectRootLengthNoise(stages.For("root length noise")), coinerSeed, phonology);
-        var coiner = GenerateWordCoiner(coinerSeed, rootLength, phonology, paradigms, degree, new Dictionary<PartOfSpeech, IEnumerable<Lexeme>>
+        var colexification = GenerateColexification(stages.For("colexification"));
+        var coiner = GenerateWordCoiner(coinerSeed, rootLength, phonology, paradigms, degree, colexification, new Dictionary<PartOfSpeech, IEnumerable<Lexeme>>
         {
             [PartOfSpeech.Noun] = [.. pronouns.Forms.Values, .. politeness.Forms, .. questions.Words.Values, .. questions.Adverbs.Values, .. indefinites.Own],
             [PartOfSpeech.Adjective] = [.. numerals.Words.Values, .. indefinites.Quantifiers.Values, .. new[] { numerals.Many, numerals.Ordinals.First, numerals.Ordinals.Second }.OfType<Lexeme>()],

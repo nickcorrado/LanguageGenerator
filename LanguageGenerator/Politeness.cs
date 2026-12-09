@@ -298,7 +298,7 @@ public record Politeness(AddressRule Rule, PoliteYous Pronouns, bool PredicatesB
       Nobody ranks them across languages, so the order is a guess from which they share most
      */
     public static IReadOnlyList<string> HonorificMeanings { get; } = ["eat", "sleep", "say", "go", "come", "exist", "die", "give", "see", "drink", "know", "do", "sit", "tell"];
-    public static IReadOnlyList<string> HumbleMeanings { get; } = ["give", "say", "ask", "see", "meet", "go", "come", "exist", "do", "know", "tell", "receive"];
+    public static IReadOnlyList<string> HumbleMeanings { get; } = ["give", "say", "ask(inquire)", "see", "meet", "go", "come", "exist", "do", "know", "tell", "receive"];
 
     public HonoredSource HonoredSource => Honoring.Pronoun switch
     {

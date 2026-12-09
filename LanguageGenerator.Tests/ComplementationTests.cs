@@ -56,7 +56,7 @@ public class ComplementationTests
     [Fact]
     public void Parse_ClauseInsideAClauseInsideAClause_Nests()
     {
-        var outer = ObjectOf<Complement>(Parsed("x\n  say  subject:3SG.F  object:[that  know  subject:1SG  object:[that  come.PST  subject:(man.DEF old)]]  hearer:below.close"));
+        var outer = ObjectOf<Complement>(Parsed("x\n  say  subject:3SG.F  object:[that  know  subject:1SG  object:[that  come.PST  subject:(man.DEF old(aged))]]  hearer:below.close"));
         var inner = Assert.IsType<Complement>(Assert.IsType<Doing>(EventOf(outer).Predicate.Value).Object.GetValueOrDefault().Value);
 
         Assert.Equal("come", Assert.IsType<Doing>(EventOf(inner).Predicate.Value).Verb);

@@ -16,6 +16,11 @@ public static class GlossPrompt
     private static string Values<T>(Func<T, bool>? keep = null) where T : Grammeme =>
         string.Join(", ", ClauseFile.ValuesOf<T>().Where(v => keep?.Invoke(v) ?? true).Select(v => $"{v.Gloss} ({v.Name.ToLowerInvariant()})"));
 
+    //the words with senses languages often say with words of their own, as this part of speech, each with its senses
+    private static string Senses(PartOfSpeech partOfSpeech) => string.Join("; ", Concepts.Clics.Senses
+        .Where(s => s.Key.PartOfSpeech == partOfSpeech).OrderBy(s => s.Key.Head, StringComparer.Ordinal)
+        .Select(s => string.Join(", ", s.Select(c => c.Name).Order(StringComparer.Ordinal))));
+
     private static string BuildSystem()
     {
         var roles = ClauseFile.RoleNames.Where(r => r is not ("noun" or "adjective"));
@@ -29,6 +34,17 @@ public static class GlossPrompt
                 see.PST.PFV  subject:hunter.DEF  object:wolf.PL.DEF
 
             Words are English meanings in dictionary form, in lowercase: wolf, not wolves; see, not saw.
+            A word means its commonest English sense. For another, write a word that says it, as shore
+            for the bank of a river, or paraphrase. Some words have senses that languages often say
+            with words of their own, so its sense goes in parentheses right after such a word, with
+            hyphens for spaces, as in day(not-night).PL. A sense listed bare, as hair, is what the word
+            alone means; a word listed only with senses always takes one:
+            - Nouns: {Senses(PartOfSpeech.Noun)}.
+            - Verbs: {Senses(PartOfSpeech.Verb)}.
+            - Adjectives: {Senses(PartOfSpeech.Adjective)}.
+            A verb that says what its subject is, as in smell  adjective:good, takes no sense. These lists
+            only say how to write their own words: any other word is written as the English has it,
+            never swapped for one listed, so 'the edge of the forest' stays edge, not end(of-space).
             A name keeps its capital, which is what makes it a name, as in subject:Marta, and takes no
             features, being one particular person or place; it can still take a standing: or a relative:.
             Write a name with a title or a word for what it names, as in King Aldric or the village of
@@ -214,8 +230,8 @@ public static class GlossPrompt
             companion:(dog.PL possessor:3SG.M) for 'his dogs'. A possessor can have a possessor of its own,
             in parentheses inside: subject:(son possessor:(sister possessor:1SG)) for 'my sister's son'. An addressee is who a clause is said to,
             called by name or by what they are, a bare noun with no DEF or NDF, as in addressee:Marta
-            for 'Marta, the wolves are coming' or addressee:(man old) for 'old man, ...'. A command to
-            an addressee in the plural, as in addressee:child.PL, is to all of them.
+            for 'Marta, the wolves are coming' or addressee:(man old(aged)) for 'old man, ...'. A command to
+            an addressee in the plural, as in addressee:child(young-human).PL, is to all of them.
 
             Every line says who it's said to with hearer:, last on its first line, and so does each
             quote:[...], last inside its brackets, since a quote has a speaker and a hearer of its
@@ -441,7 +457,7 @@ public static class GlossPrompt
                 Marta laughs without smiling
                   and  subject:Marta  [laugh]  [smile.NEG]
                 an old woman sits by the fire, mending a net
-                  and  subject:(woman.NDF old)  [sit  location.beside:fire.DEF]  [mend.PROG  object:net.NDF]
+                  and  subject:(woman.NDF old(aged))  [sit  location.beside:fire.DEF]  [mend.PROG  object:net.NDF]
                 the river is wider than the road and deeper than the well
                   and  subject:river.DEF  [be  adjective:wide.CMPR  standard:road.DEF]  [be  adjective:deep.CMPR  standard:well.DEF]
 
@@ -503,13 +519,13 @@ public static class GlossPrompt
               as the gloss says it:
 
                 an old iron key
-                  noun:(key.NDF old iron)
+                  noun:(key.NDF old(aged) iron)
                 for your ears
                   beneficiary:(ear.PL possessor:2SG)
                 item: rusty key
                   label:item  noun:(key rusty)
                 new quest: the missing children
-                  label:(quest new)  noun:(child.PL.DEF missing)
+                  label:(quest new)  noun:(child(young-human).PL.DEF missing)
                 stranger!
                   addressee:stranger
                 hello, Marta
@@ -593,7 +609,7 @@ public static class GlossPrompt
 
               [1] The two old dogs slept in the house all afternoon.
               the two old dogs slept in the house
-                sleep.PST  subject:(dog.DEF 2 old)  location.in:house.DEF
+                sleep.PST  subject:(dog.DEF 2 old(aged))  location.in:house.DEF
               [2] When did they go?
               {CantExpress} (question with when): When did they go?
             """;

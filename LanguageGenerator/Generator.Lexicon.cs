@@ -6,7 +6,7 @@ public static partial class Generator
     //basic meanings to fill the lexicon with, glossed the way the Leipzig rules gloss roots
     private static readonly string[] NounMeanings = ["person", "dog", "cat", "fish", "bird", "tree", "stone", "water", "fire", "sun", "house"];
     private static readonly string[] VerbMeanings = ["see", "eat", "drink", "sleep", "walk", "give", "know", "hear"];
-    private static readonly string[] AdjectiveMeanings = ["big", "small", "good", "old"];
+    private static readonly string[] AdjectiveMeanings = ["big", "small", "good", "old(aged)"];
     private static readonly string[] AdverbMeanings = ["now", "again"];
 
     /*
@@ -16,28 +16,29 @@ public static partial class Generator
       fills the same slot, as a pronoun does a noun's, a numeral an adjective's and a copula a verb's:
       'the person saw' and 'you saw' shouldn't sound alike. Homophones in different slots, like
       English there and their, are left alone, as languages leave them. How long a root runs depends
-      on how common its word is, and so does whether it keeps anything irregular
+      on how common its word is, and so does whether it keeps anything irregular. Concepts the
+      language colexifies share a sense, whose root is coined as its commonest meaning's would be
      */
     public static WordCoiner GenerateWordCoiner(int seed, RootLength rootLength, Phonology phonology, Paradigms paradigms, DegreeMarking degree,
-        IReadOnlyDictionary<PartOfSpeech, IEnumerable<Lexeme>> closedClasses)
+        Colexification colexification, IReadOnlyDictionary<PartOfSpeech, IEnumerable<Lexeme>> closedClasses)
     {
         //sounding alike takes in the stress, which tells words apart where it's free
         string Surface(Root root) => phonology.Realize(new Word([root])).Transcribed();
         var taken = closedClasses.ToDictionary(c => c.Key, c => c.Value.Select(l => Surface(l.Root)).ToHashSet());
-        var coiner = new WordCoiner((meaning, partOfSpeech) =>
+        var coiner = new WordCoiner(colexification, (sense, partOfSpeech, gloss) =>
         {
-            var rand = Sampling.For(seed, $"{partOfSpeech}:{meaning}");
+            var rand = Sampling.For(seed, $"{partOfSpeech}:{sense.Name}");
             //an interjection is a syllable, now and then two, as interjections mostly are, however
             //long roots run; how often two is a guess
             List<Phoneme> Form() => partOfSpeech == PartOfSpeech.Interjection ? GenerateForm(rand, phonology, 0.3, maxSyllables: 2)
-                : GenerateForm(rand, phonology, rootLength.ExtraSyllables(WordFrequencies.English.RankOf(meaning, partOfSpeech)));
-            var root = CoinRoot(rand, phonology, Form(), meaning);
+                : GenerateForm(rand, phonology, rootLength.ExtraSyllables(sense.Rank));
+            var root = CoinRoot(rand, phonology, Form(), gloss);
             for (int attempt = 0; attempt < 10 && taken.TryGetValue(partOfSpeech, out var forms) && forms.Contains(Surface(root)); attempt++)
             {
-                root = CoinRoot(rand, phonology, Form(), meaning);
+                root = CoinRoot(rand, phonology, Form(), gloss);
             }
             return root;
-        }, (meaning, partOfSpeech, stem) => Irregular(seed, meaning, partOfSpeech, stem, rootLength, phonology, paradigms, degree));
+        }, (sense, partOfSpeech, stem) => Irregular(seed, sense, partOfSpeech, stem, rootLength, phonology, paradigms, degree));
         return coiner;
     }
 
@@ -70,18 +71,18 @@ public static partial class Generator
 
     /*
       what a word keeps that its class wouldn't give it, from a Random of its own, so it depends only
-      on the language and the meaning: a stem in each slot its paradigm has, suppletive or with a
+      on the language and the sense: a stem in each slot its paradigm has, suppletive or with a
       vowel of its own, and a class no rule would put it in. An adjective's slot is the comparative,
       where the comparative is an affix
      */
-    private static Irregularity Irregular(int seed, string meaning, PartOfSpeech partOfSpeech, Stem plain, RootLength rootLength, Phonology phonology, Paradigms paradigms, DegreeMarking degree)
+    private static Irregularity Irregular(int seed, WordSense sense, PartOfSpeech partOfSpeech, Stem plain, RootLength rootLength, Phonology phonology, Paradigms paradigms, DegreeMarking degree)
     {
-        var rank = WordFrequencies.English.RankOf(meaning, partOfSpeech);
+        var rank = sense.Rank;
         if (rank > IrregularRankLimit)
         {
             return Irregularity.None;
         }
-        var rand = Sampling.For(seed, $"irregular {partOfSpeech}:{meaning}");
+        var rand = Sampling.For(seed, $"irregular {partOfSpeech}:{sense.Name}");
         Paradigm? paradigm = partOfSpeech switch
         {
             PartOfSpeech.Noun => paradigms.Nouns,

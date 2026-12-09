@@ -207,7 +207,7 @@ public class ExperiencerTests
             the man who likes fish sleeps
               sleep  subject:(man.DEF  relative:[like  subject:_  object:fish])  hearer:below.close
             she is old
-              be  subject:3SG.F  adjective:old  hearer:below.close
+              be  subject:3SG.F  adjective:old(aged)  hearer:below.close
             she wants it
               want  subject:3SG.F  object:3SG.N  hearer:below.close
             """);

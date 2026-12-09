@@ -18,10 +18,10 @@ public class DemonstrativeTests
     public void Parse_DemonstrativeOnANoun_IsItsDistanceWithNoDefiniteness()
     {
         var village = NounOf(ClauseOf("sleep  subject:village.PROX  hearer:below.close").Event.Subject);
-        var trees = NounOf(PredicateOf<Doing>(ClauseOf("see  subject:1SG  object:(tree.PL.DIST old)  hearer:below.close")).Object.GetValueOrDefault());
+        var trees = NounOf(PredicateOf<Doing>(ClauseOf("see  subject:1SG  object:(tree.PL.DIST old(aged))  hearer:below.close")).Object.GetValueOrDefault());
 
         Assert.Equal(Distance.Proximal, village.Determiner?.Value);
-        Assert.Equal((Distance.Distal, Number.Plural, "old"), (trees.Determiner?.Value, trees.Number, trees.Adjectives[0].Meaning));
+        Assert.Equal((Distance.Distal, Number.Plural, "old(aged)"), (trees.Determiner?.Value, trees.Number, trees.Adjectives[0].Meaning));
     }
 
     [Theory]

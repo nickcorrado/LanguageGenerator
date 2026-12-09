@@ -311,7 +311,7 @@ internal static class TestNouns
 //who a test's sentences are said to
 internal static class Hearers
 {
-    //someone close and below the speaker, as a child is, who gets the familiar 'you' in every language
+    //someone close and below the speaker, as a child(young-human) is, who gets the familiar 'you' in every language
     public static Standing Close { get; } = new(Power.Below, SocialDistance.Close);
     public static Hearer Familiar { get; } = new Particular(Close, null);
 
@@ -373,4 +373,19 @@ internal static class GeneratedLanguages
             }
         }
     }
+}
+
+//the names clauses give words, where English's word for them has more than one sense
+internal static class Names
+{
+    //the name of a meaning English says with this word: the word, or the first of its senses where none is marked by nothing
+    public static string Of(string lemma, PartOfSpeech partOfSpeech) =>
+        Senses(lemma, partOfSpeech) is { } senses && senses.All(c => c.Marked) ? senses.Select(c => c.Name).Order(StringComparer.Ordinal).First() : lemma;
+
+    //the names a word glossed so could have been asked for by: each sense of that word, or the word itself
+    public static IEnumerable<string> Glossed(string gloss, PartOfSpeech partOfSpeech) =>
+        Senses(gloss, partOfSpeech)?.Select(c => c.Name) ?? [gloss];
+
+    private static IGrouping<(string, PartOfSpeech), Concept>? Senses(string word, PartOfSpeech partOfSpeech) =>
+        Concepts.Clics.Senses.FirstOrDefault(s => s.Key == (word, partOfSpeech));
 }

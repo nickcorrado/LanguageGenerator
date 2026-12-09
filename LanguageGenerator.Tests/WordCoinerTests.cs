@@ -53,7 +53,7 @@ public class WordCoinerTests
         var language = Fresh(3);
         language.WordCoiner.Noun("dragon");
 
-        Assert.All(language.Lexicon.Words, word => Assert.Same(word, language.WordCoiner[word.Root.Meaning, word.PartOfSpeech]));
+        Assert.All(language.Lexicon.Words, word => Assert.Contains(word, Names.Glossed(word.Root.Meaning, word.PartOfSpeech).Select(name => language.WordCoiner[name, word.PartOfSpeech])));
     }
 
     [Fact]
@@ -111,7 +111,7 @@ public class WordCoinerTests
         var common = WordFrequencies.English.Commonest.Take(100).ToList();
         var rare = WordFrequencies.English.Commonest.Skip(3000).Take(100).ToList();
         double Syllables(Language language, List<(string Lemma, PartOfSpeech PartOfSpeech)> words) =>
-            words.Average(w => language.Phonology.Realize(new Word([language.WordCoiner[w.Lemma, w.PartOfSpeech].Root])).Syllables.Count);
+            words.Average(w => language.Phonology.Realize(new Word([language.WordCoiner[Names.Of(w.Lemma, w.PartOfSpeech), w.PartOfSpeech].Root])).Syllables.Count);
 
         Assert.All(Enumerable.Range(0, 20).Select(Fresh), language => Assert.True(Syllables(language, common) < Syllables(language, rare)));
     }

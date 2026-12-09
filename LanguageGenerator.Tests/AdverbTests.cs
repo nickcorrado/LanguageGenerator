@@ -276,11 +276,11 @@ public class AdverbTests
     public void Parse_Intensive_GoesOnAnyAdjective()
     {
         var phrase = Assert.IsType<NounPhrase>(EventOf(Parsed("walk  subject:(dog big.INTS)  hearer:below.close")).Subject.Value);
-        var together = Assert.IsType<AdjectiveCoordination>(PredicateOf<Being>(Parsed("be  subject:dog  adjective:(and big.INTS old)  hearer:below.close")).Attribute.Value);
+        var together = Assert.IsType<AdjectiveCoordination>(PredicateOf<Being>(Parsed("be  subject:dog  adjective:(and big.INTS old(aged))  hearer:below.close")).Attribute.Value);
 
         Assert.Equal(new Adjective("big", new Intensified()), Assert.Single(NounOf(phrase).Adjectives));
         Assert.Equal(new Adjective("big", new Comparative(null, new Much())), PredicateOf<Being>(Parsed("be  subject:dog  adjective:big.CMPR.INTS  hearer:below.close")).Attribute.Value);
-        Assert.Equal<Adjective>([new("big", new Intensified()), new("old", null)], together.Adjectives);
+        Assert.Equal<Adjective>([new("big", new Intensified()), new("old(aged)", null)], together.Adjectives);
     }
 
     [Fact]

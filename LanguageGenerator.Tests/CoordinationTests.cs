@@ -195,7 +195,7 @@ public class CoordinationTests
     {
         Assert.All(GeneratedLanguages.Sample, l =>
         {
-            var sentence = Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Being(new AdjectiveCoordination(Conjunction.And, [new("big", null), new("old", null)]), new Plain()), Dog, [], []), Tense.Present, null, false), "x");
+            var sentence = Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Being(new AdjectiveCoordination(Conjunction.And, [new("big", null), new("old(aged)", null)]), new Plain()), Dog, [], []), Tense.Present, null, false), "x");
 
             Assert.True(IndexOf(sentence, "big") >= 0 && IndexOf(sentence, "old") > IndexOf(sentence, "big"));
         });

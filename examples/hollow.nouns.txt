@@ -33,7 +33,7 @@ camp THING
 chair THING
 character HUM
 chest THING
-child HUM
+child(young-human) HUM
 chimney THING
 choice THING
 circle THING
@@ -45,7 +45,7 @@ control THING
 crow ANIM
 cup THING
 current THING
-day THING
+day(not-night) THING
 decision THING
 dog ANIM
 door THING
@@ -56,7 +56,7 @@ dusk THING
 dust THING
 ear THING
 edge THING
-end THING
+end(of-space) THING
 ending THING
 evening THING
 everyone HUM
