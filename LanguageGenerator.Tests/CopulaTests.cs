@@ -17,12 +17,14 @@ public class CopulaTests
     [Fact]
     public void GeneratePredication_Copula_IsOneSyllable()
     {
-        var phonology = GeneratedLanguages.Sample[0].Phonology;
+        var language = GeneratedLanguages.With(s => s.Fix(Settings.VerbStems, VerbStems.TenseAndAspect));
         var rand = new Random(1);
 
-        var predications = Enumerable.Range(0, 1000).Select(_ => Generator.GeneratePredication(rand, phonology)).ToList();
+        var predications = Enumerable.Range(0, 1000).Select(_ => Generator.GeneratePredication(rand, language.Paradigms.Verbs, language.Phonology)).ToList();
 
-        Assert.All(predications, p => Assert.Equal(1, p.Copula.Root.Form.Count(x => x is Vowel)));
+        //and so is each stem it keeps, as was and fu- are
+        Assert.Contains(predications, p => p.Copula.Irregularity.Stems.Count > 0);
+        Assert.All(predications, p => Assert.All(p.Copula.Irregularity.Stems.Select(s => s.Stem.Root).Prepend(p.Copula.Root), root => Assert.Equal(1, root.Form.Count(x => x is Vowel))));
     }
 
     [Fact]
@@ -156,7 +158,7 @@ public class CopulaTests
     {
         var phonology = GeneratedLanguages.Sample[0].Phonology;
         var rand = new Random(1);
-        var predication = Generator.GeneratePredication(rand, phonology);
+        var predication = Generator.GeneratePredication(rand, GeneratedLanguages.Sample[0].Paradigms.Verbs, phonology);
 
         var drawn = Enumerable.Range(0, 1000).Select(_ => Generator.GenerateLocationalPredication(rand, predication, phonology)).ToList();
 
@@ -183,7 +185,7 @@ public class CopulaTests
             switch (language.RoleMarkers[Role.Location])
             {
                 case { Adposition: { } a }:
-                    Assert.Contains(sentence.Words, w => w.Word.Root == a.Lexeme.Root);
+                    Assert.Contains(sentence.Words, w => w.Word.Realizes(a.Lexeme.Root));
                     break;
                 case { Case: { } c }:
                     Assert.Contains(sentence.Words, w => w.Gloss.GlossParts().Contains(c.Gloss));

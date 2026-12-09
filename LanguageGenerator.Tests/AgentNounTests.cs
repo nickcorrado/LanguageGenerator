@@ -11,7 +11,11 @@ public class AgentNounTests
     private static Rendering HuntersSleep(Language language) =>
         Syntax.Realize(language, Hearers.Familiar, DogSleeps.WithEvent(e => e with { Subject = BareNoun("hunter", Number.Plural) }), "x");
 
-    //the noun is the verb's root with the language's affix beside it, and its inflection goes outside both
+    /*
+      the noun is the verb's stem with the language's affix beside it, and its inflection goes outside
+      both. A stem the noun's class builds for some cells can fuse a formative into the affix, so the
+      affix is found by what it says
+     */
     [Fact]
     public void Realize_AnAgentNoun_IsItsVerbWithTheAffix_InsideItsInflection()
     {
@@ -21,13 +25,12 @@ public class AgentNounTests
         {
             var language = Classified(l);
             var affix = Assert.IsType<AffixAgent>(language.AgentNouns.Value).Affix;
-            var hunt = language.WordCoiner.Verb("hunt").Root;
             var sentence = HuntersSleep(language);
-            var word = sentence.Words[IndexOf(sentence, hunt)];
+            var word = sentence.Words[IndexOf(sentence, "hunt")];
             var morphemes = word.Word.Morphemes.ToList();
             var root = morphemes.FindIndex(m => m.Value is Root);
 
-            Assert.Equal(affix.Affix, morphemes[affix.Side == Side.Before ? root - 1 : root + 1].Value);
+            Assert.Equal(affix.Affix.Grammemes, Assert.IsType<Affix>(morphemes[affix.Side == Side.Before ? root - 1 : root + 1].Value).Grammemes);
             Assert.Contains(affix.Side == Side.Before ? "AGT-hunt" : "hunt-AGT", word.Gloss);
             var stem = word.Word.Stem;
             Assert.Equal(2, stem.End.Value - stem.Start.Value);

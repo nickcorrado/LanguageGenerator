@@ -201,6 +201,8 @@ public class Paradigm
     public required IReadOnlyList<ExponentSlot> Slots { get; init; }
     /// <summary>Its inflection classes, its declensions or conjugations, and what puts a word in one.</summary>
     public required InflectionClasses Classes { get; init; }
+    /// <summary>Its stem slots, which its cells and derivations are built on, and how each class builds each.</summary>
+    public required StemSpace StemSpace { get; init; }
 
     /// <summary>Every combination of feature values, one per cell of the paradigm table.</summary>
     public IEnumerable<IReadOnlyList<Grammeme>> Cells => Combinations(Categories);
@@ -217,6 +219,10 @@ public class Paradigm
 
     /// <summary>The class of a word with this stem and gender, or none, as Classes puts it.</summary>
     public InflectionClass ClassOf(Stem stem, Gender? gender) => Classes.Of(stem, gender);
+
+    /// <summary>The stem a word of this class has in a slot: the one it keeps, if any, or the one its class builds.</summary>
+    public Stem StemOf(Lexeme lexeme, InflectionClass @class, StemSlot slot) =>
+        lexeme.Irregularity.StemIn(slot) is { } stored ? stored.Stem : StemSpace.Regular(lexeme.Stem, @class, slot);
 
     //the inflected word, plus any particles, in order, inflected as its class inflects
     public IReadOnlyList<Word> Inflect(Lexeme lexeme, InflectionClass @class, IReadOnlyList<Grammeme> features)
@@ -237,11 +243,15 @@ public class Paradigm
             }
         }
 
-        List<Morpheme> morphemes = [.. lexeme.Stem.Morphemes];
+        var stemSlot = StemSpace.SlotFor(features);
+        var stem = StemOf(lexeme, @class, stemSlot);
+        List<Morpheme> morphemes = [.. stem.Morphemes];
         var covert = new List<Grammeme>();
         var changes = new List<StemChange>();
         var before = new List<Word>();
         var after = new List<Word>();
+        //the values something in the word says, besides its stem
+        var said = new List<Grammeme>();
         //each slot goes outside the ones before it, and a copy of the stem inside its slot's marker
         foreach (var slot in Slots)
         {
@@ -251,10 +261,10 @@ public class Paradigm
                 switch (process)
                 {
                     case Reduplication reduplication when reduplication.Side == Side.Before:
-                        morphemes.Insert(0, reduplication.Of(lexeme.Stem));
+                        morphemes.Insert(0, reduplication.Of(stem));
                         break;
                     case Reduplication reduplication:
-                        morphemes.Add(reduplication.Of(lexeme.Stem));
+                        morphemes.Add(reduplication.Of(stem));
                         break;
                     case Ablaut ablaut:
                         changes.Add(ablaut);
@@ -265,6 +275,10 @@ public class Paradigm
                 }
             }
             var exponent = cell.Exponent;
+            if (exponent.Form.Count > 0 || cell.Processes.Count > 0)
+            {
+                said.AddRange(cell.Values);
+            }
             //a zero exponent adds nothing to say, only features to gloss, unless its process says them
             if (exponent.Form.Count == 0)
             {
@@ -297,6 +311,35 @@ public class Paradigm
                     break;
             }
         }
-        return [.. before, new Word(morphemes, covert) { Changes = changes }, .. after];
+        if (lexeme.Irregularity.StemIn(stemSlot) is { } stored)
+        {
+            StoredStemSays(stored, features, said, morphemes, covert);
+        }
+        return [.. before, new Word(morphemes, covert) { Changes = changes, Lexeme = lexeme }, .. after];
+    }
+
+    /*
+      a stem a word keeps says its slot's values where nothing else in the word does, as went says
+      the past, so it's glossed as a portmanteau, go.PST, or sing\PST for a vowel of its own, Leipzig
+      rules 4 and 4D, and they're no longer glossed as said by nothing. Where an affix says them, as
+      Latin tul-ī 'carry-1SG.PRF' has one, the stem is glossed by its meaning alone
+     */
+    private static void StoredStemSays(StoredStem stored, IReadOnlyList<Grammeme> features, List<Grammeme> said, List<Morpheme> morphemes, List<Grammeme> covert)
+    {
+        List<Grammeme> values = [.. stored.Slot.Values.Where(v => features.Contains(v) && !said.Contains(v))];
+        if (values.Count == 0)
+        {
+            return;
+        }
+        var at = morphemes.FindIndex(m => m.Value is Root);
+        var root = (Root)morphemes[at].Value;
+        var joiner = stored.Kind switch
+        {
+            StoredStemKind.Suppletive => ".",
+            StoredStemKind.Ablaut => "\\",
+            _ => throw new ArgumentOutOfRangeException(nameof(stored), stored.Kind, null),
+        };
+        morphemes[at] = root with { Meaning = $"{root.Meaning}{joiner}{Grammeme.JoinGlosses(values)}" };
+        covert.RemoveAll(values.Contains);
     }
 }

@@ -88,7 +88,7 @@ public static partial class Generator
             verbParadigm);
         var pronouns = stages.Draw(Settings.PronounStage, rand => GeneratePronouns(rand, paradigms, morphology, wordOrder, phonology));
         var negation = stages.Draw(Settings.NegationStage, rand => GenerateNegation(rand, morphology, phonology));
-        var copula = stages.Draw(Settings.PredicationStage, rand => GeneratePredication(rand, phonology));
+        var copula = stages.Draw(Settings.PredicationStage, rand => GeneratePredication(rand, verbParadigm, phonology));
         var predication = stages.Draw(Settings.LocationalCopulaStage, rand => GenerateLocationalPredication(rand, copula, phonology));
         var predicativePossession = stages.Draw(Settings.PredicativePossessionStage, GeneratePredicativePossession);
         var existential = stages.Draw(Settings.ExistentialStage, rand => GenerateExistential(rand, predication, predicativePossession, phonology));
@@ -112,7 +112,7 @@ public static partial class Generator
         var similative = stages.Draw(Settings.SimilativeStage, rand => GenerateSimilative(rand, comparison, morphology, wordOrder, phonology));
         var passive = stages.Draw(Settings.PassiveStage, rand => GeneratePassive(rand, alignment, morphology, phonology));
         var compounds = stages.Draw(Settings.CompoundStage, rand => GenerateCompounds(rand, morphology, wordOrder, phonology));
-        var agentNouns = stages.Draw(Settings.AgentNounStage, rand => GenerateAgentNouns(rand, morphology, compounds, phonology));
+        var agentNouns = stages.Draw(Settings.AgentNounStage, rand => GenerateAgentNouns(rand, morphology, compounds, paradigms.Verbs, phonology));
         var causatives = stages.Draw(Settings.CausativeStage, rand => GenerateCausatives(rand, morphology, phonology));
         var reflexives = stages.Draw(Settings.ReflexiveStage, rand => GenerateReflexives(rand, morphology, phonology));
         var antipassive = stages.Draw(Settings.AntipassiveStage, rand => GenerateAntipassive(rand, alignment, morphology, phonology));
@@ -127,7 +127,7 @@ public static partial class Generator
         //the word coiner comes last, once there are closed classes for it to avoid
         var coinerSeed = stages.For("lexicon").Next();
         var rootLength = SelectRootLength(SelectRootLengthNoise(stages.For("root length noise")), coinerSeed, phonology);
-        var coiner = GenerateWordCoiner(coinerSeed, rootLength, phonology, new Dictionary<PartOfSpeech, IEnumerable<Lexeme>>
+        var coiner = GenerateWordCoiner(coinerSeed, rootLength, phonology, paradigms, degree, new Dictionary<PartOfSpeech, IEnumerable<Lexeme>>
         {
             [PartOfSpeech.Noun] = [.. pronouns.Forms.Values, .. politeness.Forms, .. questions.Words.Values, .. questions.Adverbs.Values, .. indefinites.Own],
             [PartOfSpeech.Adjective] = [.. numerals.Words.Values, .. indefinites.Quantifiers.Values, .. new[] { numerals.Many, numerals.Ordinals.First, numerals.Ordinals.Second }.OfType<Lexeme>()],

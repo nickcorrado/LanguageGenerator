@@ -17,7 +17,7 @@ The grammar has gone a long way past the words. A word is `Lexeme(Root, PartOfSp
 The clause model's, which this follows:
 
 - **Meaning, not form.** That a hunter is one who hunts is meaning, and the text says it. Whether a language says it with an affix, as Latin *vēnā-tor* does, a compound, as Mandarin *liè-rén* 'hunt-person' does, or a root of its own, is its choice.
-- **Each distinction once, at the level the literature puts it.** The law of abbreviation follows Zipf and Bentz and Ferrer-i-Cancho, the order of derivation and inflection Greenberg's universal 28, reduplication WALS 27A, suppletion WALS 79A and 80A and Bobaljik, irregularity's place in frequent words Bybee, and colexification WALS 129A–135A and CLICS.
+- **Each distinction once, at the level the literature puts it.** The law of abbreviation follows Zipf and Bentz and Ferrer-i-Cancho, the order of derivation and inflection Greenberg's universal 28, reduplication WALS 27A, suppletion WALS 79A and Bobaljik, irregularity's place in frequent words Bybee, and colexification WALS 129A–135A and CLICS.
 
 And two of its own:
 
@@ -129,32 +129,43 @@ enum ReduplicationExtent { Partial, Full }
 
 So `ExponentPosition` stays where a marker goes, and the union of how a feature is said, with bound and free markers apart, isn't needed. What made the free ones a hazard was code taking a position it didn't name as a suffix or as after the verb, so those switches name every position and throw on the rest.
 
-Tone and stress as markers wait for tone, suppletion for irregular words, and clitics in second place and mutation after a word, as Welsh *ei gath* 'his cat' softens *cath* after *ei*, are the roadmap's.
+Tone and stress as markers wait for tone, and clitics in second place and mutation after a word, as Welsh *ei gath* 'his cat' softens *cath* after *ei*, are the roadmap's.
 
 ## Irregular words
 
 Irregularity lives in frequent words, which keep what rarer ones level, as Bybee argues, so it uses [frequency](#frequency):
 
-- **The commonest verbs, adjectives and nouns** may be irregular, with chances falling with rank and none past the first few hundred.
-- **Suppletion** gives a word a stem of its own for some cells, as *go* has *went*, and Latin *ferō* has *tul-* and *lāt-*, by tense or aspect, as WALS 79A counts, or by number, as 80A does. A suppletive stem is coined from a seed of the meaning and its features, and glossed as a portmanteau, `go.PST`, as `sleep.HON` is.
-- **An ablaut of its own** or **a class of its own,** a common word in a class no rule would put it in.
-- **Comparatives** follow Bobaljik: only an affixed comparative is ever suppletive, as English *better* is but *more beautiful* never could be, and a suppletive comparative makes a suppletive superlative, so *good*, *better*, *goodest* never comes out.
+- **The commonest verbs, nouns and adjectives** may be irregular, the copula among them as 'be', with chances falling with rank and none past the first thousand. Veselinova finds a language with suppletion by tense or aspect has one to ten such verbs, most often 'be', 'go', 'come', 'say', 'see', 'give', 'take', 'do', 'eat' and 'die', which are among the commonest anyway.
+- **Suppletion** gives a word a stem of its own in a slot, with nothing in common with its plain one, as *go* has *went* and Latin *ferō* has *tul-*:
+  - A verb's goes by tense or aspect, as WALS 79A counts it: 36 of 193 languages by tense, 10 by aspect and 24 by both.
+  - A noun's goes by number, as *person* has *people* and Russian *čelovek* has *ljudi*. No survey counts these, so the odds are guesses.
+  - A suppletive stem is coined from a seed of the meaning, so it depends only on the language and the meaning.
+  - It's glossed as a portmanteau with the values its slot is named for, `go.PST`, where nothing else in the word says them; where an affix does, as Latin *tul-ī* 'carry-1SG.PRF' has one, the stem is glossed by its meaning alone, so each value is glossed once.
+- **An ablaut of its own** is a common word's stored stem that differs from its plain one only in its vowel, as *sing* has *sang* where its class makes the past some other way. It's glossed `sing\PST`, by the same rule as suppletion.
+- **A class of its own** puts a common word in a class its stem's shape wouldn't, where shape sorts the classes. Where gender does, the odd noun is one in a declension its gender wouldn't put it in, as Latin *manus* 'hand' is feminine in a declension of masculines, but a noun's gender is known only once a text names it, after the word is coined, so which class goes against it can't be told then. Where classes are each word's own, as Latin's conjugations are, no class is odd, so there's nothing to do.
+- **Comparatives** follow Bobaljik: only an affixed comparative is ever suppletive, as English *better* is but a suppletive *more good* never is, so an adjective has a comparative slot only where the comparative is an affix. A suppletive comparative keeps its affix, as *bett-er*, Latin *mel-ior* and Russian *luč-še* do, so it's glossed `good-CMPR`. His other finding, that a suppletive comparative makes a suppletive superlative, so *good*, *better*, *goodest* never comes out, waits for superlatives, which are the roadmap's.
 
 ### Stem slots
 
 A lexeme's alternate stems are kept by slot, not by features, since what picks a stem needn't share any. Latin's third stem, Aronoff's example in *Morphology by Itself*, is the stem of the perfect participle *scrīp-tus* 'written', and the same stem takes the agent noun *scrīp-tor*, the action nouns in *-tiō* and *-tūra*, and the future participle *-tūrus*: a participle's features and an agent's derivation have nothing in common but the stem. So:
 
-- **A lexeme has its stems by slot,** the plain one first, and most lexemes in most languages have only that one.
-- **A paradigm's cell names the slot it's built on,** as Latin's perfect cells name the perfect stem.
-- **A derivation names the slot it's built on too,** as *-tor* names the third, so `NounFor` takes that slot's stem in place of the plain one.
-- **A slot's stem is usually regular,** made by the word's class, as a first-conjugation verb's third stem is its plain stem with *-ā-t-*, *amā-t-*, and stored only where it isn't, as *scrīp-t-* and *lāt-* are. Ablaut of a word's own, as Greek's grades and English *sing*'s are, is a stored stem in a slot, where [ablaut as a marker](#markers-that-arent-affixes) is a regular change a cell makes.
-- **How many slots a paradigm has** is drawn with its classes, one in most languages.
+- **A paradigm has its slots,** the plain one first and others named by the values that pick them: a verb's by a tense or an aspect, as Latin's perfect stem is named by its perfect cells, a noun's by its plural, and an adjective's by the comparative. A slot named only by derivations built on it, as Latin's third stem would be without its participle, needs two of them sharing it: one alone on a stem of its own can't be told from its own form, so it waits for a second derivation.
+- **A lexeme has its stems by slot,** and most lexemes in most languages store none but the plain one.
+- **A derivation names the slot it's built on,** as *-tor* names the third, so `NounFor` takes that slot's stem in place of the plain one.
+- **A slot's stem is regular unless the lexeme stores one,** made by the word's class: each class builds each slot in a way of its own. It can take a formative, as Latin's perfects take *-v-*, *-u-* or *-s-* in *amā-v-*, *mon-u-* and *scrip-s-*; a [process](#markers-that-arent-affixes), as *mo-mord-* reduplicates *mord-*; or nothing. A formative says nothing the cell doesn't, so it's part of the stem, not a morpheme of its own, and is glossed by the root's meaning, as *amāv-it* 'love-3SG.PRF'.
+- **A stored stem is a stem,** so the word holds its morphemes: *went* has a root of its own. Code that finds a word in its phrase, to put an article or an agreement marker beside it, finds it by the lexeme it realizes rather than by its root, so a word records its lexeme.
+- **How many slots a paradigm has** is drawn. A verb paradigm has a second, for a tense or an aspect, about as often as WALS 79A finds suppletion by one, a noun paradigm one for the plural less often, and an adjective one for the comparative wherever the comparative is an affix, since that's where Bobaljik's suppletion goes. A derivation is built on the plain stem mostly, and now and then on another, as *-tor* is. These are guesses past 79A.
 
 ```
-record Lexeme(Stem Stem, PartOfSpeech PartOfSpeech, IReadOnlyDictionary<StemSlot, Stem> Stems)
+record Lexeme(Stem Stem, PartOfSpeech PartOfSpeech, Irregularity Irregularity)
+record Irregularity(StoredStem[] Stems, InflectionClass? Class)
+record StoredStem(StemSlot Slot, Stem Stem, StoredStemKind Kind)     // Suppletive or Ablaut
+record StemSpace(StemSlot[] Slots, SlotFormation[] Formations)       // on each Paradigm
+record SlotFormation(InflectionClass Class, StemSlot Slot, StemBuilding Building)
+union StemBuilding(Formative, Reduplication, Ablaut)
 ```
 
-`Paradigm.Inflect` takes the stem in its cell's slot, the class's regular one where the lexeme stores none, and the plain one where the slot is the plain one's.
+`Paradigm.Inflect` takes the stem in its cell's slot: the lexeme's stored one, or else the one its class makes.
 
 ## Colexification
 
@@ -170,7 +181,8 @@ How a shared word is glossed, by the meaning in the sentence or by the sense, as
 ## The whole
 
 ```
-Lexeme = Stem, PartOfSpeech, Stems by slot
+Lexeme = Stem, PartOfSpeech, Irregularity: stems kept by slot, a class of its own
+Paradigm = Categories, Slots, Classes, Stem slots, with each class's way of making each
   Stem = Root | Root with derivational affixes | Roots compounded, with a head
 Morpheme = Root | Modifier | Affix | Particle | Reduplicant
 CellExponent = Class, Values, Exponent, Processes
@@ -203,7 +215,7 @@ Each lands with what it says, so no type is in the code with nothing to build it
 3. **Compounds.** A stem of two roots with a head, the noun file's members, a stage deciding how compounds are built, and an agent as a compound with 'person'. Hollow's compounds gloss again.
 4. **Inflection classes.** Classes in each paradigm, how a word gets one, and a derivation fixing its class, with the `declensions` and `conjugations` settings.
 5. **Markers that aren't affixes.** Reduplication, ablaut and mutation as processes on a paradigm's cells.
-6. **Irregular words.** Stems by slot, named by cells and derivations, suppletion, irregular comparatives, and common words in odd classes, by rank.
+6. **Irregular words.** Stem slots, named by cells and derivations and made by each class; stored stems, for suppletion and a word's own ablaut; suppletive comparatives; and common words in odd classes, all by rank.
 7. **Colexification.** The mapping to concepts, which concepts each language joins, and the coiner seeded by sense. It leans on nothing but frequency, so it can come any time after the first.
 
 ## What's built
@@ -217,6 +229,8 @@ Compounds: the `Modifier` morpheme and the LNK linker, the noun file's `watch.V+
 Inflection classes: `InflectionClasses` in each paradigm, one class or classes by gender, by shape or each word's own, exponents keyed by class and cell, `DeclensionOf` and `ConjugationOf`, and the `declensions`, `conjugations`, `declension-basis` and `conjugation-basis` settings.
 
 Markers that aren't affixes: `Process` on each `CellExponent`, the `Reduplicant` morpheme, a word's `Changes`, ablaut as a kind of fusion, a class's own ablaut, and the `reduplication`, `mutation`, `plural-process` and `imperfective-reduplication` settings.
+
+Irregular words: `StemSpace` on each paradigm, its slots named by cells and each class's `SlotFormation` by formative, reduplication or ablaut; a lexeme's `Irregularity`, with suppletive and ablauted `StoredStem`s and a class against its stem's shape, all by rank; `Word.Lexeme`, which finds a word by what it realizes; the portmanteau gloss where nothing else says a slot's values; suppletive comparatives where the comparative is an affix; a copula that keeps stems as 'be' would; an agent affix on a verb's other stem; a compound keeping its head's stems; and the `verb-stems` and `plural-stem` settings.
 
 ## Names
 

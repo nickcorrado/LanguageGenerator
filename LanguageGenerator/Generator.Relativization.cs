@@ -86,7 +86,7 @@ public static partial class Generator
         };
         RelativePronoun pronoun = rand.NextDouble() < PronounFromQuestionWordsChance
             ? new RelativeFromQuestionWords()
-            : new OwnRelativePronoun(new Lexeme(new Stem([CoinRoot(rand, phonology, forms.Draw(() => GenerateForm(rand, phonology, 0, maxSyllables: 1)), "REL")]), PartOfSpeech.Noun));
+            : new OwnRelativePronoun(new Lexeme(new Stem([CoinRoot(rand, phonology, forms.Draw(() => GenerateForm(rand, phonology, 0, maxSyllables: 1)), "REL")]), PartOfSpeech.Noun, Irregularity.None));
         return new Relativization(beforeNoun, subject, @object, oblique, relativizer, pronoun);
     }
 }

@@ -135,23 +135,39 @@ public record Language
         }
         : WordCoiner.Noun(meaning);
 
-    //an agent noun as the language makes them: the verb's stem with its affix outside anything already deriving it, a compound with 'person', or a root of its own
+    /*
+      an agent noun as the language makes them: the verb's stem in the slot the affix is built on,
+      with the affix outside anything already deriving it, a compound with 'person', or a root of
+      its own. A derived noun keeps nothing irregular, as Bybee finds irregularity in simple common
+      words; a compound with 'person' keeps what 'person' does, as below
+     */
     private Lexeme Derive(string meaning, Derived derived) => derived.Derivation == Derivation.Agent
         ? AgentNouns switch
         {
-            AffixAgent agent => new(new Stem([.. agent.Affix.On(new Word([.. WordCoiner.Verb(derived.Base).Stem.Morphemes]), Reach.Root).Morphemes]), PartOfSpeech.Noun),
-            CompoundAgent => new(CompoundWords.Join(WordCoiner.Verb(derived.Base).Root, WordCoiner.Noun(PersonMeaning).Stem), PartOfSpeech.Noun),
+            AffixAgent agent => new(new Stem([.. agent.Affix.On(new Word([.. VerbStem(WordCoiner.Verb(derived.Base), agent.Base).Morphemes]), Reach.Root).Morphemes]), PartOfSpeech.Noun, Irregularity.None),
+            CompoundAgent => Joined(CompoundWords, WordCoiner.Verb(derived.Base).Root, WordCoiner.Noun(PersonMeaning)),
             OwnAgent => WordCoiner.Noun(meaning),
         }
         : throw new ArgumentException($"A noun can't be made with {derived.Derivation.Name}.", nameof(derived));
 
+    //a verb's stem in a slot: the one it keeps, or the one its conjugation builds
+    private Stem VerbStem(Lexeme verb, StemSlot slot) => Paradigms.Verbs.StemOf(verb, ConjugationOf(verb), slot);
+
     //a compound as the language says it: one word, its head for a phrase, which needs a noun as its modifier, or a root of its own
     private Lexeme Compound(string meaning, Compounded compounded) => Compounds switch
     {
-        CompoundWords words => new(words.Join(WordCoiner[compounded.Modifier.Meaning, compounded.Modifier.PartOfSpeech].Root, WordCoiner.Noun(compounded.Head).Stem), PartOfSpeech.Noun),
+        CompoundWords words => Joined(words, WordCoiner[compounded.Modifier.Meaning, compounded.Modifier.PartOfSpeech].Root, WordCoiner.Noun(compounded.Head)),
         CompoundPhrases => compounded.Modifier.PartOfSpeech == PartOfSpeech.Noun ? WordCoiner.Noun(compounded.Head) : WordCoiner.Noun(meaning),
         OwnRoots => WordCoiner.Noun(meaning),
     };
+
+    /*
+      a compound keeps what its head keeps, joined to its modifier as its plain stem is, as English
+      fireman has firemen as man has men
+     */
+    private static Lexeme Joined(CompoundWords words, Root modifier, Lexeme head) =>
+        new(words.Join(modifier, head.Stem), PartOfSpeech.Noun,
+            head.Irregularity with { Stems = [.. head.Irregularity.Stems.Select(s => s with { Stem = words.Join(modifier, s.Stem) })] });
 
     //the language's compounds as words, which an agent compound needs
     private CompoundWords CompoundWords => Compounds is CompoundWords words ? words
@@ -171,20 +187,23 @@ public record Language
 
     public Gender? GenderOf(Name name) => Genders.Of(NameFor(name), Classes.ClassOf(name.Written));
 
-    /// <summary>A noun's inflection class, its declension, from its gender, its stem or its meaning, as the language sorts its nouns.</summary>
-    public InflectionClass DeclensionOf(string noun) => Paradigms.Nouns.ClassOf(NounFor(noun).Stem, GenderOf(noun));
+    /// <summary>
+    /// A noun's inflection class, its declension: the one it keeps, if any, or else the one its
+    /// gender, its stem or its meaning puts it in, as the language sorts its nouns.
+    /// </summary>
+    public InflectionClass DeclensionOf(string noun) => NounFor(noun).Irregularity.Class ?? Paradigms.Nouns.ClassOf(NounFor(noun).Stem, GenderOf(noun));
 
     public InflectionClass DeclensionOf(Name name) => Paradigms.Nouns.ClassOf(NameFor(name).Stem, GenderOf(name));
 
-    /// <summary>A verb's inflection class, its conjugation, from its stem or its meaning, as the language sorts its verbs.</summary>
-    public InflectionClass ConjugationOf(Lexeme verb) => Paradigms.Verbs.ClassOf(verb.Stem, null);
+    /// <summary>A verb's inflection class, its conjugation: the one it keeps, if any, or else the one its stem or its meaning puts it in.</summary>
+    public InflectionClass ConjugationOf(Lexeme verb) => verb.Irregularity.Class ?? Paradigms.Verbs.ClassOf(verb.Stem, null);
 
     //this language, knowing what a text's nouns name, how its names are said, what its nouns are made from and what its verbs mean, as its noun and verb files say
     public Language Classified(NounList nouns, IReadOnlyDictionary<string, VerbClass> verbs) =>
         this with { Classes = Classes.With(nouns, verbs) };
 
     /// <summary>A name as the language says it: its pronunciation, from the text's noun file, said with the language's nearest sounds.</summary>
-    public Lexeme NameFor(Name name) => new(new Stem([Phonology.NameRoot(name.Written, Classes.PronunciationOf(name.Written))]), PartOfSpeech.Noun);
+    public Lexeme NameFor(Name name) => new(new Stem([Phonology.NameRoot(name.Written, Classes.PronunciationOf(name.Written))]), PartOfSpeech.Noun, Irregularity.None);
 
     /// <summary>
     /// What the language calls itself: its word for 'people', spelled its own way and capitalized

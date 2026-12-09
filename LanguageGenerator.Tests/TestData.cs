@@ -43,7 +43,6 @@ internal static class Templates
 //finding words in a realized sentence, by meaning or by root, and the parts of their glosses
 internal static class Sentences
 {
-    //a gloss's parts, split at every boundary Leipzig marks: - . = ~ \ [ ], and between words
     /*
       what a word says besides its root, by gloss and sorted, whether by an affix, a copy of its
       stem or a change to it, leaving out what it says by nothing
@@ -51,10 +50,12 @@ internal static class Sentences
     public static IReadOnlyList<string> ValuesSaid(Word word) =>
         [.. word.Morphemes.Where(m => m.Value is not Root).Select(m => m.Gloss).Concat(word.Changes.Select(c => Grammeme.JoinGlosses(c.Grammemes))).SelectMany(GlossParts).Distinct().Order()];
 
+    //a gloss's parts, split at every boundary Leipzig marks: - . = ~ \ [ ], and between words
     public static string[] GlossParts(this string gloss) => gloss.Split('-', '.', '=', '~', '\\', '[', ']', ' ');
 
-    public static int IndexOf(Rendering sentence, string meaning) => sentence.Words.ToList().FindIndex(w => w.Word.Root?.Meaning == meaning);
-    public static int IndexOf(Rendering sentence, Root root) => sentence.Words.ToList().FindIndex(w => w.Word.Root == root);
+    //a word of the lexeme with this meaning or root, as went is a word of go
+    public static int IndexOf(Rendering sentence, string meaning) => sentence.Words.ToList().FindIndex(w => (w.Word.Lexeme?.Root ?? w.Word.Root)?.Meaning == meaning);
+    public static int IndexOf(Rendering sentence, Root root) => sentence.Words.ToList().FindIndex(w => w.Word.Realizes(root));
 }
 
 /*

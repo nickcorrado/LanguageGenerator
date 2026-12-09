@@ -45,6 +45,20 @@ public static class LanguageDescription
         _ => "",
     };
 
+    /*
+      the stems a word keeps, as in "PST stem went, suppletive", and whether it keeps a class,
+      which its class note already names, each after this separator
+     */
+    private static string Kept(Lexeme lexeme, Orthography orthography, string separator)
+    {
+        var kept = lexeme.Irregularity.Stems.Select(s => $"{s.Slot} stem {s.Stem.Morphemes.Aggregate("", (spelled, m) => spelled + m.Spell(orthography))}, {(s.Kind == StoredStemKind.Suppletive ? "suppletive" : "its own vowel")}").ToList();
+        if (lexeme.Irregularity.Class is not null)
+        {
+            kept.Add("its class against its shape");
+        }
+        return string.Concat(kept.Select(k => $"{separator}{k}"));
+    }
+
     //what sorts a paradigm's words into its classes, as in "by gender: M 1st, F 2nd"
     private static string Sorting(InflectionClasses classes) => classes switch
     {
@@ -102,7 +116,7 @@ public static class LanguageDescription
         {
             var form = phonology.Realize(new Word([lexeme.Root]));
             var nounGender = lexeme.PartOfSpeech == PartOfSpeech.Noun && lang.GenderOf(lexeme.Root.Meaning) is { } g ? $", {g.Gloss}" : "";
-            output.WriteLine($"{lexeme.Root.Meaning} ({lexeme.PartOfSpeech}{nounGender}{ClassNote(lang, lexeme)}): {form.Spell(orthography)} [{form.Transcribed()}]");
+            output.WriteLine($"{lexeme.Root.Meaning} ({lexeme.PartOfSpeech}{nounGender}{ClassNote(lang, lexeme)}): {form.Spell(orthography)} [{form.Transcribed()}]{Kept(lexeme, orthography, "; ")}");
         }
 
         var order = lang.WordOrder;
@@ -315,7 +329,7 @@ public static class LanguageDescription
             AdjectiveAgreement.Phrasal => $"Adjectives go {adjectivePlace} the noun, and the phrase is marked at its edges",
             _ => $"Adjectives go {adjectivePlace} the noun, uninflected",
         });
-        output.WriteLine($"Copula: {copula}{(predication.ZeroCopula ? ", dropped in the present" : "")}; adjectives {(predication.Adjectives == PredicativeAdjectives.Verbal ? "are verbs" : "take the copula")}");
+        output.WriteLine($"Copula: {copula}{Kept(predication.Copula, orthography, ", ")}{(predication.ZeroCopula ? ", dropped in the present" : "")}; adjectives {(predication.Adjectives == PredicativeAdjectives.Verbal ? "are verbs" : "take the copula")}");
         output.WriteLine(predication.LocationalCopula is { } locational
             ? $"Locational copula: {phonology.Realize(new Word([locational.Root])).Spell(orthography)}"
             : "Locations take the copula too");
@@ -647,6 +661,22 @@ public static class LanguageDescription
         };
         var said = paradigm.Slots.SelectMany(s => s.Exponents).Where(e => e.Class == @class).SelectMany(e => e.Processes)
             .Distinct().Select(p => $"{Grammeme.JoinGlosses(p.Grammemes)} by {Said(p)}").Distinct().ToList();
+        //and each stem besides the plain one, by how this class builds it, as "; PST stem with -ka"
+        foreach (var slot in paradigm.StemSpace.Slots.Skip(1))
+        {
+            if (paradigm.StemSpace.FormationOf(@class, slot) is not { } formation)
+            {
+                said.Add($"{slot} stem the plain one");
+                continue;
+            }
+            var built = formation.Building switch
+            {
+                Formative f => $"with {(f.Side == Side.Before ? $"{orthography.Spell(f.Form)}-" : $"-{orthography.Spell(f.Form)}")}",
+                Reduplication r => $"by {Said(r)}",
+                Ablaut a => $"by {Said(a)}",
+            };
+            said.Add($"{slot} stem {built}");
+        }
         return said.Count == 0 ? "" : $"; {string.Join("; ", said)}";
     }
 

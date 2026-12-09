@@ -16,9 +16,10 @@ public static partial class Generator
       fills the same slot, as a pronoun does a noun's, a numeral an adjective's and a copula a verb's:
       'the person saw' and 'you saw' shouldn't sound alike. Homophones in different slots, like
       English there and their, are left alone, as languages leave them. How long a root runs depends
-      on how common its word is
+      on how common its word is, and so does whether it keeps anything irregular
      */
-    public static WordCoiner GenerateWordCoiner(int seed, RootLength rootLength, Phonology phonology, IReadOnlyDictionary<PartOfSpeech, IEnumerable<Lexeme>> closedClasses)
+    public static WordCoiner GenerateWordCoiner(int seed, RootLength rootLength, Phonology phonology, Paradigms paradigms, DegreeMarking degree,
+        IReadOnlyDictionary<PartOfSpeech, IEnumerable<Lexeme>> closedClasses)
     {
         //sounding alike takes in the stress, which tells words apart where it's free
         string Surface(Root root) => phonology.Realize(new Word([root])).Transcribed();
@@ -36,8 +37,111 @@ public static partial class Generator
                 root = CoinRoot(rand, phonology, Form(), meaning);
             }
             return root;
-        });
+        }, (meaning, partOfSpeech, stem) => Irregular(seed, meaning, partOfSpeech, stem, rootLength, phonology, paradigms, degree));
         return coiner;
+    }
+
+    /*
+      Bybee finds irregularity kept by common words, which rarer ones level away, so each chance
+      falls off with a word's rank, and none goes past the first thousand. The scales are guesses,
+      set so a language with a verb stem for tense or aspect has a few suppletive verbs, the
+      commonest likeliest, as Veselinova finds one to ten, most often 'be', 'go', 'come', 'say',
+      'see', 'give', 'take' and 'do'; a few suppletive comparatives, 'good' and 'many' likeliest, as
+      Bobaljik's are; fewer suppletive nouns; and more stems differing only in a vowel, as English's
+      strong verbs and its feet and mice are
+     */
+    private const int IrregularRankLimit = 1000;
+    private static double SuppletionChance(PartOfSpeech partOfSpeech, int rank) => partOfSpeech switch
+    {
+        PartOfSpeech.Verb => 0.6 * Math.Exp(-rank / 25.0),
+        PartOfSpeech.Noun => 0.15 * Math.Exp(-rank / 40.0),
+        PartOfSpeech.Adjective => 0.6 * Math.Exp(-rank / 50.0),
+        _ => 0,
+    };
+    private static double OwnAblautChance(PartOfSpeech partOfSpeech, int rank) => partOfSpeech switch
+    {
+        PartOfSpeech.Verb => 0.25 * Math.Exp(-rank / 200.0),
+        PartOfSpeech.Noun => 0.1 * Math.Exp(-rank / 150.0),
+        //Bobaljik's comparatives are suppletive or regular
+        _ => 0,
+    };
+    //where classes go by a stem's last sound, so a rule puts every word somewhere
+    private static double OddClassChance(int rank) => 0.15 * Math.Exp(-rank / 200.0);
+
+    /*
+      what a word keeps that its class wouldn't give it, from a Random of its own, so it depends only
+      on the language and the meaning: a stem in each slot its paradigm has, suppletive or with a
+      vowel of its own, and a class no rule would put it in. An adjective's slot is the comparative,
+      where the comparative is an affix
+     */
+    private static Irregularity Irregular(int seed, string meaning, PartOfSpeech partOfSpeech, Stem plain, RootLength rootLength, Phonology phonology, Paradigms paradigms, DegreeMarking degree)
+    {
+        var rank = WordFrequencies.English.RankOf(meaning, partOfSpeech);
+        if (rank > IrregularRankLimit)
+        {
+            return Irregularity.None;
+        }
+        var rand = Sampling.For(seed, $"irregular {partOfSpeech}:{meaning}");
+        Paradigm? paradigm = partOfSpeech switch
+        {
+            PartOfSpeech.Noun => paradigms.Nouns,
+            PartOfSpeech.Verb => paradigms.Verbs,
+            _ => null,
+        };
+        IReadOnlyList<StemSlot> slots = partOfSpeech == PartOfSpeech.Adjective
+            ? degree.Marker.Value is Bound ? [StemSlot.Comparative] : []
+            : paradigm?.StemSpace.Slots.Skip(1).ToList() ?? [];
+        var stems = StoredStems(rand, partOfSpeech, rank, plain, slots, () => GenerateForm(rand, phonology, rootLength.ExtraSyllables(rank)), phonology);
+        /*
+          a class against its stem's shape. Where gender sorts the classes, a noun's gender is known
+          only once a text names it, so which class goes against it can't be told here; where the
+          word alone does, every class is its own
+         */
+        InflectionClass? odd = null;
+        if (paradigm is { } p && rand.NextDouble() < OddClassChance(rank))
+        {
+            switch (p.Classes)
+            {
+                case ClassesByShape { Count: > 1 }:
+                    var regular = p.ClassOf(plain, null);
+                    var others = p.Classes.All.Where(c => c != regular).ToList();
+                    odd = others[rand.Next(others.Count)];
+                    break;
+                case ClassesByShape:
+                case OneClass:
+                case ClassesByGender:
+                case LexicalClasses:
+                    break;
+            }
+        }
+        return stems.Count == 0 && odd is null ? Irregularity.None : new Irregularity([.. stems], odd);
+    }
+
+    //the stems a word of this rank keeps in these slots, each suppletive, with a form of the kind given, or with a vowel of its own, or none
+    private static List<StoredStem> StoredStems(Random rand, PartOfSpeech partOfSpeech, int rank, Stem plain, IReadOnlyList<StemSlot> slots, Func<List<Phoneme>> form, Phonology phonology)
+    {
+        var stems = new List<StoredStem>();
+        foreach (var slot in slots)
+        {
+            if (rand.NextDouble() < SuppletionChance(partOfSpeech, rank))
+            {
+                var root = plain.Root;
+                for (int attempt = 0; attempt < 10 && root.Form.SequenceEqual(plain.Root.Form); attempt++)
+                {
+                    root = CoinRoot(rand, phonology, form(), plain.Root.Meaning);
+                }
+                stems.Add(new StoredStem(slot, new Stem([root]), StoredStemKind.Suppletive));
+            }
+            else if (rand.NextDouble() < OwnAblautChance(partOfSpeech, rank) && Ablauts(rand, phonology, [slot.Values[0]]) is { Count: > 0 } ablauts)
+            {
+                var ablauted = Stems.Ablauted(plain, ((Ablaut)ablauts[slot.Values[0]].Value).Vowels);
+                if (!ablauted.Root.Form.SequenceEqual(plain.Root.Form))
+                {
+                    stems.Add(new StoredStem(slot, ablauted, StoredStemKind.Ablaut));
+                }
+            }
+        }
+        return stems;
     }
 
     /*

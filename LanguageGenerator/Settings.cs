@@ -319,6 +319,9 @@ public static class Settings
     public static Setting<Paradigm, ProcessKind> PluralProcess { get; } = NounParadigmStage.Declare("plural-process", Morphology,
         SettingWrites.PluralProcessOf, SettingWrites.Unwritable<Paradigm, ProcessKind>("A noun paradigm saying its plural another way"),
         Choice<ProcessKind>.Of(Enum.GetValues<ProcessKind>()));
+    /// <summary>Whether nouns have a stem of their own for the plural, as English man has men.</summary>
+    public static Setting<Paradigm, bool> PluralStem { get; } = NounParadigmStage.Declare("plural-stem", Morphology,
+        p => p.StemSpace.Slots.Any(s => s.Values.Contains(Number.Plural)), SettingWrites.Unwritable<Paradigm, bool>("A noun paradigm with or without a plural stem"), YesNo);
 
     public static Stage<Paradigm> VerbParadigmStage { get; } = new("verb paradigm", l => l.Paradigms.Verbs, null);
     /// <summary>Which tenses verbs inflect for.</summary>
@@ -342,6 +345,10 @@ public static class Settings
     public static Setting<Paradigm, bool> ImperfectiveReduplication { get; } = VerbParadigmStage.Declare("imperfective-reduplication", Morphology,
         p => p.Slots.Any(s => s.Exponents.Any(e => e.Values.Contains(LanguageGenerator.Viewpoint.Imperfective) && e.Processes.Any(x => x.Value is Reduplication))),
         SettingWrites.Unwritable<Paradigm, bool>("A verb paradigm saying its imperfective another way"), YesNo);
+    /// <summary>Which stems verbs have besides the plain one: one for the past, one for the perfective, both, or none, as English go has went.</summary>
+    public static Setting<Paradigm, VerbStems> VerbStems { get; } = VerbParadigmStage.Declare("verb-stems", Morphology,
+        SettingWrites.VerbStemsOf, SettingWrites.Unwritable<Paradigm, VerbStems>("A verb paradigm with other stems"),
+        Choice<VerbStems>.Of(Enum.GetValues<VerbStems>()));
 
     //pronouns
 

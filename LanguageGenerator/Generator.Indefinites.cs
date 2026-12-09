@@ -77,7 +77,7 @@ public static partial class Generator
             from series in Indefinites.Series
             from kind in kinds
             select (series, kind)).ToDictionary(k => k, k =>
-                new Lexeme(new Stem([CoinRoot(rand, phonology, forms.Draw(() => GenerateForm(rand, phonology, 0, maxSyllables: 2)), IndefiniteGloss(k.series, k.kind))]), PartOfSpeech.Noun)));
+                new Lexeme(new Stem([CoinRoot(rand, phonology, forms.Draw(() => GenerateForm(rand, phonology, 0, maxSyllables: 2)), IndefiniteGloss(k.series, k.kind))]), PartOfSpeech.Noun, Irregularity.None)));
         IndefiniteSource Source(bool fromNoun, params Ontology[] kinds) => type switch
         {
             IndefinitePronouns.InterrogativeBased => InterrogativeWord(),
@@ -90,7 +90,7 @@ public static partial class Generator
         var things = Source(!personsFromNoun, Ontology.Thing, Ontology.Place, Ontology.Time);
 
         var quantifiers = Enum.GetValues<Quantifier>().ToDictionary(q => q, q => q == Quantifier.Many && numerals.Many is { } many ? many
-            : new Lexeme(new Stem([CoinRoot(rand, phonology, forms.Draw(() => GenerateForm(rand, phonology, 0, maxSyllables: 2)), q.ToString().ToLowerInvariant())]), PartOfSpeech.Adjective));
+            : new Lexeme(new Stem([CoinRoot(rand, phonology, forms.Draw(() => GenerateForm(rand, phonology, 0, maxSyllables: 2)), q.ToString().ToLowerInvariant())]), PartOfSpeech.Adjective, Irregularity.None));
         var beforeNoun = rand.NextDouble() < QuantifierWithNumeralChance ? numerals.BeforeNoun : !numerals.BeforeNoun;
         var negation = Sampling.Categorical(rand, NegativeIndefiniteCounts);
         return new Indefinites(persons, things, quantifiers, beforeNoun, negation);

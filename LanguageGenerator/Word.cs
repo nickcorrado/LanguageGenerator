@@ -14,8 +14,21 @@ public record Word(IReadOnlyList<Morpheme> Morphemes, IReadOnlyList<Grammeme>? C
     /// </summary>
     public IReadOnlyList<StemChange> Changes { get; init; } = [];
 
+    /// <summary>
+    /// The lexeme it was inflected from, or null for a word that wasn't, as a particle or a marker
+    /// isn't. A word in a slot it keeps a stem for has a root of its own, as went has, so this is how
+    /// it's found as its lexeme.
+    /// </summary>
+    public Lexeme? Lexeme { get; init; }
+
     /// <summary>The word's root, if it has one: a particle's word doesn't. A compound's is its head.</summary>
     public Root? Root => Morphemes.Select(m => m.Value).OfType<Root>().FirstOrDefault();
+
+    /// <summary>
+    /// Whether this is a word of the lexeme with this root: its lexeme's, where it was inflected from
+    /// one, since went is a word of go, and otherwise its own.
+    /// </summary>
+    public bool Realizes(Root root) => (Lexeme?.Root ?? Root) == root;
 
     /// <summary>
     /// Where the word's stem is among its morphemes: its root and the derivational affixes beside
@@ -121,8 +134,11 @@ public enum Lean
     Back,
 }
 
-/// <summary>A dictionary entry: a stem, and what it can be inflected as.</summary>
-public record Lexeme(Stem Stem, PartOfSpeech PartOfSpeech)
+/// <summary>
+/// A dictionary entry: a stem, what it can be inflected as, and anything it keeps that its class
+/// wouldn't give it, as English go keeps went.
+/// </summary>
+public record Lexeme(Stem Stem, PartOfSpeech PartOfSpeech, Irregularity Irregularity)
 {
     /// <summary>The root its stem is made from.</summary>
     public Root Root => Stem.Root;

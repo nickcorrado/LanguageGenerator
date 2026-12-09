@@ -54,9 +54,23 @@ public static partial class Generator
 
     private const double AgentCompoundChance = 0.6;
 
-    //how a language makes agent nouns: an affix on the side its other affixes go, a compound with 'person', or neither
-    public static AgentNouns GenerateAgentNouns(Random rand, MorphologicalProfile morphology, Compounds compounds, Phonology phonology) =>
-        rand.NextDouble() < AgentAffixChance(morphology)
-            ? new AffixAgent(new Bound(CoinAffix(rand, phonology, MarkerForm(rand, true, phonology), [Derivation.Agent]), rand.NextDouble() < PrefixChance(morphology) ? Side.Before : Side.After))
-            : compounds is CompoundWords && rand.NextDouble() < AgentCompoundChance ? new CompoundAgent() : new OwnAgent();
+    /*
+      an agent affix is built on the verb's plain stem mostly, and now and then on another of its
+      stems, as Latin -tor is on the stem of the perfect participle, a guess. A stem that only one
+      derivation is built on would be no different from that derivation's own form, so a stem of the
+      agent's own waits for a second derivation to share it, as Latin's action nouns in -tiō do
+     */
+    private const double AgentOtherStemChance = 0.2;
+
+    //how a language makes agent nouns: an affix on the side its other affixes go, on one of the verb's stems, a compound with 'person', or neither
+    public static AgentNouns GenerateAgentNouns(Random rand, MorphologicalProfile morphology, Compounds compounds, Paradigm verbs, Phonology phonology)
+    {
+        if (rand.NextDouble() < AgentAffixChance(morphology))
+        {
+            var affix = new Bound(CoinAffix(rand, phonology, MarkerForm(rand, true, phonology), [Derivation.Agent]), rand.NextDouble() < PrefixChance(morphology) ? Side.Before : Side.After);
+            var others = verbs.StemSpace.Slots.Skip(1).ToList();
+            return new AffixAgent(affix, others.Count > 0 && rand.NextDouble() < AgentOtherStemChance ? others[rand.Next(others.Count)] : StemSlot.Plain);
+        }
+        return compounds is CompoundWords && rand.NextDouble() < AgentCompoundChance ? new CompoundAgent() : new OwnAgent();
+    }
 }

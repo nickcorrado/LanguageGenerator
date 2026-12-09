@@ -18,7 +18,7 @@ public class ReferentHonorificTests
 
     private static int Count(string glosses, string gloss) => glosses.Split([' ', '-', '=', '.', '[', ']'], StringSplitOptions.RemoveEmptyEntries).Count(g => g == gloss);
 
-    private static Word WordOf(Language language, string gloss, Root root) => Words(language, gloss).Single(w => w.Root == root);
+    private static Word WordOf(Language language, string gloss, Root root) => Words(language, gloss).Single(w => w.Realizes(root));
 
     private static string VerbGloss(Language language, string gloss, string verb) => WordOf(language, gloss, language.WordCoiner.Verb(verb).Root).Gloss;
 
@@ -132,7 +132,7 @@ public class ReferentHonorificTests
         var words = Words(language, "sleep  subject:(woman.DEF standing:above.distant)  hearer:below.close").ToList();
 
         var title = words.FindIndex(w => w.Gloss == "HON");
-        var woman = words.FindIndex(w => w.Root == language.WordCoiner.Noun("woman").Root);
+        var woman = words.FindIndex(w => w.Realizes(language.WordCoiner.Noun("woman").Root));
         Assert.Equal(1, Math.Abs(title - woman));
     }
 

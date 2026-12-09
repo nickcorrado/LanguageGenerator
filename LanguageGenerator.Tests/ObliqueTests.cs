@@ -87,7 +87,7 @@ public class ObliqueTests
                         break;
                     case { Adposition: { } a }:
                         //the adposition is at the phrase's edge, with nothing of the clause's between it and the noun
-                        var at = sentence.Words.ToList().FindIndex(w => w.Word.Root == a.Lexeme.Root);
+                        var at = sentence.Words.ToList().FindIndex(w => w.Word.Realizes(a.Lexeme.Root));
                         Assert.Equal(a.Gloss, sentence.Words[at].Gloss);
                         Assert.True(a.Type == AdpositionType.Preposition ? at < stone : at > stone);
                         var between = sentence.Words.Skip(Math.Min(at, stone) + 1).Take(Math.Abs(at - stone) - 1);

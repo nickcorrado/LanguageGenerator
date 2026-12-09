@@ -177,7 +177,7 @@ public class CommandTests
     public void Realize_Jussive_SaysWhoItHasDoIt()
     {
         Assert.All(Sample, l =>
-            Assert.Contains(Say(l, Let(BareNoun("dog", Number.Singular))).Words, w => w.Word.Root == l.WordCoiner.Noun("dog").Root));
+            Assert.Contains(Say(l, Let(BareNoun("dog", Number.Singular))).Words, w => w.Word.Realizes(l.WordCoiner.Noun("dog").Root)));
     }
 
     [Fact]
@@ -258,7 +258,7 @@ public class CommandTests
             {
                 //leaving out the adjective, the copula's words are what any verb's command makes of it
                 var be = Syntax.Realize(l, Hearers.Familiar, Told(new Event(new Being(new Adjective("big", null), new Plain()), (Pronoun)new SecondPerson(Number.Plural, null), [], []), negative), "");
-                var copula = be.Words.Where(w => w.Word.Root != l.WordCoiner.Adjective("big").Root).Select(w => w.Gloss);
+                var copula = be.Words.Where(w => !w.Word.Realizes(l.WordCoiner.Adjective("big").Root)).Select(w => w.Gloss);
                 var eat = Syntax.Realize(l, Hearers.Familiar, Told(new Event(new Doing("eat", null), (Pronoun)new SecondPerson(Number.Plural, null), [], []), negative), "").Words
                     .Select(w => w.Gloss.Replace("eat", l.Predication.Copula.Root.Meaning));
 

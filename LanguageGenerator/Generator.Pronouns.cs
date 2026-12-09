@@ -52,7 +52,7 @@ public static partial class Generator
             var form = NewForm();
             //a pronoun's gloss is its person and number, as in 1SG, and one meaning both I and we is just 1
             var gloss = firstPersonPlural == FirstPersonPlural.SameAsSingular && meaning.Person == Person.First ? Person.First.Gloss : meaning.Gloss;
-            forms[meaning] = new Lexeme(new Stem([CoinRoot(rand, phonology, form, gloss)]), PartOfSpeech.Pronoun);
+            forms[meaning] = new Lexeme(new Stem([CoinRoot(rand, phonology, form, gloss)]), PartOfSpeech.Pronoun, Irregularity.None);
         }
         if (firstPersonPlural == FirstPersonPlural.SameAsSingular)
         {
@@ -76,7 +76,7 @@ public static partial class Generator
             Exponents = [.. s.Exponents.Where(e => e.Class == InflectionClass.First)],
         })];
         var paradigm = slots.Sum(s => s.Categories.Count) == categories.Count
-            ? new Paradigm { PartOfSpeech = PartOfSpeech.Pronoun, Categories = categories, Slots = slots, Classes = new OneClass() }
+            ? new Paradigm { PartOfSpeech = PartOfSpeech.Pronoun, Categories = categories, Slots = slots, Classes = new OneClass(), StemSpace = StemSpace.Plain }
             : GenerateParadigm(rand, PartOfSpeech.Pronoun, categories, morphology, wordOrder.AdpositionalPhraseDirectionality, phonology);
 
         var agrees = paradigms.Verbs.Categories.Has<Person>();
@@ -100,7 +100,7 @@ public static partial class Generator
             {
                 var form = gender == Gender.Masculine ? lexeme.Root.Form : NewForm();
                 var genderedMeaning = meaning with { Gender = gender };
-                withGender[genderedMeaning] = new Lexeme(new Stem([CoinRoot(rand, phonology, form, genderedMeaning.Gloss)]), PartOfSpeech.Pronoun);
+                withGender[genderedMeaning] = new Lexeme(new Stem([CoinRoot(rand, phonology, form, genderedMeaning.Gloss)]), PartOfSpeech.Pronoun, Irregularity.None);
             }
         }
 
