@@ -51,19 +51,20 @@ public enum IndefinitePronouns
 /// What the indefinite pronouns of persons, or of things, places and times, are made from: question
 /// words, a generic noun, or words of their own.
 /// </summary>
-public union IndefiniteSource(InterrogativeIndefinites, GenericNounIndefinites, SpecialIndefinites);
+public union IndefiniteSource(IndefiniteSource.Interrogative, IndefiniteSource.GenericNoun, IndefiniteSource.Special)
+{
+    /// <summary>
+    /// Question words, each with a marker for its series, as Japanese dare-ka 'who-INDF' and dare-mo
+    /// 'who-every', which goes on the question word as an affix or a word.
+    /// </summary>
+    public record Interrogative(IReadOnlyDictionary<Quantifier, Exponent> Markers);
 
-/// <summary>
-/// Question words, each with a marker for its series, as Japanese dare-ka 'who-INDF' and dare-mo
-/// 'who-every', which goes on the question word as an affix or a word.
-/// </summary>
-public record InterrogativeIndefinites(IReadOnlyDictionary<Quantifier, Exponent> Markers);
+    /// <summary>A generic noun with its series' quantifier, as 'some person' is 'somebody'.</summary>
+    public record GenericNoun;
 
-/// <summary>A generic noun with its series' quantifier, as 'some person' is 'somebody'.</summary>
-public record GenericNounIndefinites;
-
-/// <summary>A word of its own for each series of each kind, as Latin aliquis 'someone'.</summary>
-public record SpecialIndefinites(IReadOnlyDictionary<(Quantifier Series, Ontology Kind), Lexeme> Words);
+    /// <summary>A word of its own for each series of each kind, as Latin aliquis 'someone'.</summary>
+    public record Special(IReadOnlyDictionary<(Quantifier Series, Ontology Kind), Lexeme> Words);
+}
 
 /// <summary>
 /// Whether a negative indefinite like 'nobody' takes the verb's negation too, as WALS 115A counts
@@ -107,14 +108,14 @@ public record Indefinites(IndefiniteSource Persons, IndefiniteSource Things, IRe
     /// <summary>What the indefinite pronouns are made from, as a spec names it.</summary>
     public IndefinitePronouns Type => (Persons.Value, Things.Value) switch
     {
-        (InterrogativeIndefinites, InterrogativeIndefinites) => IndefinitePronouns.InterrogativeBased,
-        (GenericNounIndefinites, GenericNounIndefinites) => IndefinitePronouns.GenericNounBased,
-        (SpecialIndefinites, SpecialIndefinites) => IndefinitePronouns.Special,
+        (IndefiniteSource.Interrogative, IndefiniteSource.Interrogative) => IndefinitePronouns.InterrogativeBased,
+        (IndefiniteSource.GenericNoun, IndefiniteSource.GenericNoun) => IndefinitePronouns.GenericNounBased,
+        (IndefiniteSource.Special, IndefiniteSource.Special) => IndefinitePronouns.Special,
         _ => IndefinitePronouns.Mixed,
     };
 
     /// <summary>The indefinite pronouns' words of their own, where they have any.</summary>
-    public IEnumerable<Lexeme> Own => new[] { Persons.Value, Things.Value }.Distinct().OfType<SpecialIndefinites>().SelectMany(s => s.Words.Values);
+    public IEnumerable<Lexeme> Own => new[] { Persons.Value, Things.Value }.Distinct().OfType<IndefiniteSource.Special>().SelectMany(s => s.Words.Values);
 
     /// <summary>
     /// The roles an indefinite of this kind can fill, or null for any a noun can: a place says where,

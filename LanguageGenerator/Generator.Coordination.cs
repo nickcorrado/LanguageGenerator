@@ -25,13 +25,13 @@ public static partial class Generator
             new(new Stem([CoinRoot(rand, phonology, forms.Draw(() => GenerateForm(rand, phonology, 0, maxSyllables: 1)), meaning)]), PartOfSpeech.Conjunction, Irregularity.None);
 
         //where clauses are set side by side, nouns are too, unless they're joined with 'with'
-        NounAnd nounAnd = andIsWith ? new AndWith()
-            : clauseAndType == ClauseAnd.Juxtaposition ? new AndJuxtaposed()
-            : new AndWord(Word("and"));
+        NounAnd nounAnd = andIsWith ? new NounAnd.With()
+            : clauseAndType == ClauseAnd.Juxtaposition ? new NounAnd.Juxtaposed()
+            : new NounAnd.Own(Word("and"));
         var clauseAnd = clauseAndType switch
         {
             ClauseAnd.Juxtaposition => null,
-            ClauseAnd.SameAsNouns when nounAnd.Value is AndWord shared => shared.Word,
+            ClauseAnd.SameAsNouns when nounAnd.Value is NounAnd.Own shared => shared.Word,
             _ => Word("and"),
         };
         return new Conjunctions(nounAnd, clauseAnd, Word("or"), Word("but"));

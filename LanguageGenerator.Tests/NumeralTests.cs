@@ -11,7 +11,7 @@ public class NumeralTests
 
     //formless words glossed with their number, enough for any base
     private static NumeralSystem System(NumeralBase numeralBase, bool largestFirst = true, int limit = NumeralSystem.Largest) =>
-        System(numeralBase, new CardinalOrdinals(), largestFirst, limit);
+        System(numeralBase, new Ordinals.Cardinal(), largestFirst, limit);
 
     private static NumeralSystem System(NumeralBase numeralBase, Ordinals ordinals, bool largestFirst = true, int limit = NumeralSystem.Largest) => new(
         numeralBase, limit,
@@ -144,7 +144,7 @@ public class NumeralTests
     [InlineData(37, "3 10 7-ORD")]
     public void SayOrdinal_FirstSecondThenSuffix_IsSuppletiveOnlyAlone(int n, string words) =>
         Assert.Equal(words, SayOrdinal(System(NumeralBase.Decimal,
-            new FirstSecondThenDerivedOrdinals(Formless("first"), Formless("second"), new Bound(OrdinalSuffix, Side.After))), n));
+            new Ordinals.FirstSecondThenDerived(Formless("first"), Formless("second"), new Bound(OrdinalSuffix, Side.After))), n));
 
     [Theory]
     [InlineData(ExponentPosition.Prefix, "ORD-3 10 7")]
@@ -161,7 +161,7 @@ public class NumeralTests
             ExponentPosition.FollowingParticle => new Free(OrdinalParticle, Side.After),
             _ => throw new ArgumentOutOfRangeException(nameof(position), position, null),
         };
-        var system = System(NumeralBase.Decimal, new DerivedOrdinals(marker));
+        var system = System(NumeralBase.Decimal, new Ordinals.Derived(marker));
 
         Assert.Equal(words, SayOrdinal(system, 37));
         Assert.Equal(words.Replace("3 10 7", "1"), SayOrdinal(system, 1));
@@ -172,7 +172,7 @@ public class NumeralTests
     {
         Assert.Equal("1", SayOrdinal(System(NumeralBase.Decimal), 1));
         Assert.Equal("3 10 7", SayOrdinal(System(NumeralBase.Decimal), 37));
-        var firstOnly = System(NumeralBase.Decimal, new FirstThenCardinalOrdinals(Formless("first")));
+        var firstOnly = System(NumeralBase.Decimal, new Ordinals.FirstThenCardinal(Formless("first")));
         Assert.Equal("first", SayOrdinal(firstOnly, 1));
         Assert.Equal("2", SayOrdinal(firstOnly, 2));
     }

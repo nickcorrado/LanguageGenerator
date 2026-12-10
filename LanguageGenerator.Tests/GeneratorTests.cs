@@ -83,7 +83,7 @@ public class GeneratorTests
             //with the verb an aspect's auxiliary is, where it's 'have', 'finish' or 'sit'
             var basic = l.Lexicon.Words.Where(x => x.PartOfSpeech == PartOfSpeech.Verb).Select(x => x.Root.Meaning).ToList();
             //and 'have', where it says what someone has, and 'make', which says a causing the language can't say compactly
-            var auxiliaries = ((AspectMarking?[])[l.Aspects.Perfect, l.Aspects.Progressive]).Select(m => m?.Value is AspectAuxiliary a ? Language.AuxiliaryMeaning(a.Verb) : null)
+            var auxiliaries = ((AspectMarking?[])[l.Aspects.Perfect, l.Aspects.Progressive]).Select(m => m?.Value is AspectMarking.Auxiliary a ? Language.AuxiliaryMeaning(a.Verb) : null)
                 .Append(l.PredicativePossession == PredicativePossession.Have ? Language.HaveMeaning : null).Append(Language.MakeMeaning).OfType<string>().Distinct().ToList();
             //and the honorific and humble words for the 8 basic ones that have them, glossed with a dot
             var plain = basic.Where(m => !m.Contains('.')).ToList();

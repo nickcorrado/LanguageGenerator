@@ -31,10 +31,10 @@ public static partial class Generator
     public static Compounds GenerateCompounds(Random rand, MorphologicalProfile morphology, WordOrder wordOrder, Phonology phonology) =>
         Sampling.Categorical(rand, CompoundWeights) switch
         {
-            CompoundKind.Word => new CompoundWords(rand.NextDouble() < ModifierFirstChance(wordOrder),
+            CompoundKind.Word => new Compounds.Words(rand.NextDouble() < ModifierFirstChance(wordOrder),
                 morphology.Fusion != Fusion.Isolating && rand.NextDouble() < LinkerChance ? CoinAffix(rand, phonology, MarkerForm(rand, true, phonology), [Linking.Linker]) : null),
-            CompoundKind.Phrase => new CompoundPhrases(),
-            CompoundKind.Root => new OwnRoots(),
+            CompoundKind.Phrase => new Compounds.Phrases(),
+            CompoundKind.Root => new Compounds.OwnRoots(),
             var kind => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
 
@@ -69,8 +69,8 @@ public static partial class Generator
         {
             var affix = new Bound(CoinAffix(rand, phonology, MarkerForm(rand, true, phonology), [Derivation.Agent]), rand.NextDouble() < PrefixChance(morphology) ? Side.Before : Side.After);
             var others = verbs.StemSpace.Slots.Skip(1).ToList();
-            return new AffixAgent(affix, others.Count > 0 && rand.NextDouble() < AgentOtherStemChance ? others[rand.Next(others.Count)] : StemSlot.Plain);
+            return new AgentNouns.Affix(affix, others.Count > 0 && rand.NextDouble() < AgentOtherStemChance ? others[rand.Next(others.Count)] : StemSlot.Plain);
         }
-        return compounds is CompoundWords && rand.NextDouble() < AgentCompoundChance ? new CompoundAgent() : new OwnAgent();
+        return compounds is Compounds.Words && rand.NextDouble() < AgentCompoundChance ? new AgentNouns.Compound() : new AgentNouns.Own();
     }
 }

@@ -162,7 +162,7 @@ public class CommandTests
     public void Realize_HortativesWithAParticle_SayThePresentBesideIt()
     {
         var language = GeneratedLanguages.With(s => s.Fix(Settings.Hortatives, HortativeForms.WithParticle).Fix(Settings.VerbAgreement, true));
-        var particle = Assert.IsType<HortativeParticle>(language.Commands.Hortatives.Value);
+        var particle = Assert.IsType<Hortatives.Particles>(language.Commands.Hortatives.Value);
 
         var us = Say(language, LetUsEat).Words;
         var him = Say(language, LetHimEat).Words;

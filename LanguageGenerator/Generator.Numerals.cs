@@ -73,11 +73,11 @@ public static partial class Generator
         //each word is coined before the marker, 'first' before 'second'
         return Sampling.Categorical(rand, OrdinalCounts) switch
         {
-            OrdinalType.Cardinal => new CardinalOrdinals(),
-            OrdinalType.FirstThenCardinal => new FirstThenCardinalOrdinals(word("first")),
-            OrdinalType.Derived => new DerivedOrdinals(Marker()),
-            OrdinalType.FirstThenDerived => new FirstThenDerivedOrdinals(word("first"), Marker()),
-            OrdinalType.FirstSecondThenDerived => new FirstSecondThenDerivedOrdinals(word("first"), word("second"), Marker()),
+            OrdinalType.Cardinal => new Ordinals.Cardinal(),
+            OrdinalType.FirstThenCardinal => new Ordinals.FirstThenCardinal(word("first")),
+            OrdinalType.Derived => new Ordinals.Derived(Marker()),
+            OrdinalType.FirstThenDerived => new Ordinals.FirstThenDerived(word("first"), Marker()),
+            OrdinalType.FirstSecondThenDerived => new Ordinals.FirstSecondThenDerived(word("first"), word("second"), Marker()),
             var type => throw new ArgumentOutOfRangeException(nameof(type), type, null),
         };
     }

@@ -39,9 +39,9 @@ public class ModalTests
         {
             foreach (var (modality, marking) in l.Modals.Markers)
             {
-                if (marking.Value is ModalVerb verb)
+                if (marking.Value is ModalMarking.Verb verb)
                 {
-                    Assert.Equal(ModalityMap.VerbGloss(modality), verb.Verb.Root.Meaning);
+                    Assert.Equal(ModalityMap.VerbGloss(modality), verb.Word.Root.Meaning);
                 }
             }
         });
@@ -72,7 +72,7 @@ public class ModalTests
     [Fact]
     public void Realize_ModalVerb_GoesBeforeTheVerbInVOAndAfterItInOV()
     {
-        var languages = GeneratedLanguages.Sample.Where(l => l.Modals.Markers[SituationalModality.Obligation].Value is ModalVerb).ToList();
+        var languages = GeneratedLanguages.Sample.Where(l => l.Modals.Markers[SituationalModality.Obligation].Value is ModalMarking.Verb).ToList();
         Assert.NotEmpty(languages);
         Assert.All(languages, l =>
         {
@@ -85,7 +85,7 @@ public class ModalTests
     [Fact]
     public void Realize_ModalVerb_TakesTheTenseAndLeavesTheVerbBare()
     {
-        var languages = GeneratedLanguages.Sample.Where(l => l.Modals.Markers[SituationalModality.Ability].Value is ModalVerb).ToList();
+        var languages = GeneratedLanguages.Sample.Where(l => l.Modals.Markers[SituationalModality.Ability].Value is ModalMarking.Verb).ToList();
         Assert.All(languages, l =>
         {
             var clause = DogEatsFish.At(Tense.Past, null);
@@ -121,7 +121,7 @@ public class ModalTests
     [Fact]
     public void Realize_NegatedModalVerb_NegatesTheModalAndNotTheVerb()
     {
-        var languages = GeneratedLanguages.Sample.Where(l => l.Modals.Markers[SituationalModality.Ability].Value is ModalVerb
+        var languages = GeneratedLanguages.Sample.Where(l => l.Modals.Markers[SituationalModality.Ability].Value is ModalMarking.Verb
             && l.Negation.Strategy is NegationStrategy.Prefix or NegationStrategy.Suffix).ToList();
         Assert.NotEmpty(languages);
         Assert.All(languages, l =>

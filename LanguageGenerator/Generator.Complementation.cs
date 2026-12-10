@@ -138,7 +138,7 @@ public static partial class Generator
         {
             QuotativeKind.None => null,
             QuotativeKind.Word => new Free(new Particle(Form(false), [Linkage.Quotative]), rand.NextDouble() < QuotativeBeforeChance(objectFirst) ? Side.Before : Side.After),
-            QuotativeKind.Complementizer => new QuotativeComplementizer(),
+            QuotativeKind.Complementizer => new Quotative.Complementizer(),
             _ => throw new InvalidOperationException($"{quotativeKind} isn't a quotative."),
         };
 

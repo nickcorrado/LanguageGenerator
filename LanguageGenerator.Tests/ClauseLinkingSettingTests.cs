@@ -11,7 +11,7 @@ public class ClauseLinkingSettingTests
 
         Assert.All(Enumerable.Range(0, 10).Select(seed => Generator.Generate(seed, spec)), l =>
         {
-            Assert.IsType<AndWith>(l.Conjunctions.NounAnd.Value);
+            Assert.IsType<NounAnd.With>(l.Conjunctions.NounAnd.Value);
             Assert.NotNull(l.Conjunctions.ClauseAnd);
         });
     }
@@ -22,7 +22,7 @@ public class ClauseLinkingSettingTests
         Assert.All(Enumerable.Range(0, 10).Select(seed => Generator.Generate(seed, LanguageSpec.Free.Fix(Settings.ClauseAnd, ClauseAnd.Juxtaposition))), l =>
         {
             Assert.Null(l.Conjunctions.ClauseAnd);
-            Assert.True(l.Conjunctions.NounAnd.Value is AndWith or AndJuxtaposed);
+            Assert.True(l.Conjunctions.NounAnd.Value is NounAnd.With or NounAnd.Juxtaposed);
         });
     }
 
@@ -167,11 +167,11 @@ public class ClauseLinkingSettingTests
     [Fact]
     public void Write_AndIsntWith_TakesTheClausesWord()
     {
-        var drawn = GeneratedLanguages.Sample.Select(l => l.Conjunctions).First(c => c.NounAnd.Value is AndWith && c.ClauseAnd is not null);
+        var drawn = GeneratedLanguages.Sample.Select(l => l.Conjunctions).First(c => c.NounAnd.Value is NounAnd.With && c.ClauseAnd is not null);
 
         var written = Settings.AndIsWith.Write(drawn, [false]);
 
-        Assert.Equal(drawn.ClauseAnd, Assert.IsType<AndWord>(written.NounAnd.Value).Word);
+        Assert.Equal(drawn.ClauseAnd, Assert.IsType<NounAnd.Own>(written.NounAnd.Value).Word);
         Assert.Equal(ClauseAnd.SameAsNouns, Settings.ClauseAnd.Get(written));
     }
 }

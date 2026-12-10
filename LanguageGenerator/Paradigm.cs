@@ -76,22 +76,22 @@ public enum InflectionClassBasis
   declension, so a derived stem's class follows its outermost derivational affix, and a compound's
   follows its head. Where classes follow gender, a derived noun's gender already decides it
  */
-public union InflectionClasses(OneClass, ClassesByGender, ClassesByShape, LexicalClasses)
+public union InflectionClasses(InflectionClasses.One, InflectionClasses.ByGender, InflectionClasses.ByShape, InflectionClasses.Lexical)
 {
     public int Count => this switch
     {
-        OneClass => 1,
-        ClassesByGender byGender => byGender.Classes.Values.Distinct().Count(),
-        ClassesByShape byShape => byShape.Count,
-        LexicalClasses lexical => lexical.Count,
+        One => 1,
+        ByGender byGender => byGender.Classes.Values.Distinct().Count(),
+        ByShape byShape => byShape.Count,
+        Lexical lexical => lexical.Count,
     };
 
     public InflectionClassBasis Basis => this switch
     {
-        OneClass => InflectionClassBasis.None,
-        ClassesByGender => InflectionClassBasis.Gender,
-        ClassesByShape => InflectionClassBasis.Shape,
-        LexicalClasses => InflectionClassBasis.Lexical,
+        One => InflectionClassBasis.None,
+        ByGender => InflectionClassBasis.Gender,
+        ByShape => InflectionClassBasis.Shape,
+        Lexical => InflectionClassBasis.Lexical,
     };
 
     /// <summary>Every class, from the first.</summary>
@@ -103,53 +103,53 @@ public union InflectionClasses(OneClass, ClassesByGender, ClassesByShape, Lexica
     /// </summary>
     public InflectionClass Of(Stem stem, Gender? gender) => this switch
     {
-        OneClass => InflectionClass.First,
-        ClassesByGender byGender => gender is { } g ? byGender.Classes[g] : InflectionClass.First,
-        ClassesByShape byShape => byShape.Of(stem.OutermostDerivation is { Form: [.., var last] } ? last : stem.Final),
-        LexicalClasses lexical => lexical.Of(stem.OutermostDerivation is { } derivation ? Grammeme.JoinGlosses(derivation.Grammemes) : stem.Root.Meaning),
+        One => InflectionClass.First,
+        ByGender byGender => gender is { } g ? byGender.Classes[g] : InflectionClass.First,
+        ByShape byShape => byShape.Of(stem.OutermostDerivation is { Form: [.., var last] } ? last : stem.Final),
+        Lexical lexical => lexical.Of(stem.OutermostDerivation is { } derivation ? Grammeme.JoinGlosses(derivation.Grammemes) : stem.Root.Meaning),
     };
-}
 
-/// <summary>One class, where every word inflects alike, as Turkish's nouns do.</summary>
-public record OneClass;
+    /// <summary>One class, where every word inflects alike, as Turkish's nouns do.</summary>
+    public record One;
 
-/// <summary>
-/// Classes by gender, each gender's nouns in one, as Russian's -a nouns are mostly feminine. An
-/// adjective that agrees takes the class of the gender it agrees with, as Latin bon-us and bon-a do.
-/// </summary>
-public record ClassesByGender(IReadOnlyDictionary<Gender, InflectionClass> Classes);
+    /// <summary>
+    /// Classes by gender, each gender's nouns in one, as Russian's -a nouns are mostly feminine. An
+    /// adjective that agrees takes the class of the gender it agrees with, as Latin bon-us and bon-a do.
+    /// </summary>
+    public record ByGender(IReadOnlyDictionary<Gender, InflectionClass> Classes);
 
-/// <summary>
-/// Classes by the sound a stem ends in, as Latin's are named for their stems' vowels: a front or open
-/// vowel, another vowel, or a consonant, the last two together where there are two.
-/// </summary>
-public record ClassesByShape(int Count)
-{
-    /// <summary>How many classes shape can sort roots into: three, or two where no syllable has a coda, so no root ends in a consonant.</summary>
-    public static int Most(SyllableTemplate template) => template.Slots.Contains(Slot.Final) ? 3 : 2;
-
-    public InflectionClass Of(Phoneme? final) => (Endings.Of(final), Count) switch
+    /// <summary>
+    /// Classes by the sound a stem ends in, as Latin's are named for their stems' vowels: a front or open
+    /// vowel, another vowel, or a consonant, the last two together where there are two.
+    /// </summary>
+    public record ByShape(int Count)
     {
-        (Ending.FrontOrOpenVowel, _) => new(1),
-        (_, 2) => new(2),
-        (Ending.OtherVowel, _) => new(2),
-        (Ending.Consonant, _) => new(3),
-        _ => throw new InvalidOperationException($"Classes by shape come in two or three, not {Count}."),
-    };
-}
+        /// <summary>How many classes shape can sort roots into: three, or two where no syllable has a coda, so no root ends in a consonant.</summary>
+        public static int Most(SyllableTemplate template) => template.Slots.Contains(Slot.Final) ? 3 : 2;
 
-/// <summary>
-/// Classes that are each word's own, as Latin's conjugations are, from the word's meaning and the
-/// language's seed, so a word's class depends on nothing else. Each is half again as common as the
-/// one after it, a guess, as nobody counts how words spread over classes.
-/// </summary>
-public record LexicalClasses(int Count, int Seed)
-{
-    //each two thirds of the one before
-    private static readonly int[] Weights = [81, 54, 36, 24, 16];
+        public InflectionClass Of(Phoneme? final) => (Endings.Of(final), Count) switch
+        {
+            (Ending.FrontOrOpenVowel, _) => new(1),
+            (_, 2) => new(2),
+            (Ending.OtherVowel, _) => new(2),
+            (Ending.Consonant, _) => new(3),
+            _ => throw new InvalidOperationException($"Classes by shape come in two or three, not {Count}."),
+        };
+    }
 
-    public InflectionClass Of(string meaning) =>
-        new(Sampling.Categorical(Sampling.For(Seed, $"class {meaning}"), [.. Weights.Take(Count).Select((w, i) => (i + 1, w))]));
+    /// <summary>
+    /// Classes that are each word's own, as Latin's conjugations are, from the word's meaning and the
+    /// language's seed, so a word's class depends on nothing else. Each is half again as common as the
+    /// one after it, a guess, as nobody counts how words spread over classes.
+    /// </summary>
+    public record Lexical(int Count, int Seed)
+    {
+        //each two thirds of the one before
+        private static readonly int[] Weights = [81, 54, 36, 24, 16];
+
+        public InflectionClass Of(string meaning) =>
+            new(Sampling.Categorical(Sampling.For(Seed, $"class {meaning}"), [.. Weights.Take(Count).Select((w, i) => (i + 1, w))]));
+    }
 }
 
 /// <summary>

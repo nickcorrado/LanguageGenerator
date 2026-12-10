@@ -40,7 +40,7 @@ public class CompoundTests
     [Fact]
     public void GenderOf_AWordCompound_IsItsHeads()
     {
-        var languages = GeneratedLanguages.Sample.Where(l => l.Compounds is CompoundWords && l.Genders.Assignment == GenderAssignment.SemanticAndFormal).Select(Classified).ToList();
+        var languages = GeneratedLanguages.Sample.Where(l => l.Compounds is Compounds.Words && l.Genders.Assignment == GenderAssignment.SemanticAndFormal).Select(Classified).ToList();
         Assert.NotEmpty(languages);
         Assert.All(languages, l => Assert.Equal(l.GenderOf("tower"), l.GenderOf("watchtower")));
     }
@@ -98,7 +98,7 @@ public class CompoundTests
     public void NounFor_AnAgentCompound_IsItsVerbCompoundedWithPerson()
     {
         var language = Classified(GeneratedLanguages.With(s => s.Fix(Settings.AgentNoun, AgentNounForm.Compound)));
-        var words = Assert.IsType<CompoundWords>(language.Compounds.Value);
+        var words = Assert.IsType<Compounds.Words>(language.Compounds.Value);
 
         Assert.Equal(words.Join(language.WordCoiner.Verb("hunt").Root, language.WordCoiner.Noun(Language.PersonMeaning).Stem).Morphemes,
             language.NounFor("hunter").Stem.Morphemes);

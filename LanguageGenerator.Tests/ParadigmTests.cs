@@ -22,7 +22,7 @@ public class ParadigmTests
     }
 
     private static Paradigm Nouns(params ExponentSlot[] slots) =>
-        new() { PartOfSpeech = PartOfSpeech.Noun, Categories = [NumberCategory, CaseCategory], Slots = slots, Classes = new OneClass(), StemSpace = StemSpace.Plain };
+        new() { PartOfSpeech = PartOfSpeech.Noun, Categories = [NumberCategory, CaseCategory], Slots = slots, Classes = new InflectionClasses.One(), StemSpace = StemSpace.Plain };
 
     private static (string Segmented, string Gloss) Show(IReadOnlyList<Word> words) =>
         (string.Join(" ", words.Select(w => w.Segmented(Orthography.Ipa))), string.Join(" ", words.Select(w => w.Gloss)));
@@ -71,7 +71,7 @@ public class ParadigmTests
     public void Inflect_PersonAndNumberInOneSlot_GlossesThemTogether()
     {
         InflectionalCategory person = new("Person", [Person.Third]), number = new("Number", [Number.Singular]), tense = new("Tense", [Tense.Past]);
-        var paradigm = new Paradigm { PartOfSpeech = PartOfSpeech.Verb, Categories = [person, number, tense], Slots = [Slot(ExponentPosition.Suffix, person, number, tense)], Classes = new OneClass(), StemSpace = StemSpace.Plain };
+        var paradigm = new Paradigm { PartOfSpeech = PartOfSpeech.Verb, Categories = [person, number, tense], Slots = [Slot(ExponentPosition.Suffix, person, number, tense)], Classes = new InflectionClasses.One(), StemSpace = StemSpace.Plain };
 
         Assert.Equal(("si-ti", "see-3SG.PST"), Show(paradigm.Inflect(See, InflectionClass.First, [Person.Third, Number.Singular, Tense.Past])));
     }

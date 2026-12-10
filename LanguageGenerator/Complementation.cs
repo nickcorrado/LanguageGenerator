@@ -63,14 +63,15 @@ public enum QuotativeKind
     Word,
 }
 
-/// <summary>A quotation marked with the complementizer of a proposition, glossed QUOT in this use.</summary>
-public record QuotativeComplementizer;
-
 /// <summary>
 /// How a language marks a quotation: with a word of its own on one side of it, or with the
 /// complementizer.
 /// </summary>
-public union Quotative(Free, QuotativeComplementizer);
+public union Quotative(Free, Quotative.Complementizer)
+{
+    /// <summary>A quotation marked with the complementizer of a proposition, glossed QUOT in this use.</summary>
+    public record Complementizer;
+}
 
 /// <summary>How a language says 'want': WALS 124A's types.</summary>
 public enum DesiderativeKind
@@ -121,7 +122,7 @@ public record Complementation(ComplementMarking Proposition, ComplementMarking E
     public QuotativeKind QuotativeKind => Quotative is not { } quotative ? QuotativeKind.None : quotative switch
     {
         Free => QuotativeKind.Word,
-        QuotativeComplementizer => QuotativeKind.Complementizer,
+        LanguageGenerator.Quotative.Complementizer => QuotativeKind.Complementizer,
     };
 
     public ComplementMarking MarkingOf(ComplementKind kind) => kind switch
@@ -138,7 +139,7 @@ public record Complementation(ComplementMarking Proposition, ComplementMarking E
     public (Morpheme Marker, ExponentPosition Position)? QuotativeMarker => Quotative is not { } quotative ? null : quotative switch
     {
         Free word => (word.Particle, ((Exponent)word).Position),
-        QuotativeComplementizer => Proposition.Marker switch
+        LanguageGenerator.Quotative.Complementizer => Proposition.Marker switch
         {
             Bound b => (new Affix(b.Affix.Form, [Linkage.Quotative], b.Affix.Accent), ExponentPosition.Suffix),
             Free f => (new Particle(f.Particle.Form, [Linkage.Quotative]), ((Exponent)f).Position),

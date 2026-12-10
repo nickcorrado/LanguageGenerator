@@ -86,7 +86,7 @@ public record Language
     /// one that says what.
     /// </summary>
     //'have', 'finish' and 'sit' are in the vocabulary, since the grammar uses them
-    public Lexeme AuxiliaryVerb(AspectAuxiliary auxiliary, Aspectual aspect) => auxiliary.Verb switch
+    public Lexeme AuxiliaryVerb(AspectMarking.Auxiliary auxiliary, Aspectual aspect) => auxiliary.Verb switch
     {
         AspectVerb.Have or AspectVerb.Finish or AspectVerb.Sit => WordCoiner.Verb(AuxiliaryMeaning(auxiliary.Verb)!),
         AspectVerb.Be => Predication.CopulaFor(locational: aspect.Value is Viewpoint viewpoint && viewpoint == Viewpoint.Progressive),
@@ -144,9 +144,9 @@ public record Language
     private Lexeme Derive(string meaning, Derived derived) => derived.Derivation == Derivation.Agent
         ? AgentNouns switch
         {
-            AffixAgent agent => new(new Stem([.. agent.Affix.On(new Word([.. VerbStem(WordCoiner.Verb(derived.Base), agent.Base).Morphemes]), Reach.Root).Morphemes]), PartOfSpeech.Noun, Irregularity.None),
-            CompoundAgent => Joined(CompoundWords, WordCoiner.Verb(derived.Base).Root, WordCoiner.Noun(PersonMeaning)),
-            OwnAgent => WordCoiner.Noun(meaning),
+            AgentNouns.Affix agent => new(new Stem([.. agent.Marker.On(new Word([.. VerbStem(WordCoiner.Verb(derived.Base), agent.Base).Morphemes]), Reach.Root).Morphemes]), PartOfSpeech.Noun, Irregularity.None),
+            AgentNouns.Compound => Joined(CompoundWords,WordCoiner.Verb(derived.Base).Root, WordCoiner.Noun(PersonMeaning)),
+            AgentNouns.Own => WordCoiner.Noun(meaning),
         }
         : throw new ArgumentException($"A noun can't be made with {derived.Derivation.Name}.", nameof(derived));
 
@@ -156,21 +156,21 @@ public record Language
     //a compound as the language says it: one word, its head for a phrase, which needs a noun as its modifier, or a root of its own
     private Lexeme Compound(string meaning, Compounded compounded) => Compounds switch
     {
-        CompoundWords words => Joined(words, WordCoiner[compounded.Modifier.Meaning, compounded.Modifier.PartOfSpeech].Root, WordCoiner.Noun(compounded.Head)),
-        CompoundPhrases => compounded.Modifier.PartOfSpeech == PartOfSpeech.Noun ? WordCoiner.Noun(compounded.Head) : WordCoiner.Noun(meaning),
-        OwnRoots => WordCoiner.Noun(meaning),
+        Compounds.Words words => Joined(words, WordCoiner[compounded.Modifier.Meaning, compounded.Modifier.PartOfSpeech].Root, WordCoiner.Noun(compounded.Head)),
+        Compounds.Phrases => compounded.Modifier.PartOfSpeech == PartOfSpeech.Noun ? WordCoiner.Noun(compounded.Head) : WordCoiner.Noun(meaning),
+        Compounds.OwnRoots => WordCoiner.Noun(meaning),
     };
 
     /*
       a compound keeps what its head keeps, joined to its modifier as its plain stem is, as English
       fireman has firemen as man has men
      */
-    private static Lexeme Joined(CompoundWords words, Root modifier, Lexeme head) =>
+    private static Lexeme Joined(Compounds.Words words, Root modifier, Lexeme head) =>
         new(words.Join(modifier, head.Stem), PartOfSpeech.Noun,
             head.Irregularity with { Stems = [.. head.Irregularity.Stems.Select(s => s with { Stem = words.Join(modifier, s.Stem) })] });
 
     //the language's compounds as words, which an agent compound needs
-    private CompoundWords CompoundWords => Compounds is CompoundWords words ? words
+    private Compounds.Words CompoundWords =>Compounds is Compounds.Words words ? words
         : throw new InvalidOperationException("An agent noun can only be a compound where compounds are words.");
 
     /// <summary>
@@ -178,7 +178,7 @@ public record Language
     /// noun as a phrase, as French tour de guet 'tower of watch' has guet, or null where it doesn't.
     /// </summary>
     public string? PhraseModifier(string noun) =>
-        Compounds is CompoundPhrases && Classes.FormationOf(noun) is { } formation && formation is Compounded { Modifier: { PartOfSpeech: PartOfSpeech.Noun } modifier }
+        Compounds is Compounds.Phrases && Classes.FormationOf(noun) is { } formation && formation is Compounded { Modifier: { PartOfSpeech: PartOfSpeech.Noun } modifier }
             ? modifier.Meaning
             : null;
 

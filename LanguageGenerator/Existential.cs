@@ -1,22 +1,23 @@
 namespace LanguageGenerator;
 
-/// <summary>The existential is the verb that says where something is, as Japanese aru and Finnish olla say both.</summary>
-public record LocationalExistential;
-
-/// <summary>
-/// The existential is 'have', as Mandarin yǒu, Spanish hay and Greek éxei are, which takes what's
-/// said to be as its object.
-/// </summary>
-public record HaveExistential;
-
-/// <summary>The existential is a word of its own, as Turkish var and Hebrew yesh are.</summary>
-public record OwnExistential(Lexeme Word);
-
 /// <summary>
 /// What a language says 'there is' with, after Creissels' types of existential predicators. WALS
 /// doesn't count them.
 /// </summary>
-public union ExistentialVerb(LocationalExistential, HaveExistential, OwnExistential);
+public union ExistentialVerb(ExistentialVerb.Locational, ExistentialVerb.Have, ExistentialVerb.Own)
+{
+    /// <summary>The existential is the verb that says where something is, as Japanese aru and Finnish olla say both.</summary>
+    public record Locational;
+
+    /// <summary>
+    /// The existential is 'have', as Mandarin yǒu, Spanish hay and Greek éxei are, which takes what's
+    /// said to be as its object.
+    /// </summary>
+    public record Have;
+
+    /// <summary>The existential is a word of its own, as Turkish var and Hebrew yesh are.</summary>
+    public record Own(Lexeme Word);
+}
 
 /// <summary>Which verb a language says 'there is' with, as a spec names it.</summary>
 public enum ExistentialVerbKind
@@ -62,13 +63,13 @@ public record Existential(ExistentialVerb Verb, ExistentialSubject Subject, bool
     public const string Meaning = "exist";
 
     /// <summary>Whether what's said to be is the verb's object, as it is of 'have'.</summary>
-    public bool PivotIsObject => Verb.Value is HaveExistential;
+    public bool PivotIsObject => Verb.Value is ExistentialVerb.Have;
 
     /// <summary>Which verb it is, as a spec names it.</summary>
     public ExistentialVerbKind Kind => Verb switch
     {
-        LocationalExistential => ExistentialVerbKind.Locational,
-        HaveExistential => ExistentialVerbKind.Have,
-        OwnExistential => ExistentialVerbKind.Own,
+        ExistentialVerb.Locational => ExistentialVerbKind.Locational,
+        ExistentialVerb.Have => ExistentialVerbKind.Have,
+        ExistentialVerb.Own => ExistentialVerbKind.Own,
     };
 }

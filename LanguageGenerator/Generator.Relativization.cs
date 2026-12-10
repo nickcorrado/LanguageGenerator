@@ -85,8 +85,8 @@ public static partial class Generator
             _ => throw new InvalidOperationException($"{kind} isn't a relativizer."),
         };
         RelativePronoun pronoun = rand.NextDouble() < PronounFromQuestionWordsChance
-            ? new RelativeFromQuestionWords()
-            : new OwnRelativePronoun(new Lexeme(new Stem([CoinRoot(rand, phonology, forms.Draw(() => GenerateForm(rand, phonology, 0, maxSyllables: 1)), "REL")]), PartOfSpeech.Noun, Irregularity.None));
+            ? new RelativePronoun.FromQuestionWords()
+            : new RelativePronoun.Own(new Lexeme(new Stem([CoinRoot(rand, phonology, forms.Draw(() => GenerateForm(rand, phonology, 0, maxSyllables: 1)), "REL")]), PartOfSpeech.Noun, Irregularity.None));
         return new Relativization(beforeNoun, subject, @object, oblique, relativizer, pronoun);
     }
 }

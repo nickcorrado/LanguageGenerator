@@ -71,20 +71,21 @@ public record PoliteYou(PoliteSource Source, Lexeme Singular, Lexeme Plural, Gen
 /// <summary>How many 'you's a language has.</summary>
 //WALS 45A, leaving out its 7 languages that avoid pronouns for politeness, which need a title or a
 //kin term for the hearer that a line without a vocative doesn't have
-public union PoliteYous(OneYou, TwoYous, ThreeYous);
+public union PoliteYous(PoliteYous.One, PoliteYous.Two, PoliteYous.Three)
+{
+    /// <summary>One 'you' for every hearer.</summary>
+    public record One;
 
-/// <summary>One 'you' for every hearer.</summary>
-public record OneYou;
+    /// <summary>A familiar 'you' and a polite one, which some hearers get as the language's rule says.</summary>
+    public record Two(PoliteYou Polite);
 
-/// <summary>A familiar 'you' and a polite one, which some hearers get as the language's rule says.</summary>
-public record TwoYous(PoliteYou Polite);
-
-/// <summary>
-/// A familiar 'you', a polite one, which is the second person plural, as Helmbrecht finds South
-/// Asian languages using it for the first step up, and an honorific one above it, as Hindi has tū,
-/// tum and āp.
-/// </summary>
-public record ThreeYous(PoliteYou Polite, PoliteYou Honorific);
+    /// <summary>
+    /// A familiar 'you', a polite one, which is the second person plural, as Helmbrecht finds South
+    /// Asian languages using it for the first step up, and an honorific one above it, as Hindi has tū,
+    /// tum and āp.
+    /// </summary>
+    public record Three(PoliteYou Polite, PoliteYou Honorific);
+}
 
 /*
   how a language's verb says how its hearer stands, whether or not the hearer is in the sentence,
@@ -92,16 +93,17 @@ public record ThreeYous(PoliteYou Polite, PoliteYou Honorific);
   counts these, and they cluster in East and South-East Asia
  */
 /// <summary>How many registers a language's verb tells apart, beside the plain one.</summary>
-public union PoliteVerbs(PlainVerbs, TwoRegisters, ThreeRegisters);
+public union PoliteVerbs(PoliteVerbs.Plain, PoliteVerbs.Two, PoliteVerbs.Three)
+{
+    /// <summary>No marker for the hearer, as in most languages.</summary>
+    public record Plain;
 
-/// <summary>No marker for the hearer, as in most languages.</summary>
-public record PlainVerbs;
+    /// <summary>A plain register and a polite one, as Japanese has taberu and tabemasu.</summary>
+    public record Two(RegisterMarker Polite);
 
-/// <summary>A plain register and a polite one, as Japanese has taberu and tabemasu.</summary>
-public record TwoRegisters(RegisterMarker Polite);
-
-/// <summary>A plain register, a polite one and a formal one, as Korean's levels come to when grouped by who gets them.</summary>
-public record ThreeRegisters(RegisterMarker Polite, RegisterMarker Formal);
+    /// <summary>A plain register, a polite one and a formal one, as Korean's levels come to when grouped by who gets them.</summary>
+    public record Three(RegisterMarker Polite, RegisterMarker Formal);
+}
 
 /// <summary>
 /// What marks a register: an affix on the finite verb, outside everything else on it, as Korean's
@@ -136,10 +138,25 @@ public enum RegisterMarking
 public record Honoring(HonoredThirds Pronoun, SubjectHonorific Verb, NounHonorific Noun, IReadOnlyList<string> Words);
 
 /// <summary>Whether a language has a third person for someone honored.</summary>
-public union HonoredThirds(PlainThird, HonoredThird);
+public union HonoredThirds(HonoredThirds.Plain, HonoredThirds.Honored)
+{
+    /// <summary>The same 'he', 'she' and 'they' for everyone.</summary>
+    public record Plain;
 
-/// <summary>The same 'he', 'she' and 'they' for everyone.</summary>
-public record PlainThird;
+    /// <summary>A third person for someone honored: its forms for one and for several, each glossed by what it means, and where they come from.</summary>
+    public record Honored(HonoredSource Source, Lexeme Singular, Lexeme Plural)
+    {
+        //the number it agrees as: the plural it's borrowed from, as Hindi ve takes a plural verb said of one, or its own
+        public (Person Person, Number Number) AgreesAs(Number number) => Source switch
+        {
+            HonoredSource.ThirdPlural => (Person.Third, Number.Plural),
+            HonoredSource.OwnForm => (Person.Third, number == Number.Singular ? Number.Singular : Number.Plural),
+            _ => throw new ArgumentOutOfRangeException(nameof(Source), Source, null),
+        };
+
+        public Lexeme For(Number number) => number == Number.Singular ? Singular : Plural;
+    }
+}
 
 /// <summary>What a language's honored third person is: the third person plural, borrowed, or a word of its own.</summary>
 public enum HonoredSource
@@ -152,33 +169,20 @@ public enum HonoredSource
     OwnForm,
 }
 
-/// <summary>A third person for someone honored: its forms for one and for several, each glossed by what it means, and where they come from.</summary>
-public record HonoredThird(HonoredSource Source, Lexeme Singular, Lexeme Plural)
-{
-    //the number it agrees as: the plural it's borrowed from, as Hindi ve takes a plural verb said of one, or its own
-    public (Person Person, Number Number) AgreesAs(Number number) => Source switch
-    {
-        HonoredSource.ThirdPlural => (Person.Third, Number.Plural),
-        HonoredSource.OwnForm => (Person.Third, number == Number.Singular ? Number.Singular : Number.Plural),
-        _ => throw new ArgumentOutOfRangeException(nameof(Source), Source, null),
-    };
-
-    public Lexeme For(Number number) => number == Number.Singular ? Singular : Plural;
-}
-
 /*
   what the verb does with an honored subject: nothing, an affix of its own, as Korean ga-si-eoss-da
   'went' has -si- inside the past -eoss-, or plural agreement, as Hindi pitā-jī ā rahe haiṁ 'father
   is coming' has a plural verb for one father
  */
 /// <summary>How a language's verb agrees with an honored subject, if it does.</summary>
-public union SubjectHonorific(NoSubjectHonorific, Bound, HonorificPlural);
+public union SubjectHonorific(SubjectHonorific.None, Bound, SubjectHonorific.Plural)
+{
+    /// <summary>A verb said the same for any subject.</summary>
+    public record None;
 
-/// <summary>A verb said the same for any subject.</summary>
-public record NoSubjectHonorific;
-
-/// <summary>Plural agreement with an honored subject, as Hindi has, whose noun stays singular.</summary>
-public record HonorificPlural;
+    /// <summary>Plural agreement with an honored subject, as Hindi has, whose noun stays singular.</summary>
+    public record Plural;
+}
 
 /// <summary>How a language's verb marks an honored subject, as a spec names it.</summary>
 public enum SubjectHonorificMarking
@@ -192,13 +196,14 @@ public enum SubjectHonorificMarking
 /// What marks an honored person's noun: nothing, an affix, as Korean -nim and Nahuatl -tzin are, or
 /// a title, a word of its own, as Thai khun and Burmese U come before a name.
 /// </summary>
-public union NounHonorific(NoNounHonorific, Bound, HonorificTitle);
+public union NounHonorific(NounHonorific.None, Bound, NounHonorific.Title)
+{
+    /// <summary>Every noun said the same, whoever it names.</summary>
+    public record None;
 
-/// <summary>Every noun said the same, whoever it names.</summary>
-public record NoNounHonorific;
-
-/// <summary>A word beside an honored person's noun, before it or after it.</summary>
-public record HonorificTitle(Particle Particle, Side Side);
+    /// <summary>A word beside an honored person's noun, before it or after it.</summary>
+    public record Title(Particle Particle, Side Side);
+}
 
 /// <summary>How a language marks an honored person's noun, as a spec names it.</summary>
 public enum NounHonorificMarking
@@ -214,10 +219,25 @@ public enum NounHonorificMarking
   The hearer decides it, not whoever's spoken of, so it follows the rule as the polite 'you' does
  */
 /// <summary>Whether a language has a humble 'I'.</summary>
-public union HumbleIs(PlainI, HumbleI);
+public union HumbleIs(HumbleIs.Plain, HumbleIs.Humble)
+{
+    /// <summary>The same 'I' to everyone.</summary>
+    public record Plain;
 
-/// <summary>The same 'I' to everyone.</summary>
-public record PlainI;
+    /// <summary>A humble 'I': its forms for the speaker alone and with others, each glossed by what it means, and where they come from.</summary>
+    public record Humble(HumbleSource Source, Lexeme Singular, Lexeme Plural)
+    {
+        //the person it agrees as: the first, or the third where it's a noun, as 'your servant will go' is
+        public (Person Person, Number Number) AgreesAs(Number number) => Source switch
+        {
+            HumbleSource.OwnForm => (Person.First, number == Number.Singular ? Number.Singular : Number.Plural),
+            HumbleSource.Noun => (Person.Third, number == Number.Singular ? Number.Singular : Number.Plural),
+            _ => throw new ArgumentOutOfRangeException(nameof(Source), Source, null),
+        };
+
+        public Lexeme For(Number number) => number == Number.Singular ? Singular : Plural;
+    }
+}
 
 /// <summary>What a language's humble 'I' is: a word of its own, or one from a noun.</summary>
 public enum HumbleSource
@@ -230,20 +250,6 @@ public enum HumbleSource
     Noun,
 }
 
-/// <summary>A humble 'I': its forms for the speaker alone and with others, each glossed by what it means, and where they come from.</summary>
-public record HumbleI(HumbleSource Source, Lexeme Singular, Lexeme Plural)
-{
-    //the person it agrees as: the first, or the third where it's a noun, as 'your servant will go' is
-    public (Person Person, Number Number) AgreesAs(Number number) => Source switch
-    {
-        HumbleSource.OwnForm => (Person.First, number == Number.Singular ? Number.Singular : Number.Plural),
-        HumbleSource.Noun => (Person.Third, number == Number.Singular ? Number.Singular : Number.Plural),
-        _ => throw new ArgumentOutOfRangeException(nameof(Source), Source, null),
-    };
-
-    public Lexeme For(Number number) => number == Number.Singular ? Singular : Plural;
-}
-
 /*
   the speaker's side: the humble 'I', and lowering an act toward someone honored, as Korean deurida
   is 'give' to someone honored, by a word of its own for the first few of the humble meanings, or by
@@ -254,10 +260,11 @@ public record HumbleI(HumbleSource Source, Lexeme Singular, Lexeme Plural)
 public record Humbling(HumbleIs Pronoun, TargetHonorific Verb, IReadOnlyList<string> Words, HumbleReach Reach);
 
 /// <summary>Whether a language's verb takes an affix for an act toward someone honored.</summary>
-public union TargetHonorific(NoTargetHonorific, Bound);
-
-/// <summary>A verb said the same whoever its act is toward.</summary>
-public record NoTargetHonorific;
+public union TargetHonorific(TargetHonorific.None, Bound)
+{
+    /// <summary>A verb said the same whoever its act is toward.</summary>
+    public record None;
+}
 
 /// <summary>How a language marks an act toward someone honored, as a spec names it.</summary>
 public enum TargetHonorificMarking
@@ -302,33 +309,33 @@ public record Politeness(AddressRule Rule, PoliteYous Pronouns, bool PredicatesB
 
     public HonoredSource HonoredSource => Honoring.Pronoun switch
     {
-        PlainThird => HonoredSource.None,
-        HonoredThird third => third.Source,
+        HonoredThirds.Plain => HonoredSource.None,
+        HonoredThirds.Honored third => third.Source,
     };
 
     public SubjectHonorificMarking SubjectMarking => Honoring.Verb switch
     {
-        NoSubjectHonorific => SubjectHonorificMarking.None,
+        SubjectHonorific.None => SubjectHonorificMarking.None,
         Bound => SubjectHonorificMarking.Affix,
-        HonorificPlural => SubjectHonorificMarking.Plural,
+        SubjectHonorific.Plural => SubjectHonorificMarking.Plural,
     };
 
     public NounHonorificMarking NounMarking => Honoring.Noun switch
     {
-        NoNounHonorific => NounHonorificMarking.None,
+        NounHonorific.None => NounHonorificMarking.None,
         Bound => NounHonorificMarking.Affix,
-        HonorificTitle => NounHonorificMarking.Title,
+        NounHonorific.Title => NounHonorificMarking.Title,
     };
 
     public HumbleSource HumbleSource => Humbling.Pronoun switch
     {
-        PlainI => HumbleSource.None,
-        HumbleI humble => humble.Source,
+        HumbleIs.Plain => HumbleSource.None,
+        HumbleIs.Humble humble => humble.Source,
     };
 
     public TargetHonorificMarking TargetMarking => Humbling.Verb switch
     {
-        NoTargetHonorific => TargetHonorificMarking.None,
+        TargetHonorific.None => TargetHonorificMarking.None,
         Bound => TargetHonorificMarking.Affix,
     };
 
@@ -346,24 +353,24 @@ public record Politeness(AddressRule Rule, PoliteYous Pronouns, bool PredicatesB
     };
 
     //the humble 'I' a speaker says to this hearer, or null for the plain one
-    public HumbleI? HumbleFor(Hearer hearer) => Humbling.Pronoun switch
+    public HumbleIs.Humble? HumbleFor(Hearer hearer) => Humbling.Pronoun switch
     {
-        HumbleI humble when DefersTo(hearer) => humble,
-        HumbleI or PlainI => null,
+        HumbleIs.Humble humble when DefersTo(hearer) => humble,
+        HumbleIs.Humble or HumbleIs.Plain => null,
     };
 
     public PoliteDegrees VerbDegrees => Verbs switch
     {
-        PlainVerbs => PoliteDegrees.None,
-        TwoRegisters => PoliteDegrees.Two,
-        ThreeRegisters => PoliteDegrees.Three,
+        PoliteVerbs.Plain => PoliteDegrees.None,
+        PoliteVerbs.Two => PoliteDegrees.Two,
+        PoliteVerbs.Three => PoliteDegrees.Three,
     };
 
     public RegisterMarking VerbMarking => Verbs switch
     {
-        PlainVerbs => RegisterMarking.None,
-        TwoRegisters two => Marking(two.Polite),
-        ThreeRegisters three => Marking(three.Polite),
+        PoliteVerbs.Plain => RegisterMarking.None,
+        PoliteVerbs.Two two => Marking(two.Polite),
+        PoliteVerbs.Three three => Marking(three.Polite),
     };
 
     private static RegisterMarking Marking(RegisterMarker marker) => marker switch
@@ -383,25 +390,25 @@ public record Politeness(AddressRule Rule, PoliteYous Pronouns, bool PredicatesB
         Particular particular => (Verbs.Value, Level(particular.Standing, VerbDegrees)) switch
         {
             (_, 0) => (RegisterMarker?)null,
-            (TwoRegisters two, 1) => two.Polite,
-            (ThreeRegisters three, 1) => three.Polite,
-            (ThreeRegisters three, 2) => three.Formal,
+            (PoliteVerbs.Two two, 1) => two.Polite,
+            (PoliteVerbs.Three three, 1) => three.Polite,
+            (PoliteVerbs.Three three, 2) => three.Formal,
             var (verbs, level) => throw new InvalidOperationException($"{verbs} has no register {level}."),
         },
     };
 
     public PoliteDegrees PronounDegrees => Pronouns switch
     {
-        OneYou => PoliteDegrees.None,
-        TwoYous => PoliteDegrees.Two,
-        ThreeYous => PoliteDegrees.Three,
+        PoliteYous.One => PoliteDegrees.None,
+        PoliteYous.Two => PoliteDegrees.Two,
+        PoliteYous.Three => PoliteDegrees.Three,
     };
 
     public PoliteSource Source => Pronouns switch
     {
-        OneYou => PoliteSource.None,
-        TwoYous two => two.Polite.Source,
-        ThreeYous three => three.Honorific.Source,
+        PoliteYous.One => PoliteSource.None,
+        PoliteYous.Two two => two.Polite.Source,
+        PoliteYous.Three three => three.Honorific.Source,
     };
 
     /*
@@ -416,9 +423,9 @@ public record Politeness(AddressRule Rule, PoliteYous Pronouns, bool PredicatesB
     }, PronounDegrees)) switch
     {
         (_, 0) => null,
-        (TwoYous two, 1) => two.Polite,
-        (ThreeYous three, 1) => three.Polite,
-        (ThreeYous three, 2) => three.Honorific,
+        (PoliteYous.Two two, 1) => two.Polite,
+        (PoliteYous.Three three, 1) => three.Polite,
+        (PoliteYous.Three three, 2) => three.Honorific,
         var (yous, level) => throw new InvalidOperationException($"{yous} has no degree {level}."),
     };
 
@@ -457,19 +464,19 @@ public record Politeness(AddressRule Rule, PoliteYous Pronouns, bool PredicatesB
     [
         .. Pronouns switch
         {
-            OneYou => [],
-            TwoYous two => [two.Polite.Singular, two.Polite.Plural],
-            ThreeYous three => (IEnumerable<Lexeme>)[three.Polite.Singular, three.Polite.Plural, three.Honorific.Singular, three.Honorific.Plural],
+            PoliteYous.One => [],
+            PoliteYous.Two two => [two.Polite.Singular, two.Polite.Plural],
+            PoliteYous.Three three => (IEnumerable<Lexeme>)[three.Polite.Singular, three.Polite.Plural, three.Honorific.Singular, three.Honorific.Plural],
         },
         .. Honoring.Pronoun switch
         {
-            PlainThird => [],
-            HonoredThird third => (IEnumerable<Lexeme>)[third.Singular, third.Plural],
+            HonoredThirds.Plain => [],
+            HonoredThirds.Honored third => (IEnumerable<Lexeme>)[third.Singular, third.Plural],
         },
         .. Humbling.Pronoun switch
         {
-            PlainI => [],
-            HumbleI humble => (IEnumerable<Lexeme>)[humble.Singular, humble.Plural],
+            HumbleIs.Plain => [],
+            HumbleIs.Humble humble => (IEnumerable<Lexeme>)[humble.Singular, humble.Plural],
         },
     ];
 }

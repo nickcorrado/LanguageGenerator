@@ -71,9 +71,9 @@ public static partial class Generator
             forms.Take(word.Root.Form);
         }
         //persons and things made from question words share their series' markers
-        InterrogativeIndefinites? interrogative = null;
-        InterrogativeIndefinites InterrogativeWord() => interrogative ??= InterrogativeMarkers(rand, morphology, phonology, forms);
-        SpecialIndefinites Special(params Ontology[] kinds) => new((
+        IndefiniteSource.Interrogative? interrogative = null;
+        IndefiniteSource.Interrogative InterrogativeWord() => interrogative ??= InterrogativeMarkers(rand, morphology, phonology, forms);
+        IndefiniteSource.Special Special(params Ontology[] kinds) => new((
             from series in Indefinites.Series
             from kind in kinds
             select (series, kind)).ToDictionary(k => k, k =>
@@ -81,9 +81,9 @@ public static partial class Generator
         IndefiniteSource Source(bool fromNoun, params Ontology[] kinds) => type switch
         {
             IndefinitePronouns.InterrogativeBased => InterrogativeWord(),
-            IndefinitePronouns.GenericNounBased => new GenericNounIndefinites(),
+            IndefinitePronouns.GenericNounBased => new IndefiniteSource.GenericNoun(),
             IndefinitePronouns.Special => Special(kinds),
-            IndefinitePronouns.Mixed => fromNoun ? new GenericNounIndefinites() : InterrogativeWord(),
+            IndefinitePronouns.Mixed => fromNoun ? new IndefiniteSource.GenericNoun() : InterrogativeWord(),
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, null),
         };
         var persons = Source(personsFromNoun, Ontology.Person);
@@ -97,7 +97,7 @@ public static partial class Generator
     }
 
     //a marker for each series, an affix or a word as the language goes, all on one side of the question word
-    private static InterrogativeIndefinites InterrogativeMarkers(Random rand, MorphologicalProfile morphology, Phonology phonology, DistinctForms forms)
+    private static IndefiniteSource.Interrogative InterrogativeMarkers(Random rand, MorphologicalProfile morphology, Phonology phonology, DistinctForms forms)
     {
         var isAffix = morphology.Fusion != Fusion.Isolating && rand.NextDouble() < IndefiniteAffixChance;
         var side = isAffix

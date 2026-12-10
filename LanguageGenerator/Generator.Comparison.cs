@@ -19,13 +19,13 @@ public static partial class Generator
     public static Comparison GenerateComparison(Random rand, WordOrder wordOrder, Phonology phonology) =>
         Sampling.Categorical(rand, ComparisonCounts) switch
         {
-            ComparisonType.Locational => new LocationalComparison(Sampling.Categorical(rand, LocationalRoles)),
-            ComparisonType.Particle => new ParticleComparison(
+            ComparisonType.Locational => new Comparison.Locational(Sampling.Categorical(rand, LocationalRoles)),
+            ComparisonType.Particle => new Comparison.Particle(
                 new Lexeme(new Stem([CoinRoot(rand, phonology, GenerateForm(rand, phonology, 0, maxSyllables: 1), "than")]), PartOfSpeech.Adposition, Irregularity.None),
                 wordOrder.AdpositionalPhraseDirectionality == HeadDirectionality.Initial),
-            ComparisonType.Exceed => new ExceedComparison(
+            ComparisonType.Exceed => new Comparison.Exceed(
                 new Lexeme(new Stem([CoinRoot(rand, phonology, GenerateForm(rand, phonology, 0.5, maxSyllables: 2), "exceed")]), PartOfSpeech.Verb, Irregularity.None)),
-            _ => new ConjoinedComparison(),
+            _ => new Comparison.Conjoined(),
         };
 
     /*
@@ -50,8 +50,8 @@ public static partial class Generator
      */
     private static double DegreeWithStandardChance(Comparison comparison) => comparison switch
     {
-        ParticleComparison => 0.6,
-        ConjoinedComparison => 0,
+        Comparison.Particle => 0.6,
+        Comparison.Conjoined => 0,
         _ => 0.15,
     };
 
@@ -77,15 +77,15 @@ public static partial class Generator
     {
         if (morphology.Fusion != Fusion.Isolating && rand.NextDouble() < SimilativeAffixChance)
         {
-            return new SimilativeAffix(new Bound(CoinAffix(rand, phonology, MarkerForm(rand, true, phonology), [Case.Similative]),
+            return new Similative.Affix(new Bound(CoinAffix(rand, phonology, MarkerForm(rand, true, phonology), [Case.Similative]),
                 rand.NextDouble() < PrefixChance(morphology) ? Side.Before : Side.After));
         }
         var forms = new DistinctForms();
-        if (comparison.Value is ParticleComparison particle)
+        if (comparison.Value is Comparison.Particle particle)
         {
             forms.Take(particle.Than.Root.Form);
         }
-        return new SimilativeWord(new Lexeme(new Stem([CoinRoot(rand, phonology, forms.Draw(() => GenerateForm(rand, phonology, 0, maxSyllables: 1)), "like")]), PartOfSpeech.Adposition, Irregularity.None),
+        return new Similative.Word(new Lexeme(new Stem([CoinRoot(rand, phonology, forms.Draw(() => GenerateForm(rand, phonology, 0, maxSyllables: 1)), "like")]), PartOfSpeech.Adposition, Irregularity.None),
             wordOrder.AdpositionalPhraseDirectionality == HeadDirectionality.Initial);
     }
 }

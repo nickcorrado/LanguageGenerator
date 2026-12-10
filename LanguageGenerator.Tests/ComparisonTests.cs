@@ -15,8 +15,8 @@ public class ComparisonTests
 
     [Fact]
     public void Generate_Particles_GoOnTheirAdpositionsSide() =>
-        Assert.All(GeneratedLanguages.Sample.Where(l => l.Comparison.Value is ParticleComparison), l =>
-            Assert.Equal(l.WordOrder.AdpositionalPhraseDirectionality == HeadDirectionality.Initial, ((ParticleComparison)l.Comparison.Value!).BeforeStandard));
+        Assert.All(GeneratedLanguages.Sample.Where(l => l.Comparison.Value is Comparison.Particle), l =>
+            Assert.Equal(l.WordOrder.AdpositionalPhraseDirectionality == HeadDirectionality.Initial, ((Comparison.Particle)l.Comparison.Value!).BeforeStandard));
 
     [Fact]
     public void Parse_Standard_MakesAComparative()
@@ -64,10 +64,10 @@ public class ComparisonTests
     [Fact]
     public void Realize_LocationalComparison_MarksTheStandardLikeItsPlace()
     {
-        Assert.All(GeneratedLanguages.Sample.Where(l => l.Comparison.Value is LocationalComparison), l =>
+        Assert.All(GeneratedLanguages.Sample.Where(l => l.Comparison.Value is Comparison.Locational), l =>
         {
             var sentence = Bigger(l);
-            var marked = l.RoleMarkers[((LocationalComparison)l.Comparison.Value!).Role] switch
+            var marked = l.RoleMarkers[((Comparison.Locational)l.Comparison.Value!).Role] switch
             {
                 { Adposition: { } a } => IndexOf(sentence, a.Lexeme.Root) >= 0,
                 { Case: { } c } => sentence.Words[IndexOf(sentence, "cat")].Gloss.GlossParts().Contains(c.Gloss)
@@ -82,38 +82,38 @@ public class ComparisonTests
     [Fact]
     public void Realize_ParticleComparison_PutsTheParticleBesideTheStandard()
     {
-        Assert.All(GeneratedLanguages.Sample.Where(l => l.Comparison.Value is ParticleComparison), l =>
+        Assert.All(GeneratedLanguages.Sample.Where(l => l.Comparison.Value is Comparison.Particle), l =>
         {
-            var particle = (ParticleComparison)l.Comparison.Value!;
+            var particle = (Comparison.Particle)l.Comparison.Value!;
             var sentence = Bigger(l);
             var (than, cat) = (IndexOf(sentence, particle.Than.Root), IndexOf(sentence, "cat"));
 
             Assert.True(particle.BeforeStandard ? than < cat : than > cat);
             Assert.DoesNotContain(sentence.Words, w => w.Word.Morphemes.Any(m => m.Value is Root { Meaning: "from" or "to" or "at" or "toward" }));
         });
-        Assert.Contains(GeneratedLanguages.Sample, l => l.Comparison.Value is ParticleComparison);
+        Assert.Contains(GeneratedLanguages.Sample, l => l.Comparison.Value is Comparison.Particle);
     }
 
     [Fact]
     public void Realize_ConjoinedComparison_IsTheClauseThenTheStandardDenied()
     {
-        Assert.All(GeneratedLanguages.Sample.Where(l => l.Comparison.Value is ConjoinedComparison), l =>
+        Assert.All(GeneratedLanguages.Sample.Where(l => l.Comparison.Value is Comparison.Conjoined), l =>
         {
             var first = Syntax.Realize(l, Hearers.Familiar, DogIsBig, "x");
             var second = Syntax.Realize(l, Hearers.Familiar, DogIsBig.WithEvent(e => e with { Subject = Cats }).Not(), "x");
 
             Assert.Equal(first.Words.Concat(second.Words).Select(w => w.Gloss), Bigger(l).Words.Select(w => w.Gloss));
         });
-        Assert.Contains(GeneratedLanguages.Sample, l => l.Comparison.Value is ConjoinedComparison);
+        Assert.Contains(GeneratedLanguages.Sample, l => l.Comparison.Value is Comparison.Conjoined);
     }
 
     [Fact]
     public void Realize_ExceedComparison_PutsTheStandardAsTheVerbsObject()
     {
-        var languages = GeneratedLanguages.Sample.Where(l => l.Comparison.Value is ExceedComparison).ToList();
+        var languages = GeneratedLanguages.Sample.Where(l => l.Comparison.Value is Comparison.Exceed).ToList();
         Assert.All(languages, l =>
         {
-            var exceed = ((ExceedComparison)l.Comparison.Value!).Exceed;
+            var exceed = ((Comparison.Exceed)l.Comparison.Value!).Verb;
             var sentence = Bigger(l);
             var (verb, cat) = (IndexOf(sentence, exceed.Root), IndexOf(sentence, "cat"));
 
@@ -128,9 +128,9 @@ public class ComparisonTests
 
     [Fact]
     public void Generate_ExceedVerb_IsAClosedClassTheLexiconAvoids() =>
-        Assert.All(GeneratedLanguages.Sample.Where(l => l.Comparison.Value is ExceedComparison), l =>
+        Assert.All(GeneratedLanguages.Sample.Where(l => l.Comparison.Value is Comparison.Exceed), l =>
         {
-            var exceed = ((ExceedComparison)l.Comparison.Value!).Exceed;
+            var exceed = ((Comparison.Exceed)l.Comparison.Value!).Verb;
             Assert.Equal(PartOfSpeech.Verb, exceed.PartOfSpeech);
             Assert.DoesNotContain(l.Lexicon.Words.Where(x => x.PartOfSpeech == PartOfSpeech.Verb), x => x.Root.Form.SequenceEqual(exceed.Root.Form));
         });
@@ -142,11 +142,11 @@ public class ComparisonTests
         var rand = new Random(1);
         DegreeMarking Draw(Comparison comparison) => Generator.GenerateDegree(rand, comparison, language.MorphologicalProfile, language.WordOrder, language.Phonology);
 
-        var words = Enumerable.Range(0, 1000).Select(_ => Draw(new LocationalComparison(Role.Source)).Marker.Value).OfType<Free>().ToList();
+        var words = Enumerable.Range(0, 1000).Select(_ => Draw(new Comparison.Locational(Role.Source)).Marker.Value).OfType<Free>().ToList();
 
         Assert.NotEmpty(words);
         Assert.All(words, w => Assert.Equal(language.WordOrder.AdjectivePhraseDirectionality == HeadDirectionality.Final ? Side.Before : Side.After, w.Side));
-        Assert.DoesNotContain(Enumerable.Range(0, 500).Select(_ => Draw(new ConjoinedComparison())), d => d.WithStandard);
+        Assert.DoesNotContain(Enumerable.Range(0, 500).Select(_ => Draw(new Comparison.Conjoined())), d => d.WithStandard);
     }
 
     [Fact]
@@ -154,7 +154,7 @@ public class ComparisonTests
         Assert.All(GeneratedLanguages.Sample.Where(l => l.MorphologicalProfile.Fusion == Fusion.Isolating), l =>
         {
             Assert.IsType<Free>(l.Degree.Marker.Value);
-            Assert.IsType<SimilativeWord>(l.Similative.Value);
+            Assert.IsType<Similative.Word>(l.Similative.Value);
         });
 
     //'the dog is bigger', with nothing it's compared with
@@ -198,7 +198,7 @@ public class ComparisonTests
     [Fact]
     public void Realize_ComparativeWithAStandard_MarksTheAdjectiveOnlyWhereTheLanguageDoes()
     {
-        var languages = GeneratedLanguages.Sample.Where(l => l.Comparison.Value is not ConjoinedComparison).ToList();
+        var languages = GeneratedLanguages.Sample.Where(l => l.Comparison.Value is not Comparison.Conjoined).ToList();
         Assert.All(languages, l => Assert.Equal(l.Degree.WithStandard ? true : null, Marked(l, Bigger(l))));
         Assert.Contains(languages, l => l.Degree.WithStandard);
         Assert.Contains(languages, l => !l.Degree.WithStandard);
@@ -210,8 +210,8 @@ public class ComparisonTests
 
     [Fact]
     public void Generate_SimilativeWords_GoOnTheirAdpositionsSide() =>
-        Assert.All(GeneratedLanguages.Sample.Where(l => l.Similative.Value is SimilativeWord), l =>
-            Assert.Equal(l.WordOrder.AdpositionalPhraseDirectionality == HeadDirectionality.Initial, ((SimilativeWord)l.Similative.Value!).BeforeStandard));
+        Assert.All(GeneratedLanguages.Sample.Where(l => l.Similative.Value is Similative.Word), l =>
+            Assert.Equal(l.WordOrder.AdpositionalPhraseDirectionality == HeadDirectionality.Initial, ((Similative.Word)l.Similative.Value!).BeforeStandard));
 
     [Fact]
     public void Realize_Simile_MarksWhatSomethingIsLikeAtItsEdge()
@@ -223,7 +223,7 @@ public class ComparisonTests
             var cat = IndexOf(sentence, "cat");
             switch (l.Similative.Value)
             {
-                case SimilativeWord word:
+                case Similative.Word word:
                 {
                     //with nothing between it and the noun but the noun's own particles
                     var like = IndexOf(sentence, word.Like.Root);
@@ -231,7 +231,7 @@ public class ComparisonTests
                     Assert.All(words[(Math.Min(like, cat) + 1)..Math.Max(like, cat)], w => Assert.Null(w.Word.Root));
                     break;
                 }
-                case SimilativeAffix affix:
+                case Similative.Affix affix:
                 {
                     var marked = words.FindIndex(w => w.Word.Morphemes.Any(m => m.Value is Affix a && a == affix.Marker.Affix));
                     var morphemes = words[marked].Word.Morphemes;
@@ -241,8 +241,8 @@ public class ComparisonTests
                 }
             }
         });
-        Assert.Contains(GeneratedLanguages.Sample, l => l.Similative.Value is SimilativeWord);
-        Assert.Contains(GeneratedLanguages.Sample, l => l.Similative.Value is SimilativeAffix);
+        Assert.Contains(GeneratedLanguages.Sample, l => l.Similative.Value is Similative.Word);
+        Assert.Contains(GeneratedLanguages.Sample, l => l.Similative.Value is Similative.Affix);
     }
 
     [Fact]
@@ -327,7 +327,7 @@ public class ComparisonTests
     [Fact]
     public void Realize_StandardOutsideBe_GoesOnTheStandardsSideOfThePhrase()
     {
-        var languages = GeneratedLanguages.Sample.Where(l => l.Comparison.Value is LocationalComparison or ParticleComparison).ToList();
+        var languages = GeneratedLanguages.Sample.Where(l => l.Comparison.Value is Comparison.Locational or Comparison.Particle).ToList();
         Assert.All(languages, l =>
         {
             var before = l.WordOrder.VerbPhraseDirectionality == HeadDirectionality.Final;
@@ -341,8 +341,8 @@ public class ComparisonTests
             Assert.Equal(l.Degree.WithStandard ? true : null, Marked(l, dog));
             Assert.Equal(l.Degree.WithStandard ? true : null, Marked(l, walks));
         });
-        Assert.Contains(languages, l => l.Comparison.Value is LocationalComparison);
-        Assert.Contains(languages, l => l.Comparison.Value is ParticleComparison);
+        Assert.Contains(languages, l => l.Comparison.Value is Comparison.Locational);
+        Assert.Contains(languages, l => l.Comparison.Value is Comparison.Particle);
     }
 
     //'the dog that is big' as a relative clause, compared or said plainly
@@ -354,7 +354,7 @@ public class ComparisonTests
     [Fact]
     public void Realize_ExceedingInANounPhrase_IsARelativeClauseThatCompares()
     {
-        var languages = GeneratedLanguages.Sample.Where(l => l.Comparison.Value is ExceedComparison).ToList();
+        var languages = GeneratedLanguages.Sample.Where(l => l.Comparison.Value is Comparison.Exceed).ToList();
         Assert.All(languages, l => Assert.Equal(
             Syntax.Realize(l, Hearers.Familiar, DogThatIs(new Adjective("big", new Comparative((Argument)Cats, null))), "x").Words.Select(w => w.Gloss),
             BiggerDog(l, Cats).Words.Select(w => w.Gloss)));
@@ -364,7 +364,7 @@ public class ComparisonTests
     [Fact]
     public void Realize_TwoClausesInANounPhrase_AreARelativeClauseThenTheStandardDenied()
     {
-        var languages = GeneratedLanguages.Sample.Where(l => l.Comparison.Value is ConjoinedComparison).ToList();
+        var languages = GeneratedLanguages.Sample.Where(l => l.Comparison.Value is Comparison.Conjoined).ToList();
         Assert.All(languages, l =>
         {
             var relative = Syntax.Realize(l, Hearers.Familiar, DogThatIs(new Adjective("big", null)), "x").Words.Select(w => w.Gloss).ToList();
@@ -380,7 +380,7 @@ public class ComparisonTests
 
     [Fact]
     public void Realize_NounPhraseComparingByAClause_CantHaveAnotherRelativeClauseYet() =>
-        Assert.All(GeneratedLanguages.Sample.Where(l => l.Comparison.Value is ExceedComparison or ConjoinedComparison), l =>
+        Assert.All(GeneratedLanguages.Sample.Where(l => l.Comparison.Value is Comparison.Exceed or Comparison.Conjoined), l =>
         {
             var sleeping = new Proposition(new Event(new Doing("sleep", null), new Gap(null), [], []), Tense.Present);
             var both = DogWalks.WithEvent(e => e with { Subject = DogThat(new Adjective("big", new Comparative((Argument)Cats, null))) with { Relative = sleeping } });
@@ -390,11 +390,11 @@ public class ComparisonTests
     [Fact]
     public void Realize_ExceededManner_PutsExceedOnTheStandardsSide()
     {
-        var languages = GeneratedLanguages.Sample.Where(l => l.Comparison.Value is ExceedComparison).ToList();
+        var languages = GeneratedLanguages.Sample.Where(l => l.Comparison.Value is Comparison.Exceed).ToList();
         Assert.All(languages, l =>
         {
             var sentence = WalksBigger(l, Cats);
-            var (exceed, big, cat) = (IndexOf(sentence, ((ExceedComparison)l.Comparison.Value!).Exceed.Root), IndexOf(sentence, "big"), IndexOf(sentence, "cat"));
+            var (exceed, big, cat) = (IndexOf(sentence, ((Comparison.Exceed)l.Comparison.Value!).Verb.Root), IndexOf(sentence, "big"), IndexOf(sentence, "cat"));
 
             Assert.True(l.WordOrder.VerbPhraseDirectionality == HeadDirectionality.Final ? exceed < big : exceed > big);
             Assert.True(l.WordOrder.VerbPhraseDirectionality == HeadDirectionality.Initial ? exceed < cat : exceed > cat);
@@ -405,7 +405,7 @@ public class ComparisonTests
     [Fact]
     public void Realize_ConjoinedManner_IsTheClauseThenTheStandardDenied()
     {
-        var languages = GeneratedLanguages.Sample.Where(l => l.Comparison.Value is ConjoinedComparison).ToList();
+        var languages = GeneratedLanguages.Sample.Where(l => l.Comparison.Value is Comparison.Conjoined).ToList();
         Assert.All(languages, l =>
         {
             ValueList<Adverbial> plain = [new Manner(new Adjective("big", null))];
@@ -470,10 +470,10 @@ public class ComparisonTests
     [Fact]
     public void Realize_ClauseStandardAfterAParticle_IsTheClauseWithItsWordLeftOut()
     {
-        var languages = GeneratedLanguages.Sample.Where(l => l.Comparison.Value is ParticleComparison).ToList();
+        var languages = GeneratedLanguages.Sample.Where(l => l.Comparison.Value is Comparison.Particle).ToList();
         Assert.All(languages, l =>
         {
-            var particle = (ParticleComparison)l.Comparison.Value!;
+            var particle = (Comparison.Particle)l.Comparison.Value!;
             var said = BiggerThan(l, CatShouldBe).Words.Select(w => w.Gloss).ToList();
             var standard = Syntax.Realize(l, Hearers.Familiar, (Clause)new Declarative(CatShouldBe), "x").Words.Select(w => w.Gloss).ToList();
             var at = Enumerable.Range(0, said.Count - standard.Count + 1).Single(i => said.Skip(i).Take(standard.Count).SequenceEqual(standard));
@@ -488,7 +488,7 @@ public class ComparisonTests
 
     [Fact]
     public void Realize_ClauseStandardThatCantBeDeranked_IsTwoClausesOutsideAParticleLanguage() =>
-        Assert.All(GeneratedLanguages.Sample.Where(l => l.Comparison.Value is not ParticleComparison), l =>
+        Assert.All(GeneratedLanguages.Sample.Where(l => l.Comparison.Value is not Comparison.Particle), l =>
         {
             var first = Syntax.Realize(l, Hearers.Familiar, DogIsBig, "x");
             var denial = new Proposition(new Negated(new Modalized(SituationalModality.Advisability, new Event(new Being(new Adjective("big", null), new Plain()), Cat, [], []))), Tense.Present);
@@ -500,7 +500,7 @@ public class ComparisonTests
     [Fact]
     public void Realize_ClauseStandardThatCanBeDeranked_IsOneClauseWhereTheLanguageDeranksIt()
     {
-        var languages = GeneratedLanguages.Sample.Where(l => l.Comparison.Value is LocationalComparison or ExceedComparison).ToList();
+        var languages = GeneratedLanguages.Sample.Where(l => l.Comparison.Value is Comparison.Locational or Comparison.Exceed).ToList();
         Assert.All(languages, l =>
         {
             var sentence = WalksBiggerThan(l, CatWalked);
@@ -515,7 +515,7 @@ public class ComparisonTests
     [Fact]
     public void Realize_ClauseStandardOfAManner_IsDeniedInAConjoinedLanguage()
     {
-        var languages = GeneratedLanguages.Sample.Where(l => l.Comparison.Value is ConjoinedComparison).ToList();
+        var languages = GeneratedLanguages.Sample.Where(l => l.Comparison.Value is Comparison.Conjoined).ToList();
         Assert.All(languages, l =>
         {
             var first = Syntax.Realize(l, Hearers.Familiar, DogWalks.WithEvent(e => e with { Adverbs = [new Manner(new Adjective("big", null))] }), "x");

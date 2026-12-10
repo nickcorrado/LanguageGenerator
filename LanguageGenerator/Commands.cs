@@ -27,22 +27,23 @@ public enum HortativeForms
   go' and 'let me go', which is a hortative, or the third, as in 'let him go', which is a jussive.
   WALS 72A calls both hortatives, and asks whether they're said like the imperative
  */
-public union Hortatives(HortativeMarkers, HortativeParticle);
+public union Hortatives(Hortatives.Markers, Hortatives.Particles)
+{
+    /// <summary>
+    /// A marker of the imperative's kind, in its place, for the first person and another for the
+    /// third, which take no tense or agreement, as the imperative doesn't.
+    /// </summary>
+    //WALS counts the inclusive 'we' and the third persons, and finds 'let me' the least often like the
+    //imperative of them all; one marker for each person, whatever its number, is a guess
+    public record Markers(Morpheme Hortative, Morpheme Jussive);
 
-/// <summary>
-/// A marker of the imperative's kind, in its place, for the first person and another for the
-/// third, which take no tense or agreement, as the imperative doesn't.
-/// </summary>
-//WALS counts the inclusive 'we' and the third persons, and finds 'let me' the least often like the
-//imperative of them all; one marker for each person, whatever its number, is a guess
-public record HortativeMarkers(Morpheme Hortative, Morpheme Jussive);
-
-/// <summary>
-/// A particle of its own, beside a verb in the ordinary present, with its subject's agreement, as
-/// English let, Hungarian hadd and Russian pust' are. It's one word for both, glossed for the
-/// person it's said with.
-/// </summary>
-public record HortativeParticle(Particle Hortative, Particle Jussive, Side Side);
+    /// <summary>
+    /// A particle of its own, beside a verb in the ordinary present, with its subject's agreement, as
+    /// English let, Hungarian hadd and Russian pust' are. It's one word for both, glossed for the
+    /// person it's said with.
+    /// </summary>
+    public record Particles(Particle Hortative, Particle Jussive, Side Side);
+}
 
 /// <summary>How a language tells someone to do something, or not to.</summary>
 /*

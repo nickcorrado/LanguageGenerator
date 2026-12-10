@@ -49,13 +49,14 @@ public union Relativizer(Bound, Particle);
 /// often become relative pronouns, or a word of its own, glossed REL, as German der came from a
 /// demonstrative.
 /// </summary>
-public union RelativePronoun(RelativeFromQuestionWords, OwnRelativePronoun);
+public union RelativePronoun(RelativePronoun.FromQuestionWords, RelativePronoun.Own)
+{
+    /// <summary>The question words as relative pronouns, as English who and where are.</summary>
+    public record FromQuestionWords;
 
-/// <summary>The question words as relative pronouns, as English who and where are.</summary>
-public record RelativeFromQuestionWords;
-
-/// <summary>A relative pronoun of its own, glossed REL.</summary>
-public record OwnRelativePronoun(Lexeme Word);
+    /// <summary>A relative pronoun of its own, glossed REL.</summary>
+    public record Own(Lexeme Word);
+}
 
 /// <summary>
 /// How a language makes relative clauses: before or after their noun, how each role the noun can

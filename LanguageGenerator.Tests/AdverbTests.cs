@@ -59,7 +59,7 @@ public class AdverbTests
     [Fact]
     public void Realize_Standard_GoesRightBeforeTheAdjectiveInAnOVLanguage()
     {
-        var languages = GeneratedLanguages.Sample.Where(l => l.Comparison.Value is not ConjoinedComparison).ToList();
+        var languages = GeneratedLanguages.Sample.Where(l => l.Comparison.Value is not Comparison.Conjoined).ToList();
         Assert.All(languages, l =>
         {
             var sentence = Realized(l, Comparing(DogIsBig.WithEvent(e => e with { Adverbs = [Now] }), BareNoun("cat", Number.Plural)));
@@ -240,7 +240,7 @@ public class AdverbTests
 
     [Fact]
     public void Realize_ConjoinedComparison_SaysItsAdverbsOnce() =>
-        Assert.All(GeneratedLanguages.Sample.Where(l => l.Comparison.Value is ConjoinedComparison), l =>
+        Assert.All(GeneratedLanguages.Sample.Where(l => l.Comparison.Value is Comparison.Conjoined), l =>
             Assert.Single(Realized(l, Comparing(DogIsBig.WithEvent(e => e with { Adverbs = [Now] }), BareNoun("cat", Number.Plural))).Words,
                 w => w.Word.Root?.Meaning == "now"));
 

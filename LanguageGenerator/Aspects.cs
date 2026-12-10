@@ -34,22 +34,23 @@ public enum AspectVerb
 }
 
 /// <summary>
-/// An aspect as an auxiliary verb, which takes the clause's tense, agreement and negation, with the
-/// clause's verb bare beside it, as modal verbs do.
-/// </summary>
-public record AspectAuxiliary(AspectVerb Verb, bool BeforeVerb)
-{
-    /// <summary>The auxiliary for this verb, on the side of the verb the language puts its words, but for 'finish'.</summary>
-    //a completive 'finish' follows its verb in VO and OV languages alike, as Thai kin lɛ́ɛw 'eat
-    //finish' and Japanese tabe-te shimau 'eat-CONV finish' do
-    public static AspectAuxiliary Of(AspectVerb verb, bool beforeVerb) => new(verb, verb != AspectVerb.Finish && beforeVerb);
-}
-
-/// <summary>
 /// How a language marks an aspect: an affix next to the verb's root, outside only a passive, glossed
 /// as the aspect, a word of its own beside the verb, as Mandarin zài is, or an auxiliary.
 /// </summary>
-public union AspectMarking(Bound, Free, AspectAuxiliary);
+public union AspectMarking(Bound, Free, AspectMarking.Auxiliary)
+{
+    /// <summary>
+    /// An aspect as an auxiliary verb, which takes the clause's tense, agreement and negation, with the
+    /// clause's verb bare beside it, as modal verbs do.
+    /// </summary>
+    public record Auxiliary(AspectVerb Verb, bool BeforeVerb)
+    {
+        /// <summary>The auxiliary for this verb, on the side of the verb the language puts its words, but for 'finish'.</summary>
+        //a completive 'finish' follows its verb in VO and OV languages alike, as Thai kin lɛ́ɛw 'eat
+        //finish' and Japanese tabe-te shimau 'eat-CONV finish' do
+        public static Auxiliary Of(AspectVerb verb, bool beforeVerb) => new(verb, verb != AspectVerb.Finish && beforeVerb);
+    }
+}
 
 /// <summary>
 /// An aspect a language can mark beside the verb's inflection, or say by it: a viewpoint, how often

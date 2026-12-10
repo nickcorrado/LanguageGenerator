@@ -91,7 +91,7 @@ public class RegisterTests
     public void Realize_RegisterParticle_GoesLastAfterAQuestionsParticle()
     {
         var language = FirstWith(PoliteDegrees.Two, RegisterMarking.Particle, s => s.Fix(Settings.PolarQuestions, PolarQuestion.FinalParticle),
-            l => l.Politeness.Verbs.Value is TwoRegisters { Polite.Value: RegisterParticle { Side: Side.After } });
+            l => l.Politeness.Verbs.Value is PoliteVerbs.Two { Polite.Value: RegisterParticle { Side: Side.After } });
 
         var words = Syntax.Realize(language, new Message((Sentence)Asked(DogSleeps, null), Stranger), "").Words;
 

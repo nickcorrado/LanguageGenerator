@@ -65,11 +65,11 @@ public static class LanguageDescription
     //what sorts a paradigm's words into its classes, as in "by gender: M 1st, F 2nd"
     private static string Sorting(InflectionClasses classes) => classes switch
     {
-        OneClass => "one class",
-        ClassesByGender byGender => $"by gender: {string.Join(", ", byGender.Classes.Select(c => $"{c.Key.Gloss} {Ordinal(c.Value)}"))}",
-        ClassesByShape { Count: 2 } => "by the sound a stem ends in: a front or open vowel 1st, anything else 2nd",
-        ClassesByShape => "by the sound a stem ends in: a front or open vowel 1st, another vowel 2nd, a consonant 3rd",
-        LexicalClasses => "each word its own",
+        InflectionClasses.One => "one class",
+        InflectionClasses.ByGender byGender => $"by gender: {string.Join(", ", byGender.Classes.Select(c => $"{c.Key.Gloss} {Ordinal(c.Value)}"))}",
+        InflectionClasses.ByShape { Count: 2 } => "by the sound a stem ends in: a front or open vowel 1st, anything else 2nd",
+        InflectionClasses.ByShape => "by the sound a stem ends in: a front or open vowel 1st, another vowel 2nd, a consonant 3rd",
+        InflectionClasses.Lexical => "each word its own",
     };
 
     private static void WriteFeatures(Language lang, TextWriter output)
@@ -164,24 +164,24 @@ public static class LanguageDescription
             ExponentPosition.FollowingParticle => "after the noun",
             _ => "on the noun",
         };
-        var standing = demonstratives.Pronouns.Value is OwnStems
+        var standing = demonstratives.Pronouns.Value is PronominalDemonstratives.Own
             ? $"stems of their own standing alone ({string.Join(", ", demonstratives.Distances.Select(d => $"{d.Gloss} {Stem(demonstratives.Pronoun(d))}"))})"
             : "the same standing alone";
-        var places = demonstratives.Places.Value is SharedPlaces ? "made from the demonstratives"
+        var places = demonstratives.Places.Value is PlaceDemonstratives.Shared ? "made from the demonstratives"
             : $"words of their own ({string.Join(", ", demonstratives.Distances.Select(d => $"{demonstratives.Place(d).Root.Meaning} {Stem(demonstratives.Place(d))}"))})";
         output.WriteLine($"Demonstratives: {demonstratives.Contrast}, {adnominal}, {where}; {standing}; 'here' and 'there' {places}");
 
         var indefinites = lang.Indefinites;
         string Kind(Ontology kind) => indefinites.SourceOf(kind).Value switch
         {
-            InterrogativeIndefinites => "question words",
-            GenericNounIndefinites => $"'{Indefinites.NounFor(kind)}'",
+            IndefiniteSource.Interrogative => "question words",
+            IndefiniteSource.GenericNoun => $"'{Indefinites.NounFor(kind)}'",
             _ => "words of their own",
         };
         var made = indefinites.Persons.Value?.GetType() == indefinites.Things.Value?.GetType() ? $"made from {Kind(Ontology.Person)}"
             : $"'someone' made from {Kind(Ontology.Person)} and 'something' from {Kind(Ontology.Thing)}";
         var indefiniteMarking = "";
-        if ((indefinites.Persons.Value as InterrogativeIndefinites ?? indefinites.Things.Value as InterrogativeIndefinites) is { } interrogative)
+        if ((indefinites.Persons.Value as IndefiniteSource.Interrogative ?? indefinites.Things.Value as IndefiniteSource.Interrogative) is { } interrogative)
         {
             var markers = string.Join(", ", interrogative.Markers.Select(m =>
             {
@@ -233,19 +233,19 @@ public static class LanguageDescription
             $"{p.Root.Meaning} {phonology.Realize(new Word([p.Root])).Spell(orthography)}")));
         var politeness = lang.Politeness;
         string Pronoun(Lexeme form) => $"{form.Root.Meaning} {phonology.Realize(new Word([form.Root])).Spell(orthography)}";
-        if (politeness.Pronouns.Value is not OneYou)
+        if (politeness.Pronouns.Value is not PoliteYous.One)
         {
-            var rule = politeness.Pronouns.Value is TwoYous ? $"{politeness.Rule}, " : "";
+            var rule = politeness.Pronouns.Value is PoliteYous.Two ? $"{politeness.Rule}, " : "";
             output.WriteLine($"Polite 'you' ({politeness.PronounDegrees} degrees, {rule}from {politeness.Source}, predicates agreeing by {(politeness.PredicatesByMeaning ? "meaning" : "form")}):");
             IEnumerable<Lexeme> yous = politeness.Pronouns switch
             {
-                TwoYous two => [two.Polite.Singular, two.Polite.Plural],
-                ThreeYous three => [three.Polite.Singular, three.Polite.Plural, three.Honorific.Singular, three.Honorific.Plural],
-                OneYou => [],
+                PoliteYous.Two two => [two.Polite.Singular, two.Polite.Plural],
+                PoliteYous.Three three => [three.Polite.Singular, three.Polite.Plural, three.Honorific.Singular, three.Honorific.Plural],
+                PoliteYous.One => [],
             };
             output.WriteLine("  " + string.Join(", ", yous.Select(Pronoun)));
         }
-        if (politeness.Humbling.Pronoun.Value is HumbleI humble)
+        if (politeness.Humbling.Pronoun.Value is HumbleIs.Humble humble)
         {
             output.WriteLine($"Humble 'I' ({politeness.Rule}, from {humble.Source}): {Pronoun(humble.Singular)}, {Pronoun(humble.Plural)}");
         }
@@ -260,8 +260,8 @@ public static class LanguageDescription
         output.WriteLine($"Prohibitive: {(commands.ProhibitiveUsesImperative ? "the imperative" : "the second person present")} with {(commands.Prohibitive is { } prohibitive ? Negator(prohibitive) : "ordinary negation")}");
         output.WriteLine(commands.Hortatives switch
         {
-            HortativeMarkers markers => $"Hortatives like the imperative: 1 {Spelled(commands.Position, markers.Hortative)}, 3 {Spelled(commands.Position, markers.Jussive)}",
-            HortativeParticle particle => $"Hortatives with a particle {(particle.Side == Side.Before ? "before" : "after")} the present: {Spelled(particle.Side == Side.Before ? ExponentPosition.PrecedingParticle : ExponentPosition.FollowingParticle, particle.Hortative)}",
+            Hortatives.Markers markers => $"Hortatives like the imperative: 1 {Spelled(commands.Position, markers.Hortative)}, 3 {Spelled(commands.Position, markers.Jussive)}",
+            Hortatives.Particles particle => $"Hortatives with a particle {(particle.Side == Side.Before ? "before" : "after")} the present: {Spelled(particle.Side == Side.Before ? ExponentPosition.PrecedingParticle : ExponentPosition.FollowingParticle, particle.Hortative)}",
         });
         string Register(RegisterMarker marker) => marker switch
         {
@@ -270,29 +270,29 @@ public static class LanguageDescription
         };
         var registers = politeness.Verbs switch
         {
-            PlainVerbs => null,
-            TwoRegisters two => $"plain, POL {Register(two.Polite)}",
-            ThreeRegisters three => $"plain, POL {Register(three.Polite)}, FORM {Register(three.Formal)}",
+            PoliteVerbs.Plain => null,
+            PoliteVerbs.Two two => $"plain, POL {Register(two.Polite)}",
+            PoliteVerbs.Three three => $"plain, POL {Register(three.Polite)}, FORM {Register(three.Formal)}",
         };
         if (registers is not null)
         {
-            output.WriteLine($"Registers ({politeness.VerbDegrees}{(politeness.Verbs.Value is TwoRegisters ? $", {politeness.Rule}" : "")}): {registers}");
+            output.WriteLine($"Registers ({politeness.VerbDegrees}{(politeness.Verbs.Value is PoliteVerbs.Two ? $", {politeness.Rule}" : "")}): {registers}");
         }
         var honoring = politeness.Honoring;
         string?[] honors =
         [
-            honoring.Pronoun.Value is HonoredThird third ? $"from {third.Source} {Pronoun(third.Singular)}, {Pronoun(third.Plural)}" : null,
+            honoring.Pronoun.Value is HonoredThirds.Honored third ? $"from {third.Source} {Pronoun(third.Singular)}, {Pronoun(third.Plural)}" : null,
             honoring.Verb switch
             {
                 Bound bound => $"verb {Spelled(((Exponent)bound).Position, bound.Affix)}",
-                HonorificPlural => "verb plural",
-                NoSubjectHonorific => null,
+                SubjectHonorific.Plural => "verb plural",
+                SubjectHonorific.None => null,
             },
             honoring.Noun switch
             {
                 Bound bound => $"noun {Spelled(((Exponent)bound).Position, bound.Affix)}",
-                HonorificTitle title => $"noun {Spelled(title.Side == Side.Before ? ExponentPosition.PrecedingParticle : ExponentPosition.FollowingParticle, title.Particle)} {(title.Side == Side.Before ? "before" : "after")}",
-                NoNounHonorific => null,
+                NounHonorific.Title title => $"noun {Spelled(title.Side == Side.Before ? ExponentPosition.PrecedingParticle : ExponentPosition.FollowingParticle, title.Particle)} {(title.Side == Side.Before ? "before" : "after")}",
+                NounHonorific.None => null,
             },
         ];
         if (honors.Any(h => h is not null))
@@ -314,7 +314,7 @@ public static class LanguageDescription
                 humbling.Verb switch
                 {
                     Bound bound => $"verb {Spelled(((Exponent)bound).Position, bound.Affix)}",
-                    NoTargetHonorific => null,
+                    TargetHonorific.None => null,
                 },
             ];
             output.WriteLine($"Humble verbs ({politeness.Rule}, toward {(humbling.Reach == HumbleReach.TargetOrHearer ? "a target or the hearer" : "a target")}): {string.Join(", ", humbles.OfType<string>())}");
@@ -343,9 +343,9 @@ public static class LanguageDescription
         var existential = lang.Existential;
         var existentialVerb = existential.Verb switch
         {
-            LocationalExistential => "the copula that says where",
-            HaveExistential => $"'have', {SpelledWord(lang.WordCoiner.Verb(Language.HaveMeaning))}",
-            OwnExistential existentialWord => SpelledWord(existentialWord.Word),
+            ExistentialVerb.Locational => "the copula that says where",
+            ExistentialVerb.Have => $"'have', {SpelledWord(lang.WordCoiner.Verb(Language.HaveMeaning))}",
+            ExistentialVerb.Own existentialWord => SpelledWord(existentialWord.Word),
         };
         var existentialSubject = existential.Subject switch
         {
@@ -402,15 +402,15 @@ public static class LanguageDescription
         });
         output.WriteLine("Compounds, as 'watchtower': " + lang.Compounds switch
         {
-            CompoundWords words => $"one word, the modifier {(words.ModifierFirst ? "before" : "after")} its head{(words.Linker is { } linker ? $", linked with {Spelled(ExponentPosition.Suffix, linker)}-" : "")}",
-            CompoundPhrases => "a phrase, the modifier said as a possessor",
-            OwnRoots => "a root of their own",
+            Compounds.Words words => $"one word, the modifier {(words.ModifierFirst ? "before" : "after")} its head{(words.Linker is { } linker ? $", linked with {Spelled(ExponentPosition.Suffix, linker)}-" : "")}",
+            Compounds.Phrases => "a phrase, the modifier said as a possessor",
+            Compounds.OwnRoots => "a root of their own",
         });
         output.WriteLine("Agent nouns, as 'hunter': " + lang.AgentNouns switch
         {
-            AffixAgent agent => $"{OnVerb(agent.Affix)} on the verb",
-            CompoundAgent => $"a compound with 'person', {SpelledWord(lang.WordCoiner.Noun(Language.PersonMeaning))}",
-            OwnAgent => "a root of their own",
+            AgentNouns.Affix agent => $"{OnVerb(agent.Marker)} on the verb",
+            AgentNouns.Compound => $"a compound with 'person', {SpelledWord(lang.WordCoiner.Noun(Language.PersonMeaning))}",
+            AgentNouns.Own => "a root of their own",
         });
         var causatives = lang.Causatives;
         var make = $"'make' {SpelledWord(lang.WordCoiner.Verb(Language.MakeMeaning))}";
@@ -422,16 +422,16 @@ public static class LanguageDescription
         string Noun(string meaning) => $"'{meaning}' {SpelledWord(lang.WordCoiner.Noun(meaning))}";
         output.WriteLine("Reflexives: " + reflexives.Reflexive switch
         {
-            OwnReflexive => $"a word of their own, {Noun(Language.SelfMeaning)}",
-            ThirdPersonReflexive => $"a word of their own in the third person, {Noun(Language.SelfMeaning)}, and the plain pronoun in the first and second",
-            PossessedReflexive possessed => $"{Noun(possessed.Noun)} with the subject as its possessor",
-            AdjunctReflexive adjunct => $"the subject's pronoun with {On(adjunct.Adjunct, "it")}",
-            PlainReflexive => "the subject's own pronoun",
+            Reflexive.Own => $"a word of their own, {Noun(Language.SelfMeaning)}",
+            Reflexive.ThirdPerson => $"a word of their own in the third person, {Noun(Language.SelfMeaning)}, and the plain pronoun in the first and second",
+            Reflexive.Possessed possessed => $"{Noun(possessed.Noun)} with the subject as its possessor",
+            Reflexive.Adjunct adjunct => $"the subject's pronoun with {On(adjunct.Marker, "it")}",
+            Reflexive.Plain => "the subject's own pronoun",
         } + (causatives.Middle is not null ? ", or the middle on an act on one's own body, as 'wash'" : "") + "; reciprocals " + reflexives.Reciprocal switch
         {
-            LikeReflexive => "the same",
-            OwnReciprocal => $"a word of their own, {Noun(Language.EachOtherMeaning)}",
-            AffixReciprocal affix => OnVerb(affix.Affix),
+            Reciprocal.LikeReflexive => "the same",
+            Reciprocal.Own => $"a word of their own, {Noun(Language.EachOtherMeaning)}",
+            Reciprocal.Affix affix => OnVerb(affix.Marker),
         } + (lang.Antipassive is { } antipassive ? $"; an unsaid object an antipassive, {OnVerb(antipassive.Affix)}" : "; an unsaid object left out"));
         //an affix as Spelled spells it, or a word with the side of what it marks it goes on
         string On(Exponent exponent, string host) => exponent.Value is Bound
@@ -443,8 +443,8 @@ public static class LanguageDescription
         var conjunctions = lang.Conjunctions;
         var nounAnd = conjunctions.NounAnd.Value switch
         {
-            AndWord and => SpelledWord(and.Word),
-            AndWith => "the word for 'with'",
+            NounAnd.Own and => SpelledWord(and.Word),
+            NounAnd.With => "the word for 'with'",
             _ => "nothing, side by side",
         };
         var clauseAnd = conjunctions.ClauseAnd is { } word ? SpelledWord(word) : "nothing, side by side";
@@ -491,21 +491,21 @@ public static class LanguageDescription
             Particle particle => $"marked by {((Morpheme)particle).Spell(orthography)} beside the noun",
             _ => "unmarked",
         };
-        var relativePronoun = relativization.Pronoun.Value is OwnRelativePronoun own ? SpelledWord(own.Word) : "the question words";
+        var relativePronoun = relativization.Pronoun.Value is RelativePronoun.Own own ? SpelledWord(own.Word) : "the question words";
         output.WriteLine($"Relative clauses: {(relativization.BeforeNoun ? "before" : "after")} the noun, {marked}; subjects by {Strategy(relativization.Subject)}, " +
             $"objects by {Strategy(relativization.Object)}, obliques by {Strategy(relativization.Oblique)}; relative pronoun {relativePronoun}");
         output.WriteLine("Comparison: " + lang.Comparison switch
         {
-            LocationalComparison l => $"the standard is marked like a place, as the {l.Role.ToString().ToLowerInvariant()} is",
-            ParticleComparison p => $"the particle {phonology.Realize(new Word([p.Than.Root])).Spell(orthography)} {(p.BeforeStandard ? "before" : "after")} the standard",
-            ConjoinedComparison => "two clauses, 'X is big, Y is not big'",
-            ExceedComparison e => $"the verb {SpelledWord(e.Exceed)} 'exceed' with the standard as its object",
+            Comparison.Locational l => $"the standard is marked like a place, as the {l.Role.ToString().ToLowerInvariant()} is",
+            Comparison.Particle p => $"the particle {phonology.Realize(new Word([p.Than.Root])).Spell(orthography)} {(p.BeforeStandard ? "before" : "after")} the standard",
+            Comparison.Conjoined => "two clauses, 'X is big, Y is not big'",
+            Comparison.Exceed e => $"the verb {SpelledWord(e.Verb)} 'exceed' with the standard as its object",
         });
         output.WriteLine($"Comparatives: {OnAdjective(lang.Degree.Marker)}, {(lang.Degree.WithStandard ? "with or without a standard" : "only without a standard")}");
         output.WriteLine("Similes: " + lang.Similative switch
         {
-            SimilativeWord w => $"the word {SpelledWord(w.Like)} {(w.BeforeStandard ? "before" : "after")} what something is like",
-            SimilativeAffix a => $"{On(a.Marker, "what something is like")} on what something is like",
+            Similative.Word w => $"the word {SpelledWord(w.Like)} {(w.BeforeStandard ? "before" : "after")} what something is like",
+            Similative.Affix a => $"{On(a.Marker, "what something is like")} on what something is like",
         });
         output.WriteLine($"Very: {On(lang.Intensifier, "the adjective")}");
         output.WriteLine($"Manner adverbs: {(lang.Manner is { } manner ? OnAdjective(manner) : "the adjective itself")}");
@@ -513,8 +513,8 @@ public static class LanguageDescription
         {
             Bound b => OnVerb(b),
             Free f => OnVerb(f),
-            ModalVerb v when modality is EpistemicModality => $"the verb {SpelledWord(v.Verb)} said impersonally, with the clause as its complement",
-            ModalVerb v => $"the verb {SpelledWord(v.Verb)} {(v.BeforeVerb ? "before" : "after")} the bare verb",
+            ModalMarking.Verb v when modality is EpistemicModality => $"the verb {SpelledWord(v.Word)} said impersonally, with the clause as its complement",
+            ModalMarking.Verb v => $"the verb {SpelledWord(v.Word)} {(v.BeforeVerb ? "before" : "after")} the bare verb",
         };
         output.WriteLine($"Modals: {string.Join(", ", lang.Modals.Markers.Select(m => $"{m.Key.Gloss} {Modal(m.Key, m.Value)}"))}");
         //only an aspect is marked by an auxiliary, so a phase has none to name
@@ -523,7 +523,7 @@ public static class LanguageDescription
             null => without,
             Bound b => OnVerb(b),
             Free f => OnVerb(f),
-            AspectAuxiliary x when aspect is { } auxiliaryOf => $"the verb {SpelledWord(lang.AuxiliaryVerb(x, auxiliaryOf))} {(x.BeforeVerb ? "before" : "after")} the bare verb",
+            AspectMarking.Auxiliary x when aspect is { } auxiliaryOf => $"the verb {SpelledWord(lang.AuxiliaryVerb(x, auxiliaryOf))} {(x.BeforeVerb ? "before" : "after")} the bare verb",
             _ => throw new InvalidOperationException("A phase isn't marked by an auxiliary."),
         };
         output.WriteLine($"Perfect: {Marked(RelativeTense.Perfect, lang.Aspects.Perfect, "none, so it's said as a perfective past")}");
@@ -534,15 +534,15 @@ public static class LanguageDescription
         var questions = lang.Questions;
         var polar = questions.Polar switch
         {
-            QuestionParticle p => $"the particle {((Morpheme)p.Marker).Spell(orthography)} {p.Position switch
+            PolarQuestionMarking.ByParticle p => $"the particle {((Morpheme)p.Marker).Spell(orthography)} {p.Position switch
             {
                 QuestionParticlePosition.Initial => "first",
                 QuestionParticlePosition.Final => "last",
                 _ => "after the first word",
             }}",
-            QuestionAffix a => $"{OnVerb(a.Marker)} on the verb",
-            QuestionInversion => "the verb first",
-            QuestionIntonation => "intonation alone",
+            PolarQuestionMarking.ByAffix a => $"{OnVerb(a.Marker)} on the verb",
+            PolarQuestionMarking.ByInversion => "the verb first",
+            PolarQuestionMarking.ByIntonation => "intonation alone",
         };
         var asking = string.Join(", ", [.. questions.Words.Select(w => $"{w.Value.Root.Meaning} {SpelledWord(w.Value)}"), .. questions.Adverbs.Select(a => $"{a.Value.Root.Meaning} {SpelledWord(a.Value)}")]);
         output.WriteLine($"Questions: yes-no by {polar}; question words {(questions.FrontsQuestionWords ? "first" : "in place")}: {asking}");

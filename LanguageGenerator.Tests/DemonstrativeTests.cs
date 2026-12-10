@@ -85,7 +85,7 @@ public class DemonstrativeTests
         var affixes = Draws(s => s.Inflecting()).Where(d => d.IsAffix).ToList();
 
         Assert.NotEmpty(affixes);
-        Assert.All(affixes, d => Assert.IsType<OwnStems>(d.Pronouns.Value));
+        Assert.All(affixes, d => Assert.IsType<PronominalDemonstratives.Own>(d.Pronouns.Value));
     }
 
     [Fact]
@@ -242,7 +242,7 @@ public class DemonstrativeTests
         Assert.All(Enumerable.Range(0, 10).Select(seed => Generator.Generate(seed, spec)), l =>
         {
             var d = l.Demonstratives;
-            Assert.True(d is { Contrast: DistanceContrast.ThreeWay, Position: ExponentPosition.Prefix, AgreesInGender: true, Places.Value: OwnPlaces, Pronouns.Value: OwnStems });
+            Assert.True(d is { Contrast: DistanceContrast.ThreeWay, Position: ExponentPosition.Prefix, AgreesInGender: true, Places.Value: PlaceDemonstratives.Own, Pronouns.Value: PronominalDemonstratives.Own });
             Assert.True(l.Articles.WithDemonstrative);
             Assert.NotEqual(Fusion.Isolating, l.MorphologicalProfile.Fusion);
             Assert.NotEmpty(l.Genders.Values);

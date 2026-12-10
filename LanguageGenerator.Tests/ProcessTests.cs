@@ -36,7 +36,7 @@ public class ProcessTests
                 Exponents = [new(InflectionClass.First, [Case.Nominative], new Affix([Consonant.n, Vowel.o], [Case.Nominative], AffixAccent.None), [])],
             },
         ],
-        Classes = new OneClass(),
+        Classes = new InflectionClasses.One(),
         StemSpace = StemSpace.Plain,
     };
 

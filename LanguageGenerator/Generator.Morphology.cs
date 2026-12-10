@@ -319,27 +319,27 @@ public static partial class Generator
         var affixes = paradigm.Slots.Where(s => s.Position is ExponentPosition.Prefix or ExponentPosition.Suffix).ToList();
         if (!affixes.Any(s => s.Exponents.Any(e => e.Exponent.Form.Count > 0)))
         {
-            return new OneClass();
+            return new InflectionClasses.One();
         }
         var fused = affixes.Any(s => s.Categories.Count > 1 && s.Categories is not [{ Values: [Person, ..] }, { Values: [Number, ..] }]);
         var count = Sampling.Categorical(rand, fused ? FusedClassCounts : SeparateClassCounts);
         if (count == 1)
         {
-            return new OneClass();
+            return new InflectionClasses.One();
         }
         bool Sorts(InflectionClassBasis basis) => basis switch
         {
             InflectionClassBasis.Gender => genders.Count >= count,
-            InflectionClassBasis.Shape => count <= ClassesByShape.Most(phonology.SyllableRule.Template),
+            InflectionClassBasis.Shape => count <= InflectionClasses.ByShape.Most(phonology.SyllableRule.Template),
             InflectionClassBasis.Lexical => true,
             InflectionClassBasis.None => false,
             _ => throw new ArgumentOutOfRangeException(nameof(basis), basis, null),
         };
         return Sampling.Categorical(rand, [.. ClassBasisWeights.Where(b => Sorts(b.Value))]) switch
         {
-            InflectionClassBasis.Gender => new ClassesByGender(genders.Select((g, i) => (g, new InflectionClass(i < count ? i + 1 : rand.Next(1, count + 1)))).ToDictionary()),
-            InflectionClassBasis.Shape => new ClassesByShape(count),
-            InflectionClassBasis.Lexical => new LexicalClasses(count, rand.Next()),
+            InflectionClassBasis.Gender => new InflectionClasses.ByGender(genders.Select((g, i) => (g, new InflectionClass(i < count ? i + 1 : rand.Next(1, count + 1)))).ToDictionary()),
+            InflectionClassBasis.Shape => new InflectionClasses.ByShape(count),
+            InflectionClassBasis.Lexical => new InflectionClasses.Lexical(count, rand.Next()),
             var basis => throw new InvalidOperationException($"{basis} doesn't sort words into classes."),
         };
     }
@@ -509,7 +509,7 @@ public static partial class Generator
                 Exponents = GenerateExponents(rand, slotCategories, position, morphology.ZeroMarking, phonology),
             });
         }
-        return new Paradigm { PartOfSpeech = partOfSpeech, Categories = categories, Slots = slots, Classes = new OneClass(), StemSpace = StemSpace.Plain };
+        return new Paradigm { PartOfSpeech = partOfSpeech, Categories = categories, Slots = slots, Classes = new InflectionClasses.One(), StemSpace = StemSpace.Plain };
     }
 
     /*

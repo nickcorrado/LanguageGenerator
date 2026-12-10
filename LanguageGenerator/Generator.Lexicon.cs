@@ -103,15 +103,15 @@ public static partial class Generator
         {
             switch (p.Classes)
             {
-                case ClassesByShape { Count: > 1 }:
+                case InflectionClasses.ByShape { Count: > 1 }:
                     var regular = p.ClassOf(plain, null);
                     var others = p.Classes.All.Where(c => c != regular).ToList();
                     odd = others[rand.Next(others.Count)];
                     break;
-                case ClassesByShape:
-                case OneClass:
-                case ClassesByGender:
-                case LexicalClasses:
+                case InflectionClasses.ByShape:
+                case InflectionClasses.One:
+                case InflectionClasses.ByGender:
+                case InflectionClasses.Lexical:
                     break;
             }
         }
@@ -160,7 +160,7 @@ public static partial class Generator
         //and the verbs an aspect's auxiliary is, as English 'has gone' needs 'have'
         foreach (var marking in (AspectMarking?[])[aspects.Perfect, aspects.Progressive, aspects.Habitual])
         {
-            if (marking?.Value is AspectAuxiliary auxiliary && Language.AuxiliaryMeaning(auxiliary.Verb) is { } meaning)
+            if (marking?.Value is AspectMarking.Auxiliary auxiliary && Language.AuxiliaryMeaning(auxiliary.Verb) is { } meaning)
             {
                 words.Add(coiner.Verb(meaning));
             }

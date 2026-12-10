@@ -19,7 +19,7 @@ public static partial class Generator
     private static AspectMarking? AspectParticle(AspectCoining c, Grammeme meaning) =>
         new Free(new Particle(c.Forms.Draw(() => MarkerForm(c.Rand, false, c.Phonology)), [meaning]), c.BeforeVerb ? Side.Before : Side.After);
 
-    private static AspectMarker AspectAuxiliaryOf(AspectVerb verb) => (c, _) => AspectAuxiliary.Of(verb, c.BeforeVerb);
+    private static AspectMarker AspectAuxiliaryOf(AspectVerb verb) => (c, _) => AspectMarking.Auxiliary.Of(verb, c.BeforeVerb);
 
     /*
        https://wals.info/feature/68A: of 222 languages, 114 have no perfect, 7 make one from a

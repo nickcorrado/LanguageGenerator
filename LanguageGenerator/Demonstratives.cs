@@ -28,33 +28,34 @@ public record DemonstrativePlace(Distance Distance);
 /// standing as a noun itself, as English this is both, or a stem of its own, as Hungarian has
 /// adnominal ez a ház 'this the house' beside a pronoun inflected like a noun.
 /// </summary>
-public union PronominalDemonstratives(SharedStems, OwnStems)
+public union PronominalDemonstratives(PronominalDemonstratives.Shared, PronominalDemonstratives.Own)
 {
     public Lexeme For(Distance distance) => this switch
     {
-        SharedStems shared => shared.Stems[distance],
-        OwnStems own => own.Stems[distance],
+        Shared shared => shared.Stems[distance],
+        Own own => own.Stems[distance],
     };
+
+    /// <summary>The words that go beside a noun, each standing as a noun itself, as English this is both.</summary>
+    public record Shared(IReadOnlyDictionary<Distance, Lexeme> Stems);
+
+    /// <summary>A stem of its own for each distance, inflected like a noun.</summary>
+    public record Own(IReadOnlyDictionary<Distance, Lexeme> Stems);
 }
-
-/// <summary>The words that go beside a noun, each standing as a noun itself, as English this is both.</summary>
-public record SharedStems(IReadOnlyDictionary<Distance, Lexeme> Stems);
-
-/// <summary>A stem of its own for each distance, inflected like a noun.</summary>
-public record OwnStems(IReadOnlyDictionary<Distance, Lexeme> Stems);
 
 /// <summary>
 /// What a language's words for 'here' and 'there' are: its demonstratives standing alone, marked as
 /// a place is, as Japanese koko-ni and Turkish bura-da are 'this place' in the locative, or words of
 /// their own, as English here and there are.
 /// </summary>
-public union PlaceDemonstratives(SharedPlaces, OwnPlaces);
+public union PlaceDemonstratives(PlaceDemonstratives.Shared, PlaceDemonstratives.Own)
+{
+    /// <summary>Places said with the demonstratives standing alone, marked as a place is.</summary>
+    public record Shared;
 
-/// <summary>Places said with the demonstratives standing alone, marked as a place is.</summary>
-public record SharedPlaces;
-
-/// <summary>A word of its own for the place at each distance, as English here and there.</summary>
-public record OwnPlaces(IReadOnlyDictionary<Distance, Lexeme> Words);
+    /// <summary>A word of its own for the place at each distance, as English here and there.</summary>
+    public record Own(IReadOnlyDictionary<Distance, Lexeme> Words);
+}
 
 /// <summary>
 /// A language's demonstratives: how many distances they tell apart, and for each a word at the edge
@@ -101,8 +102,8 @@ public record Demonstratives(DistanceContrast Contrast, ExponentPosition Positio
     /// <summary>The word for a place at this distance, as 'here' is for the proximal.</summary>
     public Lexeme Place(Distance distance) => Places switch
     {
-        SharedPlaces => Pronoun(distance),
-        OwnPlaces own => own.Words[Nearest(distance)],
+        PlaceDemonstratives.Shared => Pronoun(distance),
+        PlaceDemonstratives.Own own => own.Words[Nearest(distance)],
     };
 
     /// <summary>

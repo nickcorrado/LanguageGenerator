@@ -15,10 +15,10 @@ The polite 'you' shows a hearer's standing only where the hearer is mentioned. C
 ```
 enum AddressRule { ByDistance, ByPower, ByBoth }        // how two degrees divide standings, one per language
 record Politeness(AddressRule Rule, PoliteYous Pronouns, bool PredicatesByMeaning, PoliteVerbs Verbs)
-union PoliteVerbs(PlainVerbs, TwoRegisters, ThreeRegisters)
-record PlainVerbs                                        // no marker for the hearer, as in most languages
-record TwoRegisters(RegisterMarker Polite)               // plain and polite, as Japanese -masu
-record ThreeRegisters(RegisterMarker Polite, RegisterMarker Formal)
+union PoliteVerbs(PoliteVerbs.Plain, PoliteVerbs.Two, PoliteVerbs.Three)
+record PoliteVerbs.Plain                                 // no marker for the hearer, as in most languages
+record PoliteVerbs.Two(RegisterMarker Polite)            // plain and polite, as Japanese -masu
+record PoliteVerbs.Three(RegisterMarker Polite, RegisterMarker Formal)
 union RegisterMarker(Bound, RegisterParticle)            // an affix on the finite verb, or a word of its own
 record RegisterParticle(Particle Particle, Side Side)    // at the sentence's edge, as Thai khrap and Tagalog po
 ```

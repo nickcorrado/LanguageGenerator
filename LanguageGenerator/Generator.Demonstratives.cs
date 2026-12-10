@@ -101,11 +101,11 @@ public static partial class Generator
             }
         }
         PronominalDemonstratives pronouns = ownStem
-            ? new OwnStems(distances.ToDictionary(d => d, d => new Lexeme(new Stem([CoinRoot(rand, phonology, forms.Draw(() => GenerateForm(rand, phonology, 0, maxSyllables: 1)), d.Gloss)]), PartOfSpeech.Noun, Irregularity.None)))
-            : new SharedStems(distances.ToDictionary(d => d, d => new Lexeme(new Stem([CoinRoot(rand, phonology, cells[(d, genderValues[0], numberValues[0])].Form, d.Gloss)]), PartOfSpeech.Noun, Irregularity.None)));
+            ? new PronominalDemonstratives.Own(distances.ToDictionary(d => d, d => new Lexeme(new Stem([CoinRoot(rand, phonology, forms.Draw(() => GenerateForm(rand, phonology, 0, maxSyllables: 1)), d.Gloss)]), PartOfSpeech.Noun, Irregularity.None)))
+            : new PronominalDemonstratives.Shared(distances.ToDictionary(d => d, d => new Lexeme(new Stem([CoinRoot(rand, phonology, cells[(d, genderValues[0], numberValues[0])].Form, d.Gloss)]), PartOfSpeech.Noun, Irregularity.None)));
         PlaceDemonstratives places = fromDemonstratives
-            ? new SharedPlaces()
-            : new OwnPlaces(distances.ToDictionary(d => d, d => new Lexeme(new Stem([CoinRoot(rand, phonology, forms.Draw(() => GenerateForm(rand, phonology, 0, maxSyllables: 2)), PlaceGloss(d, contrast))]), PartOfSpeech.Noun, Irregularity.None)));
+            ? new PlaceDemonstratives.Shared()
+            : new PlaceDemonstratives.Own(distances.ToDictionary(d => d, d => new Lexeme(new Stem([CoinRoot(rand, phonology, forms.Draw(() => GenerateForm(rand, phonology, 0, maxSyllables: 2)), PlaceGloss(d, contrast))]), PartOfSpeech.Noun, Irregularity.None)));
         return new Demonstratives(contrast, position, cells, pronouns, places);
     }
 }
