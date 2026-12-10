@@ -38,9 +38,9 @@ public class ComparisonTests
     [InlineData("see  subject:dog  standard:cat  hearer:below.close", "compares a comparative adjective: or manner:")]
     [InlineData("walk  subject:dog  manner:slow  standard:cat  hearer:below.close", "compares a comparative adjective: or manner:")]
     [InlineData("walk  subject:dog  manner:slow.CMPR  manner:quiet.CMPR  standard:cat  hearer:below.close", "goes with one comparative")]
-    [InlineData("be  subject:dog  adjective:(and big.CMPR old.CMPR)  standard:cat  hearer:below.close", "can't share a standard: yet")]
+    [InlineData("be  subject:dog  adjective:(and big.CMPR old(aged).CMPR)  standard:cat  hearer:below.close", "can't share a standard: yet")]
     [InlineData("walk  subject:(dog big  standard:cat)  hearer:below.close", "compares its comparative adjective")]
-    [InlineData("walk  subject:(dog big.CMPR old.CMPR  standard:cat)  hearer:below.close", "goes with one comparative")]
+    [InlineData("walk  subject:(dog big.CMPR old(aged).CMPR  standard:cat)  hearer:below.close", "goes with one comparative")]
     [InlineData("walk  subject:(dog big.CMPR  standard:cat  standard:fish)  hearer:below.close", "more than one standard")]
     [InlineData("walk  subject:(dog big.CMPR  standard:what)  hearer:below.close", "can't ask about its standard yet")]
     [InlineData("be  subject:dog  noun:fool  standard:cat  hearer:below.close", "compares an adjective:")]
@@ -290,8 +290,8 @@ public class ComparisonTests
         Assert.Equal(new Event(new Doing("walk", null), DogThat(new Adjective("big", new Comparative((Argument)Cat, null))), [], []), EventOf(Parsed("walk  subject:(dog big.CMPR  standard:cat)  hearer:below.close")));
         Assert.Equal(new Event(new Doing("walk", null), Dog, [], [new Manner(new Adjective("slow", new Comparative((Argument)Cat, new Much())))]),
             EventOf(Parsed("walk  subject:dog  manner:slow.CMPR.INTS  standard:cat  hearer:below.close")));
-        Assert.Equal(new Event(new Being(new AdjectiveCoordination(Conjunction.And, [new("big", new Comparative(null, null)), new("old", null)]), new Plain()), Dog, [], []),
-            EventOf(Parsed("be  subject:dog  adjective:(and big.CMPR old)  hearer:below.close")));
+        Assert.Equal(new Event(new Being(new AdjectiveCoordination(Conjunction.And, [new("big", new Comparative(null, null)), new("old(aged)", null)]), new Plain()), Dog, [], []),
+            EventOf(Parsed("be  subject:dog  adjective:(and big.CMPR old(aged))  hearer:below.close")));
     }
 
     [Fact]
@@ -318,7 +318,7 @@ public class ComparisonTests
     public void Realize_ComparativesJoined_AreEachMarked() =>
         Assert.All(GeneratedLanguages.Sample, l =>
         {
-            var joined = new AdjectiveCoordination(Conjunction.And, [new("big", new Comparative(null, null)), new("old", new Comparative(null, null))]);
+            var joined = new AdjectiveCoordination(Conjunction.And, [new("big", new Comparative(null, null)), new("old(aged)", new Comparative(null, null))]);
             var sentence = Syntax.Realize(l, Hearers.Familiar, DogIsBig.WithEvent(e => e with { Predicate = new Being(joined, new Plain()) }), "x");
 
             Assert.Equal(2, sentence.Words.Sum(w => w.Gloss.GlossParts().Count(g => g == "CMPR")));

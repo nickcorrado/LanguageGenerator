@@ -43,7 +43,7 @@ public class PassiveTests
 
     [Fact]
     public void Parse_PassiveWithoutAnAgent_HasNone() =>
-        Assert.Null(PredicateOf<Done>(Parsed("take.PASS.PST  subject:child.PL.DEF  hearer:below.close")).Agent);
+        Assert.Null(PredicateOf<Done>(Parsed("take.PASS.PST  subject:child(young-human).PL.DEF  hearer:below.close")).Agent);
 
     [Theory]
     [InlineData("carry  subject:light  agent:figure  hearer:below.close", "Only a passive verb takes an agent:")]

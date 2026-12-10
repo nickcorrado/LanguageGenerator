@@ -62,7 +62,7 @@ public class NameTests
     [Theory]
     [InlineData("see.PST  subject:Marta.PL  object:dog", "takes no glosses")]
     [InlineData("see.PST  subject:Marta.DEF  object:dog", "takes no glosses")]
-    [InlineData("see.PST  subject:(Marta old)  object:dog", "")]
+    [InlineData("see.PST  subject:(Marta old(aged))  object:dog", "")]
     [InlineData("see.PST  subject:(Marta possessor:king)  object:dog", "")]
     [InlineData("see.PST  subject:Mar7a  object:dog", "isn't a name")]
     public void Parse_ANameWithWhatOnlyANounTakes_IsRefused(string gloss, string message)

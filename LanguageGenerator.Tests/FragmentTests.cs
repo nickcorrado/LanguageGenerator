@@ -17,10 +17,10 @@ public class FragmentTests
     [Fact]
     public void Parse_NounAlone_StandsAlone()
     {
-        var fragment = Parse("noun:(key.NDF old iron)  hearer:below.close");
+        var fragment = Parse("noun:(key.NDF old(aged) iron)  hearer:below.close");
 
         var standing = Assert.IsType<Standalone>(FragmentOf(fragment).Value);
-        Assert.Equal(["old", "iron"], NounOf(standing.Argument).Adjectives.Select(a => a.Meaning));
+        Assert.Equal(["old(aged)", "iron"], NounOf(standing.Argument).Adjectives.Select(a => a.Meaning));
         Assert.Null(fragment.Addressee);
     }
 

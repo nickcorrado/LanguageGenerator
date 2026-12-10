@@ -10,6 +10,8 @@
   <!-- how common each English word is; NOTICE.md beside it says where it came from -->
   <ItemGroup>
     <EmbeddedResource Include="Data\frequencies.tsv" LogicalName="frequencies.tsv" />
+    <EmbeddedResource Include="Data\concepts.tsv" LogicalName="concepts.tsv" />
+    <EmbeddedResource Include="Data\colexifications.tsv" LogicalName="colexifications.tsv" />
   </ItemGroup>
 
 </Project>

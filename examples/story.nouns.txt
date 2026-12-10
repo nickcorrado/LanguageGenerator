@@ -1,5 +1,8 @@
 # What each noun names: M, F, HUM, ANIM or THING. Gender follows from this in languages that
-# have it. Edit freely: glossing again keeps every line here.
+# have it. A name, with its capital, ends with how it's said, in IPA, which each language says with
+# its own sounds. An agent noun ends with the verb it's made from, as hunt-AGT, and a compound with
+# its two words, as watch.V+tower, which each language says its own way. Edit freely: glossing again
+# keeps every line here.
 
 dog ANIM
 door THING

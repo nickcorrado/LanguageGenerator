@@ -124,7 +124,7 @@ public class NounFileTests
     {
         var entries = ClauseFile.Parse("""
             one
-              see  subject:(hunter possessor:king)  object:wolf  location:(house old)  hearer:below.close
+              see  subject:(hunter possessor:king)  object:wolf  location:(house old(aged))  hearer:below.close
             two
               be  subject:smith  noun:fool  hearer:below.close
             three

@@ -35,7 +35,7 @@ the big dog saw the small cats
   see.PST.PFV  subject:(dog.DEF big)  object:(cat.PL.DEF small)  hearer:below.close
 
 the old woman saw the big sun
-  see.PST.PFV  subject:(woman.DEF old)  object:(sun.DEF big)  hearer:below.close
+  see.PST.PFV  subject:(woman.DEF old(aged))  object:(sun.DEF big)  hearer:below.close
 
 the dog was sleeping in the big house
   sleep.PST  subject:dog.DEF  location.in:(house.DEF big)  hearer:below.close
@@ -79,7 +79,7 @@ the cat stays in the house
   remain  subject:cat.DEF  location.in:house.DEF  hearer:below.close
 
 the person seems old
-  seem  subject:person.DEF  adjective:old  hearer:below.close
+  seem  subject:person.DEF  adjective:old(aged)  hearer:below.close
 
 the dog seems big to the cat
   seem  subject:dog.DEF  adjective:big  experiencer:cat.DEF  hearer:below.close
@@ -148,7 +148,7 @@ the dog was sleeping, but the cat was eating the fish
   but  eat.PST  subject:cat.DEF  object:fish.DEF
 
 the house is big and old
-  be  subject:house.DEF  adjective:(and big old)  hearer:below.close
+  be  subject:house.DEF  adjective:(and big old(aged))  hearer:below.close
 
 if the dog sleeps, the cat eats the fish
   eat  subject:cat.DEF  object:fish.DEF  hearer:below.close
@@ -220,7 +220,7 @@ the cat sleeps like the dog
 # Who it's said to, and who's spoken of
 
 old woman, the dog is in the house
-  be  subject:dog.DEF  location.in:house.DEF  addressee:(woman old)  hearer:below.close
+  be  subject:dog.DEF  location.in:house.DEF  addressee:(woman old(aged))  hearer:below.close
 
 people, go to the water
   walk.IMP  subject:2PL  goal:water.DEF  addressee:person.PL  hearer:below.close
@@ -241,16 +241,16 @@ the dog sleeps, said to a stranger above the speaker
   sleep  subject:dog.DEF  hearer:above.distant
 
 the old woman sleeps, said of her as of anyone
-  sleep  subject:(woman.DEF old)  hearer:below.close
+  sleep  subject:(woman.DEF old(aged))  hearer:below.close
 
 the old woman sleeps, said of her by someone below her
-  sleep  subject:(woman.DEF old  standing:above.distant)  hearer:below.close
+  sleep  subject:(woman.DEF old(aged)  standing:above.distant)  hearer:below.close
 
 I give the old woman the fish, said of her as of anyone
-  give  subject:1SG  object:fish.DEF  recipient:(woman.DEF old)  hearer:below.close
+  give  subject:1SG  object:fish.DEF  recipient:(woman.DEF old(aged))  hearer:below.close
 
 I give the old woman the fish, said by someone below her
-  give  subject:1SG  object:fish.DEF  recipient:(woman.DEF old  standing:above.distant)  hearer:below.close
+  give  subject:1SG  object:fish.DEF  recipient:(woman.DEF old(aged)  standing:above.distant)  hearer:below.close
 
 I sleep, said to a child
   sleep  subject:1SG  hearer:below.close

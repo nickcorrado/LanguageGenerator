@@ -141,8 +141,8 @@ public class CopulaTests
             //number from the pronoun, and gender only if it gives one the language has
             var feminine = l.Genders.Values.FirstOrDefault(g => g == Gender.Feminine);
             var they = (Pronoun)new ThirdPerson(Number.Plural, Gender.Feminine, new Unregarded());
-            var sentence = Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Being(new Adjective("old", null), new Plain()), they, [], []), Tense.Past, null, false), "they were old");
-            var plural = Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Being(new Adjective("old", null), new Plain()), BareNoun("stone", Number.Plural), [], []), Tense.Past, null, false), "x");
+            var sentence = Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Being(new Adjective("old(aged)", null), new Plain()), they, [], []), Tense.Past, null, false), "they were old");
+            var plural = Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Being(new Adjective("old(aged)", null), new Plain()), BareNoun("stone", Number.Plural), [], []), Tense.Past, null, false), "x");
             var old = sentence.Words[IndexOf(sentence, "old")].Word;
 
             Assert.Equal(SaidBesidesGender(plural.Words[IndexOf(plural, "old")].Word), SaidBesidesGender(old));

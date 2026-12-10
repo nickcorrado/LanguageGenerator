@@ -106,7 +106,7 @@ public static class VerbFile
                 }
             }
             //as in a clause file, case doesn't matter
-            var verb = parts[0].ToLowerInvariant();
+            var verb = ClauseFile.CheckMeaning(parts[0].ToLowerInvariant(), PartOfSpeech.Verb, number);
             var meaning = new VerbClass(experience, spontaneity, bodily);
             if (verbs.TryGetValue(verb, out var earlier) && earlier != meaning)
             {

@@ -6,7 +6,7 @@
 
 # > The old hunter walked to the river with his dogs.
 the old hunter walked to the river with his dogs
-  walk.PST.PFV  subject:(hunter.DEF old)  goal:river.DEF  companion:(dog.PL possessor:3SG.M)  hearer:equal.distant
+  walk.PST.PFV  subject:(hunter.DEF old(aged) standing:equal.distant)  goal:river.DEF  companion:(dog.PL possessor:(3SG.M standing:equal.distant))  hearer:equal.distant
 
 # > He saw three wolves in the trees.
 he saw three wolves in the trees
@@ -38,7 +38,7 @@ he was sleeping in the house
 
 # > The king liked the old hunter.
 the king liked the old hunter
-  like.PST  subject:(king.DEF standing:above.distant)  object:(hunter.DEF old standing:equal.distant)  hearer:equal.distant
+  like.PST.PFV  subject:(king.DEF standing:above.distant)  object:(hunter.DEF old(aged) standing:equal.distant)  hearer:equal.distant
 
 # > He wanted to see the wolves.
 he wanted to see the wolves

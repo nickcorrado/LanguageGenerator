@@ -49,6 +49,9 @@ public static class LanguageDescription
       the stems a word keeps, as in "PST stem went, suppletive", and whether it keeps a class,
       which its class note already names, each after this separator
      */
+    //how many of its groups of meanings said with one word the description shows
+    private const int SharedShown = 12;
+
     private static string Kept(Lexeme lexeme, Orthography orthography, string separator)
     {
         var kept = lexeme.Irregularity.Stems.Select(s => $"{s.Slot} stem {s.Stem.Morphemes.Aggregate("", (spelled, m) => spelled + m.Spell(orthography))}, {(s.Kind == StoredStemKind.Suppletive ? "suppletive" : "its own vowel")}").ToList();
@@ -118,6 +121,10 @@ public static class LanguageDescription
             var nounGender = lexeme.PartOfSpeech == PartOfSpeech.Noun && lang.GenderOf(lexeme.Root.Meaning) is { } g ? $", {g.Gloss}" : "";
             output.WriteLine($"{lexeme.Root.Meaning} ({lexeme.PartOfSpeech}{nounGender}{ClassNote(lang, lexeme)}): {form.Spell(orthography)} [{form.Transcribed()}]{Kept(lexeme, orthography, "; ")}");
         }
+        //the commonest meanings it says with one word, each group the commonest first, and how many groups there are in all
+        int Rank(Concept c) => WordFrequencies.English.RankOf(c.RootGloss, c.PartOfSpeech);
+        var groups = lang.WordCoiner.Colexification.Groups.Select(g => g.OrderBy(Rank).ThenBy(c => c.Name, StringComparer.Ordinal).ToList()).OrderBy(g => Rank(g[0])).ToList();
+        output.WriteLine($"One word for {groups.Count} groups of meanings, the commonest: {string.Join("; ", groups.Take(SharedShown).Select(g => string.Join(", ", g.Select(c => c.Name))))}");
 
         var order = lang.WordOrder;
         output.WriteLine($"{lang.MorphologicalType} ({lang.MorphologicalProfile})");

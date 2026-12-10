@@ -7,7 +7,7 @@ namespace LanguageGenerator;
 /// </summary>
 /*
   each is a verb of the closed class, coined as the copula is, so a sense that shares another's verb
-  isn't the colexification the lexicon doesn't have yet. None is ever dropped, as the copula is in
+  does so by Viberg's hierarchy, not by colexification. None is ever dropped, as the copula is in
   the present in some languages, since each says something be doesn't
  */
 public record CopulaLikeVerbs(Lexeme Become, Bound? Inchoative, Lexeme Remain, Lexeme Seem, ValueList<Lexeme> Senses)

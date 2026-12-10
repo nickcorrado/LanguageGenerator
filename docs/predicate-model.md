@@ -64,7 +64,7 @@ enum Sense { Sight, Hearing, Touch, Smell, Taste }
 - **The clause file** writes each with a verb of its own, `become`, `remain`, `seem`, `look`, `sound`, `feel`, `smell` and `taste`, taking be's `noun:`, `adjective:` and `location:`, and `like:` as an attribute, and nothing else but `time:` and `duration:`, as be does. *Grow* and *get* are written `become`, and *stay* `remain`. Each of the perception verbs is a plain verb where it has an object, as in `look  object:...` or `smell  object:bread.DEF`, and a copula-like verb where it has an attribute, so `look` with neither is a plain verb too, as in *you look down*.
 - **Becoming** is a verb of its own, as German *werden* and Japanese *naru* are, or an inchoative affix on the adjective, glossed INCH, as Turkish *kalın-laş* 'thick-INCH' is, which makes a verb of it, so it takes the tense. A noun or a place can't take the affix, so a language with one says them with its verb for becoming, as Turkish says *doktor ol-* 'become a doctor'.
 - **Remaining** is a verb of its own, as nearly every language has.
-- **Appearing** is a verb for each sense the language tells apart, and one for 'seem'. Viberg's hierarchy, sight, hearing, touch, then smell and taste, says which: a language that has a verb for a sense has one for each sense above it, and the senses below share the lowest one's, as Swahili *-sikia* is both 'hear' and 'feel'. A language with none has 'seem' for all of them. These are words of the closed class, coined as the copula is, so sharing one isn't the colexification the lexicon doesn't have yet.
+- **Appearing** is a verb for each sense the language tells apart, and one for 'seem'. Viberg's hierarchy, sight, hearing, touch, then smell and taste, says which: a language that has a verb for a sense has one for each sense above it, and the senses below share the lowest one's, as Swahili *-sikia* is both 'hear' and 'feel'. A language with none has 'seem' for all of them. These are words of the closed class, coined as the copula is, so sharing one is the hierarchy's doing, not colexification's.
 - **In a language whose adjectives are verbs,** the adjective under a copula-like verb is said bare beside it, as Mandarin *biàn dà* 'become big' has it, and an inchoative affix goes on it as on any adjective.
 - **None is ever dropped,** as a copula is in the present in some languages, since each says something be doesn't. An honored subject puts the honorific affix on them as on the copula.
 
@@ -82,7 +82,7 @@ Who feels or perceives something, as in *I like it*, *I need a rope* or *I know*
 - **Syntax recasts the clause** where the language inverts the verb, before anything reads its roles, as it recasts possession, so a relative clause or a question on the experiencer takes it out of the role it's said in. The experiencer goes where a subject would, as it does in Spanish *a mí me gusta el pan* and Hindi *mujhe roṭī pasand hai* 'to me bread pleasing is', and is honored as a subject is, as Korean honors a dative experiencer, and what's felt where an object would.
 - **Appearing's experiencer** is a field, `Appearing(Sense? Sense, Argument? Experiencer)`, since its subject is what's perceived, written `experiencer:` and marked as the language marks an experiencer, as Russian *mne kažetsja* 'to me it seems' and French *il me semble* have it.
 
-Bodily sensations, as in *I'm cold*, which German says *mir ist kalt* 'to me is cold' and Spanish *tengo frío* 'I have cold', are written as be with the same *cold* as the soup's, so every language says them as it says a property for now. Telling the two apart is colexification's, which divides meanings as each language does.
+Bodily sensations, as in *I'm cold*, which German says *mir ist kalt* 'to me is cold' and Spanish *tengo frío* 'I have cold', are written as be with the same *cold* as the soup's, so every language says them as it says a property for now. Telling the two apart needs a concept for the sensation, which CLICS doesn't count (see the [roadmap](roadmap.md#words)).
 
 ## Causing
 
@@ -165,7 +165,7 @@ in the verbs file:       EMO | DESID | COG | PERC, an experiencer's kind; ALT.HI
 
 | Item | Where it goes |
 | --- | --- |
-| Bodily sensations, 'I'm cold', German *mir ist kalt* | An experiencer, once colexification tells a sensation's *cold* from a property's |
+| Bodily sensations, 'I'm cold', German *mir ist kalt* | An experiencer, once a concept tells a sensation's *cold* from a property's |
 | The antipassive of syntactically ergative languages | Syntax's, once relativization and coordination know pivots |
 | A causative of a causative, as Turkish *öl-dür-t* 'have killed' | `Causing` over `Causing`, already |
 | A passive of a reflexive or reciprocal's verb | `Done` over a `Doing` with `Itself`, already |

@@ -28,7 +28,7 @@ enum HumbleReach { Target, TargetOrHearer }                // whether humble wor
 
 - **`Humbling` takes over `Politeness.Humble`.** The humble 'I' moves into it, beside the humble verb and its affix. The speaker's side then mirrors `Honoring`, the honored person's side.
 - **A word of its own is a root, not a marker.** It's coined the way the lexicon coins any root: on demand, from a Random seeded by the language, the meaning and the respect, so it's as long as the language's verbs and it doesn't depend on what else was coined. Its gloss is `eat.HON` or `give.HUMB`, the way Leipzig glosses a portmanteau root. So the language holds which meanings have one, and the lexicon holds the words, asked for as `Verb(meaning, respect)`.
-- **Each meaning gets its own word.** Japanese *irassharu* covers 'be', 'go' and 'come' alike, and *meshiagaru* both 'eat' and 'drink'. One honorific word for several plain ones is colexification, which waits for the lexicon to have it.
+- **Each meaning gets its own word.** Japanese *irassharu* covers 'be', 'go' and 'come' alike, and *meshiagaru* both 'eat' and 'drink'. One honorific word for several plain ones is colexification of honorific meanings, which the lexicon's colexification, joining meanings whoever is spoken of, doesn't make.
 - **The target affix goes where the subject affix does,** next to the root and outside only the passive. The two never meet, since a humble verb's subject isn't honored.
 
 | Device | Kinds | As in |

@@ -345,7 +345,7 @@ public class SyllableTests
         {
             //250 words spread through those root length is set by
             var forms = WordFrequencies.English.Commonest.Take(Generator.CommonestWords).Where((_, i) => i % (Generator.CommonestWords / 250) == 0)
-                .Select(w => string.Concat(language.Phonology.Realize(new Word([language.WordCoiner[w.Lemma, w.PartOfSpeech].Root])).Phonemes.Select(p => p.IpaSymbol)));
+                .Select(w => string.Concat(language.Phonology.Realize(new Word([language.WordCoiner[Names.Of(w.Lemma, w.PartOfSpeech), w.PartOfSpeech].Root])).Phonemes.Select(p => p.IpaSymbol)));
             return forms.GroupBy(form => form).Sum(same => same.Count() * (same.Count() - 1) / 2);
         }
 

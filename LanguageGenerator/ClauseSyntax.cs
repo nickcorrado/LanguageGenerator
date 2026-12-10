@@ -107,6 +107,11 @@ internal static class ClauseSyntax
             }
             while (at < text.Length && !char.IsWhiteSpace(text[at]) && text[at] is not (')' or ']'))
             {
+                if (text[at] == '(' && char.IsLetter(text[at - 1]) && Sense() is { } end)
+                {
+                    at = end;
+                    continue;
+                }
                 if (text[at] is '(' or '[')
                 {
                     throw new ClauseFormatException($"'{Rest(start)}' has a {text[at]} in the middle of it: put a space before it.", number);
@@ -114,6 +119,21 @@ internal static class ClauseSyntax
                 at++;
             }
             return new SyntaxWord(text[start..at]);
+        }
+
+        /*
+          where a word's sense in parentheses ends, just after its ), as in day(not-night), which has
+          no space or bracket in it; a ( after a word with a space or a bracket before its ) is a group
+          that's missing its space instead
+         */
+        private int? Sense()
+        {
+            var end = at + 1;
+            while (end < text.Length && !char.IsWhiteSpace(text[end]) && text[end] is not ('(' or '[' or ')' or ']'))
+            {
+                end++;
+            }
+            return end < text.Length && text[end] == ')' && end > at + 1 ? end + 1 : null;
         }
 
         //the text from where a value started up to the next space after here, for an error to quote

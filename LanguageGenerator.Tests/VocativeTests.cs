@@ -20,18 +20,18 @@ public class VocativeTests
     [Fact]
     public void Parse_AddresseeWithAdjectives_IsANounPhrase()
     {
-        var addressed = Addressed(Line("be subject:wolf.PL.DEF location:village.DEF addressee:(man old)  hearer:below.close"));
+        var addressed = Addressed(Line("be subject:wolf.PL.DEF location:village.DEF addressee:(man old(aged))  hearer:below.close"));
 
         Assert.Equal("man", NounOf(addressed.Addressee!).Meaning);
-        Assert.Equal(["old"], NounOf(addressed.Addressee!).Adjectives.Select(a => a.Meaning));
+        Assert.Equal(["old(aged)"], NounOf(addressed.Addressee!).Adjectives.Select(a => a.Meaning));
         PredicateOf<Being>(SentenceOf(addressed));
     }
 
     [Theory]
     [InlineData("walk.IMP addressee:marta  hearer:below.close", "Singular")]
-    [InlineData("walk.IMP addressee:child.PL  hearer:below.close", "Plural")]
-    [InlineData("walk.IMP addressee:child.DU  hearer:below.close", "Plural")]
-    [InlineData("walk.IMP subject:2SG addressee:child.PL  hearer:below.close", "Singular")]
+    [InlineData("walk.IMP addressee:child(young-human).PL  hearer:below.close", "Plural")]
+    [InlineData("walk.IMP addressee:child(young-human).DU  hearer:below.close", "Plural")]
+    [InlineData("walk.IMP subject:2SG addressee:child(young-human).PL  hearer:below.close", "Singular")]
     public void Parse_CommandToAnAddressee_TellsAsManyAsItSays(string gloss, string number)
     {
         var addressed = Addressed(Line(gloss));

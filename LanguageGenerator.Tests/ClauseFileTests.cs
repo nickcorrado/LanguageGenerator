@@ -150,9 +150,9 @@ public class ClauseFileTests
     [Fact]
     public void Parse_Possessor_IsANounOrPronounInsideThePhrase()
     {
-        var clause = Verbal(Single("the king's old dogs saw her cat\n  see.PST  subject:(dog.PL old possessor:king)  object:(cat possessor:3SG.F)  hearer:below.close"));
+        var clause = Verbal(Single("the king's old dogs saw her cat\n  see.PST  subject:(dog.PL old(aged) possessor:king)  object:(cat possessor:3SG.F)  hearer:below.close"));
 
-        Assert.Equal(new NounPhrase(new Noun("dog", Number.Plural, [new("old", null)], null, null, null, null, BareNoun("king", Number.Singular)), null, new Unregarded()), clause.Event.Subject.Value);
+        Assert.Equal(new NounPhrase(new Noun("dog", Number.Plural, [new("old(aged)", null)], null, null, null, null, BareNoun("king", Number.Singular)), null, new Unregarded()), clause.Event.Subject.Value);
         Assert.Equal(new NounPhrase(new Noun("cat", Number.Singular, [], null, null, null, null, (Pronoun)new ThirdPerson(Number.Singular, Gender.Feminine, new Unregarded())), null, new Unregarded()), PredicateOf<Doing>(clause).Object.GetValueOrDefault().Value);
         Assert.NotEqual(new NounPhrase(new Noun("cat", Number.Singular, [], null, null, null, null, BareNoun("king", Number.Singular)), null, new Unregarded()), PredicateOf<Doing>(clause).Object.GetValueOrDefault().Value);
     }
@@ -199,7 +199,7 @@ public class ClauseFileTests
 
     [Theory]
     [InlineData("(door 2nd)", 2, "Singular")]
-    [InlineData("(door.PL 3rd old)", 3, "Plural")]
+    [InlineData("(door.PL 3rd old(aged))", 3, "Plural")]
     [InlineData("(door 21st)", 21, "Singular")]
     public void Parse_Ordinal_LeavesTheNounsNumberAlone(string phrase, int ordinal, string number)
     {
@@ -321,9 +321,9 @@ public class ClauseFileTests
     [Fact]
     public void Parse_NounWithAdjectives_KeepsThemInOrder()
     {
-        var clause = Verbal(Single("the big old dogs saw the cat\n  see.PST  subject:(dog.PL big old)  object:(cat)  hearer:below.close"));
+        var clause = Verbal(Single("the big old dogs saw the cat\n  see.PST  subject:(dog.PL big old(aged))  object:(cat)  hearer:below.close"));
 
-        Assert.Equal(new NounPhrase(new Noun("dog", Number.Plural, [new("big", null), new("old", null)], null, null, null, null, null), null, new Unregarded()), clause.Event.Subject.Value);
+        Assert.Equal(new NounPhrase(new Noun("dog", Number.Plural, [new("big", null), new("old(aged)", null)], null, null, null, null, null), null, new Unregarded()), clause.Event.Subject.Value);
         Assert.Equal(BareNoun("cat", Number.Singular), PredicateOf<Doing>(clause).Object!.Value.Value);
     }
 
@@ -516,7 +516,7 @@ public class ClauseFileTests
     [InlineData("say  subject:dog  object:[that  sleep  subject:(cat]  hearer:below.close", "There's a ] where a ) should close what's open")]
     [InlineData("sleep  subject:(dog)big  hearer:below.close", "'(dog)big' has to end at its )")]
     [InlineData("say  subject:dog  object:[that  sleep  subject:cat]x  hearer:below.close", "'[that  sleep  subject:cat]x' has to end at its ]")]
-    [InlineData("sleep  subject:dog(big)  hearer:below.close", "'dog(big)' has a ( in the middle of it")]
+    [InlineData("sleep  subject:dog.(big)  hearer:below.close", "'dog.(big)' has a ( in the middle of it")]
     [InlineData("be  subject:dog  adjective:(and warm (big))  hearer:below.close", "Adjectives in parentheses are joined")]
     [InlineData("sleep  subject:(and dog possessor:cat)  hearer:below.close", "has none of its own")]
     [InlineData("sleep  subject:(possessor:cat dog)  hearer:below.close", "starts with its noun")]

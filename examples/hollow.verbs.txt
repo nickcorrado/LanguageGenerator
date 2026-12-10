@@ -7,7 +7,7 @@
 answer
 argue
 arrive
-ask
+ask(request)
 bark
 begin ALT.MID
 believe COG
