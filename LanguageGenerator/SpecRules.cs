@@ -266,10 +266,10 @@ public static class SpecRules
             (fusion, kind) => fusion != Fusion.Isolating || kind != AspectKind.Affix,
             $"{(marker.Name.StartsWith('i') ? "An" : "A")} {marker.Name} can only be an affix where words take affixes, so fusion can't be Isolating.")),
         SpecRule.Together(Settings.Fusion, Settings.DefiniteArticle,
-            (fusion, kind) => fusion != Fusion.Isolating || kind != DefiniteArticle.Affix,
+            (fusion, kind) => fusion != Fusion.Isolating || kind != DefiniteArticleKind.Affix,
             "A definite article can only be an affix where words take affixes, so fusion can't be Isolating."),
         SpecRule.Together(Settings.Fusion, Settings.IndefiniteArticle,
-            (fusion, kind) => fusion != Fusion.Isolating || kind != IndefiniteArticle.Affix,
+            (fusion, kind) => fusion != Fusion.Isolating || kind != IndefiniteArticleKind.Affix,
             "An indefinite article can only be an affix where words take affixes, so fusion can't be Isolating."),
         //a polite 'you' comes from somewhere just where there is one, and the highest of three degrees
         //is never the second person plural, which is the middle one
@@ -301,14 +301,14 @@ public static class SpecRules
             "An article can only agree in gender where nouns have genders, so genders can't be None."),
         new SpecRule.Narrowing("An article can only agree in gender where there's one that can: a definite article, or an indefinite one that isn't the word for 'one'.", spec =>
         {
-            var definites = (spec.Allowed(Settings.DefiniteArticle) ?? Settings.DefiniteArticle.AllValues!).Cast<DefiniteArticle>().ToList();
-            var indefinites = (spec.Allowed(Settings.IndefiniteArticle) ?? Settings.IndefiniteArticle.AllValues!).Cast<IndefiniteArticle>().ToList();
+            var definites = (spec.Allowed(Settings.DefiniteArticle) ?? Settings.DefiniteArticle.AllValues!).Cast<DefiniteArticleKind>().ToList();
+            var indefinites = (spec.Allowed(Settings.IndefiniteArticle) ?? Settings.IndefiniteArticle.AllValues!).Cast<IndefiniteArticleKind>().ToList();
             var agreeing = (spec.Allowed(Settings.ArticleGenderAgreement) ?? Settings.ArticleGenderAgreement.AllValues!).Cast<bool>().ToList();
-            var noDefinite = definites is [DefiniteArticle.None];
-            var noIndefinite = indefinites.All(i => i is IndefiniteArticle.None or IndefiniteArticle.One);
+            var noDefinite = definites is [DefiniteArticleKind.None];
+            var noIndefinite = indefinites.All(i => i is IndefiniteArticleKind.None or IndefiniteArticleKind.One);
             //each narrowing returns the same spec once there's nothing left to narrow, so closing reaches a fixpoint
-            List<object> agreeingIndefinites = [.. indefinites.Where(i => i is IndefiniteArticle.Word or IndefiniteArticle.Affix).Cast<object>()];
-            List<object> someDefinite = [.. definites.Where(d => d != DefiniteArticle.None).Cast<object>()];
+            List<object> agreeingIndefinites = [.. indefinites.Where(i => i is IndefiniteArticleKind.Word or IndefiniteArticleKind.Affix).Cast<object>()];
+            List<object> someDefinite = [.. definites.Where(d => d != DefiniteArticleKind.None).Cast<object>()];
             if (!agreeing.Contains(false))
             {
                 return noDefinite && noIndefinite ? null
@@ -329,7 +329,7 @@ public static class SpecRules
             "A demonstrative that's an affix can't stand alone, so demonstrative-pronouns-own-stem can't be false."),
         //an article that's the demonstrative can't go beside it again
         SpecRule.Together(Settings.DefiniteArticle, Settings.ArticleWithDemonstrative,
-            (kind, with) => !with || kind is DefiniteArticle.Word or DefiniteArticle.Affix,
+            (kind, with) => !with || kind is DefiniteArticleKind.Word or DefiniteArticleKind.Affix,
             "Only a definite article of its own, a word or an affix, can stay beside a demonstrative."),
         //and with 'with' joins only nouns, never clauses
         SpecRule.Together(Settings.AndIsWith, Settings.ClauseAnd, (with, clauses) => !with || clauses != ClauseAnd.SameAsNouns,

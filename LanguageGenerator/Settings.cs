@@ -659,16 +659,16 @@ public static class Settings
         d => d.Places.Value is PlaceDemonstratives.Shared, SettingWrites.WithPlacesFromDemonstratives, YesNo);
 
     public static Stage<Articles> ArticleStage { get; } = new("articles", l => l.Articles, null);
-    public static Setting<Articles, DefiniteArticle> DefiniteArticle { get; } = ArticleStage.Declare("definite-article", Nouns,
-        SettingWrites.DefiniteOf, SettingWrites.WithDefinite, Choice<DefiniteArticle>.Of(Enum.GetValues<DefiniteArticle>()));
-    public static Setting<Articles, IndefiniteArticle> IndefiniteArticle { get; } = ArticleStage.Declare("indefinite-article", Nouns,
-        SettingWrites.IndefiniteOf, SettingWrites.WithIndefinite, Choice<IndefiniteArticle>.Of(Enum.GetValues<IndefiniteArticle>()));
+    public static Setting<Articles, DefiniteArticleKind> DefiniteArticle { get; } = ArticleStage.Declare("definite-article", Nouns,
+        SettingWrites.DefiniteOf, SettingWrites.WithDefinite, Choice<DefiniteArticleKind>.Of(Enum.GetValues<DefiniteArticleKind>()));
+    public static Setting<Articles, IndefiniteArticleKind> IndefiniteArticle { get; } = ArticleStage.Declare("indefinite-article", Nouns,
+        SettingWrites.IndefiniteOf, SettingWrites.WithIndefinite, Choice<IndefiniteArticleKind>.Of(Enum.GetValues<IndefiniteArticleKind>()));
     /// <summary>Whether an article agrees with its noun's gender, as Spanish el and la do.</summary>
     public static Setting<Articles, bool> ArticleGenderAgreement { get; } = ArticleStage.Declare("article-gender-agreement", Nouns,
-        a => a.Definite?.AgreesInGender == true || a.Indefinite?.AgreesInGender == true, SettingWrites.WithArticleGenderAgreement, YesNo);
+        a => a.Definite?.Article.AgreesInGender == true || a.Indefinite?.AgreesInGender == true, SettingWrites.WithArticleGenderAgreement, YesNo);
     /// <summary>Whether the definite article stays beside a demonstrative, as Greek aftó to spíti 'this the house' keeps it.</summary>
     public static Setting<Articles, bool> ArticleWithDemonstrative { get; } = ArticleStage.Declare("article-with-demonstrative", Nouns,
-        a => a.WithDemonstrative, (a, with) => a with { WithDemonstrative = with }, YesNo);
+        a => a.WithDemonstrative, SettingWrites.WithArticleWithDemonstrative, YesNo);
 
     public static Stage<Indefinites> IndefiniteStage { get; } = new("indefinites", l => l.Indefinites, null);
     /// <summary>What indefinite pronouns like 'someone' are made from, as WALS 46A has it.</summary>

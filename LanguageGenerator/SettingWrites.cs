@@ -102,35 +102,34 @@ internal static class SettingWrites
 
     private static bool IsAffix(Article article) => article.Position is ExponentPosition.Prefix or ExponentPosition.Suffix;
 
-    public static DefiniteArticle DefiniteOf(Articles articles) => articles.Definite switch
+    public static DefiniteArticleKind DefiniteOf(Articles articles) => articles.Definite switch
     {
-        null => DefiniteArticle.None,
-        _ when articles.DefiniteFromDemonstrative => DefiniteArticle.Demonstrative,
-        var article when IsAffix(article) => DefiniteArticle.Affix,
-        _ => DefiniteArticle.Word,
+        null => DefiniteArticleKind.None,
+        { Value: DefiniteArticle.Demonstrative } => DefiniteArticleKind.Demonstrative,
+        { Value: DefiniteArticle.Own own } => IsAffix(own.Article) ? DefiniteArticleKind.Affix : DefiniteArticleKind.Word,
     };
 
-    public static IndefiniteArticle IndefiniteOf(Articles articles) => articles.Indefinite switch
+    public static IndefiniteArticleKind IndefiniteOf(Articles articles) => articles.Indefinite switch
     {
-        null => IndefiniteArticle.None,
-        var article when IsAffix(article) => IndefiniteArticle.Affix,
-        var article when article.Forms.Values.Any(m => m.Value is Root) => IndefiniteArticle.One,
-        _ => IndefiniteArticle.Word,
+        null => IndefiniteArticleKind.None,
+        var article when IsAffix(article) => IndefiniteArticleKind.Affix,
+        var article when article.Forms.Values.Any(m => m.Value is Root) => IndefiniteArticleKind.One,
+        _ => IndefiniteArticleKind.Word,
     };
 
     //an article can be taken away, but one of another kind needs forms where it goes
-    public static Articles WithDefinite(Articles drawn, DefiniteArticle kind) =>
-        kind == DefiniteOf(drawn) ? drawn : kind == DefiniteArticle.None ? drawn with { Definite = null, DefiniteFromDemonstrative = false } : throw NoForm($"A definite article that's a {kind}");
+    public static Articles WithDefinite(Articles drawn, DefiniteArticleKind kind) =>
+        kind == DefiniteOf(drawn) ? drawn : kind == DefiniteArticleKind.None ? drawn with { Definite = null } : throw NoForm($"A definite article that's a {kind}");
 
-    public static Articles WithIndefinite(Articles drawn, IndefiniteArticle kind) =>
-        kind == IndefiniteOf(drawn) ? drawn : kind == IndefiniteArticle.None ? drawn with { Indefinite = null } : throw NoForm($"An indefinite article that's {kind}");
+    public static Articles WithIndefinite(Articles drawn, IndefiniteArticleKind kind) =>
+        kind == IndefiniteOf(drawn) ? drawn : kind == IndefiniteArticleKind.None ? drawn with { Indefinite = null } : throw NoForm($"An indefinite article that's {kind}");
 
     //an article stops agreeing in gender by keeping its first gender's forms for every noun
     public static Articles WithArticleGenderAgreement(Articles drawn, bool agrees)
     {
-        static Article? Ungendered(Article? article)
+        static Article Ungendered(Article article)
         {
-            if (article is not { AgreesInGender: true })
+            if (!article.AgreesInGender)
             {
                 return article;
             }
@@ -145,11 +144,28 @@ internal static class SettingWrites
                 }),
             };
         }
-        var agreesNow = drawn.Definite?.AgreesInGender == true || drawn.Indefinite?.AgreesInGender == true;
+        var agreesNow = drawn.Definite?.Article.AgreesInGender == true || drawn.Indefinite?.AgreesInGender == true;
         return agrees == agreesNow ? drawn
             : agrees ? throw NoForm("An article agreeing in gender")
-            : drawn with { Definite = Ungendered(drawn.Definite), Indefinite = Ungendered(drawn.Indefinite) };
+            : drawn with
+            {
+                Definite = drawn.Definite switch
+                {
+                    null => null,
+                    { Value: DefiniteArticle.Own own } => own with { Article = Ungendered(own.Article) },
+                    { Value: DefiniteArticle.Demonstrative demonstrative } => demonstrative with { Article = Ungendered(demonstrative.Article) },
+                },
+                Indefinite = drawn.Indefinite is { } indefinite ? Ungendered(indefinite) : null,
+            };
     }
+
+    //only an article of its own can stay beside a demonstrative, and one that's the demonstrative never does
+    public static Articles WithArticleWithDemonstrative(Articles drawn, bool with) => drawn.Definite switch
+    {
+        { Value: DefiniteArticle.Own own } => drawn with { Definite = own with { WithDemonstrative = with } },
+        _ when !with => drawn,
+        _ => throw Unfit("A definite article beside a demonstrative", "there's no definite article of its own"),
+    };
 
     /*
       a demonstrative moves between a word and an affix keeping its forms, which are a syllable

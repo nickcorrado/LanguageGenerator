@@ -1,8 +1,8 @@
 namespace LanguageGenerator;
 
-/// <summary>What a language's definite article is, if it has one.</summary>
+/// <summary>What a language's definite article is, if it has one, as a spec names it.</summary>
 //WALS 37A
-public enum DefiniteArticle
+public enum DefiniteArticleKind
 {
     None,
     //a word of its own, like English the
@@ -14,9 +14,9 @@ public enum DefiniteArticle
     Affix,
 }
 
-/// <summary>What a language's indefinite article is, if it has one.</summary>
+/// <summary>What a language's indefinite article is, if it has one, as a spec names it.</summary>
 //WALS 38A
-public enum IndefiniteArticle
+public enum IndefiniteArticleKind
 {
     None,
     //a word of its own, apart from 'one'
@@ -52,15 +52,47 @@ public record Article(ExponentPosition Position, IReadOnlyDictionary<(Gender? Ge
 }
 
 /// <summary>
-/// A language's definite and indefinite articles, either or both of which it may lack, whether its
-/// definite article is its demonstrative, and whether its definite article stays beside a
-/// demonstrative, as Greek aftó to spíti 'this the house' keeps it and English drops it.
+/// A language's definite article: a word or an affix of its own, or its demonstrative, used as the
+/// article too.
 /// </summary>
+public union DefiniteArticle(DefiniteArticle.Own, DefiniteArticle.Demonstrative)
+{
+    /// <summary>
+    /// A word or an affix of its own, as English the and Swedish -et are, and whether it stays beside a
+    /// demonstrative, as Greek aftó to spíti 'this the house' keeps it and English drops it.
+    /// </summary>
+    public record Own(Article Article, bool WithDemonstrative);
+
+    /// <summary>
+    /// The distal demonstrative, or the only one, used as the article too, so it has the
+    /// demonstrative's forms and place, and never goes beside a demonstrative again.
+    /// </summary>
+    public record Demonstrative(Article Article);
+
+    /// <summary>The article's forms and place.</summary>
+    public Article Article => this switch
+    {
+        Own own => own.Article,
+        Demonstrative demonstrative => demonstrative.Article,
+    };
+
+    /// <summary>Whether the article stays beside a demonstrative.</summary>
+    public bool WithDemonstrative => this switch
+    {
+        Own own => own.WithDemonstrative,
+        Demonstrative => false,
+    };
+}
+
+/// <summary>A language's definite and indefinite articles, either or both of which it may lack.</summary>
 //an indefinite article is only for one thing, as the word for 'one' it most often comes from is, so
 //'dogs' takes none even where 'a dog' does
-public record Articles(Article? Definite, Article? Indefinite, bool DefiniteFromDemonstrative, bool WithDemonstrative)
+public record Articles(DefiniteArticle? Definite, Article? Indefinite)
 {
-    public Article? For(Definiteness definiteness) => definiteness == Definiteness.Definite ? Definite : Indefinite;
+    public Article? For(Definiteness definiteness) => definiteness == Definiteness.Definite ? Definite?.Article : Indefinite;
+
+    /// <summary>Whether the definite article stays beside a demonstrative, which a language without one can't do.</summary>
+    public bool WithDemonstrative => Definite?.WithDemonstrative == true;
 
     /// <summary>
     /// A noun phrase's words with its article, if the language has one for it, agreeing with the
