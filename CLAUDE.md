@@ -11,3 +11,4 @@
 - A union's cases that belong to it alone are records nested inside it, named without the union's name repeated (`Reflexive.Own`, not `OwnReflexive`). Cases shared by several unions (`Bound`, `Free`) stay top-level.
 - Leave a case top-level when the code mostly passes it around as a type of its own rather than matching it in switches.
 - A nested case's fields can't share its name (`Comparison.Exceed` holds `Verb`, not `Exceed`).
+- When a name fits both a domain type and a type in a layer built on it, such as the spec's settings or the CLI, the domain type gets it and the other layer's type is renamed, as `ExistentialVerb` is the model and `ExistentialVerbKind` the spec's value. Clarity pays off most in the domain, and the layers above are measured by how well they fit it.
