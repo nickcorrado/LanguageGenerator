@@ -20,8 +20,8 @@ public class DemonstrativeTests
         var village = NounOf(ClauseOf("sleep  subject:village.PROX  hearer:below.close").Event.Subject);
         var trees = NounOf(PredicateOf<Doing>(ClauseOf("see  subject:1SG  object:(tree.PL.DIST old(aged))  hearer:below.close")).Object.GetValueOrDefault());
 
-        Assert.Equal(Distance.Proximal, village.Determiner?.Value);
-        Assert.Equal((Distance.Distal, Number.Plural, "old(aged)"), (trees.Determiner?.Value, trees.Number, trees.Adjectives[0].Meaning));
+        Assert.Equal(new Determination.Definite(Distance.Proximal, Number.Singular), village.Determination.Value);
+        Assert.Equal((new Determination.Definite(Distance.Distal, Number.Plural), "old(aged)"), (trees.Determination.Value, trees.Adjectives[0].Meaning));
     }
 
     [Theory]
@@ -122,7 +122,7 @@ public class DemonstrativeTests
 
     //'these three big dogs sleep'
     private static Clause TheseDogsSleep(Distance distance) =>
-        Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("dog", Number.Paucal, [new("big", null)], 3, null, null, distance, null), null, new Unregarded()), [], []), Tense.Present, null, false);
+        Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("dog", [new("big", null)], null, new Determination.Definite(distance, new Cardinal(3)), null), null, new Unregarded()), [], []), Tense.Present, null, false);
 
     private static bool IsDemonstrative(Morpheme m) => m.Value is Affix { Grammemes: [Distance, ..] } or Particle { Grammemes: [Distance, ..] };
 
@@ -144,7 +144,7 @@ public class DemonstrativeTests
     public void Realize_DemonstrativeSuffix_GoesOnTheNounOutsideItsNumber()
     {
         var language = WithGender(s => s.Fix(Settings.DemonstrativePosition, ExponentPosition.Suffix).Fix(Settings.NounNumber, NounNumber.SingularPlural));
-        var sentence = Syntax.Realize(language, Hearers.Familiar, Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("dog", Number.Plural, [], null, null, null, Distance.Distal, null), null, new Unregarded()), [], []), Tense.Present, null, false), "x");
+        var sentence = Syntax.Realize(language, Hearers.Familiar, Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("dog", [], null, new Determination.Definite(Distance.Distal, Number.Plural), null), null, new Unregarded()), [], []), Tense.Present, null, false), "x");
         var dog = sentence.Words[IndexOf(sentence, "dog")].Word.Morphemes.ToList();
         var marker = dog.FindIndex(IsDemonstrative);
 
@@ -157,7 +157,7 @@ public class DemonstrativeTests
     {
         Assert.All(GeneratedLanguages.Sample.Take(100), l =>
         {
-            var sentence = Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("dog", Number.Plural, [], null, null, null, Distance.Medial, null), null, new Unregarded()), [], []), Tense.Present, null, false), "x");
+            var sentence = Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("dog", [], null, new Determination.Definite(Distance.Medial, Number.Plural), null), null, new Unregarded()), [], []), Tense.Present, null, false), "x");
             var expected = l.Demonstratives.For(Distance.Medial, l.GenderOf("dog"), Number.Plural);
 
             Assert.Contains(expected, sentence.Words.SelectMany(w => w.Word.Morphemes));

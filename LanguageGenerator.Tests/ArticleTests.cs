@@ -151,7 +151,7 @@ public class ArticleTests
     {
         Assert.All(GeneratedLanguages.Sample.Where(l => l.Articles.Definite is { } d && FirstForm(d).Value is Particle), l =>
         {
-            var sentence = Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("dog", Number.Dual, [new("big", null)], 2, null, null, Definiteness.Definite, null), null, new Unregarded()), [], []), Tense.Past, Viewpoint.Perfective, false), "x");
+            var sentence = Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("dog", [new("big", null)], null, new Determination.Definite(null, new Cardinal(2)), null), null, new Unregarded()), [], []), Tense.Past, Viewpoint.Perfective, false), "x");
             var article = sentence.Words.ToList().FindIndex(w => w.Word.Morphemes.Any(IsArticle));
             var others = new[] { IndexOf(sentence, "two"), IndexOf(sentence, "big"), IndexOf(sentence, "dog") };
 
@@ -164,7 +164,7 @@ public class ArticleTests
     {
         Assert.All(GeneratedLanguages.Sample.Where(l => l.Articles.Definite is not null), l =>
         {
-            var sentence = Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("dog", Number.Plural, [], null, null, null, Definiteness.Definite, null), null, new Unregarded()), [], []), Tense.Past, Viewpoint.Perfective, false), "x");
+            var sentence = Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("dog", [], null, new Determination.Definite(null, Number.Plural), null), null, new Unregarded()), [], []), Tense.Past, Viewpoint.Perfective, false), "x");
             var expected = l.Articles.Definite!.For(l.GenderOf("dog"), Number.Plural);
 
             Assert.Contains(expected, sentence.Words.SelectMany(w => w.Word.Morphemes));
@@ -177,6 +177,19 @@ public class ArticleTests
         Assert.All(GeneratedLanguages.Sample, l =>
         {
             var sentence = Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Doing("sleep", null), BareNoun("dog", Number.Singular), [], []), Tense.Past, Viewpoint.Perfective, false), "x");
+
+            Assert.DoesNotContain(sentence.Words.SelectMany(w => w.Word.Morphemes), IsArticle);
+        });
+    }
+
+    //'my dog' is definite, and its possessor takes the article's place
+    [Fact]
+    public void Realize_DefinitePossessedNoun_HasNoArticle()
+    {
+        var myDog = new NounPhrase(new Noun("dog", [], null, new Determination.Definite(null, Number.Singular), (Pronoun)new FirstPerson(Number.Singular, null, null)), null, new Unregarded());
+        Assert.All(GeneratedLanguages.Sample, l =>
+        {
+            var sentence = Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Doing("sleep", null), myDog, [], []), Tense.Past, Viewpoint.Perfective, false), "x");
 
             Assert.DoesNotContain(sentence.Words.SelectMany(w => w.Word.Morphemes), IsArticle);
         });

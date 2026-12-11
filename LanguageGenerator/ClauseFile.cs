@@ -197,6 +197,7 @@ public static class ClauseFile
     {
         NounPhrase n => [.. n.Head.Value is Noun noun ? [.. Given(noun.Possessor).SelectMany(VerbsIn), .. noun.Adjectives.SelectMany(a => a.Arguments).SelectMany(VerbsIn),
             .. noun.Adjectives.SelectMany(a => a.Clauses).SelectMany(VerbsOf)] : Array.Empty<string>(), .. n.Relative is { } relative ? VerbsOf(relative) : []],
+        Argument.Partitive p => VerbsIn(p.Whole.Argument),
         Coordination c => c.Items.SelectMany(VerbsIn),
         Complement { Value: Said said } => VerbsOf(said.Propositional),
         Complement { Value: Wanted wanted } => [.. wanted.StateOfAffairs.Events.SelectMany(VerbsOf), .. ArgumentsOf(wanted.StateOfAffairs).SelectMany(VerbsIn)],
@@ -263,6 +264,7 @@ public static class ClauseFile
             .. n.Relative is { } relative ? ArgumentsOf(relative).SelectMany(NounsIn) : []],
         Pronoun => [],
         QuestionWord or DemonstrativePronoun or DemonstrativePlace => [],
+        Argument.Partitive p => NounsIn(p.Whole.Argument),
         Coordination c => c.Items.SelectMany(NounsIn),
         Complement c => ArgumentsOf(c).SelectMany(NounsIn),
         Quotation q => ArgumentsOf(q.Utterance).SelectMany(NounsIn),
@@ -281,6 +283,7 @@ public static class ClauseFile
         Gap => 1,
         NounPhrase { Head.Value: Noun noun } => Given(noun.Possessor).Sum(Gaps) + noun.Adjectives.SelectMany(a => a.Arguments).Sum(Gaps),
         NounPhrase => 0,
+        Argument.Partitive p => Gaps(p.Whole.Argument),
         Coordination c => c.Items.Sum(Gaps),
         Complement c => ArgumentsOf(c).Sum(Gaps),
         Quotation q => ArgumentsOf(q.Utterance).Sum(Gaps),
@@ -931,10 +934,11 @@ public static class ClauseFile
     //who a clause is said to: a noun phrase, bare, since vocatives take no article
     private static NounPhrase ToAddressee(Argument argument, int number) => argument.Value switch
     {
-        NounPhrase { Head.Value: Noun { Determiner: { Value: Definiteness article } } noun } =>
-            throw new ClauseFormatException($"An addressee takes no article: write addressee:{noun.Meaning}, not {article.Gloss}.", number),
-        NounPhrase { Head.Value: Noun { Determiner: { Value: Distance demonstrative } } noun } =>
+        NounPhrase { Head.Value: Noun { Determination.Value: Determination.Definite { Distance: { } demonstrative } } noun } =>
             throw new ClauseFormatException($"An addressee takes no demonstrative yet: write addressee:{noun.Meaning}, not {demonstrative.Gloss}.", number),
+        //a possessor makes its noun definite, and takes no article for it
+        NounPhrase { Head.Value: Noun { Determination.Value: Determination.Definite or Determination.Indefinite } noun } when noun.Possessor is null || noun.Determination.Value is Determination.Indefinite =>
+            throw new ClauseFormatException($"An addressee takes no article: write addressee:{noun.Meaning}, not {(noun.Determination.Value is Determination.Indefinite ? Definiteness.Indefinite : Definiteness.Definite).Gloss}.", number),
         NounPhrase phrase => phrase,
         _ => throw new ClauseFormatException("An addressee is a noun or a name, as in addressee:Marta. A clause said to 'you' needs none.", number),
     };
@@ -1218,6 +1222,7 @@ public static class ClauseFile
         Itself or EachOther or Unspecified => [argument],
         NounPhrase { Head.Value: Noun noun } => [.. Given(noun.Possessor).SelectMany(Bound), .. noun.Adjectives.SelectMany(a => a.Arguments).SelectMany(Bound)],
         NounPhrase => [],
+        Argument.Partitive p => Bound(p.Whole.Argument),
         Coordination c => c.Items.SelectMany(Bound),
         Pronoun or DemonstrativePronoun or QuestionWord or DemonstrativePlace or Complement or Quotation or Gap or RelativeWord or Shared or Impersonal or Promoted or ReflexivePronoun => [],
     };
@@ -1280,7 +1285,11 @@ public static class ClauseFile
     private static bool Single(Argument argument) => argument switch
     {
         Pronoun pronoun => pronoun.Number == Number.Singular,
-        NounPhrase { Head.Value: Noun noun } => noun.Number == Number.Singular && noun.Count is null or 1,
+        NounPhrase { Head.Value: Noun noun } => noun.Number == Number.Singular,
+        //each of the dogs is one, and so is one of them, but all of them or most aren't
+        Argument.Partitive { Portion.Value: Portion.Every } => true,
+        Argument.Partitive { Portion.Value: Cardinal cardinal } => cardinal.Number == Number.Singular,
+        Argument.Partitive => false,
         NounPhrase { Head.Value: Name } => true,
         //'everyone' agrees as one but means many, and the rest say no number, or are joined
         DemonstrativePronoun demonstrative => demonstrative.Number == Number.Singular,
@@ -1595,17 +1604,27 @@ public static class ClauseFile
             throw new ClauseFormatException($"A noun phrase in parentheses starts with its noun, not '{items[0].Text}'.", number);
         }
         var head = items[0].Text;
+        //a part of a pronoun or a demonstrative, as in (1PL part:all) for 'all of us', is said of the whole
+        var parts = items.Skip(1).Where(i => i.Role == "part").ToList();
+        if (parts.Count > 1)
+        {
+            throw new ClauseFormatException($"'{head}' has more than one part:.", number);
+        }
+        Portion? portion = parts.Count == 1 ? ParsePortion(parts[0], head, number) : (Portion?)null;
         if (ParsePronoun(head, number) is { } pronoun)
         {
-            return Regarded(pronoun, head, items, number);
+            List<SyntaxItem> rest = [.. items.Where(i => i.Role != "part")];
+            Pronoun regarded = portion is null || rest.Count > 1 ? Regarded(pronoun, head, rest, number) : pronoun;
+            return portion is { } part ? new Argument.Partitive(part, regarded) : regarded;
         }
         if (ParseDemonstrativePronoun(head, number) is { } demonstrative)
         {
-            throw new ClauseFormatException($"{head} can't take adjectives: a demonstrative goes on its noun, as in (key.{demonstrative.Distance.Gloss} small).", number);
+            return portion is { } part && items.Count == 2 ? new Argument.Partitive(part, demonstrative)
+                : throw new ClauseFormatException($"{head} can't take adjectives: a demonstrative goes on its noun, as in (key.{demonstrative.Distance.Gloss} small).", number);
         }
-        foreach (var item in items.Skip(1).Where(i => i.Role is not (null or "possessor" or "relative" or "standard" or "standing")))
+        foreach (var item in items.Skip(1).Where(i => i.Role is not (null or "possessor" or "relative" or "standard" or "standing" or "part")))
         {
-            throw new ClauseFormatException($"Noun phrases can't have {A(item.Role!)} yet, only adjectives, a number, an ordinal, a quantifier, a possessor, a standard, a relative clause and a standing.", number);
+            throw new ClauseFormatException($"Noun phrases can't have {A(item.Role!)} yet, only adjectives, a number, an ordinal, a quantifier, a part, a possessor, a standard, a relative clause and a standing.", number);
         }
         var parsed = ParseArgument(items[0].Value, number).Value as NounPhrase
             ?? throw new ClauseFormatException($"{head} can't take adjectives, a number or a possessor yet.", number);
@@ -1625,7 +1644,11 @@ public static class ClauseFile
         foreach (var item in items.Skip(1))
         {
             var word = item.Value.Text;
-            if (item.Role == "standing")
+            if (item.Role == "part")
+            {
+                //read above, with the pronoun's and the demonstrative's
+            }
+            else if (item.Role == "standing")
             {
                 regard = regard.Value is Unregarded ? ParseStanding(item.Value, number)
                     : throw new ClauseFormatException($"'{head}' has more than one standing.", number);
@@ -1706,31 +1729,10 @@ public static class ClauseFile
                 adjectives.Add(ParseAdjective(word, number));
             }
         }
-        /*
-          a quantifier says how much there is, as an indefinite article would, so it can't take one,
-          and every and no pick out no particular one, so they can't be definite either, though 'all
-          the dogs' and 'most of the men' are. Only all goes with a number, as in 'all three dogs'
-         */
         //an indefinite pronoun or a name takes nothing but its relative clause and standing
         if (parsed.Head.Value is not Noun noun)
         {
             return parsed with { Relative = relative, Regard = regard };
-        }
-        if (quantifier is { } said)
-        {
-            var name = said.ToString().ToLowerInvariant();
-            if (noun.Determiner is { Value: Definiteness article } && article == Definiteness.Indefinite)
-            {
-                throw new ClauseFormatException($"'{head}' takes {name} or NDF, not both: write ({head.Split('.')[0]} {name}).", number);
-            }
-            if (said is Quantifier.Every or Quantifier.No && noun.Determiner is { Value: Grammeme determiner })
-            {
-                throw new ClauseFormatException($"{name} can't go with {determiner.Gloss}: it picks out no particular one.", number);
-            }
-            if (count is not null && said != Quantifier.All)
-            {
-                throw new ClauseFormatException($"Only all goes with a number, as in ({head} all 3), not {name}.", number);
-            }
         }
         //a standard goes with the noun's one comparative adjective, as in (arm.PL strong.CMPR standard:...)
         if (standard is { } than)
@@ -1744,27 +1746,112 @@ public static class ClauseFile
             }
             adjectives = [.. adjectives.Select(a => a == compared[0] ? Compared(a, than) : a)];
         }
-        //a number gives the noun its number unless the noun has one already
-        var given = ParseWord(head, number).Features.OfType<Number>().Any();
-        return new NounPhrase(noun with
+        var determination = Determined(noun.Determination, head, ParseWord(head, number).Features.OfType<Number>().FirstOrDefault(), count, quantifier, number);
+        //a possessor makes its noun definite, as 'my dog' is, and takes the article's place
+        if (possessor.HasValue && determination.Value is Determination.Bare bare)
+        {
+            determination = new Determination.Definite(null, bare.Amount);
+        }
+        var phrase = new NounPhrase(noun with
         {
             Adjectives = [.. adjectives],
-            Count = count,
             Ordinal = ordinal,
             Possessor = possessor,
-            Quantifier = quantifier,
-            Number = given || count is not { } n ? noun.Number : NumberFor(n),
+            Determination = determination,
         }, relative, regard);
+        return portion is { } whole ? new Argument.Partitive(whole, phrase) : phrase;
     }
 
-    //one is singular, two dual, a few paucal and more plural, each falling back as the language needs
-    public static Number NumberFor(int count) => count switch
+    /*
+      a noun's determination with what its parentheses add: a count, many or few as its amount, or
+      some, no or every in its determiner's place. Some, no and every can't take an article, a
+      demonstrative or an amount, and NDF takes no amount, being one. An amount gives the noun its
+      number, so a number gloss that says another is refused, as every takes only a singular. All
+      and most are always a part of something, and so are some, no and every on a definite noun, so
+      each of them is written part:
+     */
+    private static Determination Determined(Determination determination, string head, Number? glossed, int? count, Quantifier? quantifier, int number)
     {
-        1 => Number.Singular,
-        2 => Number.Dual,
-        <= 5 => Number.Paucal,
-        _ => Number.Plural,
-    };
+        var bare = head.Split('.')[0];
+        var name = quantifier?.ToString().ToLowerInvariant();
+        if (quantifier is Quantifier.All or Quantifier.Most
+            || quantifier is Quantifier.Some or Quantifier.No or Quantifier.Every && determination.Value is Determination.Definite)
+        {
+            throw new ClauseFormatException($"{name} here is a part of '{head}', so write part:{name}, as in ({head} part:{name}).", number);
+        }
+        if (count is not null && quantifier is Quantifier.Many or Quantifier.Few)
+        {
+            throw new ClauseFormatException($"'{head}' takes a number or {name}, not both.", number);
+        }
+        if (quantifier is Quantifier.Some or Quantifier.No or Quantifier.Every)
+        {
+            if (determination.Value is Determination.Indefinite)
+            {
+                throw new ClauseFormatException($"'{head}' takes {name} or NDF, not both: write ({bare} {name}).", number);
+            }
+            if (count is { } n)
+            {
+                throw new ClauseFormatException($"'{head}' takes {name} or a number, not both: for {name} of {n}, write part:{name}, as in ({bare}.DEF {n} part:{name}).", number);
+            }
+            return quantifier switch
+            {
+                Quantifier.Some => new Determination.Some(glossed ?? Number.Singular),
+                Quantifier.No => new Determination.No(glossed ?? Number.Singular),
+                Quantifier.Every => glossed is null || glossed == Number.Singular ? new Determination.Every()
+                    : throw new ClauseFormatException($"every is one at a time, so its noun is singular: write ({bare} every), not {head}.", number),
+                _ => throw new ArgumentOutOfRangeException(nameof(quantifier), quantifier, null),
+            };
+        }
+        Amount? amount = count is { } counted ? new Cardinal(counted)
+            : quantifier == Quantifier.Many ? new Many()
+            : quantifier == Quantifier.Few ? new Few()
+            : (Amount?)null;
+        if (amount is not { } said)
+        {
+            return determination;
+        }
+        var written = count?.ToString() ?? name;
+        if (glossed is { } g && g != said.Number)
+        {
+            throw new ClauseFormatException($"{written} makes '{bare}' {said.Number.Gloss}, and a language without that says the nearest number it has, so write ({bare} {written}), not {g.Gloss}.", number);
+        }
+        return determination switch
+        {
+            Determination.Bare => new Determination.Bare(said),
+            Determination.Definite definite => definite with { Amount = said },
+            Determination.Indefinite => throw new ClauseFormatException($"NDF is one, as 'a {bare}' is, so it takes no {written}: write ({bare} {written}).", number),
+            Determination.Some or Determination.No or Determination.Every => throw new InvalidOperationException("A noun's own glosses give it no quantifier."),
+        };
+    }
+
+    //what part: says of its whole: a count, many or few, or a share of it, as in part:3 and part:all
+    private static Portion ParsePortion(SyntaxItem part, string head, int number)
+    {
+        var word = part.Value.Text;
+        if (part.Value.Value is not SyntaxWord || word.Contains('.'))
+        {
+            throw new ClauseFormatException($"part: takes a number or a quantifier, with no glosses, as in ({head} part:all), not '{word}'.", number);
+        }
+        if (word.All(char.IsAsciiDigit))
+        {
+            var count = int.Parse(word);
+            return count is >= 1 and <= NumeralSystem.Largest ? new Cardinal(count)
+                : throw new ClauseFormatException($"Numbers go from 1 to {NumeralSystem.Largest} for now, not {word}.", number);
+        }
+        return word switch
+        {
+            "many" => new Many(),
+            "few" => new Few(),
+            "some" => new Portion.Some(),
+            "no" => new Portion.No(),
+            "every" => new Portion.Every(),
+            "all" => new Portion.All(),
+            "most" => new Portion.Most(),
+            "each" => throw new ClauseFormatException($"Write every for each, as in ({head} part:every).", number),
+            "none" => throw new ClauseFormatException($"Write no for none, as in ({head} part:no).", number),
+            _ => throw new ClauseFormatException($"part: takes a number or a quantifier, {string.Join(", ", QuantifierNames)}, as in ({head} part:all), not '{word}'.", number),
+        };
+    }
 
     //English number words, which a numeral should be written in digits instead of
     private static readonly HashSet<string> NumberWords =
@@ -1875,20 +1962,20 @@ public static class ClauseFile
     private static readonly string PlaceRoles = "location:here, goal:here for 'to here' or source:here for 'from here'";
 
     //the indefinite pronouns, each its series and kind
-    private static readonly Dictionary<string, (Quantifier Series, Ontology Kind)> IndefiniteWords = new()
+    private static readonly Dictionary<string, (Series Series, Ontology Kind)> IndefiniteWords = new()
     {
-        ["someone"] = (Quantifier.Some, Ontology.Person),
-        ["something"] = (Quantifier.Some, Ontology.Thing),
-        ["somewhere"] = (Quantifier.Some, Ontology.Place),
-        ["nobody"] = (Quantifier.No, Ontology.Person),
-        ["nothing"] = (Quantifier.No, Ontology.Thing),
-        ["nowhere"] = (Quantifier.No, Ontology.Place),
-        ["everyone"] = (Quantifier.Every, Ontology.Person),
-        ["everything"] = (Quantifier.Every, Ontology.Thing),
-        ["everywhere"] = (Quantifier.Every, Ontology.Place),
-        ["sometime"] = (Quantifier.Some, Ontology.Time),
-        ["never"] = (Quantifier.No, Ontology.Time),
-        ["always"] = (Quantifier.Every, Ontology.Time),
+        ["someone"] = (Series.Some, Ontology.Person),
+        ["something"] = (Series.Some, Ontology.Thing),
+        ["somewhere"] = (Series.Some, Ontology.Place),
+        ["nobody"] = (Series.No, Ontology.Person),
+        ["nothing"] = (Series.No, Ontology.Thing),
+        ["nowhere"] = (Series.No, Ontology.Place),
+        ["everyone"] = (Series.Every, Ontology.Person),
+        ["everything"] = (Series.Every, Ontology.Thing),
+        ["everywhere"] = (Series.Every, Ontology.Place),
+        ["sometime"] = (Series.Some, Ontology.Time),
+        ["never"] = (Series.No, Ontology.Time),
+        ["always"] = (Series.Every, Ontology.Time),
     };
 
     //what an indefinite that only some roles take says, and the roles it goes in, for an error to suggest
@@ -2111,27 +2198,28 @@ public static class ClauseFile
                 : throw new ClauseFormatException($"{noun} can't take {features[0].Gloss}: a question word takes no glosses.", number);
         }
         Number? count = null;
-        Determiner? determiner = null;
+        Definiteness? definiteness = null;
+        Distance? distance = null;
         foreach (var feature in features)
         {
             switch (feature)
             {
-                case Distance when determiner?.Value is Distance:
+                case Distance when distance is not null:
                     throw new ClauseFormatException($"'{noun}' has more than one demonstrative.", number);
-                case Distance when determiner?.Value is Definiteness article:
+                case Distance when definiteness is { } article:
                     throw BothDeterminers(article);
-                case Definiteness article when determiner?.Value is Distance:
+                case Definiteness article when distance is not null:
                     throw BothDeterminers(article);
                 case Distance d:
-                    determiner = d;
+                    distance = d;
                     break;
                 case Number n when count is null:
                     count = n;
                     break;
                 case Number:
                     throw new ClauseFormatException($"'{noun}' has more than one number.", number);
-                case Definiteness d when determiner is null:
-                    determiner = d;
+                case Definiteness d when definiteness is null:
+                    definiteness = d;
                     break;
                 case Definiteness:
                     throw new ClauseFormatException($"'{noun}' is either DEF or NDF, not both.", number);
@@ -2145,7 +2233,17 @@ public static class ClauseFile
                     throw new ClauseFormatException($"'{noun}' can't take {feature.Gloss} ({feature.Name}) yet: nouns have only number, definiteness and a demonstrative.", number);
             }
         }
-        return new NounPhrase(new Noun(CheckMeaning(noun, PartOfSpeech.Noun, number), count ?? Number.Singular, [], null, null, null, determiner, null), null, new Unregarded());
+        var said = count ?? Number.Singular;
+        //NDF is 'a', one thing that counts, and any other indefinite is said with some
+        if (definiteness == Definiteness.Indefinite && said != Number.Singular)
+        {
+            throw new ClauseFormatException($"NDF is one, as 'a {noun}' is, so it takes no {said.Gloss}: for more than one, write ({noun}.{said.Gloss} some).", number);
+        }
+        Determination determination = distance is { } pointed ? new Determination.Definite(pointed, said)
+            : definiteness == Definiteness.Definite ? new Determination.Definite(null, said)
+            : definiteness == Definiteness.Indefinite ? new Determination.Indefinite()
+            : new Determination.Bare(said);
+        return new NounPhrase(new Noun(CheckMeaning(noun, PartOfSpeech.Noun, number), [], null, determination, null), null, new Unregarded());
 
         ClauseFormatException BothDeterminers(Definiteness article) =>
             new($"'{noun}' takes a demonstrative or {article.Gloss}, not both: a demonstrative already makes it definite.", number);
@@ -2204,7 +2302,9 @@ public static class ClauseFile
     {
         if (items.Skip(1).FirstOrDefault(i => i.Role != "standing") is { } other)
         {
-            throw new ClauseFormatException($"{head} can't take '{other.Text}': a pronoun goes in parentheses only with its standing:, as in (3SG.F standing:above.distant).", number);
+            throw new ClauseFormatException(other.Role is null && QuantifierWords.ContainsKey(other.Text)
+                ? $"{other.Text} here is a part of {head}, so write part:{other.Text}, as in ({head} part:{other.Text})."
+                : $"{head} can't take '{other.Text}': a pronoun goes in parentheses only with its standing: or a part:, as in (3SG.F standing:above.distant) or (1PL part:all).", number);
         }
         var standings = items.Skip(1).ToList();
         if (standings.Count != 1)

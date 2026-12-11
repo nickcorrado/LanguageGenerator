@@ -172,7 +172,7 @@ public class InflectionClassTests
             foreach (var noun in new[] { "dog", "woman", "man", "stone" })
             {
                 Assert.Equal(byGender.Classes[language.GenderOf(noun)!], language.DeclensionOf(noun));
-                var subject = new NounPhrase(new Noun(noun, Number.Plural, [new("big", null)], null, null, null, null, null), null, new Unregarded());
+                var subject = new NounPhrase(new Noun(noun, [new("big", null)], null, new Determination.Bare(Number.Plural), null), null, new Unregarded());
                 var sentence = Syntax.Realize(language, Hearers.Familiar, Clauses.Declared(new Event(new Doing("sleep", null), subject, [], []), Tense.Present, null, false), "x");
                 var nounWord = sentence.Words[IndexOf(sentence, language.NounFor(noun).Root)].Word;
                 var adjective = sentence.Words[IndexOf(sentence, language.WordCoiner.Adjective("big").Root)].Word;

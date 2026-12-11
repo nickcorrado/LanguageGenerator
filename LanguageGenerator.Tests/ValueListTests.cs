@@ -34,8 +34,8 @@ public class ValueListTests
     [Fact]
     public void InARecord_GivesItValueEquality()
     {
-        Assert.Equal(new NounPhrase(new Noun("dog", Number.Plural, [new("big", null)], null, null, null, null, null), null, new Unregarded()), new NounPhrase(new Noun("dog", Number.Plural, [new("big", null)], null, null, null, null, null), null, new Unregarded()));
-        Assert.NotEqual(new NounPhrase(new Noun("dog", Number.Plural, [new("big", null)], null, null, null, null, null), null, new Unregarded()), new NounPhrase(new Noun("dog", Number.Plural, [new("small", null)], null, null, null, null, null), null, new Unregarded()));
-        Assert.Equal(BareNoun("dog", Number.Plural), new NounPhrase(new Noun("dog", Number.Plural, [], null, null, null, null, null), null, new Unregarded()));
+        Assert.Equal(new NounPhrase(new Noun("dog", [new("big", null)], null, new Determination.Bare(Number.Plural), null), null, new Unregarded()), new NounPhrase(new Noun("dog", [new("big", null)], null, new Determination.Bare(Number.Plural), null), null, new Unregarded()));
+        Assert.NotEqual(new NounPhrase(new Noun("dog", [new("big", null)], null, new Determination.Bare(Number.Plural), null), null, new Unregarded()), new NounPhrase(new Noun("dog", [new("small", null)], null, new Determination.Bare(Number.Plural), null), null, new Unregarded()));
+        Assert.Equal(BareNoun("dog", Number.Plural), new NounPhrase(new Noun("dog", [], null, new Determination.Bare(Number.Plural), null), null, new Unregarded()));
     }
 }

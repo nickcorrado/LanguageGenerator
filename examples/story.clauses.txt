@@ -51,7 +51,7 @@ the queen feared them, and the river seemed cold to her
 
 # > In the morning the hunter killed one of the wolves, and he fed the dogs.
 in the morning the hunter killed one of the wolves and fed the dogs
-  and.PST.PFV  subject:(hunter.DEF standing:equal.distant)  [die.CAUS  causee:(wolf.DEF 1)  time:morning.DEF]  [eat.CAUS  causee:dog.PL.DEF]  hearer:equal.distant
+  and.PST.PFV  subject:(hunter.DEF standing:equal.distant)  [die.CAUS  time:morning.DEF  causee:(wolf.PL.DEF part:1)]  [eat.CAUS  causee:dog.PL.DEF  object:UNSP]  hearer:equal.distant
 
 # > The king made him wait at the gate.
 the king made him wait at the gate
