@@ -229,9 +229,9 @@ public class CommandTests
     public void Parse_CommandWithBe_SaysWhatOrWhereToBe()
     {
         Assert.Equal(Told(new Event(new Being(new Adjective("careful", null), new Plain()), (Pronoun)new SecondPerson(Number.Singular, null), [], []), false), Parsed("be.IMP  adjective:careful  hearer:below.close").Value);
-        Assert.Equal(Told(new Event(new Being(new NounPhrase(new Noun("fool", Number.Singular, [], null, null, null, Definiteness.Indefinite, null), null, new Unregarded()), new Plain()), (Pronoun)new SecondPerson(Number.Plural, null), [], []), true),
+        Assert.Equal(Told(new Event(new Being(new NounPhrase(new Noun("fool", [], null, new Determination.Indefinite(), null), null, new Unregarded()), new Plain()), (Pronoun)new SecondPerson(Number.Plural, null), [], []), true),
             Parsed("be.IMP.NEG  subject:2PL  noun:fool.NDF  hearer:below.close").Value);
-        Assert.Equal(Told(new Event(new Being(new Oblique(Role.Location, new NounPhrase(new Noun("house", Number.Singular, [], null, null, null, Definiteness.Definite, null), null, new Unregarded()), Configuration.At), new Plain()), (Pronoun)new SecondPerson(Number.Singular, null), [], []), false),
+        Assert.Equal(Told(new Event(new Being(new Oblique(Role.Location, new NounPhrase(new Noun("house", [], null, new Determination.Definite(null, Number.Singular), null), null, new Unregarded()), Configuration.At), new Plain()), (Pronoun)new SecondPerson(Number.Singular, null), [], []), false),
             Parsed("be.IMP  location:house.DEF  hearer:below.close").Value);
     }
 

@@ -1,25 +1,25 @@
-# The noun phrase model: a design
+# The noun phrase model
 
-A proposal for what a noun phrase means before any language says it, as the [clause model](clause-model.md) is for the clause: which of what a noun names it picks out, and how much of it. It replaces `Noun`'s `Number`, `Count`, `Quantifier` and `Determiner`, the `Determiner` union, and `IndefinitePronoun`'s use of `Quantifier`, for the reasons [Why](#why) gives. Nothing here is built yet.
+What a noun phrase means before any language says it, as the [clause model](clause-model.md) is for the clause: which of what a noun names it picks out, and how much of it, the types `ClauseFile` builds from the [clause format](clause-format.md) and `Syntax` realizes. It replaced `Noun`'s `Number`, `Count`, `Quantifier` and `Determiner`, the `Determiner` union, and `IndefinitePronoun`'s use of `Quantifier`, for the reasons [Why](#why) gives.
 
 ## Why
 
-A noun is `Noun(Meaning, Number, Adjectives, Count?, Ordinal?, Quantifier?, Determiner?, Possessor?)`. Count, quantifier and determiner are three fields, each free of the others, but they aren't free of each other in meaning, and the parser says so. Each of these refusals exists only because the types allow what the grammar doesn't:
+A noun was `Noun(Meaning, Number, Adjectives, Count?, Ordinal?, Quantifier?, Determiner?, Possessor?)`. Count, quantifier and determiner were three fields, each free of the others, but they aren't free of each other in meaning, and the parser said so. Each of these refusals existed only because the types allowed what the grammar doesn't:
 
-| Refusal | What it patches |
+| Refusal | What it patched |
 | --- | --- |
-| A quantifier never goes with `NDF` | *Some*, *no* and *every* compete with the articles for one place, but sit in another field |
+| A quantifier never goes with `NDF` | *Some*, *no* and *every* compete with the articles for one place, but sat in another field |
 | `every` and `no` go with neither `DEF` nor a demonstrative | The same |
-| Only `all` goes with a number | *Many* and *few* are amounts, as a numeral is, but are quantifiers beside it |
+| Only `all` goes with a number | *Many* and *few* are amounts, as a numeral is, but were quantifiers beside it |
 
-`ClauseFile.Single` patches a fourth: it asks `noun.Number == Number.Singular && noun.Count is null or 1`, since a count and a number can disagree. Nothing checks the others: *every* with a plural, or *many* and *few* with a singular.
+`ClauseFile.Single` patched a fourth: it asked `noun.Number == Number.Singular && noun.Count is null or 1`, since a count and a number could disagree. Nothing checked the others: *every* with a plural, or *many* and *few* with a singular.
 
 Beyond the refusals:
 
-- **One field holds three kinds of word.** `Quantifier` has *every*, *no* and *some*, which take a determiner's place; *many* and *few*, which take a numeral's; and *all* and *most*, which go outside a determiner, as in 'all the dogs'.
-- **A partitive is a quantifier beside an article.** 'Most of the men' is `(man.PL.DEF most)`, a `Most` beside a `Definite`, the same shape 'the many travelers' would have. Partee finds *many* and *few* with two readings, a cardinal one, 'many dogs', and a proportional one, 'many of the dogs', and the model tells them apart only by whether there's an article. 'Each of the dogs' is refused, and 'all of us' can't be written.
-- **An indefinite pronoun's series is a `Quantifier`.** `IndefinitePronoun(Quantifier Series, Ontology Kind)` allows a *most* series and a *many* one, which no language has. `Indefinites.Series` lists the three that exist.
-- **A possessed noun is bare.** 'My dog' is `(dog possessor:1SG)`, with no determiner, though it's as definite as 'the dog'. English leaves the article out beside a possessor and Italian keeps it, *il mio amico* 'the my friend', and both have an indefinite one, 'a friend of mine', *un mio amico*. Whether the article is said is the language's choice, not the meaning's.
+- **One field held three kinds of word.** `Quantifier` had *every*, *no* and *some*, which take a determiner's place; *many* and *few*, which take a numeral's; and *all* and *most*, which go outside a determiner, as in 'all the dogs'.
+- **A partitive was a quantifier beside an article.** 'Most of the men' was `(man.PL.DEF most)`, a `Most` beside a `Definite`, the same shape 'the many travelers' would have. Partee finds *many* and *few* with two readings, a cardinal one, 'many dogs', and a proportional one, 'many of the dogs', and the model told them apart only by whether there was an article. 'Each of the dogs' was refused, and 'all of us' couldn't be written.
+- **An indefinite pronoun's series was a `Quantifier`.** `IndefinitePronoun(Quantifier Series, Ontology Kind)` allowed a *most* series and a *many* one, which no language has.
+- **A possessed noun was bare.** 'My dog' was `(dog possessor:1SG)`, with no determiner, though it's as definite as 'the dog'. English leaves the article out beside a possessor and Italian keeps it, *il mio amico* 'the my friend', and both have an indefinite one, 'a friend of mine', *un mio amico*. Whether the article is said is the language's choice, not the meaning's.
 
 ## Principles
 
@@ -35,7 +35,7 @@ From the inside out, in Greenberg's order of demonstrative, numeral, adjective a
 
 ### The noun
 
-What the noun names and what narrows it: its meaning, adjectives, ordinal and possessor, as now, with its determination in place of `Number`, `Count`, `Quantifier` and `Determiner`.
+What the noun names and what narrows it: its meaning, adjectives, ordinal and possessor, as before, with its determination in place of `Number`, `Count`, `Quantifier` and `Determiner`.
 
 ```
 record Noun(string Meaning, ValueList<Adjective> Adjectives, int? Ordinal,
@@ -85,7 +85,7 @@ record Few
 
 `Cardinal`, `Many` and `Few` are a portion's too, so they stay outside both unions.
 
-`Number` is the grammeme it is now, as `Definiteness` is a case of today's `Determiner`. The noun's number is its amount's: the number itself, or for a count singular for one, dual for two, paucal for a few and plural for more, as the parser's `NumberFor` gives it now, or plural for *many* and *few*. Each language falls back from a number it doesn't have as Syntax does now, and Syntax still keeps a noun singular after a numeral where the language does, as Turkish *üç kurt* 'three wolf' is.
+`Number` is the grammeme it was. The noun's number is its amount's: the number itself, or for a count singular for one, dual for two, paucal for a few and plural for more, as `Cardinal.Number` gives it, or plural for *many* and *few*. Each language falls back from a number it doesn't have as Syntax does now, and Syntax still keeps a noun singular after a numeral where the language does, as Turkish *üç kurt* 'three wolf' is.
 
 *All* and *most* are no amount, since there's no 'the all dogs'. They're always [partitives](#the-partitive), of a definite whole, as in 'all the dogs', or of a kind, as in 'all dogs bark', which Matthewson takes as *all* over a bare plural.
 
@@ -113,7 +113,7 @@ A portion takes no number of its own, since its whole says how many it's a part 
 
 - **It's an argument of its own,** not a field of the noun, since its whole can be a pronoun, as in 'all of us', or a demonstrative, as in 'some of these'. A whole that's a noun phrase has its own relative clause and standing, so Hollow's 'most of the men here' is a `Most` of *the men who are here*.
 - **'All the dogs' and 'all three dogs' are partitives:** all of the dogs, all of the three dogs, which English says without 'of'. So are 'all dogs' and 'most dogs', of a kind, which English says without 'of' or 'the'.
-- **`Every` is *every* in a determination and *each* in a partitive,** as in 'every light' and 'each of the lights', since English *every* can't take a whole and *each* can, as Gil notes. Syntax says each with its own word where the language has two.
+- **`Every` is *every* in a determination and *each* in a partitive,** as in 'every light' and 'each of the lights', since English *every* can't take a whole and *each* can, as Gil notes. Syntax says both with the language's one word for them.
 - **Any noun phrase can be a whole.** The partitive constraint isn't a rule of grammar: Abbott's indefinite whole is fine, and Ladusaw and Reed account for the constraint in pragmatics, not semantics. So the model checks nothing of the whole. 'Most of three dogs' is odd as an odd sentence is, the writer's to leave out. A bare whole whose amount is a number and not a count, *many* or *few* is read as a kind, as 'all dogs' is.
 
 ### Indefinite pronouns
@@ -136,8 +136,8 @@ For now every language puts its possessor in the determiner's place, as English 
 ## The whole
 
 ```
-NounPhrase(Nominal Head, Propositional? Relative, Regard Regard)         as now
-  Nominal = Noun | IndefinitePronoun | Name                               as now
+NounPhrase(Nominal Head, Propositional? Relative, Regard Regard)         as before
+  Nominal = Noun | IndefinitePronoun | Name                               as before
     Noun(Meaning, Adjectives, Ordinal?, Determination, Possessor?)      its Number from its determination
       Determination = Bare(Amount) | Indefinite | Definite(Distance?, Amount)
                     | Some(Number) | No(Number) | Every
@@ -199,29 +199,22 @@ A portion is written `part:` in its whole's parentheses, after the noun or prono
 | `(dog.PL.DEF part:3)` | 'three of the dogs' | `Partitive(Cardinal 3, the dogs)` |
 | `(traveler.PL.DEF part:many)` | 'many of the travelers' | `Partitive(Many, the travelers)` |
 | `(dog.DEF 3 part:all)` | 'all three dogs' | `Partitive(All, the three dogs)` |
-| `(dog.PL.DEF part:every)` | 'each of the dogs' | `Partitive(Every, the dogs)`, refused today |
-| `(1PL part:all)` | 'all of us' | `Partitive(All, 1PL)`, refused today |
+| `(dog.PL.DEF part:every)` | 'each of the dogs' | `Partitive(Every, the dogs)` |
+| `(1PL part:all)` | 'all of us' | `Partitive(All, 1PL)` |
+| `(PROX.PL part:some)` | 'some of these' | `Partitive(Some, these)` |
 
-A noun's number gloss is its number where its determination takes one. Where an amount, `NDF` or *every* fixes the number, a gloss that says another is refused, as `(root.PL 2)` is, since two is dual, and a language without a dual says it as a plural. `dog.PL.NDF` is refused for `(dog.PL some)`. The clause format's "a number makes the noun dual for two and paucal for a few, unless it says otherwise" loses its "unless".
+A noun's number gloss is its number where its determination takes one. Where an amount, `NDF` or *every* fixes the number, a gloss that says another is refused, as `(root.PL 2)` is, since two is dual, and a language without a dual says it as a plural. `dog.PL.NDF` is refused for `(dog.PL some)`.
 
 A possessed noun is definite with `DEF` or without it. `DEF` there is English's 'the edge of the forest' beside 'the forest's edge', two ways of saying one meaning, so the parser takes either.
 
 `all` and `most` are always a portion, so the parser refuses them unlabeled and says to write `part:`. So it does for `some`, `no` and `every` on a definite noun or a pronoun, which can only be a portion there.
+
 ### Syntax
 
-- **A determination** is said as today: an article or a demonstrative for `Definite` and `Indefinite`, the quantifier word for `Some`, `No` and `Every`, and an amount as its numeral or quantifier word, each where it goes now. An definite possessed noun takes no article in any language, since each puts its possessor in the determiner's place. That's what's said today for one written bare. One written with `DEF`, as four of Hollow's are, loses its article in a language that has one.
-- **A partitive** is said as `(man.PL.DEF most)` and `(dog.PL all)` are said today: its portion's word outside its whole, so nothing a language says changes. Marking the whole, as English does with 'of', Russian with the genitive in *bol'šinstvo mužčin* 'majority man.GEN.PL', and Turkish with the ablative in *meyve-ler-den üç elma* 'fruit-PL-ABL three apple', is a change of its own. Koptjevskaja-Tamm finds the ablative a common source of partitive markers.
-- **Agreement:** a partitive agrees as its whole does, except that a portion of `Every` is singular, as 'each of the dogs is' is.
+- **A determination** is said as before: an article or a demonstrative for `Definite` and `Indefinite`, the quantifier word for `Some`, `No` and `Every`, and an amount as its numeral or quantifier word. A definite possessed noun takes no article in any language, since each puts its possessor in the determiner's place, as one written bare took none before. One written with `DEF` lost its article in a language that has one.
+- **A partitive** is said as `(man.PL.DEF most)` and `(dog.PL all)` were before: its portion's word outside its whole's quantifier, numeral and adjectives, on the side the language puts quantifiers, and beside a whole that's a pronoun or a demonstrative. Marking the whole, as English does with 'of', Russian with the genitive in *bol'šinstvo mužčin* 'majority man.GEN.PL', and Turkish with the ablative in *meyve-ler-den üç elma* 'fruit-PL-ABL three apple', is a change of its own. Koptjevskaja-Tamm finds the ablative a common source of partitive markers.
+- **Agreement:** a partitive agrees as its whole does, except that a portion of `Every` is singular, as 'each of the dogs is' is, and a count of it is that many, as 'one of the dogs is' is.
 - **Negation:** `Indefinites.IsNegative` takes a `No` determination or a portion of `No`, so 'none of the travelers came' takes the language's negative concord as 'no traveler came' does.
-
-## The changes
-
-- **`NounPhrase.cs`:** `Noun` takes its determination and derives its number, the determination's types are new, and `Determiner` goes. Each `new Noun(...)` has a parameter and two nulls fewer, and its only `int?` is its ordinal, so no two nullable parameters of one type sit side by side to be swapped.
-- **`Indefinites.cs`:** `Series`, as `IndefiniteSource`'s key in `Quantifier`'s place, and `IsNegative`.
-- **`ClauseFile`:** the noun phrase parser builds a determination, its three refusals go, `part:` builds a partitive, on a noun or a pronoun, and a number gloss that disagrees with an amount, `NDF` or *every* is refused. `NumberFor` moves into the model, as a count's number, and `Single` asks only the noun's number.
-- **The clause files:** the lines with a partitive take `part:`, as Hollow's 'most of the men here' does, and [the clause format](clause-format.md)'s quantifier examples with them. Hollow's 'between two roots', `(root.PL 2)`, loses its `PL`. `GlossPrompt` teaches `part:` and that a count gives the noun its number, and those Hollow lines are glossed again, not edited by hand.
-- **`Syntax`:** `Determined`, `Modified` and `NumberOf` read the determination, and a partitive is said and agrees.
-- **Tests:** every `Noun` built by hand, about fifty, and `TestData.BareNoun`.
 
 ## Names
 

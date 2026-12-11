@@ -7,7 +7,7 @@ namespace LanguageGenerator.Tests;
 public class PossessionTests
 {
     private static Rendering Slept(Language l, Argument possessor, Number? number = null) =>
-        Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("dog", number ?? Number.Singular, [], null, null, null, null, possessor), null, new Unregarded()), [], []), Tense.Past, Viewpoint.Perfective, false), "x");
+        Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("dog", [], null, new Determination.Definite(null, number ?? Number.Singular), possessor), null, new Unregarded()), [], []), Tense.Past, Viewpoint.Perfective, false), "x");
 
     private static readonly NounPhrase ThePerson = BareNoun("person", Number.Singular);
     private static readonly Pronoun Me = new FirstPerson(Number.Singular, null, null);
@@ -63,7 +63,7 @@ public class PossessionTests
         Assert.All(GeneratedLanguages.Sample, l =>
         {
             //'the person's cat's dog', with the cat's owner inside the cat's phrase
-            var sentence = Slept(l, new NounPhrase(new Noun("cat", Number.Singular, [], null, null, null, null, ThePerson), null, new Unregarded()));
+            var sentence = Slept(l, new NounPhrase(new Noun("cat", [], null, new Determination.Definite(null, Number.Singular), ThePerson), null, new Unregarded()));
             var (person, cat, dog) = (IndexOf(sentence, "person"), IndexOf(sentence, "cat"), IndexOf(sentence, "dog"));
 
             Assert.True(l.Possession.PossessorFirst ? person < cat && cat < dog : dog < cat && cat < person);

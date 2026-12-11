@@ -35,20 +35,20 @@ public static partial class Generator
     private const double IndefiniteWordAfterChance = 0.7;
 
     //what each indefinite pronoun of its own is glossed, by its series and kind
-    private static string IndefiniteGloss(Quantifier series, Ontology kind) => (series, kind) switch
+    private static string IndefiniteGloss(Series series, Ontology kind) => (series, kind) switch
     {
-        (Quantifier.Some, Ontology.Person) => "someone",
-        (Quantifier.Some, Ontology.Thing) => "something",
-        (Quantifier.Some, Ontology.Place) => "somewhere",
-        (Quantifier.Some, Ontology.Time) => "sometime",
-        (Quantifier.No, Ontology.Person) => "nobody",
-        (Quantifier.No, Ontology.Thing) => "nothing",
-        (Quantifier.No, Ontology.Place) => "nowhere",
-        (Quantifier.No, Ontology.Time) => "never",
-        (Quantifier.Every, Ontology.Person) => "everyone",
-        (Quantifier.Every, Ontology.Thing) => "everything",
-        (Quantifier.Every, Ontology.Place) => "everywhere",
-        (Quantifier.Every, Ontology.Time) => "always",
+        (Series.Some, Ontology.Person) => "someone",
+        (Series.Some, Ontology.Thing) => "something",
+        (Series.Some, Ontology.Place) => "somewhere",
+        (Series.Some, Ontology.Time) => "sometime",
+        (Series.No, Ontology.Person) => "nobody",
+        (Series.No, Ontology.Thing) => "nothing",
+        (Series.No, Ontology.Place) => "nowhere",
+        (Series.No, Ontology.Time) => "never",
+        (Series.Every, Ontology.Person) => "everyone",
+        (Series.Every, Ontology.Thing) => "everything",
+        (Series.Every, Ontology.Place) => "everywhere",
+        (Series.Every, Ontology.Time) => "always",
         _ => throw new ArgumentOutOfRangeException(nameof(series), (series, kind), "No indefinite pronoun has this series and kind."),
     };
 
@@ -74,7 +74,7 @@ public static partial class Generator
         IndefiniteSource.Interrogative? interrogative = null;
         IndefiniteSource.Interrogative InterrogativeWord() => interrogative ??= InterrogativeMarkers(rand, morphology, phonology, forms);
         IndefiniteSource.Special Special(params Ontology[] kinds) => new((
-            from series in Indefinites.Series
+            from series in Enum.GetValues<Series>()
             from kind in kinds
             select (series, kind)).ToDictionary(k => k, k =>
                 new Lexeme(new Stem([CoinRoot(rand, phonology, forms.Draw(() => GenerateForm(rand, phonology, 0, maxSyllables: 2)), IndefiniteGloss(k.series, k.kind))]), PartOfSpeech.Noun, Irregularity.None)));
@@ -103,14 +103,15 @@ public static partial class Generator
         var side = isAffix
             ? (rand.NextDouble() < PrefixChance(morphology) ? Side.Before : Side.After)
             : (rand.NextDouble() < IndefiniteWordAfterChance ? Side.After : Side.Before);
-        return new(Indefinites.Series.ToDictionary(s => s, s =>
+        return new(Enum.GetValues<Series>().ToDictionary(s => s, s =>
         {
             var form = forms.Draw(() => MarkerForm(rand, isAffix, phonology));
             Grammeme meaning = s switch
             {
-                Quantifier.Some => Quantification.Existential,
-                Quantifier.No => Polarity.Negative,
-                _ => Quantification.Universal,
+                Series.Some => Quantification.Existential,
+                Series.No => Polarity.Negative,
+                Series.Every => Quantification.Universal,
+                _ => throw new ArgumentOutOfRangeException(nameof(s), s, null),
             };
             return isAffix ? (Exponent)new Bound(CoinAffix(rand, phonology, form, [meaning]), side) : new Free(new Particle(form, [meaning]), side);
         }));

@@ -21,7 +21,7 @@ public class ComparisonTests
     [Fact]
     public void Parse_Standard_MakesAComparative()
     {
-        var men = new NounPhrase(new Noun("man", Number.Plural, [], null, null, null, Definiteness.Definite, null), null, new Unregarded());
+        var men = new NounPhrase(new Noun("man", [], null, new Determination.Definite(null, Number.Plural), null), null, new Unregarded());
 
         Assert.Equal(new Adjective("tall", new Comparative((Argument)men, null)), PredicateOf<Being>(Parsed("be  subject:marta  adjective:tall.CMPR  standard:man.PL.DEF  hearer:below.close")).Attribute.Value);
     }
@@ -281,7 +281,7 @@ public class ComparisonTests
     public void Parse_BadComparativesAndSimiles_SayWhy(string gloss, string message) =>
         Assert.Contains(message, Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse($"x\n  {gloss}")).Message);
 
-    private static NounPhrase DogThat(Adjective adjective) => new(new Noun("dog", Number.Singular, [adjective], null, null, null, null, null), null, new Unregarded());
+    private static NounPhrase DogThat(Adjective adjective) => new(new Noun("dog", [adjective], null, new Determination.Bare(Number.Singular), null), null, new Unregarded());
 
     [Fact]
     public void Parse_Comparatives_GoOnAnyAdjective()
@@ -348,7 +348,7 @@ public class ComparisonTests
     //'the dog that is big' as a relative clause, compared or said plainly
     private static Sentence DogThatIs(Adjective adjective) => DogWalks.WithEvent(e => e with
     {
-        Subject = new NounPhrase(new Noun("dog", Number.Singular, [], null, null, null, null, null), new Proposition(new Event(new Being(adjective, new Plain()), new Gap(null), [], []), Tense.Present), new Unregarded()),
+        Subject = new NounPhrase(new Noun("dog", [], null, new Determination.Bare(Number.Singular), null), new Proposition(new Event(new Being(adjective, new Plain()), new Gap(null), [], []), Tense.Present), new Unregarded()),
     });
 
     [Fact]

@@ -378,7 +378,7 @@ the dog never sleeps
   sleep  subject:dog.DEF  time:never  hearer:below.close
 
 all the dogs sleep
-  sleep  subject:(dog.PL.DEF all)  hearer:below.close
+  sleep  subject:(dog.PL.DEF part:all)  hearer:below.close
 
 few birds saw the fish
   see.PST.PFV  subject:(bird.PL few)  object:fish.DEF  hearer:below.close

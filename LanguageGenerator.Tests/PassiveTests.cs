@@ -36,7 +36,7 @@ public class PassiveTests
     {
         var clause = Parsed("carry.PASS.PST  subject:light.DEF  agent:(figure.NDF small)  hearer:below.close");
 
-        Assert.Equal(new NounPhrase(new Noun("light", Number.Singular, [], null, null, null, Definiteness.Definite, null), null, new Unregarded()), EventOf(clause).Subject.Value);
+        Assert.Equal(new NounPhrase(new Noun("light", [], null, new Determination.Definite(null, Number.Singular), null), null, new Unregarded()), EventOf(clause).Subject.Value);
         Assert.Equal("figure", NounOf(PredicateOf<Done>(clause).Agent!.Value).Meaning);
         Assert.Equal(Tense.Past, PropositionOf(clause).Tense);
     }

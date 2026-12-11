@@ -94,6 +94,8 @@ Ordinals follow WALS's types too: most languages have a word of their own for 'f
 
 Marked on the possessor with a genitive case or an adposition, on the possessed noun with an affix agreeing with the possessor (Hungarian *a király ház-a* 'the king house-3SG'), on both (Turkish *kral-ın ev-i*), or on neither, in WALS's proportions. Possessors go where the language's adpositions put their objects, per Greenberg's Universal 2, and where only the possessed noun is marked, the affix alone says 'my' or 'his'.
 
+A possessed noun is definite, as 'my dog' is, unless it's said to be indefinite, as 'a dog of mine' is. Every language puts its possessor in the article's place, as English does, so a definite possessed noun takes no article, which makes it what Lyons calls a determiner-genitive language. A language that keeps the article beside a possessor, as Italian *il mio amico* 'the my friend' does, is on the [roadmap](roadmap.md#noun-phrases).
+
 ### Articles
 
 A definite article, an indefinite one, both or neither, in WALS's proportions. Each is a word at the edge of the noun phrase or an affix on the noun, and an indefinite article is often the word for 'one', for one thing only, so 'dogs' stays bare.
@@ -108,7 +110,7 @@ Standing alone, a demonstrative is mostly the same word, as WALS 42A counts, and
 
 ### Quantifiers and indefinites
 
-*All*, *every*, *some*, *many*, *few*, *most* and *no*, each a word beside its noun.
+*All*, *every*, *some*, *many*, *few*, *most* and *no*, each a word before or after its noun, outside its numeral, as the [noun phrase model](noun-phrase-model.md) lays out. *Some*, *no* and *every* take an article's place, so none goes with one, and *many* and *few* say how many, as a numeral does. A part of something, as in 'most of the men', 'three of the dogs' or 'all of us', has its portion's word outside the whole it's a part of, which is a noun phrase, a pronoun or a demonstrative, and *every* there is 'each'. 'All dogs' and 'most dogs' are a part of dogs in general. A part agrees as its whole does, except that 'each of them' agrees as one and 'two of them' as two.
 
 *Someone*, *nothing*, *everywhere*, *never* and the rest are made from question words, as Japanese *dare-ka* 'who-INDF' is, from nouns for 'person', 'thing', 'place' and 'time', as English *some-body* is, or from words of their own, in WALS 46A's proportions. In most languages *nobody* takes the verb's negation too, as Russian *nikto ne prišël* 'nobody not came' does, as WALS 115A counts them.
 

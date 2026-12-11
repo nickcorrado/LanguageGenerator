@@ -1,9 +1,8 @@
 namespace LanguageGenerator;
 
 /// <summary>
-/// A word in a noun phrase saying how much or how many of something, as 'all', 'every' or 'few' do.
-/// Some, No and Every are the series of indefinite pronouns too, as in 'someone', 'nobody' and
-/// 'everyone'.
+/// A language's word saying how much or how many of something, as 'all', 'every' or 'few' do, which
+/// says a determination, an amount or a portion.
 /// </summary>
 public enum Quantifier
 {
@@ -57,13 +56,24 @@ public union IndefiniteSource(IndefiniteSource.Interrogative, IndefiniteSource.G
     /// Question words, each with a marker for its series, as Japanese dare-ka 'who-INDF' and dare-mo
     /// 'who-every', which goes on the question word as an affix or a word.
     /// </summary>
-    public record Interrogative(IReadOnlyDictionary<Quantifier, Exponent> Markers);
+    public record Interrogative(IReadOnlyDictionary<Series, Exponent> Markers);
 
     /// <summary>A generic noun with its series' quantifier, as 'some person' is 'somebody'.</summary>
     public record GenericNoun;
 
     /// <summary>A word of its own for each series of each kind, as Latin aliquis 'someone'.</summary>
-    public record Special(IReadOnlyDictionary<(Quantifier Series, Ontology Kind), Lexeme> Words);
+    public record Special(IReadOnlyDictionary<(Series Series, Ontology Kind), Lexeme> Words);
+}
+
+/// <summary>
+/// A series of indefinite pronouns, as Haspelmath calls them: 'some', as in 'someone', 'no', as in
+/// 'nobody', and 'every', as in 'everyone'.
+/// </summary>
+public enum Series
+{
+    Some,
+    No,
+    Every,
 }
 
 /// <summary>
@@ -90,9 +100,6 @@ public enum NegativeIndefiniteNegation
 public record Indefinites(IndefiniteSource Persons, IndefiniteSource Things, IReadOnlyDictionary<Quantifier, Lexeme> Quantifiers, bool QuantifiersBeforeNoun,
     NegativeIndefiniteNegation Negation)
 {
-    /// <summary>The quantifiers that make indefinite pronouns, as 'someone', 'nobody' and 'everyone'.</summary>
-    public static IReadOnlyList<Quantifier> Series { get; } = [Quantifier.Some, Quantifier.No, Quantifier.Every];
-
     public static IReadOnlyList<Ontology> Kinds { get; } = Enum.GetValues<Ontology>();
 
     /// <summary>The noun an indefinite of this kind is made from, where it's made from one, as 'some-body' is from a noun for a person.</summary>
@@ -151,10 +158,13 @@ public record Indefinites(IndefiniteSource Persons, IndefiniteSource Things, IRe
     /// Whether this is a negative indefinite, as 'nobody' and 'no traveler' are, or has one joined in
     /// it, as 'nobody and nothing' does.
     /// </summary>
-    public static bool IsNegative(Argument argument) => argument.Value switch
+    public static bool IsNegative(Argument argument) => argument switch
     {
-        NounPhrase { Head.Value: Noun { Quantifier: Quantifier.No } or IndefinitePronoun { Series: Quantifier.No } } => true,
+        NounPhrase { Head.Value: Noun { Determination.Value: Determination.No } or IndefinitePronoun { Series: Series.No } } => true,
+        //'none of the travelers' is as negative as 'no traveler'
+        Argument.Partitive { Portion.Value: Portion.No } => true,
         Coordination c => c.Items.Any(IsNegative),
-        _ => false,
+        NounPhrase or Argument.Partitive or Pronoun or DemonstrativePronoun or QuestionWord or DemonstrativePlace or Complement or Quotation or Gap or RelativeWord or Shared or Impersonal
+            or Promoted or Itself or EachOther or ReflexivePronoun or Unspecified => false,
     };
 }

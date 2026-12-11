@@ -153,7 +153,7 @@ public class ProcessTests
         foreach (var kind in new[] { ProcessKind.Reduplication, ProcessKind.Ablaut })
         {
             var l = GeneratedLanguages.With(s => s.Fix(Settings.PluralProcess, kind).Fix(Settings.AdjectiveAgreement, AdjectiveAgreement.Agreement));
-            var dogs = new NounPhrase(new Noun("dog", Number.Plural, [new("big", null)], null, null, null, null, null), null, new Unregarded());
+            var dogs = new NounPhrase(new Noun("dog", [new("big", null)], null, new Determination.Bare(Number.Plural), null), null, new Unregarded());
 
             var sentence = Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Doing("sleep", null), dogs, [], []), Tense.Present, null, false), "the big dogs are sleeping");
 

@@ -36,7 +36,7 @@ public class ClauseFileTests
     {
         Assert.Equal(Told(new Event(new Doing("go", null), (Pronoun)new FirstPerson(Number.Plural, Clusivity.Inclusive, null), [], []), false),
             Stated(Single("let's go\n  go.IMP  subject:1PL.INCL  hearer:below.close").Utterance).Value);
-        Assert.Equal(Told(new Event(new Doing("sleep", null), new NounPhrase(new Noun("dog", Number.Singular, [], null, null, null, Definiteness.Definite, null), null, new Unregarded()), [], []), true),
+        Assert.Equal(Told(new Event(new Doing("sleep", null), new NounPhrase(new Noun("dog", [], null, new Determination.Definite(null, Number.Singular), null), null, new Unregarded()), [], []), true),
             Stated(Single("don't let the dog sleep\n  sleep.IMP.NEG  subject:dog.DEF  hearer:below.close").Utterance).Value);
     }
 
@@ -128,7 +128,7 @@ public class ClauseFileTests
 
         Assert.Equal(Declared(new Event(new Doing("walk", null), (Pronoun)new FirstPerson(Number.Plural, null, null), [
             new(Role.Source, BareNoun("village", Number.Singular), Configuration.At),
-            new(Role.Goal, new NounPhrase(new Noun("river", Number.Singular, [new("big", null)], null, null, null, null, null), null, new Unregarded()), Configuration.At),
+            new(Role.Goal, new NounPhrase(new Noun("river", [new("big", null)], null, new Determination.Bare(Number.Singular), null), null, new Unregarded()), Configuration.At),
             new(Role.Companion, (Pronoun)new SecondPerson(Number.Singular, null), Configuration.At),
         ], []), Tense.Past, null, false), clause);
         Assert.NotEqual(clause.WithEvent(e => e with { Obliques = [.. clause.Event.Obliques.Reverse()] }), clause);
@@ -152,9 +152,9 @@ public class ClauseFileTests
     {
         var clause = Verbal(Single("the king's old dogs saw her cat\n  see.PST  subject:(dog.PL old(aged) possessor:king)  object:(cat possessor:3SG.F)  hearer:below.close"));
 
-        Assert.Equal(new NounPhrase(new Noun("dog", Number.Plural, [new("old(aged)", null)], null, null, null, null, BareNoun("king", Number.Singular)), null, new Unregarded()), clause.Event.Subject.Value);
-        Assert.Equal(new NounPhrase(new Noun("cat", Number.Singular, [], null, null, null, null, (Pronoun)new ThirdPerson(Number.Singular, Gender.Feminine, new Unregarded())), null, new Unregarded()), PredicateOf<Doing>(clause).Object.GetValueOrDefault().Value);
-        Assert.NotEqual(new NounPhrase(new Noun("cat", Number.Singular, [], null, null, null, null, BareNoun("king", Number.Singular)), null, new Unregarded()), PredicateOf<Doing>(clause).Object.GetValueOrDefault().Value);
+        Assert.Equal(new NounPhrase(new Noun("dog", [new("old(aged)", null)], null, new Determination.Definite(null, Number.Plural), BareNoun("king", Number.Singular)), null, new Unregarded()), clause.Event.Subject.Value);
+        Assert.Equal(new NounPhrase(new Noun("cat", [], null, new Determination.Definite(null, Number.Singular), (Pronoun)new ThirdPerson(Number.Singular, Gender.Feminine, new Unregarded())), null, new Unregarded()), PredicateOf<Doing>(clause).Object.GetValueOrDefault().Value);
+        Assert.NotEqual(new NounPhrase(new Noun("cat", [], null, new Determination.Definite(null, Number.Singular), BareNoun("king", Number.Singular)), null, new Unregarded()), PredicateOf<Doing>(clause).Object.GetValueOrDefault().Value);
     }
 
     [Theory]
@@ -162,12 +162,12 @@ public class ClauseFileTests
     [InlineData("(wolf 2)", 2, "Dual")]
     [InlineData("(wolf 3 gray)", 3, "Paucal")]
     [InlineData("(wolf big 12)", 12, "Plural")]
-    [InlineData("(wolf.PL 2)", 2, "Plural")]
+    [InlineData("(wolf.DU 2)", 2, "Dual")]
     public void Parse_Number_CountsTheNounAndGivesItANumber(string phrase, int count, string number)
     {
         var subject = NounOf(Verbal(Single($"x\n  sleep subject:{phrase}  hearer:below.close")).Event.Subject);
 
-        Assert.Equal(count, subject.Count);
+        Assert.Equal(new Cardinal(count), subject.Determination.Amount?.Value);
         Assert.Equal(number, subject.Number.Name);
     }
 
@@ -176,6 +176,8 @@ public class ClauseFileTests
     [InlineData("x\n  sleep subject:(wolf 2 3)  hearer:below.close", "more than one number")]
     [InlineData("x\n  sleep subject:(wolf 0)  hearer:below.close", "from 1 to 999")]
     [InlineData("x\n  sleep subject:(wolf 1000)  hearer:below.close", "from 1 to 999")]
+    [InlineData("x\n  sleep subject:(wolf.PL 2)  hearer:below.close", "2 makes 'wolf' DU")]
+    [InlineData("x\n  sleep subject:(wolf.NDF 2)  hearer:below.close", "NDF is one")]
     public void Parse_BadNumbers_SayWhy(string text, string message)
     {
         Assert.Contains(message, Error(text).Message);
@@ -183,19 +185,23 @@ public class ClauseFileTests
 
     [Theory]
     [InlineData("dog.DEF", "Definite")]
-    [InlineData("dog.PL.NDF", "Indefinite")]
+    [InlineData("dog.NDF", "Indefinite")]
     [InlineData("(dog.DEF big 3)", "Definite")]
-    [InlineData("dog", null)]
-    public void Parse_Definiteness_IsKept(string phrase, string? definiteness)
+    [InlineData("dog", "Bare")]
+    [InlineData("(dog possessor:1SG)", "Definite")]
+    [InlineData("(dog.NDF possessor:1SG)", "Indefinite")]
+    public void Parse_Definiteness_IsItsDetermination(string phrase, string determination)
     {
         var subject = NounOf(Verbal(Single($"x\n  sleep subject:{phrase}  hearer:below.close")).Event.Subject);
 
-        Assert.Equal(definiteness, (subject.Determiner?.Value as Definiteness)?.Name);
+        Assert.Equal(determination, subject.Determination.Value!.GetType().Name);
     }
 
-    [Fact]
-    public void Parse_DefiniteAndIndefinite_SaysWhy() =>
-        Assert.Contains("either DEF or NDF", Error("x\n  sleep subject:dog.DEF.NDF  hearer:below.close").Message);
+    [Theory]
+    [InlineData("dog.DEF.NDF", "either DEF or NDF")]
+    [InlineData("dog.PL.NDF", "NDF is one")]
+    public void Parse_BadDefiniteness_SaysWhy(string phrase, string message) =>
+        Assert.Contains(message, Error($"x\n  sleep subject:{phrase}  hearer:below.close").Message);
 
     [Theory]
     [InlineData("(door 2nd)", 2, "Singular")]
@@ -206,7 +212,7 @@ public class ClauseFileTests
         var subject = NounOf(Verbal(Single($"x\n  sleep subject:{phrase}  hearer:below.close")).Event.Subject);
 
         Assert.Equal(ordinal, subject.Ordinal);
-        Assert.Null(subject.Count);
+        Assert.IsNotType<Cardinal>(subject.Determination.Amount?.Value);
         Assert.Equal(number, subject.Number.Name);
     }
 
@@ -215,7 +221,7 @@ public class ClauseFileTests
     {
         var subject = NounOf(Verbal(Single("x\n  sleep subject:(wolf 1st 3)  hearer:below.close")).Event.Subject);
 
-        Assert.Equal((1, 3), (subject.Ordinal, subject.Count));
+        Assert.Equal((1, (object)new Cardinal(3)), (subject.Ordinal, subject.Determination.Amount?.Value));
     }
 
     [Theory]
@@ -247,7 +253,7 @@ public class ClauseFileTests
     [Fact]
     public void Parse_BeWithALocation_SaysWhereItsSubjectIs()
     {
-        Assert.Equal(Declared(new Event(new Being(new Oblique(Role.Location, new NounPhrase(new Noun("house", Number.Singular, [new("big", null)], null, null, null, null, null), null, new Unregarded()), Configuration.At), new Plain()), BareNoun("dog", Number.Singular), [], []), Tense.Past, null, true),
+        Assert.Equal(Declared(new Event(new Being(new Oblique(Role.Location, new NounPhrase(new Noun("house", [new("big", null)], null, new Determination.Bare(Number.Singular), null), null, new Unregarded()), Configuration.At), new Plain()), BareNoun("dog", Number.Singular), [], []), Tense.Past, null, true),
             Stated(Single("the dog wasn't in the big house\n  be.PST.NEG location:(house big) subject:dog  hearer:below.close").Utterance).Value);
     }
 
@@ -323,7 +329,7 @@ public class ClauseFileTests
     {
         var clause = Verbal(Single("the big old dogs saw the cat\n  see.PST  subject:(dog.PL big old(aged))  object:(cat)  hearer:below.close"));
 
-        Assert.Equal(new NounPhrase(new Noun("dog", Number.Plural, [new("big", null), new("old(aged)", null)], null, null, null, null, null), null, new Unregarded()), clause.Event.Subject.Value);
+        Assert.Equal(new NounPhrase(new Noun("dog", [new("big", null), new("old(aged)", null)], null, new Determination.Bare(Number.Plural), null), null, new Unregarded()), clause.Event.Subject.Value);
         Assert.Equal(BareNoun("cat", Number.Singular), PredicateOf<Doing>(clause).Object!.Value.Value);
     }
 

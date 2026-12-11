@@ -125,7 +125,7 @@ Marta wipes her hands with her apron
 
 # > She is taller than most of the men here.
 she is taller than most of the men here
-  be  subject:(3SG.F standing:equal.distant)  adjective:tall.CMPR  standard:(man.PL.DEF most relative:[be  subject:_  location:here])  hearer:equal.distant
+  be  subject:(3SG.F standing:equal.distant)  adjective:tall.CMPR  standard:(man.PL.DEF part:most relative:[be  subject:_  location:here])  hearer:equal.distant
 
 # > "So you're the one," she says.
 "you are the one," she says
@@ -481,8 +481,8 @@ I don't know
   know.NEG  subject:1SG  hearer:equal.distant
 
 # > Maybe they want what we all want.
-maybe they want what we want
-  want.DUB  subject:(3PL  standing:below.distant)  object:(thing relative:[want  subject:1PL.INCL  object:_])  hearer:equal.distant
+maybe they want what we all want
+  want.DUB  subject:(3PL standing:below.distant)  object:(thing relative:[want  subject:(1PL.INCL part:all)  object:_])  hearer:equal.distant
 
 # > Maybe they just want to go home."
 maybe they want to go home
@@ -530,7 +530,7 @@ your footsteps sound very loud
 
 # > You follow the map for most of the day.
 you follow the map for most of the day
-  follow  subject:2SG  object:map.DEF  duration:(day(not-night).DEF most)  hearer:equal.distant
+  follow  subject:2SG  object:map.DEF  duration:(day(not-night).DEF part:most)  hearer:equal.distant
 
 # > The path splits twice.
 the path splits
@@ -590,8 +590,8 @@ they are looking at you
   look.PROG  subject:3PL.N  object:2SG  hearer:equal.distant
 
 # > They are all smiling.
-they are smiling
-  smile.PROG  subject:3PL.N  hearer:equal.distant
+they all are smiling
+  smile.PROG  subject:(3PL.N part:all)  hearer:equal.distant
 
 # > The ferryman is dead.
 the ferryman is dead
@@ -607,7 +607,7 @@ his hand still holds his pole
 
 # > You make camp in a hollow between two roots.
 you make camp in a hollow between two roots
-  make  subject:2SG  object:camp  location.in:(hollow.NDF relative:[be  subject:_  location.between:(root.PL 2)])  hearer:equal.distant
+  make  subject:2SG  object:camp  location.in:(hollow.NDF relative:[be  subject:_  location.between:(root 2)])  hearer:equal.distant
 
 # > You light a small fire and eat the last of the bread.
 you light a small fire and eat the last of the bread
