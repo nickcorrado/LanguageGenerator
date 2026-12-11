@@ -57,7 +57,7 @@ public static partial class Generator
 
         Hortatives hortatives = Sampling.Categorical(rand, HortativeImperatives(singular, plural) ? HortativeCounts : ParticleHortatives) switch
         {
-            HortativeForms.LikeImperative => new HortativeMarkers(Marked(Mood.Hortative), Marked(Mood.Jussive)),
+            HortativeForms.LikeImperative => new Hortatives.Markers(Marked(Mood.Hortative), Marked(Mood.Jussive)),
             HortativeForms.WithParticle => Particles(forms.Draw(() => MarkerForm(rand, false, phonology)),
                 wordOrder.VerbPhraseDirectionality == HeadDirectionality.Initial ? Side.Before : Side.After),
             var other => throw new ArgumentOutOfRangeException(nameof(other), other, null),
@@ -65,7 +65,7 @@ public static partial class Generator
         return new Commands(singular, plural, position, usesImperative, prohibitive, hortatives);
 
         static (Morpheme?, Morpheme?) Both(Morpheme marker) => (marker, marker);
-        static HortativeParticle Particles(List<Phoneme> form, Side side) => new(new Particle(form, [Mood.Hortative]), new Particle(form, [Mood.Jussive]), side);
+        static Hortatives.Particles Particles(List<Phoneme> form, Side side) => new(new Particle(form, [Mood.Hortative]), new Particle(form, [Mood.Jussive]), side);
     }
 
     /*

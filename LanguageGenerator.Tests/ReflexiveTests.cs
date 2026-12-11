@@ -73,7 +73,7 @@ public class ReflexiveTests
             Assert.Contains(Language.SelfMeaning, Roots(Say(l, "see.PST  subject:woman.DEF  object:REFL"))));
         Assert.All(Languages(s => s.Fix(Settings.Reflexive, ReflexiveForm.Possessed)), l =>
         {
-            var noun = Assert.IsType<PossessedReflexive>(l.Reflexives.Reflexive.Value).Noun;
+            var noun = Assert.IsType<Reflexive.Possessed>(l.Reflexives.Reflexive.Value).Noun;
             Assert.Equal(Glosses(Say(l, $"see.PST  subject:3SG.F  object:({noun} possessor:3SG.F)")), Glosses(Say(l, "see.PST  subject:3SG.F  object:REFL")));
         });
         Assert.All(Languages(s => s.Fix(Settings.Reflexive, ReflexiveForm.Plain)), l =>

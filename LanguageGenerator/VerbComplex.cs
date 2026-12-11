@@ -20,23 +20,24 @@ public record Auxiliary(Lexeme Verb, Side Side);
 /// <summary>One of a verb's markers, or an auxiliary taking over from it.</summary>
 public union VerbLayer(VerbMarker, Auxiliary);
 
-/// <summary>Inflected for tense, aspect and agreement with its subject.</summary>
-public record Finite(Tense Tense, Viewpoint Viewpoint, Argument Subject);
-
-/// <summary>
-/// A command, with the imperative's marker, or a hortative's or jussive's of the imperative's kind,
-/// which takes no tense or agreement.
-/// </summary>
-public record Imperative(Morpheme Marker);
-
-/// <summary>Inflected as a singular noun in a case, as a nominalized verb is.</summary>
-public record Nominalized(Case Case);
-
-/// <summary>Just the root, as a verb beside an auxiliary or a deranked one is.</summary>
-public record Bare;
-
 /// <summary>What a verb's outermost verb inflects for.</summary>
-public union Finiteness(Finite, Imperative, Nominalized, Bare);
+public union Finiteness(Finiteness.Finite, Finiteness.Imperative, Finiteness.Nominalized, Finiteness.Bare)
+{
+    /// <summary>Inflected for tense, aspect and agreement with its subject.</summary>
+    public record Finite(Tense Tense, Viewpoint Viewpoint, Argument Subject);
+
+    /// <summary>
+    /// A command, with the imperative's marker, or a hortative's or jussive's of the imperative's kind,
+    /// which takes no tense or agreement.
+    /// </summary>
+    public record Imperative(Morpheme Marker);
+
+    /// <summary>Inflected as a singular noun in a case, as a nominalized verb is.</summary>
+    public record Nominalized(Case Case);
+
+    /// <summary>Just the root, as a verb beside an auxiliary or a deranked one is.</summary>
+    public record Bare;
+}
 
 /// <summary>A verb with its layers, innermost first, and what its outermost verb inflects for.</summary>
 public record VerbComplex(Lexeme Verb, IReadOnlyList<VerbLayer> Layers, Finiteness Finiteness)

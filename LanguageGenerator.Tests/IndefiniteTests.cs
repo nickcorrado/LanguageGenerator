@@ -114,8 +114,8 @@ public class IndefiniteTests
         var mixed = Draws(s => s).Where(i => i.Type == IndefinitePronouns.Mixed).ToList();
 
         Assert.NotEmpty(mixed);
-        Assert.All(mixed, i => Assert.True(i is { Persons.Value: InterrogativeIndefinites, Things.Value: GenericNounIndefinites }
-            or { Persons.Value: GenericNounIndefinites, Things.Value: InterrogativeIndefinites }));
+        Assert.All(mixed, i => Assert.True(i is { Persons.Value: IndefiniteSource.Interrogative, Things.Value: IndefiniteSource.GenericNoun }
+            or { Persons.Value: IndefiniteSource.GenericNoun, Things.Value: IndefiniteSource.Interrogative }));
     }
 
     [Fact]
@@ -134,12 +134,12 @@ public class IndefiniteTests
 
     //the markers for question words, which persons and things share where both are made from them
     private static IEnumerable<Exponent> Markers(Indefinites indefinites) =>
-        new[] { indefinites.Persons.Value, indefinites.Things.Value }.OfType<InterrogativeIndefinites>().Distinct().SelectMany(m => m.Markers.Values);
+        new[] { indefinites.Persons.Value, indefinites.Things.Value }.OfType<IndefiniteSource.Interrogative>().Distinct().SelectMany(m => m.Markers.Values);
 
-    private static InterrogativeIndefinites FromQuestionWords(Indefinites indefinites) =>
-        Assert.IsType<InterrogativeIndefinites>(indefinites.Persons.Value as InterrogativeIndefinites ?? indefinites.Things.Value);
+    private static IndefiniteSource.Interrogative FromQuestionWords(Indefinites indefinites) =>
+        Assert.IsType<IndefiniteSource.Interrogative>(indefinites.Persons.Value as IndefiniteSource.Interrogative ?? indefinites.Things.Value);
 
-    private static SpecialIndefinites Special(Indefinites indefinites, Ontology kind) => Assert.IsType<SpecialIndefinites>(indefinites.SourceOf(kind).Value);
+    private static IndefiniteSource.Special Special(Indefinites indefinites, Ontology kind) => Assert.IsType<IndefiniteSource.Special>(indefinites.SourceOf(kind).Value);
 
     [Fact]
     public void GenerateIndefinites_IsolatingLanguage_MarksQuestionWordsWithWords() =>
@@ -188,7 +188,7 @@ public class IndefiniteTests
     {
         var language = With(IndefinitePronouns.Mixed);
         var sentence = Syntax.Realize(language, Hearers.Familiar, Sees(Indefinite(Quantifier.Some, Ontology.Person), Indefinite(Quantifier.Some, Ontology.Thing)), "x");
-        var (fromNoun, fromQuestion) = language.Indefinites.Persons.Value is GenericNounIndefinites
+        var (fromNoun, fromQuestion) = language.Indefinites.Persons.Value is IndefiniteSource.GenericNoun
             ? (language.WordCoiner.Noun("person"), language.Questions.Words[InterrogativeWord.What])
             : (language.WordCoiner.Noun("thing"), language.Questions.Words[InterrogativeWord.Who]);
 

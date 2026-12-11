@@ -25,20 +25,21 @@ public record AdjectiveCoordination(Conjunction Conjunction, ValueList<Adjective
 //a third is joined to the first two, so a list nests to the left
 public record Coordinated<T>(Conjunction Conjunction, T First, T Second);
 
-/// <summary>'And' between nouns is a word of its own, as English and is.</summary>
-public record AndWord(Lexeme Word);
-
-/// <summary>
-/// 'And' between nouns is the word for 'with', as in many languages that say 'the dog with the cat
-/// slept': every noun phrase after the first takes the companion's marker.
-/// </summary>
-public record AndWith;
-
-/// <summary>Nouns are joined by just setting them side by side.</summary>
-public record AndJuxtaposed;
-
 /// <summary>How a language joins nouns with 'and'.</summary>
-public union NounAnd(AndWord, AndWith, AndJuxtaposed);
+public union NounAnd(NounAnd.Own, NounAnd.With, NounAnd.Juxtaposed)
+{
+    /// <summary>'And' between nouns is a word of its own, as English and is.</summary>
+    public record Own(Lexeme Word);
+
+    /// <summary>
+    /// 'And' between nouns is the word for 'with', as in many languages that say 'the dog with the cat
+    /// slept': every noun phrase after the first takes the companion's marker.
+    /// </summary>
+    public record With;
+
+    /// <summary>Nouns are joined by just setting them side by side.</summary>
+    public record Juxtaposed;
+}
 
 /// <summary>How a language joins clauses with 'and'.</summary>
 //WALS 64A

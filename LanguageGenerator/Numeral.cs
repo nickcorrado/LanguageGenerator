@@ -37,48 +37,48 @@ public enum OrdinalType
   first word and a suffix on its last. Only the ordinal alone is suppletive: 21st is twenty-one-th,
   as in German einundzwanzigste, not twenty-first
  */
-public union Ordinals(CardinalOrdinals, FirstThenCardinalOrdinals, DerivedOrdinals, FirstThenDerivedOrdinals, FirstSecondThenDerivedOrdinals)
+public union Ordinals(Ordinals.Cardinal, Ordinals.FirstThenCardinal, Ordinals.Derived, Ordinals.FirstThenDerived, Ordinals.FirstSecondThenDerived)
 {
     /// <summary>Its word of its own for 'first', where it has one.</summary>
     public Lexeme? First => this switch
     {
-        CardinalOrdinals or DerivedOrdinals => null,
-        FirstThenCardinalOrdinals o => o.First,
-        FirstThenDerivedOrdinals o => o.First,
-        FirstSecondThenDerivedOrdinals o => o.First,
+        Cardinal or Derived => null,
+        FirstThenCardinal o => o.First,
+        FirstThenDerived o => o.First,
+        FirstSecondThenDerived o => o.First,
     };
 
     /// <summary>Its word of its own for 'second', where it has one.</summary>
     public Lexeme? Second => this switch
     {
-        CardinalOrdinals or FirstThenCardinalOrdinals or DerivedOrdinals or FirstThenDerivedOrdinals => null,
-        FirstSecondThenDerivedOrdinals o => o.Second,
+        Cardinal or FirstThenCardinal or Derived or FirstThenDerived => null,
+        FirstSecondThenDerived o => o.Second,
     };
 
     /// <summary>The marker that builds an ordinal from its cardinal, where it builds them.</summary>
     public Exponent? Marker => this switch
     {
-        CardinalOrdinals or FirstThenCardinalOrdinals => (Exponent?)null,
-        DerivedOrdinals o => o.Marker,
-        FirstThenDerivedOrdinals o => o.Marker,
-        FirstSecondThenDerivedOrdinals o => o.Marker,
+        Cardinal or FirstThenCardinal => (Exponent?)null,
+        Derived o => o.Marker,
+        FirstThenDerived o => o.Marker,
+        FirstSecondThenDerived o => o.Marker,
     };
+
+    /// <summary>No ordinals of their own: the cardinal does, as in 'the three day'.</summary>
+    public record Cardinal;
+
+    /// <summary>A word for 'first', and cardinals after it.</summary>
+    public record FirstThenCardinal(Lexeme First);
+
+    /// <summary>Every ordinal built from its cardinal, 'one-th', 'two-th', 'three-th'.</summary>
+    public record Derived(Exponent Marker);
+
+    /// <summary>A word for 'first', and the rest built from cardinals, the commonest type.</summary>
+    public record FirstThenDerived(Lexeme First, Exponent Marker);
+
+    /// <summary>Words for 'first' and 'second', and the rest built from cardinals, as in English.</summary>
+    public record FirstSecondThenDerived(Lexeme First, Lexeme Second, Exponent Marker);
 }
-
-/// <summary>No ordinals of their own: the cardinal does, as in 'the three day'.</summary>
-public record CardinalOrdinals;
-
-/// <summary>A word for 'first', and cardinals after it.</summary>
-public record FirstThenCardinalOrdinals(Lexeme First);
-
-/// <summary>Every ordinal built from its cardinal, 'one-th', 'two-th', 'three-th'.</summary>
-public record DerivedOrdinals(Exponent Marker);
-
-/// <summary>A word for 'first', and the rest built from cardinals, the commonest type.</summary>
-public record FirstThenDerivedOrdinals(Lexeme First, Exponent Marker);
-
-/// <summary>Words for 'first' and 'second', and the rest built from cardinals, as in English.</summary>
-public record FirstSecondThenDerivedOrdinals(Lexeme First, Lexeme Second, Exponent Marker);
 
 /// <summary>A language's numerals, each a word of its own.</summary>
 /*

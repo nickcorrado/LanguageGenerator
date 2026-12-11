@@ -82,10 +82,10 @@ internal static class SettingWrites
      */
     public static Existential WithExistentialVerb(Existential drawn, ExistentialVerbKind kind) => kind switch
     {
-        ExistentialVerbKind.Locational => drawn with { Verb = new LocationalExistential() },
+        ExistentialVerbKind.Locational => drawn with { Verb = new ExistentialVerb.Locational() },
         ExistentialVerbKind.Have => drawn.Subject == ExistentialSubject.Pivot || drawn.Agrees ? throw Unfit("'have' as the existential", "what's said to be is its subject")
-            : drawn with { Verb = new HaveExistential() },
-        ExistentialVerbKind.Own => drawn.Verb.Value is OwnExistential ? drawn : throw NoForm("An existential word of its own"),
+            : drawn with { Verb = new ExistentialVerb.Have() },
+        ExistentialVerbKind.Own => drawn.Verb.Value is ExistentialVerb.Own ? drawn : throw NoForm("An existential word of its own"),
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
     };
 
@@ -163,7 +163,7 @@ internal static class SettingWrites
         {
             Position = position,
             Forms = drawn.Forms.ToDictionary(f => f.Key, f => affix ? (Morpheme)new Affix(f.Value.Form, Glosses(f.Value), AccentOf(f.Value)) : new Particle(f.Value.Form, Glosses(f.Value))),
-            Pronouns = affix && drawn.Pronouns.Value is SharedStems ? throw NoForm("A demonstrative affix, whose pronouns need stems of their own") : drawn.Pronouns,
+            Pronouns = affix && drawn.Pronouns.Value is PronominalDemonstratives.Shared ? throw NoForm("A demonstrative affix, whose pronouns need stems of their own") : drawn.Pronouns,
         };
 
         static IReadOnlyList<Grammeme> Glosses(Morpheme m) => m.Value switch
@@ -175,11 +175,11 @@ internal static class SettingWrites
     }
 
     //a demonstrative's pronouns and words for places are what was drawn, as each has its own words or none
-    public static Demonstratives WithOwnStems(Demonstratives drawn, bool own) => own == drawn.Pronouns.Value is OwnStems ? drawn
+    public static Demonstratives WithOwnStems(Demonstratives drawn, bool own) => own == drawn.Pronouns.Value is PronominalDemonstratives.Own ? drawn
         : throw NoForm(own ? "Demonstrative pronouns with stems of their own" : "Demonstrative pronouns that are the words beside a noun");
 
-    public static Demonstratives WithPlacesFromDemonstratives(Demonstratives drawn, bool from) => from ? drawn with { Places = new SharedPlaces() }
-        : drawn.Places.Value is OwnPlaces ? drawn : throw NoForm("Words of their own for 'here' and 'there'");
+    public static Demonstratives WithPlacesFromDemonstratives(Demonstratives drawn, bool from) => from ? drawn with { Places = new PlaceDemonstratives.Shared() }
+        : drawn.Places.Value is PlaceDemonstratives.Own ? drawn : throw NoForm("Words of their own for 'here' and 'there'");
 
     //a demonstrative stops agreeing in gender by keeping its first gender's forms for every noun,
     //which are the forms its pronouns' stems were taken from
@@ -255,32 +255,32 @@ internal static class SettingWrites
 
     public static HortativeForms HortativesOf(Commands commands) => commands.Hortatives switch
     {
-        HortativeMarkers => HortativeForms.LikeImperative,
-        HortativeParticle => HortativeForms.WithParticle,
+        Hortatives.Markers => HortativeForms.LikeImperative,
+        Hortatives.Particles => HortativeForms.WithParticle,
     };
 
     public static ClauseAnd ClauseAndOf(Conjunctions conjunctions) => conjunctions switch
     {
         { ClauseAnd: null } => ClauseAnd.Juxtaposition,
-        { NounAnd.Value: AndWord word } when word.Word == conjunctions.ClauseAnd => ClauseAnd.SameAsNouns,
+        { NounAnd.Value: NounAnd.Own word } when word.Word == conjunctions.ClauseAnd => ClauseAnd.SameAsNouns,
         _ => ClauseAnd.OwnWord,
     };
 
     //nouns joined by 'with' need no word; nouns joined otherwise take the clauses' word, or none
     //where clauses have none
     public static Conjunctions WithAndIsWith(Conjunctions drawn, bool with) =>
-        (drawn.NounAnd.Value is AndWith) == with ? drawn
-        : with ? drawn with { NounAnd = new AndWith() }
-        : drawn with { NounAnd = drawn.ClauseAnd is { } word ? new AndWord(word) : new AndJuxtaposed() };
+        (drawn.NounAnd.Value is NounAnd.With) == with ? drawn
+        : with ? drawn with { NounAnd = new NounAnd.With() }
+        : drawn with { NounAnd = drawn.ClauseAnd is { } word ? new NounAnd.Own(word) : new NounAnd.Juxtaposed() };
 
     //clauses set side by side take nouns along, unless they're joined by 'with'; clauses joined like
     //nouns take the nouns' word; and a word of their own needs one apart from the nouns'
     public static Conjunctions WithClauseAnd(Conjunctions drawn, ClauseAnd kind) => (kind, drawn.NounAnd.Value) switch
     {
         _ when ClauseAndOf(drawn) == kind => drawn,
-        (ClauseAnd.Juxtaposition, AndWith) => drawn with { ClauseAnd = null },
-        (ClauseAnd.Juxtaposition, _) => drawn with { NounAnd = new AndJuxtaposed(), ClauseAnd = null },
-        (ClauseAnd.SameAsNouns, AndWord word) => drawn with { ClauseAnd = word.Word },
+        (ClauseAnd.Juxtaposition, NounAnd.With) => drawn with { ClauseAnd = null },
+        (ClauseAnd.Juxtaposition, _) => drawn with { NounAnd = new NounAnd.Juxtaposed(), ClauseAnd = null },
+        (ClauseAnd.SameAsNouns, NounAnd.Own word) => drawn with { ClauseAnd = word.Word },
         _ => throw NoForm($"Clauses joined {kind}"),
     };
 
@@ -375,8 +375,8 @@ internal static class SettingWrites
             QuotativeKind.Word => throw NoForm("A quotative word"),
             //written before the quotative changes, so that a quotative word's form can be the complementizer's
             QuotativeKind.Complementizer when proposition.Position == ComplementizerPosition.None =>
-                WithComplementizer(drawn, ComplementKind.Proposition, ComplementizerPosition.Initial) with { Quotative = new QuotativeComplementizer() },
-            QuotativeKind.Complementizer => drawn with { Quotative = new QuotativeComplementizer() },
+                WithComplementizer(drawn, ComplementKind.Proposition, ComplementizerPosition.Initial) with { Quotative = new Quotative.Complementizer() },
+            QuotativeKind.Complementizer => drawn with { Quotative = new Quotative.Complementizer() },
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
     }
@@ -437,11 +437,11 @@ internal static class SettingWrites
     /// <summary>The type ordinals are, as a spec names it.</summary>
     public static OrdinalType TypeOf(Ordinals ordinals) => ordinals switch
     {
-        CardinalOrdinals => OrdinalType.Cardinal,
-        FirstThenCardinalOrdinals => OrdinalType.FirstThenCardinal,
-        DerivedOrdinals => OrdinalType.Derived,
-        FirstThenDerivedOrdinals => OrdinalType.FirstThenDerived,
-        FirstSecondThenDerivedOrdinals => OrdinalType.FirstSecondThenDerived,
+        Ordinals.Cardinal => OrdinalType.Cardinal,
+        Ordinals.FirstThenCardinal => OrdinalType.FirstThenCardinal,
+        Ordinals.Derived => OrdinalType.Derived,
+        Ordinals.FirstThenDerived => OrdinalType.FirstThenDerived,
+        Ordinals.FirstSecondThenDerived => OrdinalType.FirstSecondThenDerived,
     };
 
     /// <summary>Which noun possession is marked on, as a spec names it.</summary>
@@ -521,34 +521,34 @@ internal static class SettingWrites
 
     public static PolarQuestion PolarQuestionOf(Questions questions) => questions.Polar switch
     {
-        QuestionParticle { Position: QuestionParticlePosition.Initial } => PolarQuestion.InitialParticle,
-        QuestionParticle { Position: QuestionParticlePosition.Final } => PolarQuestion.FinalParticle,
-        QuestionParticle => PolarQuestion.SecondParticle,
-        QuestionAffix { Marker.Side: Side.Before } => PolarQuestion.Prefix,
-        QuestionAffix => PolarQuestion.Suffix,
-        QuestionInversion => PolarQuestion.Inversion,
-        QuestionIntonation => PolarQuestion.Intonation,
+        PolarQuestionMarking.ByParticle { Position: QuestionParticlePosition.Initial } => PolarQuestion.InitialParticle,
+        PolarQuestionMarking.ByParticle { Position: QuestionParticlePosition.Final } => PolarQuestion.FinalParticle,
+        PolarQuestionMarking.ByParticle => PolarQuestion.SecondParticle,
+        PolarQuestionMarking.ByAffix { Marker.Side: Side.Before } => PolarQuestion.Prefix,
+        PolarQuestionMarking.ByAffix => PolarQuestion.Suffix,
+        PolarQuestionMarking.ByInversion => PolarQuestion.Inversion,
+        PolarQuestionMarking.ByIntonation => PolarQuestion.Intonation,
     };
 
     public static Questions WithPolarQuestion(Questions drawn, PolarQuestion polar)
     {
         IReadOnlyList<Phoneme>? form = drawn.Polar.Value switch
         {
-            QuestionParticle p => p.Marker.Form,
-            QuestionAffix a => a.Marker.Affix.Form,
+            PolarQuestionMarking.ByParticle p => p.Marker.Form,
+            PolarQuestionMarking.ByAffix a => a.Marker.Affix.Form,
             _ => null,
         };
-        var accent = drawn.Polar.Value is QuestionAffix { Marker.Affix: var marker } ? marker.Accent : AffixAccent.None;
+        var accent = drawn.Polar.Value is PolarQuestionMarking.ByAffix { Marker.Affix: var marker } ? marker.Accent : AffixAccent.None;
         IReadOnlyList<Phoneme> Form() => form ?? throw NoForm($"{polar} for polar questions");
         PolarQuestionMarking marking = polar switch
         {
-            PolarQuestion.InitialParticle => new QuestionParticle(new Particle(Form(), [Mood.Interrogative]), QuestionParticlePosition.Initial),
-            PolarQuestion.FinalParticle => new QuestionParticle(new Particle(Form(), [Mood.Interrogative]), QuestionParticlePosition.Final),
-            PolarQuestion.SecondParticle => new QuestionParticle(new Particle(Form(), [Mood.Interrogative]), QuestionParticlePosition.Second),
-            PolarQuestion.Prefix => new QuestionAffix(new Bound(new Affix(Form(), [Mood.Interrogative], accent), Side.Before)),
-            PolarQuestion.Suffix => new QuestionAffix(new Bound(new Affix(Form(), [Mood.Interrogative], accent), Side.After)),
-            PolarQuestion.Inversion => new QuestionInversion(),
-            PolarQuestion.Intonation => new QuestionIntonation(),
+            PolarQuestion.InitialParticle => new PolarQuestionMarking.ByParticle(new Particle(Form(), [Mood.Interrogative]), QuestionParticlePosition.Initial),
+            PolarQuestion.FinalParticle => new PolarQuestionMarking.ByParticle(new Particle(Form(), [Mood.Interrogative]), QuestionParticlePosition.Final),
+            PolarQuestion.SecondParticle => new PolarQuestionMarking.ByParticle(new Particle(Form(), [Mood.Interrogative]), QuestionParticlePosition.Second),
+            PolarQuestion.Prefix => new PolarQuestionMarking.ByAffix(new Bound(new Affix(Form(), [Mood.Interrogative], accent), Side.Before)),
+            PolarQuestion.Suffix => new PolarQuestionMarking.ByAffix(new Bound(new Affix(Form(), [Mood.Interrogative], accent), Side.After)),
+            PolarQuestion.Inversion => new PolarQuestionMarking.ByInversion(),
+            PolarQuestion.Intonation => new PolarQuestionMarking.ByIntonation(),
             _ => throw new ArgumentOutOfRangeException(nameof(polar), polar, null),
         };
         return drawn with { Polar = marking };
@@ -556,9 +556,9 @@ internal static class SettingWrites
 
     public static ComparisonKind ComparisonKindOf(Comparison comparison) => comparison.Value switch
     {
-        LocationalComparison => ComparisonKind.Locational,
-        ExceedComparison => ComparisonKind.Exceed,
-        ConjoinedComparison => ComparisonKind.Conjoined,
+        Comparison.Locational => ComparisonKind.Locational,
+        Comparison.Exceed => ComparisonKind.Exceed,
+        Comparison.Conjoined => ComparisonKind.Conjoined,
         _ => ComparisonKind.Particle,
     };
 
@@ -568,16 +568,16 @@ internal static class SettingWrites
     {
         var root = drawn.Value switch
         {
-            ParticleComparison p => p.Than.Root,
-            ExceedComparison e => e.Exceed.Root,
+            Comparison.Particle p => p.Than.Root,
+            Comparison.Exceed e => e.Verb.Root,
             _ => null,
         };
         return kind switch
         {
-            ComparisonKind.Locational => new LocationalComparison(Role.Source),
-            ComparisonKind.Conjoined => new ConjoinedComparison(),
-            ComparisonKind.Exceed => new ExceedComparison(new Lexeme(new Stem([(root ?? throw NoForm("Exceed comparison")) with { Meaning = "exceed" }]), PartOfSpeech.Verb, Irregularity.None)),
-            _ => drawn.Value is ParticleComparison ? drawn
+            ComparisonKind.Locational => new Comparison.Locational(Role.Source),
+            ComparisonKind.Conjoined => new Comparison.Conjoined(),
+            ComparisonKind.Exceed => new Comparison.Exceed(new Lexeme(new Stem([(root ?? throw NoForm("Exceed comparison")) with { Meaning = "exceed" }]), PartOfSpeech.Verb, Irregularity.None)),
+            _ => drawn.Value is Comparison.Particle ? drawn
                 : throw NoForm("Particle comparison"),
         };
     }
@@ -594,9 +594,9 @@ internal static class SettingWrites
 
     public static Similative WithSimilative(Similative drawn, MarkerKind kind) => (kind, drawn.Value) switch
     {
-        (MarkerKind.Affix, SimilativeWord word) => new SimilativeAffix(new Bound(new Affix(word.Like.Root.Form, [Case.Similative], AccentOf(word.Like.Root)), Side.After)),
-        (MarkerKind.Word, SimilativeAffix) => throw NoForm("A similative word"),
-        (MarkerKind.Affix, SimilativeAffix) or (MarkerKind.Word, SimilativeWord) => drawn,
+        (MarkerKind.Affix, Similative.Word word) => new Similative.Affix(new Bound(new Affix(word.Like.Root.Form, [Case.Similative], AccentOf(word.Like.Root)), Side.After)),
+        (MarkerKind.Word, Similative.Affix) => throw NoForm("A similative word"),
+        (MarkerKind.Affix, Similative.Affix) or (MarkerKind.Word, Similative.Word) => drawn,
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
     };
 
@@ -605,23 +605,23 @@ internal static class SettingWrites
     //compounds as words are drawn with their linker, so only a draw that has them can keep them, and turn them around
     public static Compounds WithCompounds(Compounds drawn, CompoundForm form) => form switch
     {
-        CompoundForm.ModifierHead => drawn is CompoundWords words ? words with { ModifierFirst = true } : throw NoForm("Compounds as words"),
-        CompoundForm.HeadModifier => drawn is CompoundWords words ? words with { ModifierFirst = false } : throw NoForm("Compounds as words"),
-        CompoundForm.Phrase => new CompoundPhrases(),
-        CompoundForm.Root => new OwnRoots(),
+        CompoundForm.ModifierHead => drawn is Compounds.Words words ? words with { ModifierFirst = true } : throw NoForm("Compounds as words"),
+        CompoundForm.HeadModifier => drawn is Compounds.Words words ? words with { ModifierFirst = false } : throw NoForm("Compounds as words"),
+        CompoundForm.Phrase => new Compounds.Phrases(),
+        CompoundForm.Root => new Compounds.OwnRoots(),
         _ => throw new ArgumentOutOfRangeException(nameof(form), form, null),
     };
 
     public static Compounds WithLinker(Compounds drawn, bool has) =>
-        has ? (drawn is CompoundWords { Linker: not null } ? drawn : throw NoForm("A compound linker"))
-        : drawn is CompoundWords words ? words with { Linker = null } : drawn;
+        has ? (drawn is Compounds.Words { Linker: not null } ? drawn : throw NoForm("A compound linker"))
+        : drawn is Compounds.Words words ? words with { Linker = null } : drawn;
 
     //an affix is drawn, and a compound only where compounds are words, so only a draw that has one can keep it
     public static AgentNouns WithAgentNouns(AgentNouns drawn, AgentNounForm form) => form switch
     {
-        AgentNounForm.Affix => drawn is AffixAgent ? drawn : throw NoForm("An agent affix"),
-        AgentNounForm.Compound => drawn is CompoundAgent ? drawn : throw NoForm("An agent compound"),
-        AgentNounForm.Root => new OwnAgent(),
+        AgentNounForm.Affix => drawn is AgentNouns.Affix ? drawn : throw NoForm("An agent affix"),
+        AgentNounForm.Compound => drawn is AgentNouns.Compound ? drawn : throw NoForm("An agent compound"),
+        AgentNounForm.Root => new AgentNouns.Own(),
         _ => throw new ArgumentOutOfRangeException(nameof(form), form, null),
     };
 
@@ -665,17 +665,17 @@ internal static class SettingWrites
     {
         Bound => AspectKind.Affix,
         Free => AspectKind.Particle,
-        AspectAuxiliary { Verb: AspectVerb.Have } => AspectKind.Have,
-        AspectAuxiliary { Verb: AspectVerb.Be } => AspectKind.Be,
-        AspectAuxiliary { Verb: AspectVerb.Finish } => AspectKind.Finish,
-        AspectAuxiliary { Verb: AspectVerb.Sit } => AspectKind.Sit,
-        AspectAuxiliary a => throw new ArgumentOutOfRangeException(nameof(marking), a.Verb, null),
+        AspectMarking.Auxiliary { Verb: AspectVerb.Have } => AspectKind.Have,
+        AspectMarking.Auxiliary { Verb: AspectVerb.Be } => AspectKind.Be,
+        AspectMarking.Auxiliary { Verb: AspectVerb.Finish } => AspectKind.Finish,
+        AspectMarking.Auxiliary { Verb: AspectVerb.Sit } => AspectKind.Sit,
+        AspectMarking.Auxiliary a => throw new ArgumentOutOfRangeException(nameof(marking), a.Verb, null),
     };
 
     public static ModalKind KindOf(ModalMarking marking) => marking switch
     {
         Bound => ModalKind.Affix,
-        ModalVerb => ModalKind.Verb,
+        ModalMarking.Verb => ModalKind.Verb,
         Free => ModalKind.Particle,
     };
 
@@ -705,13 +705,13 @@ internal static class SettingWrites
     private static (IReadOnlyList<Phoneme> Form, AffixAccent Accent) FormOf(ModalMarking marking) => marking switch
     {
         Bound b => (b.Affix.Form, b.Affix.Accent),
-        ModalVerb v => (v.Verb.Root.Form, AccentOf(v.Verb.Root)),
+        ModalMarking.Verb v => (v.Word.Root.Form, AccentOf(v.Word.Root)),
         Free f => (f.Particle.Form, AffixAccent.None),
     };
 
     private static bool? BeforeVerbOf(ModalMarking marking) => marking switch
     {
-        ModalVerb v => v.BeforeVerb,
+        ModalMarking.Verb v => v.BeforeVerb,
         Free f => f.Side == Side.Before,
         Bound => null,
     };
@@ -726,7 +726,7 @@ internal static class SettingWrites
             markers[m] = kind switch
             {
                 ModalKind.Affix => new Bound(new Affix(form.Form, [m], form.Accent), affixSide),
-                ModalKind.Verb => new ModalVerb(new Lexeme(new Stem([new Root(form.Form, ModalityMap.VerbGloss(m), RootAccentOf(form.Accent), false, false)]), PartOfSpeech.Verb, Irregularity.None), beforeVerb),
+                ModalKind.Verb => new ModalMarking.Verb(new Lexeme(new Stem([new Root(form.Form, ModalityMap.VerbGloss(m), RootAccentOf(form.Accent), false, false)]), PartOfSpeech.Verb, Irregularity.None), beforeVerb),
                 _ => new Free(new Particle(form.Form, [m]), beforeVerb ? Side.Before : Side.After),
             };
         }
@@ -781,15 +781,15 @@ internal static class SettingWrites
             return drawn;
         }
         //question words' markers serve persons and things alike, but words of their own are a kind's, and a generic noun needs none
-        var markers = drawn.Persons.Value as InterrogativeIndefinites ?? drawn.Things.Value as InterrogativeIndefinites;
+        var markers = drawn.Persons.Value as IndefiniteSource.Interrogative ?? drawn.Things.Value as IndefiniteSource.Interrogative;
         IndefiniteSource InterrogativeWord() => markers ?? throw NoForm("Indefinites made from question words");
-        IndefiniteSource Special(IndefiniteSource source) => source.Value as SpecialIndefinites ?? throw NoForm("Indefinites of their own");
+        IndefiniteSource Special(IndefiniteSource source) => source.Value as IndefiniteSource.Special ?? throw NoForm("Indefinites of their own");
         return type switch
         {
             IndefinitePronouns.InterrogativeBased => drawn with { Persons = InterrogativeWord(), Things = InterrogativeWord() },
-            IndefinitePronouns.GenericNounBased => drawn with { Persons = new GenericNounIndefinites(), Things = new GenericNounIndefinites() },
+            IndefinitePronouns.GenericNounBased => drawn with { Persons = new IndefiniteSource.GenericNoun(), Things = new IndefiniteSource.GenericNoun() },
             IndefinitePronouns.Special => drawn with { Persons = Special(drawn.Persons), Things = Special(drawn.Things) },
-            IndefinitePronouns.Mixed => drawn with { Persons = new GenericNounIndefinites(), Things = InterrogativeWord() },
+            IndefinitePronouns.Mixed => drawn with { Persons = new IndefiniteSource.GenericNoun(), Things = InterrogativeWord() },
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, null),
         };
     }

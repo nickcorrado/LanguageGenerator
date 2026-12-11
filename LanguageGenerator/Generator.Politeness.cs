@@ -78,9 +78,9 @@ public static partial class Generator
 
         PoliteYous yous = degrees switch
         {
-            PoliteDegrees.None => new OneYou(),
-            PoliteDegrees.Two => new TwoYous(Polite(Sampling.Categorical(rand, PoliteSourceCounts), Respect.Polite)),
-            PoliteDegrees.Three => new ThreeYous(Polite(PoliteSource.SecondPlural, Respect.Polite),
+            PoliteDegrees.None => new PoliteYous.One(),
+            PoliteDegrees.Two => new PoliteYous.Two(Polite(Sampling.Categorical(rand, PoliteSourceCounts), Respect.Polite)),
+            PoliteDegrees.Three => new PoliteYous.Three(Polite(PoliteSource.SecondPlural, Respect.Polite),
                 Polite(Sampling.Categorical(rand, HonorificSourceCounts), Respect.Honorific)),
             _ => throw new ArgumentOutOfRangeException(nameof(degrees), degrees, null),
         };
@@ -103,9 +103,9 @@ public static partial class Generator
         }
         PoliteVerbs verbs = Sampling.Categorical(rand, PoliteVerbCounts) switch
         {
-            PoliteDegrees.None => new PlainVerbs(),
-            PoliteDegrees.Two => new TwoRegisters(Register(Respect.Polite)),
-            PoliteDegrees.Three => new ThreeRegisters(Register(Respect.Polite), Register(Respect.Formal)),
+            PoliteDegrees.None => new PoliteVerbs.Plain(),
+            PoliteDegrees.Two => new PoliteVerbs.Two(Register(Respect.Polite)),
+            PoliteDegrees.Three => new PoliteVerbs.Three(Register(Respect.Polite), Register(Respect.Formal)),
             var other => throw new ArgumentOutOfRangeException(nameof(other), other, null),
         };
 
@@ -117,35 +117,35 @@ public static partial class Generator
           polite 'you' is; one of its own, and a humble 'I', are short and kept apart from the other
           pronouns
          */
-        var addressing = yous.Value is not OneYou || verbs.Value is not PlainVerbs;
+        var addressing = yous.Value is not PoliteYous.One || verbs.Value is not PoliteVerbs.Plain;
         bool Has(double odds) => rand.NextDouble() < (addressing ? odds : 0.03);
         Lexeme Coined(IReadOnlyList<Phoneme> form, PronounForm meaning, Respect respect) =>
             new(new Stem([CoinRoot(rand, phonology, form, $"{meaning.Gloss}.{respect.Gloss}")]), PartOfSpeech.Pronoun, Irregularity.None);
         Bound Affix(Respect respect) => new(CoinAffix(rand, phonology, markers.Draw(() => MarkerForm(rand, true, phonology)), [respect]),
             rand.NextDouble() < PrefixChance(morphology) ? Side.Before : Side.After);
-        HonoredThird Honored()
+        HonoredThirds.Honored Honored()
         {
             //borrowed from the plural two times in three, as Hindi ve and Persian išān are
             var source = rand.NextDouble() < 2.0 / 3 ? HonoredSource.ThirdPlural : HonoredSource.OwnForm;
             var they = pronouns.For(new PronounForm(Person.Third, Number.Plural)).Root.Form;
             var (singular, plural) = source == HonoredSource.ThirdPlural ? (they, they) : (Own(), Own());
-            return new HonoredThird(source, Coined(singular, new(Person.Third, Number.Singular), Respect.Honorific),
+            return new HonoredThirds.Honored(source, Coined(singular, new(Person.Third, Number.Singular), Respect.Honorific),
                 Coined(plural, new(Person.Third, Number.Plural), Respect.Honorific));
         }
 
-        HonoredThirds honored = Has(0.5) ? Honored() : new PlainThird();
+        HonoredThirds honored = Has(0.5) ? Honored() : new HonoredThirds.Plain();
         //an affix as often as the plural, and the plural where words take no affixes
-        SubjectHonorific verb = !Has(0.25) ? new NoSubjectHonorific()
-            : morphology.Fusion == Fusion.Isolating || rand.NextDouble() < 0.5 ? new HonorificPlural()
+        SubjectHonorific verb = !Has(0.25) ? new SubjectHonorific.None()
+            : morphology.Fusion == Fusion.Isolating || rand.NextDouble() < 0.5 ? new SubjectHonorific.Plural()
             : Affix(Respect.Honorific);
         //a title in an isolating language, and otherwise now and then, as a register's particle is, mostly first
-        NounHonorific noun = !Has(0.25) ? new NoNounHonorific()
+        NounHonorific noun = !Has(0.25) ? new NounHonorific.None()
             : morphology.Fusion == Fusion.Isolating || rand.NextDouble() < 0.3
-                ? new HonorificTitle(new Particle(markers.Draw(() => MarkerForm(rand, false, phonology)), [Respect.Honorific]), rand.NextDouble() < 0.7 ? Side.Before : Side.After)
+                ? new NounHonorific.Title(new Particle(markers.Draw(() => MarkerForm(rand, false, phonology)), [Respect.Honorific]), rand.NextDouble() < 0.7 ? Side.Before : Side.After)
                 : Affix(Respect.Honorific);
         //a word of its own as often as one from a noun
-        HumbleIs humble = !Has(1.0 / 3) ? new PlainI()
-            : new HumbleI(rand.NextDouble() < 0.5 ? HumbleSource.OwnForm : HumbleSource.Noun,
+        HumbleIs humble = !Has(1.0 / 3) ? new HumbleIs.Plain()
+            : new HumbleIs.Humble(rand.NextDouble() < 0.5 ? HumbleSource.OwnForm : HumbleSource.Noun,
                 Coined(Own(), new(Person.First, Number.Singular), Respect.Humble), Coined(Own(), new(Person.First, Number.Plural), Respect.Humble));
 
         /*
@@ -158,11 +158,11 @@ public static partial class Generator
           Japanese is the clear case of humble words that defer to the hearer too. The words
           themselves are roots, coined as they're needed
          */
-        var honoring = honored.Value is not PlainThird || verb.Value is not NoSubjectHonorific || noun.Value is not NoNounHonorific;
+        var honoring = honored.Value is not HonoredThirds.Plain || verb.Value is not SubjectHonorific.None || noun.Value is not NounHonorific.None;
         IReadOnlyList<string> First(IReadOnlyList<string> meanings) => [.. meanings.Take(rand.Next(3, meanings.Count + 1))];
         IReadOnlyList<string> honorificWords = rand.NextDouble() < (honoring ? 0.3 : 0.03) ? First(Politeness.HonorificMeanings) : [];
         IReadOnlyList<string> humbleWords = rand.NextDouble() < (honorificWords.Count > 0 ? 0.6 : 0.03) ? First(Politeness.HumbleMeanings) : [];
-        TargetHonorific target = verb.Value is Bound && rand.NextDouble() < 0.1 ? Affix(Respect.Humble) : new NoTargetHonorific();
+        TargetHonorific target = verb.Value is Bound && rand.NextDouble() < 0.1 ? Affix(Respect.Humble) : new TargetHonorific.None();
         var reach = rand.NextDouble() < 0.25 ? HumbleReach.TargetOrHearer : HumbleReach.Target;
         return new Politeness(rule, yous, byMeaning, verbs, new Honoring(honored, verb, noun, honorificWords), new Humbling(humble, target, humbleWords, reach));
     }

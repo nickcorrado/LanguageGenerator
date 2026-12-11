@@ -33,7 +33,7 @@ public class IrregularWordTests
                 })],
             },
         ],
-        Classes = new LexicalClasses(2, 0),
+        Classes = new InflectionClasses.Lexical(2, 0),
         StemSpace = new([StemSlot.Plain, Past], firstClassPast is { } building ? [new SlotFormation(InflectionClass.First, Past, building)] : []),
     };
 
@@ -153,7 +153,7 @@ public class IrregularWordTests
                 : paradigm.StemSpace.Slots.Skip(1)));
             if (word.Irregularity.Class is { } @class)
             {
-                Assert.IsType<ClassesByShape>(paradigm.Classes.Value);
+                Assert.IsType<InflectionClasses.ByShape>(paradigm.Classes.Value);
                 Assert.NotEqual(paradigm.ClassOf(word.Stem, null), @class);
             }
         });

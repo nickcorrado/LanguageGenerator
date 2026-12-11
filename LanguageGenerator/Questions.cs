@@ -11,23 +11,24 @@ public enum QuestionParticlePosition
     Second,
 }
 
-/// <summary>A yes-no question marked by a word of its own, as Mandarin ma.</summary>
-public record QuestionParticle(Particle Marker, QuestionParticlePosition Position);
-
-/// <summary>
-/// A yes-no question marked by an affix on the finite verb, outside everything else on it, as
-/// West Greenlandic marks its interrogative mood.
-/// </summary>
-public record QuestionAffix(Bound Marker);
-
-/// <summary>A yes-no question marked by putting the finite verb first, as German does.</summary>
-public record QuestionInversion;
-
-/// <summary>A yes-no question said like a statement, told apart only by its intonation.</summary>
-public record QuestionIntonation;
-
 /// <summary>How a language marks a yes-no question.</summary>
-public union PolarQuestionMarking(QuestionParticle, QuestionAffix, QuestionInversion, QuestionIntonation);
+public union PolarQuestionMarking(PolarQuestionMarking.ByParticle, PolarQuestionMarking.ByAffix, PolarQuestionMarking.ByInversion, PolarQuestionMarking.ByIntonation)
+{
+    /// <summary>A yes-no question marked by a word of its own, as Mandarin ma.</summary>
+    public record ByParticle(Particle Marker, QuestionParticlePosition Position);
+
+    /// <summary>
+    /// A yes-no question marked by an affix on the finite verb, outside everything else on it, as
+    /// West Greenlandic marks its interrogative mood.
+    /// </summary>
+    public record ByAffix(Bound Marker);
+
+    /// <summary>A yes-no question marked by putting the finite verb first, as German does.</summary>
+    public record ByInversion;
+
+    /// <summary>A yes-no question said like a statement, told apart only by its intonation.</summary>
+    public record ByIntonation;
+}
 
 /// <summary>
 /// How a language marks polar questions, as a spec names it: a particle and where it goes, an

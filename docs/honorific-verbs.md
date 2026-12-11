@@ -22,7 +22,7 @@ How a language uses separate verbs for the acts of someone honored, and for acts
 record Politeness(AddressRule Rule, PoliteYous Pronouns, bool PredicatesByMeaning, PoliteVerbs Verbs, Honoring Honoring, Humbling Humbling)
 record Honoring(HonoredThirds Pronoun, SubjectHonorific Verb, NounHonorific Noun, IReadOnlyList<string> Words)  // Words: the first few honorific meanings, empty for none
 record Humbling(HumbleIs Pronoun, TargetHonorific Verb, IReadOnlyList<string> Words, HumbleReach Reach)         // the speaker's side: the humble 'I', and lowering an act
-union TargetHonorific(NoTargetHonorific, Bound)            // an affix on a verb whose target is honored, as Middle Korean -zop-
+union TargetHonorific(TargetHonorific.None, Bound)         // an affix on a verb whose target is honored, as Middle Korean -zop-
 enum HumbleReach { Target, TargetOrHearer }                // whether humble words also defer to an honored hearer
 ```
 

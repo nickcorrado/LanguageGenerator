@@ -133,7 +133,7 @@ public class PredicativePossessionTests
         var language = Enumerable.Range(1, 20)
             .Select(seed => Generator.Generate(seed, LanguageSpec.Free.Fix(Settings.PredicativePossession, PredicativePossession.At)
                 .Fix(Settings.ObliqueRelativization, RelativeStrategy.Pronoun).Fix(Settings.Relativizer, RelativizerKind.None)))
-            .First(l => l.Relativization.Pronoun.Value is RelativeFromQuestionWords);
+            .First(l => l.Relativization.Pronoun.Value is RelativePronoun.FromQuestionWords);
         var sentence = Say(language, "noun:(someone relative:[have  subject:_  object:boat])  hearer:general");
 
         Assert.True(IndexOf(sentence, language.Questions.Words[InterrogativeWord.Who].Root) >= 0);

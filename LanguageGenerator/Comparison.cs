@@ -1,36 +1,37 @@
 namespace LanguageGenerator;
 
-/// <summary>
-/// The standard of comparison is marked like a place, as Turkish says 'Marta is tall from the men'
-/// and others 'tall to the men' or 'tall at the men', with that role's case or adposition.
-/// </summary>
-public record LocationalComparison(Role Role);
-
-/// <summary>
-/// The standard of comparison follows a word of its own, as English than, before or after it as the
-/// language's adpositions go, and is in the plain case a subject takes, as in 'taller than I'.
-/// </summary>
-public record ParticleComparison(Lexeme Than, bool BeforeStandard);
-
-/// <summary>
-/// Two clauses side by side, one saying the property of the compared and one denying it of the
-/// standard, as in 'Marta is tall, the men are not tall'.
-/// </summary>
-public record ConjoinedComparison;
-
-/// <summary>
-/// The standard of comparison is the object of a verb meaning 'exceed' or 'pass', said after the
-/// property, as Yoruba says 'he is big, exceeds the elephant'.
-/// </summary>
-/*
-  the verb is bare, as the second verb of a serial construction is, and its phrase goes where
-  obliques go. It's coined with the comparison, so a clause with the verb exceed itself would get
-  the word coiner's own root, not this one
- */
-public record ExceedComparison(Lexeme Exceed);
-
 /// <summary>How a language says one thing has more of a property than another, as WALS 121A types it.</summary>
-public union Comparison(LocationalComparison, ParticleComparison, ConjoinedComparison, ExceedComparison);
+public union Comparison(Comparison.Locational, Comparison.Particle, Comparison.Conjoined, Comparison.Exceed)
+{
+    /// <summary>
+    /// The standard of comparison is marked like a place, as Turkish says 'Marta is tall from the men'
+    /// and others 'tall to the men' or 'tall at the men', with that role's case or adposition.
+    /// </summary>
+    public record Locational(Role Role);
+
+    /// <summary>
+    /// The standard of comparison follows a word of its own, as English than, before or after it as the
+    /// language's adpositions go, and is in the plain case a subject takes, as in 'taller than I'.
+    /// </summary>
+    public record Particle(Lexeme Than, bool BeforeStandard);
+
+    /// <summary>
+    /// Two clauses side by side, one saying the property of the compared and one denying it of the
+    /// standard, as in 'Marta is tall, the men are not tall'.
+    /// </summary>
+    public record Conjoined;
+
+    /// <summary>
+    /// The standard of comparison is the object of a verb meaning 'exceed' or 'pass', said after the
+    /// property, as Yoruba says 'he is big, exceeds the elephant'.
+    /// </summary>
+    /*
+      the verb is bare, as the second verb of a serial construction is, and its phrase goes where
+      obliques go. It's coined with the comparison, so a clause with the verb exceed itself would get
+      the word coiner's own root, not this one
+     */
+    public record Exceed(Lexeme Verb);
+}
 
 /// <summary>Which kind of comparison a language has, as a spec names it.</summary>
 public enum ComparisonKind
@@ -57,20 +58,21 @@ public enum MarkerKind
 /// </summary>
 public record DegreeMarking(Exponent Marker, bool WithStandard);
 
-/// <summary>
-/// 'Like' as a word of its own, before or after what something is likened to as the language's
-/// adpositions go, as English like and Turkish gibi, which is in the plain case a subject takes.
-/// </summary>
-public record SimilativeWord(Lexeme Like, bool BeforeStandard);
-
-/// <summary>
-/// 'Like' as an affix on the edge of the phrase, as Quechua -hina is, outside the plain case a
-/// subject takes.
-/// </summary>
-public record SimilativeAffix(Bound Marker);
-
 /// <summary>How a language says something is done like something else, as in 'it shines like water'.</summary>
-public union Similative(SimilativeWord, SimilativeAffix);
+public union Similative(Similative.Word, Similative.Affix)
+{
+    /// <summary>
+    /// 'Like' as a word of its own, before or after what something is likened to as the language's
+    /// adpositions go, as English like and Turkish gibi, which is in the plain case a subject takes.
+    /// </summary>
+    public record Word(Lexeme Like, bool BeforeStandard);
+
+    /// <summary>
+    /// 'Like' as an affix on the edge of the phrase, as Quechua -hina is, outside the plain case a
+    /// subject takes.
+    /// </summary>
+    public record Affix(Bound Marker);
+}
 
 /// <summary>
 /// How much of its property an adjective says, as the degree words and markers of comparison say

@@ -13,7 +13,7 @@ public class MorphosyntaxSettingTests
         {
             Assert.NotEqual(Fusion.Isolating, l.MorphologicalProfile.Fusion);
             Assert.Equal(NegationStrategy.Prefix, l.Negation.Strategy);
-            Assert.IsType<QuestionAffix>(l.Questions.Polar.Value);
+            Assert.IsType<PolarQuestionMarking.ByAffix>(l.Questions.Polar.Value);
             RelatedStageTests.AssertKeepsTheRules(l);
         });
     }
@@ -40,7 +40,7 @@ public class MorphosyntaxSettingTests
         {
             Assert.DoesNotContain((SituationalModality.Ability, SituationalModality.Permission), l.Modals.Joined);
             Assert.IsType<Free>(l.Modals.Markers[SituationalModality.Ability].Value);
-            Assert.IsType<ModalVerb>(l.Modals.Markers[SituationalModality.Permission].Value);
+            Assert.IsType<ModalMarking.Verb>(l.Modals.Markers[SituationalModality.Permission].Value);
         });
     }
 
@@ -57,8 +57,8 @@ public class MorphosyntaxSettingTests
     public void Write_ModalParticleOverAVerb_KeepsItsFormForTheWholeRegion()
     {
         var drawn = GeneratedLanguages.Sample.Select(l => l.Modals)
-            .First(m => m.Joined.Contains((SituationalModality.Ability, SituationalModality.Permission)) && m.Markers[SituationalModality.Ability].Value is ModalVerb);
-        var form = ((ModalVerb)drawn.Markers[SituationalModality.Ability].Value).Verb.Root.Form;
+            .First(m => m.Joined.Contains((SituationalModality.Ability, SituationalModality.Permission)) && m.Markers[SituationalModality.Ability].Value is ModalMarking.Verb);
+        var form = ((ModalMarking.Verb)drawn.Markers[SituationalModality.Ability].Value).Word.Root.Form;
 
         var written = Settings.ModalOf(SituationalModality.Ability).Write(drawn, [ModalKind.Particle]);
 

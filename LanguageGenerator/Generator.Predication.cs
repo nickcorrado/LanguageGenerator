@@ -127,9 +127,9 @@ public static partial class Generator
         Lexeme Coin(string gloss) => new(new Stem([CoinRoot(rand, phonology, forms.Draw(() => GenerateForm(rand, phonology, 0, maxSyllables: 1)), gloss)]), PartOfSpeech.Verb, Irregularity.None);
         ExistentialVerb verb = kind switch
         {
-            ExistentialVerbKind.Locational => new LocationalExistential(),
-            ExistentialVerbKind.Have => new HaveExistential(),
-            ExistentialVerbKind.Own => new OwnExistential(Coin("EXIST")),
+            ExistentialVerbKind.Locational => new ExistentialVerb.Locational(),
+            ExistentialVerbKind.Have => new ExistentialVerb.Have(),
+            ExistentialVerbKind.Own => new ExistentialVerb.Own(Coin("EXIST")),
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
         var negative = rand.NextDouble() < NegativeExistentialShare ? Coin("NEG.EXIST") : null;
@@ -157,7 +157,7 @@ public static partial class Generator
     public static CopulaLikeVerbs GenerateCopulaLikeVerbs(Random rand, Predication predication, Existential existential, MorphologicalProfile morphology, Phonology phonology)
     {
         var forms = new DistinctForms(draws: 11);
-        IEnumerable<Lexeme?> taken = [predication.Copula, predication.LocationalCopula, existential.Verb.Value is OwnExistential own ? own.Word : null, existential.Negative];
+        IEnumerable<Lexeme?> taken = [predication.Copula, predication.LocationalCopula, existential.Verb.Value is ExistentialVerb.Own own ? own.Word : null, existential.Negative];
         foreach (var lexeme in taken.OfType<Lexeme>())
         {
             forms.Take(lexeme.Root.Form);

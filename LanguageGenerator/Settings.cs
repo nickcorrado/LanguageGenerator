@@ -529,7 +529,7 @@ public static class Settings
         c => c.Form, SettingWrites.WithCompounds, Choice<CompoundForm>.Of(Enum.GetValues<CompoundForm>()));
     /// <summary>Whether a compound's two roots have a linker between them, as German Liebe-s-brief 'love letter' has -s-.</summary>
     public static Setting<Compounds, bool> CompoundLinker { get; } = CompoundStage.Declare("compound-linker", Morphology,
-        c => c is CompoundWords { Linker: not null }, SettingWrites.WithLinker, YesNo);
+        c => c is Compounds.Words { Linker: not null }, SettingWrites.WithLinker, YesNo);
 
     public static Stage<AgentNouns> AgentNounStage { get; } = new("agent-nouns", l => l.AgentNouns, null);
     /// <summary>How a noun for one who does something is said, as 'hunter': with an affix on the verb, as Latin vena-tor 'hunt-AGT', as a compound with 'person', as Mandarin liè-rén 'hunt-person', or with a root of its own.</summary>
@@ -653,10 +653,10 @@ public static class Settings
         d => d.AgreesInGender, SettingWrites.WithDemonstrativeGenderAgreement, YesNo);
     /// <summary>Whether a demonstrative standing alone has a stem of its own, rather than being the one beside a noun, as WALS 42A has it.</summary>
     public static Setting<Demonstratives, bool> DemonstrativePronounsOwnStem { get; } = DemonstrativeStage.Declare("demonstrative-pronouns-own-stem", Nouns,
-        d => d.Pronouns.Value is OwnStems, SettingWrites.WithOwnStems, YesNo);
+        d => d.Pronouns.Value is PronominalDemonstratives.Own, SettingWrites.WithOwnStems, YesNo);
     /// <summary>Whether 'here' and 'there' are the demonstratives standing alone, marked as a place is, rather than words of their own.</summary>
     public static Setting<Demonstratives, bool> PlacesFromDemonstratives { get; } = DemonstrativeStage.Declare("here-from-demonstratives", Nouns,
-        d => d.Places.Value is SharedPlaces, SettingWrites.WithPlacesFromDemonstratives, YesNo);
+        d => d.Places.Value is PlaceDemonstratives.Shared, SettingWrites.WithPlacesFromDemonstratives, YesNo);
 
     public static Stage<Articles> ArticleStage { get; } = new("articles", l => l.Articles, null);
     public static Setting<Articles, DefiniteArticle> DefiniteArticle { get; } = ArticleStage.Declare("definite-article", Nouns,
@@ -686,7 +686,7 @@ public static class Settings
     public static Stage<Conjunctions> ConjunctionStage { get; } = new("conjunctions", l => l.Conjunctions, null);
     /// <summary>Whether 'and' between nouns is the word for 'with', as in 'the dog with the cat slept'.</summary>
     public static Setting<Conjunctions, bool> AndIsWith { get; } = ConjunctionStage.Declare("and-is-with", Clauses,
-        c => c.NounAnd.Value is AndWith, SettingWrites.WithAndIsWith, YesNo);
+        c => c.NounAnd.Value is NounAnd.With, SettingWrites.WithAndIsWith, YesNo);
     /// <summary>How clauses are joined with 'and'.</summary>
     public static Setting<Conjunctions, ClauseAnd> ClauseAnd { get; } = ConjunctionStage.Declare("clause-and", Clauses,
         SettingWrites.ClauseAndOf, SettingWrites.WithClauseAnd, Choice<ClauseAnd>.Of(Enum.GetValues<ClauseAnd>()));
@@ -793,7 +793,7 @@ public static class Settings
 
     public static Stage<Similative> SimilativeStage { get; } = new("similative", l => l.Similative, null);
     public static Setting<Similative, MarkerKind> Similative { get; } = SimilativeStage.Declare("similative", Comparing,
-        s => s.Value is SimilativeAffix ? MarkerKind.Affix : MarkerKind.Word, SettingWrites.WithSimilative, Choice<MarkerKind>.Of(Enum.GetValues<MarkerKind>()));
+        s => s.Value is Similative.Affix ? MarkerKind.Affix : MarkerKind.Word, SettingWrites.WithSimilative, Choice<MarkerKind>.Of(Enum.GetValues<MarkerKind>()));
 
     /// <summary>Every stage with settings, in the order they're declared.</summary>
     public static IReadOnlyList<IStage> Stages { get; } =

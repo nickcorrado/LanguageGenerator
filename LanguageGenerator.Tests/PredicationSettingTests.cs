@@ -47,7 +47,7 @@ public class PredicationSettingTests
 
         Assert.All(Enumerable.Range(0, 10).Select(seed => Generator.Generate(seed, spec)), l =>
         {
-            var word = Assert.IsType<OwnExistential>(l.Existential.Verb.Value).Word;
+            var word = Assert.IsType<ExistentialVerb.Own>(l.Existential.Verb.Value).Word;
             Assert.Equal(ExistentialSubject.Location, l.Existential.Subject);
             Assert.False(l.Existential.Agrees);
             Assert.NotNull(l.Existential.Negative);
@@ -84,8 +84,8 @@ public class PredicationSettingTests
     [Fact]
     public void Write_Existential_KeepsHaveFromWhatsSaidToBeAsItsSubject()
     {
-        var have = new Existential(new HaveExistential(), ExistentialSubject.None, false, null);
-        var pivot = new Existential(new LocationalExistential(), ExistentialSubject.Pivot, true, null);
+        var have = new Existential(new ExistentialVerb.Have(), ExistentialSubject.None, false, null);
+        var pivot = new Existential(new ExistentialVerb.Locational(), ExistentialSubject.Pivot, true, null);
 
         Assert.Throws<NoFormException>(() => Settings.ExistentialVerb.Write(pivot, [ExistentialVerbKind.Have]));
         Assert.Throws<NoFormException>(() => Settings.ExistentialSubject.Write(have, [ExistentialSubject.Pivot]));
@@ -97,8 +97,8 @@ public class PredicationSettingTests
     [Fact]
     public void Write_ExistentialWord_IsTakenAwayButNeverMade()
     {
-        var with = GeneratedLanguages.Sample.Select(l => l.Existential).First(e => e.Verb.Value is OwnExistential);
-        var without = with with { Verb = new LocationalExistential() };
+        var with = GeneratedLanguages.Sample.Select(l => l.Existential).First(e => e.Verb.Value is ExistentialVerb.Own);
+        var without = with with { Verb = new ExistentialVerb.Locational() };
 
         Assert.Equal(ExistentialVerbKind.Locational, Settings.ExistentialVerb.Write(with, [ExistentialVerbKind.Locational]).Kind);
         Assert.Throws<NoFormException>(() => Settings.ExistentialVerb.Write(without, [ExistentialVerbKind.Own]));

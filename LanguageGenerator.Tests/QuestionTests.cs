@@ -30,7 +30,7 @@ public class QuestionTests
     [Fact]
     public void Generate_IsolatingLanguages_HaveNoQuestionAffixes() =>
         Assert.All(GeneratedLanguages.Sample.Where(l => l.MorphologicalProfile.Fusion == Fusion.Isolating),
-            l => Assert.IsNotType<QuestionAffix>(l.Questions.Polar.Value));
+            l => Assert.IsNotType<PolarQuestionMarking.ByAffix>(l.Questions.Polar.Value));
 
     [Fact]
     public void Generate_QuestionWords_AreGlossedByWhatTheyAsk() =>
@@ -49,7 +49,7 @@ public class QuestionTests
             var eat = l.WordCoiner.Verb("eat").Root;
             switch (l.Questions.Polar.Value)
             {
-                case QuestionParticle p:
+                case PolarQuestionMarking.ByParticle p:
                     Assert.Equal(statement.Words.Count + 1, question.Words.Count);
                     Assert.Equal(p.Position switch
                     {
@@ -58,10 +58,10 @@ public class QuestionTests
                         _ => 1,
                     }, MarkerAt(question));
                     break;
-                case QuestionAffix:
+                case PolarQuestionMarking.ByAffix:
                     Assert.Equal(IndexOf(question, eat), MarkerAt(question));
                     break;
-                case QuestionInversion:
+                case PolarQuestionMarking.ByInversion:
                     Assert.Equal(0, IndexOf(question, eat));
                     break;
                 default:
@@ -73,12 +73,12 @@ public class QuestionTests
     [Fact]
     public void Realize_QuestionAffix_GoesOutsideEverythingOnTheModalVerb()
     {
-        var languages = GeneratedLanguages.Sample.Where(l => l.Questions.Polar.Value is QuestionAffix && l.Modals.Markers[SituationalModality.Ability].Value is ModalVerb).ToList();
+        var languages = GeneratedLanguages.Sample.Where(l => l.Questions.Polar.Value is PolarQuestionMarking.ByAffix && l.Modals.Markers[SituationalModality.Ability].Value is ModalMarking.Verb).ToList();
         Assert.NotEmpty(languages);
         Assert.All(languages, l =>
         {
             var sentence = Realized(l, Asked(WithModal(DogEatsFish, SituationalModality.Ability, false), null));
-            var affix = (QuestionAffix)l.Questions.Polar.Value!;
+            var affix = (PolarQuestionMarking.ByAffix)l.Questions.Polar.Value!;
             var morphemes = sentence.Words[MarkerAt(sentence)].Word.Morphemes;
 
             Assert.Equal("can", sentence.Words[MarkerAt(sentence)].Word.Root?.Meaning);
@@ -180,7 +180,7 @@ public class QuestionTests
     public void Realize_InvertingLanguage_PutsTheVerbAfterAFrontedQuestionWord(int seed)
     {
         var l = Generator.Generate(seed, LanguageSpec.Free);
-        Assert.True(l.Questions is { Polar.Value: QuestionInversion, FrontsQuestionWords: true });
+        Assert.True(l.Questions is { Polar.Value: PolarQuestionMarking.ByInversion, FrontsQuestionWords: true });
 
         var sentence = Realized(l, Asked(DogEats(new QuestionWord(InterrogativeWord.What)), null));
         var what = IndexOf(sentence, l.Questions.Words[InterrogativeWord.What].Root);

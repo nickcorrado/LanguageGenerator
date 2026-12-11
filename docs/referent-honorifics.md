@@ -61,13 +61,13 @@ my husband kept it before he died
 ```
 record Politeness(AddressRule Rule, PoliteYous Pronouns, bool PredicatesByMeaning, PoliteVerbs Verbs, Honoring Honoring, HumbleIs Humble)
 record Honoring(HonoredThirds Pronoun, SubjectHonorific Verb, NounHonorific Noun)
-union HonoredThirds(PlainThird, HonoredThird)                              // the third person's pronoun for someone honored, if any
-record HonoredThird(HonoredSource Source, Lexeme Singular, Lexeme Plural)  // borrowed from the third person plural, or its own
-union SubjectHonorific(NoSubjectHonorific, Bound, HonorificPlural)
-union NounHonorific(NoNounHonorific, Bound, HonorificTitle)                // on an honored person's noun: nothing, an affix, or a word of its own
-record HonorificTitle(Particle Particle, Side Side)                        // as Thai khun and Burmese U come before a name
-union HumbleIs(PlainI, HumbleI)
-record HumbleI(HumbleSource Source, Lexeme Singular, Lexeme Plural)        // its own, or from a noun
+union HonoredThirds(HonoredThirds.Plain, HonoredThirds.Honored)            // the third person's pronoun for someone honored, if any
+record HonoredThirds.Honored(HonoredSource Source, Lexeme Singular, Lexeme Plural) // borrowed from the third person plural, or its own
+union SubjectHonorific(SubjectHonorific.None, Bound, SubjectHonorific.Plural)
+union NounHonorific(NounHonorific.None, Bound, NounHonorific.Title)        // on an honored person's noun: nothing, an affix, or a word of its own
+record NounHonorific.Title(Particle Particle, Side Side)                   // as Thai khun and Burmese U come before a name
+union HumbleIs(HumbleIs.Plain, HumbleIs.Humble)
+record HumbleIs.Humble(HumbleSource Source, Lexeme Singular, Lexeme Plural) // its own, or from a noun
 ```
 
 An honored person gets up to three marks, each the language's choice, and the speaker gets the humble 'I'. All of them follow the rule as two degrees do, honored or not, since nothing here needs a third step yet.

@@ -133,10 +133,10 @@ public static partial class Generator
             [PartOfSpeech.Noun] = [.. pronouns.Forms.Values, .. politeness.Forms, .. questions.Words.Values, .. questions.Adverbs.Values, .. indefinites.Own],
             [PartOfSpeech.Adjective] = [.. numerals.Words.Values, .. indefinites.Quantifiers.Values, .. new[] { numerals.Many, numerals.Ordinals.First, numerals.Ordinals.Second }.OfType<Lexeme>()],
             [PartOfSpeech.Verb] = [predication.Copula, .. predication.LocationalCopula is { } locational ? [locational] : Array.Empty<Lexeme>(),
-                .. existential.Verb.Value is OwnExistential own ? [own.Word] : Array.Empty<Lexeme>(), .. existential.Negative is { } negative ? [negative] : Array.Empty<Lexeme>(),
+                .. existential.Verb.Value is ExistentialVerb.Own own ? [own.Word] : Array.Empty<Lexeme>(), .. existential.Negative is { } negative ? [negative] : Array.Empty<Lexeme>(),
                 .. copulaLikeVerbs.Words,
-                .. modals.Markers.Values.Select(m => m.Value).OfType<ModalVerb>().Select(m => m.Verb),
-                .. comparison.Value is ExceedComparison exceed ? [exceed.Exceed] : Array.Empty<Lexeme>()],
+                .. modals.Markers.Values.Select(m => m.Value).OfType<ModalMarking.Verb>().Select(m => m.Word),
+                .. comparison.Value is Comparison.Exceed exceed ? [exceed.Verb] : Array.Empty<Lexeme>()],
         });
         var lexicon = GenerateLexicon(coiner, configurations, aspects, reflexives, predicativePossession, politeness);
 

@@ -89,20 +89,20 @@ public static partial class Generator
         var affixes = morphology.Fusion != Fusion.Isolating;
         Reflexive reflexive = Sampling.Categorical(rand, ReflexiveWeights) switch
         {
-            ReflexiveForm.Own => new OwnReflexive(),
-            ReflexiveForm.ThirdPerson => new ThirdPersonReflexive(),
-            ReflexiveForm.Possessed => new PossessedReflexive(ReflexiveNouns[rand.Next(ReflexiveNouns.Length)]),
-            ReflexiveForm.Adjunct => new AdjunctReflexive(affixes
+            ReflexiveForm.Own => new Reflexive.Own(),
+            ReflexiveForm.ThirdPerson => new Reflexive.ThirdPerson(),
+            ReflexiveForm.Possessed => new Reflexive.Possessed(ReflexiveNouns[rand.Next(ReflexiveNouns.Length)]),
+            ReflexiveForm.Adjunct => new Reflexive.Adjunct(affixes
                 ? new Bound(CoinAffix(rand, phonology, MarkerForm(rand, true, phonology), [Reflexivity.Reflexive]), Side.After)
                 : new Free(new Particle(MarkerForm(rand, false, phonology), [Reflexivity.Reflexive]), Side.After)),
-            ReflexiveForm.Plain => new PlainReflexive(),
+            ReflexiveForm.Plain => new Reflexive.Plain(),
             var form => throw new ArgumentOutOfRangeException(nameof(rand), form, null),
         };
         Reciprocal reciprocal = Sampling.Categorical(rand, [.. ReciprocalWeights.Where(w => affixes || w.Value != ReciprocalForm.Affix)]) switch
         {
-            ReciprocalForm.Reflexive => new LikeReflexive(),
-            ReciprocalForm.Own => new OwnReciprocal(),
-            ReciprocalForm.Affix => new AffixReciprocal(new Bound(CoinAffix(rand, phonology, MarkerForm(rand, true, phonology), [Voice.Reciprocal]),
+            ReciprocalForm.Reflexive => new Reciprocal.LikeReflexive(),
+            ReciprocalForm.Own => new Reciprocal.Own(),
+            ReciprocalForm.Affix => new Reciprocal.Affix(new Bound(CoinAffix(rand, phonology, MarkerForm(rand, true, phonology), [Voice.Reciprocal]),
                 rand.NextDouble() < PrefixChance(morphology) ? Side.Before : Side.After)),
             var form => throw new ArgumentOutOfRangeException(nameof(rand), form, null),
         };

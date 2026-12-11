@@ -76,7 +76,7 @@ public static partial class Generator
             Exponents = [.. s.Exponents.Where(e => e.Class == InflectionClass.First)],
         })];
         var paradigm = slots.Sum(s => s.Categories.Count) == categories.Count
-            ? new Paradigm { PartOfSpeech = PartOfSpeech.Pronoun, Categories = categories, Slots = slots, Classes = new OneClass(), StemSpace = StemSpace.Plain }
+            ? new Paradigm { PartOfSpeech = PartOfSpeech.Pronoun, Categories = categories, Slots = slots, Classes = new InflectionClasses.One(), StemSpace = StemSpace.Plain }
             : GenerateParadigm(rand, PartOfSpeech.Pronoun, categories, morphology, wordOrder.AdpositionalPhraseDirectionality, phonology);
 
         var agrees = paradigms.Verbs.Categories.Has<Person>();

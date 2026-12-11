@@ -16,28 +16,29 @@ public enum AgentNounForm
 /// How a language makes agent nouns: with an affix on the verb, as a compound of the verb with
 /// 'person', or not at all, so each is a root of its own.
 /// </summary>
-public union AgentNouns(AffixAgent, CompoundAgent, OwnAgent)
+public union AgentNouns(AgentNouns.Affix, AgentNouns.Compound, AgentNouns.Own)
 {
     public AgentNounForm Form => this switch
     {
-        AffixAgent => AgentNounForm.Affix,
-        CompoundAgent => AgentNounForm.Compound,
-        OwnAgent => AgentNounForm.Root,
+        Affix => AgentNounForm.Affix,
+        Compound => AgentNounForm.Compound,
+        Own => AgentNounForm.Root,
     };
+
+    /// <summary>
+    /// An affix on one of the verb's stems, as Turkish -(y)IcI is on its plain stem and Latin -tor on
+    /// the stem of its perfect participle, scrīp-tor 'writer' beside scrīp-tus 'written'.
+    /// </summary>
+    public record Affix(Bound Marker, StemSlot Base);
+
+    /// <summary>
+    /// A compound of the verb with the word for 'person', built as the language builds compounds, as
+    /// Mandarin liè-rén 'hunt-person' is. It needs compounds that are words, since a verb can't be a
+    /// possessor.
+    /// </summary>
+    public record Compound;
+
+    /// <summary>A root of its own for each, coined from its meaning as any word is.</summary>
+    public record Own;
 }
 
-/// <summary>
-/// An affix on one of the verb's stems, as Turkish -(y)IcI is on its plain stem and Latin -tor on
-/// the stem of its perfect participle, scrīp-tor 'writer' beside scrīp-tus 'written'.
-/// </summary>
-public record AffixAgent(Bound Affix, StemSlot Base);
-
-/// <summary>
-/// A compound of the verb with the word for 'person', built as the language builds compounds, as
-/// Mandarin liè-rén 'hunt-person' is. It needs compounds that are words, since a verb can't be a
-/// possessor.
-/// </summary>
-public record CompoundAgent;
-
-/// <summary>A root of its own for each, coined from its meaning as any word is.</summary>
-public record OwnAgent;

@@ -87,8 +87,8 @@ public class CoordinationTests
         var drawn = Enumerable.Range(0, 4000).Select(_ => Generator.GenerateConjunctions(rand, phonology)).ToList();
 
         //64A: 15 of 301 languages set both nouns and clauses side by side
-        Assert.Contains(drawn, c => c.NounAnd.Value is AndJuxtaposed);
-        Assert.All(drawn.Where(c => c.NounAnd.Value is AndJuxtaposed), c => Assert.Null(c.ClauseAnd));
+        Assert.Contains(drawn, c => c.NounAnd.Value is NounAnd.Juxtaposed);
+        Assert.All(drawn.Where(c => c.NounAnd.Value is NounAnd.Juxtaposed), c => Assert.Null(c.ClauseAnd));
         Assert.All(drawn, c => Assert.All(new[] { c.Or, c.But, c.ClauseAnd }.OfType<Lexeme>(), w => Assert.Equal(PartOfSpeech.Conjunction, w.PartOfSpeech)));
     }
 
@@ -108,18 +108,18 @@ public class CoordinationTests
             Assert.True(dog < cat);
             switch (l.Conjunctions.NounAnd.Value)
             {
-                case AndWord and:
+                case NounAnd.Own and:
                     Assert.InRange(IndexOf(sentence, and.Word.Root), dog + 1, cat - 1);
                     break;
-                case AndWith when l.RoleMarkers[Role.Companion].Adposition is { } with:
+                case NounAnd.With when l.RoleMarkers[Role.Companion].Adposition is { } with:
                     Assert.True(IndexOf(sentence, with.Lexeme.Root) > dog);
                     break;
-                case AndJuxtaposed:
+                case NounAnd.Juxtaposed:
                     Assert.DoesNotContain(sentence.Words, w => w.Word.Root?.Meaning == "and");
                     break;
             }
         });
-        Assert.Contains(GeneratedLanguages.Sample, l => l.Conjunctions.NounAnd.Value is AndWith);
+        Assert.Contains(GeneratedLanguages.Sample, l => l.Conjunctions.NounAnd.Value is NounAnd.With);
     }
 
     //leaving out languages whose verbs agree in a gender the dog and the cat don't share, where the

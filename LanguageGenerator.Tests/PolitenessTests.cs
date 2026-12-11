@@ -39,7 +39,7 @@ public class PolitenessTests
     public void Realize_PoliteYouBorrowed_IsTheSameWordAsItsSource()
     {
         var language = With(AddressRule.ByDistance, PoliteDegrees.Two, PoliteSource.ThirdPlural, s => s.Fix(Settings.DropsSubjects, false));
-        var polite = Assert.IsType<TwoYous>(language.Politeness.Pronouns.Value).Polite;
+        var polite = Assert.IsType<PoliteYous.Two>(language.Politeness.Pronouns.Value).Polite;
 
         Assert.Equal(language.Pronouns.For(new(Person.Third, Number.Plural)).Root.Form, polite.Singular.Root.Form);
         Assert.Equal("2SG.POL", polite.Singular.Root.Meaning);
@@ -49,7 +49,7 @@ public class PolitenessTests
     public void Realize_PoliteYouOfItsOwn_IsNoOtherPronoun()
     {
         var language = With(AddressRule.ByPower, PoliteDegrees.Two, PoliteSource.OwnForm);
-        var polite = Assert.IsType<TwoYous>(language.Politeness.Pronouns.Value).Polite;
+        var polite = Assert.IsType<PoliteYous.Two>(language.Politeness.Pronouns.Value).Polite;
 
         Assert.DoesNotContain(language.Pronouns.Forms.Values, p => p.Root.Form.SequenceEqual(polite.Singular.Root.Form));
     }

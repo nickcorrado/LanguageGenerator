@@ -14,7 +14,7 @@ public class ArticleNumeralSettingTests
             Assert.Equal(NumeralBase.Vigesimal, l.Numerals.Base);
             Assert.Contains(20, l.Numerals.Words.Keys);
             Assert.False(l.Numerals.BeforeNoun);
-            Assert.IsType<FirstThenCardinalOrdinals>(l.Numerals.Ordinals.Value);
+            Assert.IsType<Ordinals.FirstThenCardinal>(l.Numerals.Ordinals.Value);
         });
     }
 

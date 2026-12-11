@@ -50,12 +50,12 @@ public static partial class Generator
         }
         PolarQuestionMarking polar = kind switch
         {
-            PolarKind.Particle => new QuestionParticle(new Particle(MarkerForm(rand, false, phonology), [Mood.Interrogative]),
+            PolarKind.Particle => new PolarQuestionMarking.ByParticle(new Particle(MarkerForm(rand, false, phonology), [Mood.Interrogative]),
                 Sampling.Categorical(rand, wordOrder.VerbPhraseDirectionality == HeadDirectionality.Initial ? VOParticleCounts : OVParticleCounts)),
-            PolarKind.Affix => new QuestionAffix(new Bound(CoinAffix(rand, phonology, MarkerForm(rand, true, phonology), [Mood.Interrogative]),
+            PolarKind.Affix => new PolarQuestionMarking.ByAffix(new Bound(CoinAffix(rand, phonology, MarkerForm(rand, true, phonology), [Mood.Interrogative]),
                 rand.NextDouble() < PrefixChance(morphology) ? Side.Before : Side.After)),
-            PolarKind.Inversion => new QuestionInversion(),
-            _ => new QuestionIntonation(),
+            PolarKind.Inversion => new PolarQuestionMarking.ByInversion(),
+            _ => new PolarQuestionMarking.ByIntonation(),
         };
 
         var (initial, inPlace) = FrontingCounts[wordOrder.ConstituentWordOrder];

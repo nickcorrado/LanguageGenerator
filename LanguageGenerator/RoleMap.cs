@@ -63,7 +63,7 @@ public record CaseSystem(IReadOnlyList<RoleRegion> Regions, IReadOnlyList<Case> 
 /*
   the core roles are left to alignment, and the addressee to the vocative. A standard of comparison
   hangs off the source, goal or location without heading a region of its own, which is what a
-  LocationalComparison's role says
+  Comparison.Locational's role says
  */
 public static class RoleMap
 {

@@ -416,7 +416,7 @@ public static class Syntax
      */
     private static (NounPhrase Phrase, Sentence? Denial)? ComparedByClause(Speech speech, NounPhrase phrase)
     {
-        bool ByClause(Adjective adjective) => Standards(adjective).Any(s => speech.Language.Comparison.Value is ExceedComparison || InTwoClauses(speech, s));
+        bool ByClause(Adjective adjective) => Standards(adjective).Any(s => speech.Language.Comparison.Value is Comparison.Exceed || InTwoClauses(speech, s));
         if (phrase.Head.Value is not Noun noun || noun.Adjectives.ToList().FindIndex(ByClause) is var at && at < 0)
         {
             return null;
@@ -502,7 +502,7 @@ public static class Syntax
      */
     private static Lexeme RelativePronounFor(Speech speech, Nominal head, Role role)
     {
-        if (speech.Language.Relativization.Pronoun.Value is OwnRelativePronoun own)
+        if (speech.Language.Relativization.Pronoun.Value is RelativePronoun.Own own)
         {
             return own.Word;
         }
@@ -745,7 +745,7 @@ public static class Syntax
             Event = Reflected(speech, @event with
             {
                 Predicate = @event.Predicate.Value is Causing causing
-                    ? causing with { Caused = causing.Caused with { Subject = Reflexive(speech, causing.Caused.Subject, subject) } }
+                    ? causing with { Caused = causing.Caused with { Subject = ReflexiveFor(speech, causing.Caused.Subject, subject) } }
                     : @event.Predicate,
             }, subject),
         };
@@ -754,8 +754,8 @@ public static class Syntax
     //an event's own object and obliques with the reflexives and reciprocals among them said as words, bound to this
     private static Event Reflected(Speech speech, Event @event, Argument bound) => @event with
     {
-        Predicate = @event.Predicate.Value is Doing { Object: { } @object } doing ? doing with { Object = Reflexive(speech, @object, bound) } : @event.Predicate,
-        Obliques = [.. @event.Obliques.Select(o => o with { Argument = Reflexive(speech, o.Argument, bound) })],
+        Predicate = @event.Predicate.Value is Doing { Object: { } @object } doing ? doing with { Object = ReflexiveFor(speech, @object, bound) } : @event.Predicate,
+        Obliques = [.. @event.Obliques.Select(o => o with { Argument = ReflexiveFor(speech, o.Argument, bound) })],
     };
 
     //the marker a verb takes in place of a reflexive or a reciprocal object, or null where it's said as a word
@@ -767,9 +767,9 @@ public static class Syntax
             Itself => middle,
             EachOther => speech.Language.Reflexives.Reciprocal switch
             {
-                AffixReciprocal affix => new VerbMarker(affix.Affix, Reach.Root),
-                LikeReflexive => middle,
-                OwnReciprocal => null,
+                Reciprocal.Affix affix => new VerbMarker(affix.Marker, Reach.Root),
+                Reciprocal.LikeReflexive => middle,
+                Reciprocal.Own => null,
             },
             NounPhrase or Pronoun or DemonstrativePronoun or Coordination or QuestionWord or DemonstrativePlace or Complement or Quotation or Gap or RelativeWord or Shared or Impersonal
                 or Promoted or ReflexivePronoun or Unspecified => null,
@@ -782,26 +782,26 @@ public static class Syntax
       reciprocal with its word, or as its reflexive where it has none, as a language with a
       reciprocal affix says one that's no object
      */
-    private static Argument Reflexive(Speech speech, Argument argument, Argument bound) => argument switch
+    private static Argument ReflexiveFor(Speech speech, Argument argument, Argument bound) => argument switch
     {
-        Itself => Reflexive(speech, bound),
+        Itself => ReflexiveFor(speech, bound),
         EachOther => speech.Language.Reflexives.Reciprocal switch
         {
-            OwnReciprocal => Own(Language.EachOtherMeaning, null),
-            LikeReflexive or AffixReciprocal => Reflexive(speech, bound),
+            Reciprocal.Own => Own(Language.EachOtherMeaning, null),
+            Reciprocal.LikeReflexive or Reciprocal.Affix => ReflexiveFor(speech, bound),
         },
-        Coordination coordination => coordination with { Items = [.. coordination.Items.Select(i => Reflexive(speech, i, bound))] },
+        Coordination coordination => coordination with { Items = [.. coordination.Items.Select(i => ReflexiveFor(speech, i, bound))] },
         NounPhrase or Pronoun or DemonstrativePronoun or QuestionWord or DemonstrativePlace or Complement or Quotation or Gap or RelativeWord or Shared or Impersonal or Promoted
             or ReflexivePronoun or Unspecified => argument,
     };
 
-    private static Argument Reflexive(Speech speech, Argument bound) => speech.Language.Reflexives.Reflexive switch
+    private static Argument ReflexiveFor(Speech speech, Argument bound) => speech.Language.Reflexives.Reflexive switch
     {
-        OwnReflexive => Own(Language.SelfMeaning, null),
-        ThirdPersonReflexive => Pronominal(speech, bound) is { Value: ThirdPerson } ? Own(Language.SelfMeaning, null) : Pronominal(speech, bound),
-        PossessedReflexive possessed => Own(possessed.Noun, Pronominal(speech, bound)),
-        AdjunctReflexive adjunct => new ReflexivePronoun(Pronominal(speech, bound), adjunct.Adjunct),
-        PlainReflexive => Pronominal(speech, bound),
+        Reflexive.Own => Own(Language.SelfMeaning, null),
+        Reflexive.ThirdPerson => Pronominal(speech, bound) is { Value: ThirdPerson } ? Own(Language.SelfMeaning, null) : Pronominal(speech, bound),
+        Reflexive.Possessed possessed => Own(possessed.Noun, Pronominal(speech, bound)),
+        Reflexive.Adjunct adjunct => new ReflexivePronoun(Pronominal(speech, bound), adjunct.Marker),
+        Reflexive.Plain => Pronominal(speech, bound),
     };
 
     private static Argument Own(string noun, Argument? possessor) => new NounPhrase(new Noun(noun, Number.Singular, [], null, null, null, null, possessor), null, new Unregarded());
@@ -1088,15 +1088,15 @@ public static class Syntax
             : told ? commands.MarkerFor(number)
             : commands.Hortatives switch
             {
-                HortativeMarkers markers => person == Person.First ? markers.Hortative : markers.Jussive,
-                HortativeParticle => (Morpheme?)null,
+                Hortatives.Markers markers => person == Person.First ? markers.Hortative : markers.Jussive,
+                Hortatives.Particles => (Morpheme?)null,
             };
         if (marker.HasValue)
         {
-            return new VerbComplex(verb.Verb, [.. verb.Layers, .. negation, .. RegisterLayers(speech)], new Imperative(marker.GetValueOrDefault()));
+            return new VerbComplex(verb.Verb, [.. verb.Layers, .. negation, .. RegisterLayers(speech)], new Finiteness.Imperative(marker.GetValueOrDefault()));
         }
-        Finiteness present = new Finite(Tense.Present, Viewpoint.Imperfective, subject);
-        return !told && commands.Hortatives.Value is HortativeParticle particle
+        Finiteness present = new Finiteness.Finite(Tense.Present, Viewpoint.Imperfective, subject);
+        return !told && commands.Hortatives.Value is Hortatives.Particles particle
             ? new VerbComplex(verb.Verb, [.. verb.Layers, .. negation, new VerbMarker(new Free(person == Person.First ? particle.Hortative : particle.Jussive, particle.Side), Reach.Edge), .. RegisterLayers(speech)], present)
             : new VerbComplex(verb.Verb, [.. verb.Layers, .. negation, .. RegisterLayers(speech)], present);
     }
@@ -1196,7 +1196,7 @@ public static class Syntax
             ? Complex(speech, verb, tense, spine.Operators, spine.Event.Subject)
             : Commanded(speech, verb, spine.Event.Subject, spine.IsNegated),
         Deranked deranked => new VerbComplex(verb.Verb, Layers(speech, [.. spine.Operators.Where(o => AspectualOf(o) is null)], verb.Layers).Layers,
-            deranked.Marker is { Case: { } @case, Adposition: null } ? new Nominalized(@case) : new Bare()),
+            deranked.Marker is { Case: { } @case, Adposition: null } ? new Finiteness.Nominalized(@case) : new Finiteness.Bare()),
     };
 
     /*
@@ -1369,8 +1369,8 @@ public static class Syntax
         var phrase = Inflect(speech, argument, Role.IntransitiveSubject);
         return speech.Language.Similative switch
         {
-            SimilativeWord word => word.BeforeStandard ? [new Word([word.Like.Root]), .. phrase] : [.. phrase, new Word([word.Like.Root])],
-            SimilativeAffix affix => ((Exponent)affix.Marker).Place(phrase, affix.Marker.Side == Side.Before ? 0 : phrase.Count - 1, Reach.Edge),
+            Similative.Word word => word.BeforeStandard ? [new Word([word.Like.Root]), .. phrase] : [.. phrase, new Word([word.Like.Root])],
+            Similative.Affix affix => ((Exponent)affix.Marker).Place(phrase, affix.Marker.Side == Side.Before ? 0 : phrase.Count - 1, Reach.Edge),
         };
     }
 
@@ -1538,11 +1538,11 @@ public static class Syntax
         var said = negated ? concorded with { Operators = [.. concorded.Operators.Skip(1)] } : concorded;
         var verb = negated ? existential.Negative! : respectful ?? existential.Verb switch
         {
-            LocationalExistential => language.Predication.CopulaFor(locational: true),
-            HaveExistential => language.WordCoiner.Verb(Language.HaveMeaning),
-            OwnExistential own => own.Word,
+            ExistentialVerb.Locational => language.Predication.CopulaFor(locational: true),
+            ExistentialVerb.Have => language.WordCoiner.Verb(Language.HaveMeaning),
+            ExistentialVerb.Own own => own.Word,
         };
-        var drops = !negated && respectful is null && existential.Verb.Value is LocationalExistential && DropsCopula(speech, said, tense, locational: true);
+        var drops = !negated && respectful is null && existential.Verb.Value is ExistentialVerb.Locational && DropsCopula(speech, said, tense, locational: true);
         IReadOnlyList<VerbLayer> honor = respectful is null && !pivotIsObject ? [.. HonorLayers(speech, pivot)] : [];
         var agreesWith = !pivotIsObject && existential.Agrees ? pivot : it;
         var complex = drops ? null : Complex(speech, new Respectful(verb, honor), said with { Event = said.Event with { Subject = agreesWith } }, rank);
@@ -1650,9 +1650,9 @@ public static class Syntax
         adverbial.Value is Manner { Adjective.Grade.Value: Comparative { Standard: { } standard } } && InTwoClauses(speech, standard);
 
     //'exceed' and its object, on the side of it the language puts objects
-    private static IReadOnlyList<Word> Exceeding(Speech speech, ExceedComparison exceed, IReadOnlyList<Word> @object)
+    private static IReadOnlyList<Word> Exceeding(Speech speech, Comparison.Exceed exceed, IReadOnlyList<Word> @object)
     {
-        IReadOnlyList<Word> verb = [new Word([exceed.Exceed.Root])];
+        IReadOnlyList<Word> verb = [new Word([exceed.Verb.Root])];
         return speech.Language.WordOrder.VerbPhraseDirectionality == HeadDirectionality.Initial ? [.. verb, .. @object] : [.. @object, .. verb];
     }
 
@@ -1713,17 +1713,17 @@ public static class Syntax
     {
         Argument phrase => speech.Language.Comparison switch
         {
-            LocationalComparison locational => Marked(speech, phrase, locational.Role),
-            ParticleComparison particle => Than(particle, Inflect(speech, phrase, Role.IntransitiveSubject)),
-            ExceedComparison exceed => Exceeding(speech, exceed, Inflect(speech, phrase, Role.DirectObject)),
-            ConjoinedComparison => throw new ArgumentException("A conjoined comparison's standard is said in a clause of its own.", nameof(standard)),
+            Comparison.Locational locational => Marked(speech, phrase, locational.Role),
+            Comparison.Particle particle => Than(particle, Inflect(speech, phrase, Role.IntransitiveSubject)),
+            Comparison.Exceed exceed => Exceeding(speech, exceed, Inflect(speech, phrase, Role.DirectObject)),
+            Comparison.Conjoined => throw new ArgumentException("A conjoined comparison's standard is said in a clause of its own.", nameof(standard)),
         },
         Propositional clause => speech.Language.Comparison switch
         {
-            ParticleComparison particle => Than(particle, Words(speech.Within, (Clause)new Declarative(clause)).Words),
-            LocationalComparison => DerankedWords(speech, clause),
-            ExceedComparison exceed => Exceeding(speech, exceed, DerankedWords(speech, clause)),
-            ConjoinedComparison => throw new ArgumentException("A conjoined comparison's standard is said in a clause of its own.", nameof(standard)),
+            Comparison.Particle particle => Than(particle, Words(speech.Within, (Clause)new Declarative(clause)).Words),
+            Comparison.Locational => DerankedWords(speech, clause),
+            Comparison.Exceed exceed => Exceeding(speech, exceed, DerankedWords(speech, clause)),
+            Comparison.Conjoined => throw new ArgumentException("A conjoined comparison's standard is said in a clause of its own.", nameof(standard)),
         },
     };
 
@@ -1735,9 +1735,9 @@ public static class Syntax
     //where it can't be, as a copular clause or one with a modal can't be yet
     private static ClauseWords? DerankedStandard(Speech speech, Propositional clause) => speech.Language.Comparison switch
     {
-        LocationalComparison locational => AsDeranked(speech, (Clause)new Declarative(clause), dropSubject: false, markedAs: locational.Role),
-        ExceedComparison => AsDeranked(speech, (Clause)new Declarative(clause), dropSubject: false, markedAs: Role.DirectObject),
-        ParticleComparison or ConjoinedComparison => null,
+        Comparison.Locational locational => AsDeranked(speech, (Clause)new Declarative(clause), dropSubject: false, markedAs: locational.Role),
+        Comparison.Exceed => AsDeranked(speech, (Clause)new Declarative(clause), dropSubject: false, markedAs: Role.DirectObject),
+        Comparison.Particle or Comparison.Conjoined => null,
     };
 
     /*
@@ -1747,9 +1747,9 @@ public static class Syntax
      */
     private static bool InTwoClauses(Speech speech, Standard standard) => speech.Language.Comparison switch
     {
-        ConjoinedComparison => true,
-        ParticleComparison => false,
-        LocationalComparison or ExceedComparison => standard.Value is Propositional clause && DerankedStandard(speech, clause) is null,
+        Comparison.Conjoined => true,
+        Comparison.Particle => false,
+        Comparison.Locational or Comparison.Exceed => standard.Value is Propositional clause && DerankedStandard(speech, clause) is null,
     };
 
     //the clause of a comparison said in two clauses that denies the property of its standard: a noun
@@ -1772,7 +1772,7 @@ public static class Syntax
     //the standard an adjective's compared with, if it has one
     private static IEnumerable<Standard> Standards(Adjective adjective) => adjective.Grade is { Value: Comparative { Standard: { } standard } } ? [standard] : [];
 
-    private static IReadOnlyList<Word> Than(ParticleComparison particle, IReadOnlyList<Word> standard) =>
+    private static IReadOnlyList<Word> Than(Comparison.Particle particle, IReadOnlyList<Word> standard) =>
         particle.BeforeStandard ? [new Word([particle.Than.Root]), .. standard] : [.. standard, new Word([particle.Than.Root])];
 
     //words with a standard's words on the side of them the language puts standards
@@ -1822,7 +1822,7 @@ public static class Syntax
             return Words(speech, spine, adverbs, false);
         }
         var marking = speech.Language.Modals.Markers[epistemic];
-        return marking.Value is ModalVerb verb
+        return marking.Value is ModalMarking.Verb verb
             ? ImpersonalModal(speech, verb, proposition, denied, adverbs)
             : Words(speech, spine with { Operators = [.. spine.Operators, epistemic, .. denied ? [Polarity.Negative] : Array.Empty<Operator>()] }, adverbs, false);
     }
@@ -1846,11 +1846,11 @@ public static class Syntax
       and goes last or where the object goes, as one does; a language that deranks propositions
       loses the clause's tense, as it does in any complement
      */
-    private static ClauseWords ImpersonalModal(Speech speech, ModalVerb modal, Proposition judged, bool denied, IReadOnlyList<Word> adverbs)
+    private static ClauseWords ImpersonalModal(Speech speech, ModalMarking.Verb modal, Proposition judged, bool denied, IReadOnlyList<Word> adverbs)
     {
         Pronoun it = new ThirdPerson(Number.Singular, null, new Unregarded());
         var subject = Subject(speech, it, Role.IntransitiveSubject);
-        var verb = new VerbComplex(modal.Verb, [.. NegationLayers(speech.Language.Negation, denied), .. RegisterLayers(speech)], new Finite(Tense.Present, Viewpoint.Imperfective, it));
+        var verb = new VerbComplex(modal.Word, [.. NegationLayers(speech.Language.Negation, denied), .. RegisterLayers(speech)], new Finiteness.Finite(Tense.Present, Viewpoint.Imperfective, it));
         var (complement, balanced) = ComplementWords(speech, new Said(judged), null);
         var last = balanced && speech.Language.Complementation.Last;
         return new([.. Flat(Order(speech.Language.WordOrder, subject, Linearized(speech, verb), last ? null : complement, WhereObliquesGo(speech, [(Closeness.Reason, adverbs)]))), .. last ? complement : []],
@@ -1890,7 +1890,7 @@ public static class Syntax
             fronted.AddRange(taken);
             words = rest;
         }
-        return new([.. fronted, .. questions.Polar.Value is QuestionInversion ? Inverted(words, finite) : words], finite);
+        return new([.. fronted, .. questions.Polar.Value is PolarQuestionMarking.ByInversion ? Inverted(words, finite) : words], finite);
     }
 
     /*
@@ -1900,16 +1900,16 @@ public static class Syntax
      */
     private static IReadOnlyList<Word> Polar(Speech speech, IReadOnlyList<Word> clause, Root? finite) => speech.Language.Questions.Polar switch
     {
-        QuestionParticle { Position: QuestionParticlePosition.Initial } p => [Word.Marker(p.Marker, Lean.Forward), .. clause],
-        QuestionParticle { Position: QuestionParticlePosition.Final } p => [.. clause, Word.Marker(p.Marker, Lean.Back)],
+        PolarQuestionMarking.ByParticle { Position: QuestionParticlePosition.Initial } p => [Word.Marker(p.Marker, Lean.Forward), .. clause],
+        PolarQuestionMarking.ByParticle { Position: QuestionParticlePosition.Final } p => [.. clause, Word.Marker(p.Marker, Lean.Back)],
         //a particle in second place leans on the first word, as Latin -ne does
-            QuestionParticle p => [.. clause.Take(1), Word.Marker(p.Marker, Lean.Back), .. clause.Skip(1)],
-        QuestionAffix a => Affixed(clause, a, finite),
-        QuestionInversion => Inverted(clause, finite),
-        QuestionIntonation => clause,
+            PolarQuestionMarking.ByParticle p => [.. clause.Take(1), Word.Marker(p.Marker, Lean.Back), .. clause.Skip(1)],
+        PolarQuestionMarking.ByAffix a => Affixed(clause, a, finite),
+        PolarQuestionMarking.ByInversion => Inverted(clause, finite),
+        PolarQuestionMarking.ByIntonation => clause,
     };
 
-    private static IReadOnlyList<Word> Affixed(IReadOnlyList<Word> clause, QuestionAffix affix, Root? finite)
+    private static IReadOnlyList<Word> Affixed(IReadOnlyList<Word> clause, PolarQuestionMarking.ByAffix affix, Root? finite)
     {
         List<Word> words = [.. clause];
         var at = words.FindLastIndex(w => w.Root is { } r && r == finite);
@@ -1981,7 +1981,7 @@ public static class Syntax
     {
         var (layers, outermost) = Layers(speech, operators, verb.Layers);
         var (said, inflected) = speech.Language.Aspects.Inflection(tense, outermost);
-        return new VerbComplex(verb.Verb, [.. layers, .. RegisterLayers(speech)], new Finite(said, inflected, subject));
+        return new VerbComplex(verb.Verb, [.. layers, .. RegisterLayers(speech)], new Finiteness.Finite(said, inflected, subject));
     }
 
     /*
@@ -2087,7 +2087,7 @@ public static class Syntax
                     Add(new VerbMarker(f, Reach.Root));
                     outermost.Add(aspect);
                     break;
-                case AspectAuxiliary a:
+                case AspectMarking.Auxiliary a:
                     Add(new Auxiliary(speech.Language.AuxiliaryVerb(a, aspect), a.BeforeVerb ? Side.Before : Side.After));
                     outermost.Add(Viewpoint.Imperfective);
                     break;
@@ -2104,7 +2104,7 @@ public static class Syntax
                     Add(ModalLayer(speech.Language.Modals.Markers[modality]));
                     break;
                 case EpistemicModality modality:
-                    Add(speech.Language.Modals.Markers[modality].Value is ModalVerb
+                    Add(speech.Language.Modals.Markers[modality].Value is ModalMarking.Verb
                         ? throw new ArgumentException("An epistemic modal verb is said impersonally, over its clause.", nameof(operators))
                         : ModalLayer(speech.Language.Modals.Markers[modality]));
                     break;
@@ -2131,7 +2131,7 @@ public static class Syntax
     //a modal as a layer of the verb: a verb of its own, an affix next to the root or a particle beside the verb
     private static VerbLayer ModalLayer(ModalMarking marking) => marking switch
     {
-        ModalVerb m => new Auxiliary(m.Verb, m.BeforeVerb ? Side.Before : Side.After),
+        ModalMarking.Verb m => new Auxiliary(m.Word, m.BeforeVerb ? Side.Before : Side.After),
         Bound m => new VerbMarker(m, Reach.Root),
         Free m => new VerbMarker(m, Reach.Edge),
     };
@@ -2182,7 +2182,7 @@ public static class Syntax
     {
         Bound b => new VerbMarker(b, Reach.Root),
         Free f => new VerbMarker(f, Reach.Root),
-        AspectAuxiliary => throw new ArgumentException("A phase isn't marked by an auxiliary.", nameof(phase)),
+        AspectMarking.Auxiliary => throw new ArgumentException("A phase isn't marked by an auxiliary.", nameof(phase)),
     };
 
     //a negation's markers go outside the verb's other affixes, and its words outside its other words
@@ -2203,7 +2203,7 @@ public static class Syntax
         var at = layers.ToList().FindLastIndex(l => l.Value is Auxiliary);
         if (at >= 0 && layers[at].Value is Auxiliary auxiliary)
         {
-            var inside = Linearized(speech, complex with { Layers = [.. layers.Take(at)], Finiteness = new Bare() });
+            var inside = Linearized(speech, complex with { Layers = [.. layers.Take(at)], Finiteness = new Finiteness.Bare() });
             var outside = Linearized(speech, new VerbComplex(auxiliary.Verb, [.. layers.Skip(at + 1)], complex.Finiteness));
             return auxiliary.Side == Side.Before ? [.. outside, .. inside] : [.. inside, .. outside];
         }
@@ -2223,10 +2223,10 @@ public static class Syntax
     //a verb's own words, inflected as its finiteness says, before any of its markers
     private static IReadOnlyList<Word> Inflected(Speech speech, Lexeme verb, Finiteness finiteness) => finiteness switch
     {
-        Finite f => Verb(speech, verb, f.Tense, f.Viewpoint, f.Subject),
-        Imperative i => speech.Language.Commands.Imperative(verb, i.Marker),
-        Nominalized n => AsNoun(speech, verb, n.Case),
-        Bare => [new Word([verb.Root])],
+        Finiteness.Finite f => Verb(speech, verb, f.Tense, f.Viewpoint, f.Subject),
+        Finiteness.Imperative i => speech.Language.Commands.Imperative(verb, i.Marker),
+        Finiteness.Nominalized n => AsNoun(speech, verb, n.Case),
+        Finiteness.Bare => [new Word([verb.Root])],
     };
 
     //the verb agrees with its subject
@@ -2265,7 +2265,7 @@ public static class Syntax
       though its noun stays singular
      */
     private static (Person Person, Number Number) Honorified(Speech speech, Argument argument, (Person Person, Number Number) agreement) =>
-        agreement.Person == Person.Third && speech.Language.Politeness.Honoring.Verb.Value is HonorificPlural && Honored(speech, argument)
+        agreement.Person == Person.Third && speech.Language.Politeness.Honoring.Verb.Value is SubjectHonorific.Plural && Honored(speech, argument)
             ? (Person.Third, Number.Plural)
             : agreement;
 
@@ -2343,12 +2343,12 @@ public static class Syntax
         pronoun.Person == Person.Second ? speech.Language.Politeness.For(speech.Hearer) : null;
 
     //the honored 'he', 'she' or 'they' a third person is, said of someone the language honors, or null for the plain one
-    private static HonoredThird? HonoredFor(Speech speech, Pronoun pronoun) =>
-        pronoun.Value is ThirdPerson third && Honors(speech, third.Regard) && speech.Language.Politeness.Honoring.Pronoun.Value is HonoredThird honored ? honored : null;
+    private static HonoredThirds.Honored? HonoredFor(Speech speech, Pronoun pronoun) =>
+        pronoun.Value is ThirdPerson third && Honors(speech, third.Regard) && speech.Language.Politeness.Honoring.Pronoun.Value is HonoredThirds.Honored honored ? honored : null;
 
     //the humble 'I' a first person is, said to a hearer the language honors, or null for the plain one. An
     //inclusive 'we' is never humble, since it includes the hearer, as Korean jeohui is only exclusive
-    private static HumbleI? HumbleFor(Speech speech, Pronoun pronoun) =>
+    private static HumbleIs.Humble? HumbleFor(Speech speech, Pronoun pronoun) =>
         pronoun.Value is FirstPerson first && first.Clusivity != Clusivity.Inclusive ? speech.Language.Politeness.HumbleFor(speech.Hearer) : null;
 
     /*
@@ -2495,7 +2495,7 @@ public static class Syntax
     private static IReadOnlyList<Word> Honorific(Speech speech, NounPhrase phrase, Lexeme noun, IReadOnlyList<Word> words)
     {
         var marker = speech.Language.Politeness.Honoring.Noun;
-        if (marker.Value is NoNounHonorific || !Honors(speech, phrase.Regard))
+        if (marker.Value is NounHonorific.None || !Honors(speech, phrase.Regard))
         {
             return words;
         }
@@ -2503,9 +2503,9 @@ public static class Syntax
         return marker switch
         {
             Bound bound => [.. words.Take(at), bound.On(words[at], Reach.Root), .. words.Skip(at + 1)],
-            HonorificTitle { Side: Side.Before } title => [.. words.Take(at), Word.Marker(title.Particle, Lean.Forward), .. words.Skip(at)],
-            HonorificTitle title => [.. words.Take(at + 1), Word.Marker(title.Particle, Lean.Back), .. words.Skip(at + 1)],
-            NoNounHonorific => words,
+            NounHonorific.Title { Side: Side.Before } title => [.. words.Take(at), Word.Marker(title.Particle, Lean.Forward), .. words.Skip(at)],
+            NounHonorific.Title title => [.. words.Take(at + 1), Word.Marker(title.Particle, Lean.Back), .. words.Skip(at + 1)],
+            NounHonorific.None => words,
         };
     }
 
@@ -2527,9 +2527,9 @@ public static class Syntax
         }
         return indefinites.SourceOf(pronoun.Kind) switch
         {
-            SpecialIndefinites special => Declined(nouns, special.Words[(pronoun.Series, pronoun.Kind)], features),
-            InterrogativeIndefinites interrogative => Marked(interrogative.Markers[pronoun.Series]),
-            GenericNounIndefinites => Modified(speech, pronoun.AsNoun, features),
+            IndefiniteSource.Special special => Declined(nouns, special.Words[(pronoun.Series, pronoun.Kind)], features),
+            IndefiniteSource.Interrogative interrogative => Marked(interrogative.Markers[pronoun.Series]),
+            IndefiniteSource.GenericNoun => Modified(speech, pronoun.AsNoun, features),
         };
     }
 
@@ -2563,8 +2563,8 @@ public static class Syntax
         return (coordination.Conjunction, conjunctions.NounAnd.Value) switch
         {
             (Conjunction.Or, _) => Join(parts, conjunctions.Or),
-            (Conjunction.And, AndWith) => [.. parts[0], .. coordination.Items.Skip(1).SelectMany(item => Marked(speech, item, Role.Companion))],
-            (Conjunction.And, AndWord and) => Join(parts, and.Word),
+            (Conjunction.And, NounAnd.With) => [.. parts[0], .. coordination.Items.Skip(1).SelectMany(item => Marked(speech, item, Role.Companion))],
+            (Conjunction.And, NounAnd.Own and) => Join(parts, and.Word),
             (Conjunction.And, _) => Join(parts, null),
             _ => throw new ArgumentException("Only 'and' and 'or' join noun phrases.", nameof(coordination)),
         };

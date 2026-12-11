@@ -203,7 +203,7 @@ public static class SpecRules
         SpecRule.On(Settings.SyllableStage, spec => new[] { (Settings.Declensions, Settings.DeclensionBasis), (Settings.Conjugations, Settings.ConjugationBasis) }
             .Any(classes => spec.Allowed(classes.Item2) is [InflectionClassBasis.Shape] && spec.Allowed(classes.Item1) is [3])
             ? [new Condition<SyllableShape>(Settings.SyllableStage, "Three classes by shape need a syllable template with a coda, so that a root can end in a consonant.",
-                (shape, _) => ClassesByShape.Most(shape.Template) == 3, null)]
+                (shape, _) => InflectionClasses.ByShape.Most(shape.Template) == 3, null)]
             : []),
         new SpecRule.Narrowing("More than one conjugation needs something for verbs to inflect for: tense, aspect or agreement.", NarrowConjugationsToCategories),
         new SpecRule.Narrowing("More than one declension needs something for nouns to inflect for: number or a case.", NarrowDeclensionsToCategories),
@@ -425,7 +425,7 @@ public static class SpecRules
     private static LanguageSpec? NarrowShapeClassesToCodas(LanguageSpec spec) =>
         new[] { (Settings.Declensions, Settings.DeclensionBasis), (Settings.Conjugations, Settings.ConjugationBasis) }.Aggregate((LanguageSpec?)spec, (narrowed, classes) =>
             narrowed is null || narrowed.Allowed(classes.Item2) is not [InflectionClassBasis.Shape] ? narrowed
-            : ((SpecRule.Narrowing)SpecRule.Together(Settings.SyllableTemplate, classes.Item1, (template, count) => count <= ClassesByShape.Most(template), "")).Narrow(narrowed));
+            : ((SpecRule.Narrowing)SpecRule.Together(Settings.SyllableTemplate, classes.Item1, (template, count) => count <= InflectionClasses.ByShape.Most(template), "")).Narrow(narrowed));
 
     private static int GenderCount(NounGenders genders) => genders switch
     {

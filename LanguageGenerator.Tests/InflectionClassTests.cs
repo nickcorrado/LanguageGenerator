@@ -26,7 +26,7 @@ public class InflectionClassTests
                 new(new(2), [Number.Plural], Suffix([Consonant.n, Vowel.o], Number.Plural), []),
             ],
         };
-        return new Paradigm { PartOfSpeech = PartOfSpeech.Noun, Categories = [NumberCategory], Slots = [slot], Classes = new LexicalClasses(2, 0), StemSpace = StemSpace.Plain };
+        return new Paradigm { PartOfSpeech = PartOfSpeech.Noun, Categories = [NumberCategory], Slots = [slot], Classes = new InflectionClasses.Lexical(2, 0), StemSpace = StemSpace.Plain };
     }
 
     private static string Segmented(IReadOnlyList<Word> words) => string.Join(" ", words.Select(w => w.Segmented(Orthography.Ipa)));
@@ -61,20 +61,20 @@ public class InflectionClassTests
     [MemberData(nameof(Endings))]
     public void ClassesByShape_FollowTheSoundAStemEndsIn(int count, Phoneme final, int expected)
     {
-        Assert.Equal(new InflectionClass(expected), new ClassesByShape(count).Of(final));
+        Assert.Equal(new InflectionClass(expected), new InflectionClasses.ByShape(count).Of(final));
     }
 
     //a derivational affix fixes the class of what it makes, even one before the root, as a prefix is
     [Fact]
     public void Of_ADerivedStem_FollowsItsOutermostDerivation()
     {
-        InflectionClasses byShape = new ClassesByShape(3);
+        InflectionClasses byShape = new InflectionClasses.ByShape(3);
         Stem sitter = new([AgentPrefix, Sit]), hunter = new([AgentPrefix, Hunt]);
 
-        Assert.Equal(new ClassesByShape(3).Of(Vowel.a), byShape.Of(sitter, null));
+        Assert.Equal(new InflectionClasses.ByShape(3).Of(Vowel.a), byShape.Of(sitter, null));
         Assert.All(Enumerable.Range(0, 40), seed =>
         {
-            InflectionClasses classes = new LexicalClasses(5, seed);
+            InflectionClasses classes = new InflectionClasses.Lexical(5, seed);
             Assert.Equal(classes.Of(sitter, null), classes.Of(hunter, null));
         });
     }
@@ -85,7 +85,7 @@ public class InflectionClassTests
         var tower = new Root([Consonant.t, Vowel.a, Consonant.w, Vowel.ə, Consonant.r], "tower", null, false, false);
         Assert.All(Enumerable.Range(0, 40), seed =>
         {
-            InflectionClasses classes = new LexicalClasses(5, seed);
+            InflectionClasses classes = new InflectionClasses.Lexical(5, seed);
             Assert.Equal(classes.Of(new Stem([tower]), null), classes.Of(new Stem([new Modifier(Sit), tower]), null));
             Assert.Equal(classes.Of(new Stem([tower]), null), classes.Of(new Stem([tower, new Modifier(Hunt)]), null));
         });
@@ -119,7 +119,7 @@ public class InflectionClassTests
     [Fact]
     public void Generate_Pronouns_HaveOneClass()
     {
-        Assert.All(GeneratedLanguages.Sample, l => Assert.IsType<OneClass>(l.Pronouns.Paradigm.Classes.Value));
+        Assert.All(GeneratedLanguages.Sample, l => Assert.IsType<InflectionClasses.One>(l.Pronouns.Paradigm.Classes.Value));
     }
 
     public static TheoryData<int, InflectionClassBasis> Declensions => new()
@@ -168,7 +168,7 @@ public class InflectionClassTests
             .Where(a => a.Grammemes.Any(g => g is Number or Case or Localization)).Select(a => string.Concat(a.Form.Select(p => p.IpaSymbol)));
         Assert.All(Enumerable.Range(0, 10).Select(seed => Generator.Generate(seed, spec)), language =>
         {
-            var byGender = Assert.IsType<ClassesByGender>(language.Paradigms.Nouns.Classes.Value);
+            var byGender = Assert.IsType<InflectionClasses.ByGender>(language.Paradigms.Nouns.Classes.Value);
             foreach (var noun in new[] { "dog", "woman", "man", "stone" })
             {
                 Assert.Equal(byGender.Classes[language.GenderOf(noun)!], language.DeclensionOf(noun));
