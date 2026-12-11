@@ -286,9 +286,10 @@ Anything else that goes with a noun goes in parentheses, noun first:
 | A possessor with its own | `subject:(son possessor:(sister possessor:1SG))` | 'my sister's son' |
 | A relative clause | `object:(net.DEF relative:[mend.PST  subject:3SG.F  object:_])` | 'the net she was mending' (see [Relative clauses](#relative-clauses)) |
 | A quantifier | `subject:(traveler.PL few)` | 'few travelers' (see [Quantifiers and indefinites](#quantifiers-and-indefinites)) |
+| A part of it | `subject:(man.PL.DEF part:most)` | 'most of the men' (see [Quantifiers and indefinites](#quantifiers-and-indefinites)) |
 | How the speaker regards them | `subject:(king.DEF standing:above.distant)` | 'the king', said by someone below him who doesn't know him (see [`hearer:`](#roles)) |
 
-A number makes the noun dual for two and paucal for a few, unless it says otherwise.
+A number gives the noun its number, singular for one, dual for two, paucal for a few and plural for more, each falling back on the nearest number a language has, so a number gloss beside it can't say another: 'two roots' is `(root 2)`, not `(root.PL 2)`. A possessed noun is definite, with `DEF` or without it, so 'the king's house' takes no article, and `NDF` makes it indefinite, as in `(house.NDF possessor:king)` for 'a house of the king's'.
 
 ### Names
 
@@ -319,24 +320,30 @@ A definite article is the demonstrative in 69 of the 620 languages WALS 37A coun
 
 ## Quantifiers and indefinites
 
-A quantifier is a word in its noun's parentheses: `all`, `every`, `some`, `many`, `few`, `most` or `no`, with `every` for 'each' too. An indefinite pronoun fills a role as a noun does: `someone`, `something`, `nobody`, `nothing`, `everyone` and `everything`. `somewhere`, `nowhere` and `everywhere` go in `location:`, `goal:` and `source:` instead, as `here` does, and `sometime`, `never` and `always` in `time:`, as `when` does.
+A quantifier is a word in its noun's parentheses: `every`, `some`, `many`, `few` or `no`, with `every` for 'each' too. A part of something is `part:` after its noun or pronoun, a number or a quantifier, as `part:3` or `part:most`, and everything else in the parentheses is the whole it's a part of, as the [noun phrase model](noun-phrase-model.md#the-partitive) lays out: 'all the dogs' is all of the dogs, and 'all dogs' all of dogs in general. `all` and `most` are always a part. An indefinite pronoun fills a role as a noun does: `someone`, `something`, `nobody`, `nothing`, `everyone` and `everything`. `somewhere`, `nowhere` and `everywhere` go in `location:`, `goal:` and `source:` instead, as `here` does, and `sometime`, `never` and `always` in `time:`, as `when` does.
 
 | Written | Means |
 | --- | --- |
 | `come  subject:(traveler.PL few)` | 'few travelers come' |
+| `come.PST  subject:(traveler.PL.DEF many)` | 'the many travelers came' |
+| `bark  subject:(dog.PL some)` | 'some dogs bark' |
 | `carry.PASS  subject:(light every)` | 'each light is carried' |
-| `be  subject:3SG.F  adjective:tall.CMPR  standard:(man.PL.DEF most)` | 'she is taller than most of the men' |
-| `sleep  subject:(dog.PL.DEF all 3)` | 'all three dogs sleep' |
 | `come.PST  subject:(traveler no)` | 'no traveler came' |
+| `be  subject:3SG.F  adjective:tall.CMPR  standard:(man.PL.DEF part:most)` | 'she is taller than most of the men' |
+| `sleep  subject:(dog.DEF 3 part:all)` | 'all three dogs sleep' |
+| `sleep  subject:(dog.PL.DEF part:3)` | 'three of the dogs sleep' |
+| `sleep  subject:(dog.PL.DEF part:every)` | 'each of the dogs sleeps' |
+| `bark  subject:(dog.PL part:all)` | 'all dogs bark' |
+| `smile.PROG  subject:(3PL part:all)` | 'they are all smiling' |
 | `see.PST  subject:1SG  object:something` | 'I saw something' |
 | `return  subject:(nobody relative:[go  subject:_  goal.in:forest.DEF])` | 'nobody who goes into the forest comes back' |
 | `bark  subject:dog.NDF  location:somewhere` | 'a dog barks somewhere' |
 | `want.PST  subject:3SG.N  object:price.NDF  time:always` | 'it has always wanted a price' |
 | `come.PST  subject:2SG  time:never` | 'you never came' |
 
-A quantifier never goes with `NDF`, and `every` and `no` go with neither `DEF` nor a demonstrative. Only `all` goes with a number. An indefinite pronoun takes no glosses, and nothing in parentheses but a relative clause. English *anyone*, *anything*, *anywhere* and *ever* are `nobody`, `nothing`, `nowhere` and `never` in a negated clause, and `someone`, `something`, `somewhere` and `sometime` in a question. A clause with `nobody`, `nothing`, `nowhere`, `never` or `no` takes no `NEG`: the language adds negation itself where it needs it.
+`some`, `no` and `every` take the article's place, so they go with neither `NDF`, `DEF` nor a demonstrative, nor with a number, `many` or `few`; on a definite noun or a pronoun, they're a part, written `part:`. `every` is one at a time, so its noun is singular. `NDF` is 'a', one thing, so 'some dogs' is `(dog.PL some)`, not `dog.PL.NDF`. A part agrees as its whole does, except that `part:every` agrees as one and a number as that many, as 'one of the dogs is' does. An indefinite pronoun takes no glosses, and nothing in parentheses but a relative clause. English *anyone*, *anything*, *anywhere* and *ever* are `nobody`, `nothing`, `nowhere` and `never` in a negated clause, and `someone`, `something`, `somewhere` and `sometime` in a question. A clause with `nobody`, `nothing`, `nowhere`, `never` or `no` takes no `NEG`: the language adds negation itself where it needs it.
 
-A quantifier is a word, which goes outside the numeral, before or after the noun, and doesn't agree. It goes on the side numerals do in most languages, as Greenberg and Dryer find, but nobody counts it, so the odds are a guess. The word for 'many' is the numerals' word for it, where they have one.
+A quantifier is a word, which goes outside the numeral, before or after the noun, and doesn't agree. A part's word goes outside that, and outside a pronoun or a demonstrative that's its whole, on the same side. It goes on the side numerals do in most languages, as Greenberg and Dryer find, but nobody counts it, so the odds are a guess. The word for 'many' is the numerals' word for it, where they have one.
 
 Indefinite pronouns follow WALS 46A. Most languages make them from their question words, as Japanese *dare-ka* 'who-INDF' is 'someone' and *dare-mo* 'who-UNIV' 'everyone', with a marker for each series, glossed `INDF`, `NEG` or `UNIV`, which goes on the question word as a word or an affix inside its case. Many make them from nouns for 'person', 'thing', 'place' and 'time' with the quantifier, as English *some-body* and *no-thing* do. A few have words of their own, glossed `someone`, `nothing` and so on. In some, 'someone' is made one way and 'something' the other, as in Semelai and Maori, and a place or a time goes as a thing does. Each inflects as a singular noun in its role's case.
 

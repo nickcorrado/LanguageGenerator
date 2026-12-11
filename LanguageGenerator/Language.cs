@@ -217,7 +217,7 @@ public record Language
     public string Name => Orthography.Capitalized(Endonym.Spell(Orthography));
 
     /// <summary>The word Name spells, for its gloss, said with the clitics its phrase leans on it, and to no one in particular.</summary>
-    public RenderedWord Endonym => Phonology.RealizePhrase(Syntax.Cited(this, new General(), new NounPhrase(new Noun(PersonMeaning, Number.Plural, [], null, null, null, null, null), null, new Unregarded())))
+    public RenderedWord Endonym => Phonology.RealizePhrase(Syntax.Cited(this, new General(), new NounPhrase(new Noun(PersonMeaning, [], null, new Determination.Bare(Number.Plural), null), null, new Unregarded())))
         .SelectMany(g => g.Words.Select(w => new RenderedWord(g, w))).First(w => w.Word.Root is not null);
 
     /// <summary>

@@ -771,7 +771,7 @@ public static class Syntax
                 Reciprocal.LikeReflexive => middle,
                 Reciprocal.Own => null,
             },
-            NounPhrase or Pronoun or DemonstrativePronoun or Coordination or QuestionWord or DemonstrativePlace or Complement or Quotation or Gap or RelativeWord or Shared or Impersonal
+            NounPhrase or Pronoun or DemonstrativePronoun or Argument.Partitive or Coordination or QuestionWord or DemonstrativePlace or Complement or Quotation or Gap or RelativeWord or Shared or Impersonal
                 or Promoted or ReflexivePronoun or Unspecified => null,
         };
     }
@@ -791,7 +791,7 @@ public static class Syntax
             Reciprocal.LikeReflexive or Reciprocal.Affix => ReflexiveFor(speech, bound),
         },
         Coordination coordination => coordination with { Items = [.. coordination.Items.Select(i => ReflexiveFor(speech, i, bound))] },
-        NounPhrase or Pronoun or DemonstrativePronoun or QuestionWord or DemonstrativePlace or Complement or Quotation or Gap or RelativeWord or Shared or Impersonal or Promoted
+        NounPhrase or Pronoun or DemonstrativePronoun or Argument.Partitive or QuestionWord or DemonstrativePlace or Complement or Quotation or Gap or RelativeWord or Shared or Impersonal or Promoted
             or ReflexivePronoun or Unspecified => argument,
     };
 
@@ -804,7 +804,10 @@ public static class Syntax
         Reflexive.Plain => Pronominal(speech, bound),
     };
 
-    private static Argument Own(string noun, Argument? possessor) => new NounPhrase(new Noun(noun, Number.Singular, [], null, null, null, null, possessor), null, new Unregarded());
+    private static Argument Own(string noun, Argument? possessor) => new NounPhrase(new Noun(noun, [], null, One(possessor), possessor), null, new Unregarded());
+
+    //one of something, definite where it has a possessor, as a possessed noun is
+    private static Determination One(Argument? possessor) => possessor is null ? new Determination.Bare(Number.Singular) : new Determination.Definite(null, Number.Singular);
 
     /*
       a verb with its object unsaid, as an antipassive where the language has one, as Chukchi ine-
@@ -1027,6 +1030,7 @@ public static class Syntax
         NounPhrase phrase => phrase.Regard,
         Pronoun { Value: ThirdPerson third } => third.Regard,
         ReflexivePronoun reflexive => RegardOf(reflexive.Pronoun),
+        Argument.Partitive partitive => RegardOf(partitive.Whole.Argument),
         Gap { Head: { } head } => head.Regard,
         RelativeWord word => word.Head.Regard,
         Coordination c when c.Items.Select(RegardOf).Distinct().Count() == 1 => RegardOf(c.Items[0]),
@@ -1327,7 +1331,7 @@ public static class Syntax
         switch (marker.Value)
         {
             case RelationalNoun noun:
-                return Marked(speech, new NounPhrase(new Noun(noun.Meaning, Number.Singular, [], null, null, null, null, place), null, new Unregarded()), role);
+                return Marked(speech, new NounPhrase(new Noun(noun.Meaning, [], null, One(place), place), null, new Unregarded()), role);
             case SpatialAdposition adposition:
             {
                 var @case = (path.Adposition is null ? path.Case : adposition.Governs) ?? Citation(speech);
@@ -2248,7 +2252,7 @@ public static class Syntax
     //the number a noun takes: its own, unless a numeral leaves it singular, as in Turkish üç kurt
     //'three wolf'
     private static Number NumberOf(Speech speech, Noun noun) =>
-        noun.Count is not null && speech.Language.Numerals.NounStaysSingular ? Number.Singular : noun.Number;
+        noun.Determination.Amount is { Value: Cardinal } && speech.Language.Numerals.NounStaysSingular ? Number.Singular : noun.Number;
 
     /*
       what a verb or adjective agrees with: a noun is third person, in the number of its word, so
@@ -2281,6 +2285,10 @@ public static class Syntax
         Pronoun p => (p.Person, p.Number),
         ReflexivePronoun reflexive => Unhonored(speech, reflexive.Pronoun),
         DemonstrativePronoun d => (Person.Third, d.Number),
+        //a part agrees as its whole does, but each of it as one, as 'each of the dogs is' does, and a count of it as that many
+        Argument.Partitive { Portion.Value: Portion.Every } p => (AgreementOf(speech, p.Whole.Argument).Person, Number.Singular),
+        Argument.Partitive { Portion.Value: Cardinal cardinal } p => (AgreementOf(speech, p.Whole.Argument).Person, cardinal.Number),
+        Argument.Partitive p => AgreementOf(speech, p.Whole.Argument),
         QuestionWord or DemonstrativePlace => (Person.Third, Number.Singular),
         //a gap or relative pronoun agrees as its noun does, as in 'the dogs that sleep'
         Gap { Head: { } head } => AgreementOf(speech, head),
@@ -2316,6 +2324,7 @@ public static class Syntax
         Pronoun p when PoliteFor(speech, p) is { Gender: { } g } && speech.Language.Genders.Values.Contains(g) => g,
         Pronoun { Gender: { } g } when speech.Language.Genders.Values.Contains(g) => g,
         ReflexivePronoun reflexive => GenderOf(speech, reflexive.Pronoun),
+        Argument.Partitive partitive => GenderOf(speech, partitive.Whole.Argument),
         Gap { Head: { } head } => GenderOf(speech, head),
         RelativeWord word => GenderOf(speech, word.Head),
         Coordination { Conjunction: Conjunction.Or } c => GenderOf(speech, c.Items[^1]),
@@ -2365,6 +2374,7 @@ public static class Syntax
         Pronoun { Value: SecondPerson } => speech.Hearer.Value is Particular particular && speech.Language.Politeness.Honors(particular.Standing),
         Pronoun { Value: FirstPerson } => false,
         ReflexivePronoun reflexive => Honored(speech, reflexive.Pronoun),
+        Argument.Partitive partitive => Honored(speech, partitive.Whole.Argument),
         Gap { Head: { } head } => Honored(speech, head),
         Gap => false,
         RelativeWord word => Honored(speech, word.Head),
@@ -2437,13 +2447,14 @@ public static class Syntax
         {
             NounPhrase compares when ComparedByClause(speech, compares) is var (relative, denial) =>
                 [.. Inflect(speech, relative, @case, localization), .. denial is { } denied ? Words(speech, denied).Words : []],
-            NounPhrase phrase => Relativized(speech, phrase, phrase.Head switch
-            {
-                IndefinitePronoun pronoun => Indefinite(speech, pronoun, @case, localization),
-                Noun noun => Possessed(speech, noun, Determined(speech, noun, Honorific(speech, phrase, LexemeOf(speech, noun), Compounded(speech, noun, Modified(speech, noun, Features(nouns, [NumberOf(speech, noun), @case, localization])))))),
-                //a name is one particular person or place, so it's singular, and takes no article
-                Name name when LexemeOf(speech, name) is var said => Honorific(speech, phrase, said, nouns.Inflect(said, nouns.ClassOf(said.Stem, speech.Language.GenderOf(name)), Features(nouns, [Number.Singular, @case, localization]))),
-            }),
+            NounPhrase phrase => Phrase(speech, phrase, null, @case, localization),
+            //a portion of a noun phrase goes with its noun's quantifiers, and of anything else beside it
+            Argument.Partitive { Whole.Value: NounPhrase { Head.Value: Noun } compares } partitive when ComparedByClause(speech, compares) is var (relative, denial) =>
+                [.. Phrase(speech, relative, partitive.Portion, @case, localization), .. denial is { } denied ? Words(speech, denied).Words : []],
+            Argument.Partitive { Whole.Value: NounPhrase { Head.Value: Noun } phrase } partitive => Phrase(speech, phrase, partitive.Portion, @case, localization),
+            Argument.Partitive partitive => speech.Language.Indefinites.QuantifiersBeforeNoun
+                ? [.. PortionWords(speech, partitive.Portion), .. Inflect(speech, partitive.Whole.Argument, @case, localization)]
+                : [.. Inflect(speech, partitive.Whole.Argument, @case, localization), .. PortionWords(speech, partitive.Portion)],
             Pronoun pronoun => pronouns.Inflect(FormOf(speech, pronoun), InflectionClass.First, Features(pronouns, [@case, localization])),
             ReflexivePronoun reflexive => Adjoined(pronouns.Inflect(FormOf(speech, reflexive.Pronoun), InflectionClass.First, Features(pronouns, [@case, localization])), reflexive.Adjunct),
             //a demonstrative standing alone, or 'here' or 'there', inflects as a noun does
@@ -2459,6 +2470,20 @@ public static class Syntax
             Gap or Impersonal => [],
             RelativeWord word => Declined(nouns, word.Word, Features(nouns, [AgreementOf(speech, word.Head).Number, @case, localization])),
         };
+    }
+
+    //a noun phrase's words, with a partitive's portion if it's the whole of one
+    private static IReadOnlyList<Word> Phrase(Speech speech, NounPhrase phrase, Portion? portion, Case @case, Localization localization)
+    {
+        var nouns = speech.Language.Paradigms.Nouns;
+        return Relativized(speech, phrase, phrase.Head switch
+        {
+            IndefinitePronoun pronoun => Indefinite(speech, pronoun, @case, localization),
+            Noun noun => Possessed(speech, noun, Determined(speech, noun, Honorific(speech, phrase, LexemeOf(speech, noun),
+                Compounded(speech, noun, Modified(speech, noun, Features(nouns, [NumberOf(speech, noun), @case, localization]), portion))))),
+            //a name is one particular person or place, so it's singular, and takes no article
+            Name name when LexemeOf(speech, name) is var said => Honorific(speech, phrase, said, nouns.Inflect(said, nouns.ClassOf(said.Stem, speech.Language.GenderOf(name)), Features(nouns, [Number.Singular, @case, localization]))),
+        });
     }
 
     //a word inflected as a noun that has no gender of its own, as a demonstrative or a question word has none
@@ -2529,25 +2554,30 @@ public static class Syntax
         {
             IndefiniteSource.Special special => Declined(nouns, special.Words[(pronoun.Series, pronoun.Kind)], features),
             IndefiniteSource.Interrogative interrogative => Marked(interrogative.Markers[pronoun.Series]),
-            IndefiniteSource.GenericNoun => Modified(speech, pronoun.AsNoun, features),
+            IndefiniteSource.GenericNoun => Modified(speech, pronoun.AsNoun, features, null),
         };
     }
 
     /*
       a noun phrase's words with its article and demonstrative, agreeing with the noun's gender and
       with how many things there are. A demonstrative makes the phrase definite, so it takes the
-      definite article only where the language keeps one beside a demonstrative, outside the article
+      definite article only where the language keeps one beside a demonstrative, outside the article.
+      A possessor takes the article's place, as English's does, so 'my dog' has none. 'Some', 'no'
+      and 'every' take its place too, and Modified says them
      */
     private static IReadOnlyList<Word> Determined(Speech speech, Noun noun, IReadOnlyList<Word> words)
     {
         var lexeme = speech.Language.NounFor(noun.Meaning);
         var gender = speech.Language.GenderOf(noun.Meaning);
         IReadOnlyList<Word> Article(Definiteness? definiteness) => speech.Language.Articles.Apply(words, lexeme.Root, definiteness, noun.Number, gender);
-        return noun.Determiner switch
+        return noun.Determination switch
         {
-            null => Article(null),
-            Definiteness definiteness => Article(definiteness),
-            Distance distance => speech.Language.Demonstratives.Apply(Article(speech.Language.Articles.WithDemonstrative ? Definiteness.Definite : null), lexeme.Root, distance, noun.Number, gender),
+            Determination.Indefinite => Article(Definiteness.Indefinite),
+            Determination.Definite { Distance: { } distance } =>
+                speech.Language.Demonstratives.Apply(Article(speech.Language.Articles.WithDemonstrative ? Definiteness.Definite : null), lexeme.Root, distance, noun.Number, gender),
+            Determination.Definite when noun.Possessor.HasValue => Article(null),
+            Determination.Definite => Article(Definiteness.Definite),
+            Determination.Bare or Determination.Some or Determination.No or Determination.Every => Article(null),
         };
     }
 
@@ -2619,7 +2649,7 @@ public static class Syntax
         List<Word> compound = [.. words];
         var root = speech.Language.NounFor(noun.Meaning).Root;
         var at = compound.FindIndex(w => w.Realizes(root));
-        Argument modifier = new NounPhrase(new Noun(meaning, Number.Singular, [], null, null, null, null, null), null, new Unregarded());
+        Argument modifier = new NounPhrase(new Noun(meaning, [], null, new Determination.Bare(Number.Singular), null), null, new Unregarded());
         IReadOnlyList<Word> said;
         if (possession.Agreement is { } agreement)
         {
@@ -2637,6 +2667,41 @@ public static class Syntax
         return compound;
     }
 
+    //the quantifier word a determination says beside its noun: 'some', 'no' or 'every', or its amount's 'many' or 'few'
+    private static Quantifier? QuantifierOf(Determination determination) => determination switch
+    {
+        Determination.Some => Quantifier.Some,
+        Determination.No => Quantifier.No,
+        Determination.Every => Quantifier.Every,
+        Determination.Bare bare => QuantifierOf(bare.Amount),
+        Determination.Definite definite => QuantifierOf(definite.Amount),
+        Determination.Indefinite => null,
+    };
+
+    private static Quantifier? QuantifierOf(Amount amount) => amount switch
+    {
+        Many => Quantifier.Many,
+        Few => Quantifier.Few,
+        Number or Cardinal => null,
+    };
+
+    private static IReadOnlyList<Word> QuantifierWord(Speech speech, Quantifier quantifier) => [new Word([speech.Language.Indefinites.Quantifiers[quantifier].Root])];
+
+    private static IReadOnlyList<Word> Numeral(Speech speech, Cardinal cardinal) => [.. speech.Language.Numerals.Say(cardinal.Count).Select(n => new Word([n.Root]))];
+
+    //a partitive's portion: its numeral or its quantifier word, 'each' being every's
+    private static IReadOnlyList<Word> PortionWords(Speech speech, Portion portion) => portion switch
+    {
+        Cardinal cardinal => Numeral(speech, cardinal),
+        Many => QuantifierWord(speech, Quantifier.Many),
+        Few => QuantifierWord(speech, Quantifier.Few),
+        Portion.Some => QuantifierWord(speech, Quantifier.Some),
+        Portion.No => QuantifierWord(speech, Quantifier.No),
+        Portion.Every => QuantifierWord(speech, Quantifier.Every),
+        Portion.All => QuantifierWord(speech, Quantifier.All),
+        Portion.Most => QuantifierWord(speech, Quantifier.Most),
+    };
+
     /*
       the noun's words with its adjectives placed around it: after the noun in a language whose noun
       phrases are head-initial, before it in one whose are head-final, nearest the noun as
@@ -2645,14 +2710,26 @@ public static class Syntax
       wolves' is either three big wolf or wolf big three. An ordinal goes like the outermost
       adjective, inside the numeral, as in 'the first three big wolves', but never agrees, even where
       adjectives do. A quantifier goes outside the numeral, before or after as the language puts
-      quantifiers, as in 'all three wolves', and doesn't agree either. The noun's particles stay
-      outside it all
+      quantifiers, as in 'some wolves' and 'many wolves', and doesn't agree either. A partitive's
+      portion goes outside that, as in 'all three wolves' and 'most of the wolves'. The noun's
+      particles stay outside it all
      */
-    private static IReadOnlyList<Word> Modified(Speech speech, Noun noun, IReadOnlyList<Grammeme> features)
+    private static IReadOnlyList<Word> Modified(Speech speech, Noun noun, IReadOnlyList<Grammeme> features, Portion? portion)
     {
         var nounLexeme = speech.Language.NounFor(noun.Meaning);
         var inflected = speech.Language.Paradigms.Nouns.Inflect(nounLexeme, speech.Language.DeclensionOf(noun.Meaning), features);
-        if (noun.Adjectives.Count == 0 && noun.Count is null && noun.Ordinal is null && noun.Quantifier is null)
+        var amount = noun.Determination.Amount;
+        //innermost first: the determination's quantifier, then the portion
+        List<IReadOnlyList<Word>> quantifiers = [];
+        if (QuantifierOf(noun.Determination) is { } quantifier)
+        {
+            quantifiers.Add(QuantifierWord(speech, quantifier));
+        }
+        if (portion is { } part)
+        {
+            quantifiers.Add(PortionWords(speech, part));
+        }
+        if (noun.Adjectives.Count == 0 && amount is not { Value: Cardinal } && noun.Ordinal is null && quantifiers.Count == 0)
         {
             return inflected;
         }
@@ -2675,19 +2752,19 @@ public static class Syntax
         IReadOnlyList<Word> ordinal = noun.Ordinal is { } nth ? speech.Language.Numerals.SayOrdinal(nth) : [];
         List<Word> words = headFirst ? [head, .. adjectives, .. ordinal] : [.. ordinal, .. adjectives, head];
         var at = headFirst ? 0 : words.Count - 1;
-        if (noun.Count is { } count)
+        if (amount is { Value: Cardinal cardinal })
         {
-            var numerals = speech.Language.Numerals;
-            List<Word> numeral = [.. numerals.Say(count).Select(n => new Word([n.Root]))];
-            words = numerals.BeforeNoun ? [.. numeral, .. words] : [.. words, .. numeral];
-            at += numerals.BeforeNoun ? numeral.Count : 0;
+            var numeral = Numeral(speech, cardinal);
+            words = speech.Language.Numerals.BeforeNoun ? [.. numeral, .. words] : [.. words, .. numeral];
+            at += speech.Language.Numerals.BeforeNoun ? numeral.Count : 0;
         }
-        if (noun.Quantifier is { } quantifier)
+        if (quantifiers.Count > 0)
         {
-            var indefinites = speech.Language.Indefinites;
-            var word = new Word([indefinites.Quantifiers[quantifier].Root]);
-            words = indefinites.QuantifiersBeforeNoun ? [word, .. words] : [.. words, word];
-            at += indefinites.QuantifiersBeforeNoun ? 1 : 0;
+            //the outermost is said farthest from the noun, on whichever side
+            var before = speech.Language.Indefinites.QuantifiersBeforeNoun;
+            List<Word> said = [.. (before ? Enumerable.Reverse(quantifiers) : quantifiers).SelectMany(q => q)];
+            words = before ? [.. said, .. words] : [.. words, .. said];
+            at += before ? said.Count : 0;
         }
         if (agreement == AdjectiveAgreement.Phrasal)
         {

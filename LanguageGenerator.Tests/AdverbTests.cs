@@ -125,7 +125,7 @@ public class AdverbTests
             Sentence[] statements =
             [
                 DogIsBig.WithEvent(e => e with { Predicate = new Being(new Adjective("big", new Intensified()), new Plain()) }),
-                DogWalks.WithEvent(e => e with { Subject = new NounPhrase(new Noun("dog", Number.Singular, [new Adjective("big", new Intensified())], null, null, null, null, null), null, new Unregarded()) }),
+                DogWalks.WithEvent(e => e with { Subject = new NounPhrase(new Noun("dog", [new Adjective("big", new Intensified())], null, new Determination.Bare(Number.Singular), null), null, new Unregarded()) }),
                 DogWalks.WithEvent(e => e with { Adverbs = [new Manner(new Adjective("big", new Intensified()))] }),
                 Told(new Event(new Being(new Adjective("big", new Intensified()), new Plain()), (Pronoun)new SecondPerson(Number.Singular, null), [], []), false),
             ];
@@ -250,7 +250,7 @@ public class AdverbTests
         var clause = Assert.IsType<Clause>(Parsed("walk  subject:dog  when:now  manner:slow.INTS  time:night  often:again  duration:(year 3)  hearer:below.close").Value);
 
         ValueList<Adverbial> adverbs = [Now, new Manner(new Adjective("slow", new Intensified())), Again];
-        ValueList<Oblique> obliques = [new(Role.Time, BareNoun("night", Number.Singular), Configuration.At), new(Role.Duration, new NounPhrase(new Noun("year", Number.Paucal, [], 3, null, null, null, null), null, new Unregarded()), Configuration.At)];
+        ValueList<Oblique> obliques = [new(Role.Time, BareNoun("night", Number.Singular), Configuration.At), new(Role.Duration, new NounPhrase(new Noun("year", [], null, new Determination.Bare(new Cardinal(3)), null), null, new Unregarded()), Configuration.At)];
         Assert.Equal(adverbs, clause.Event.Adverbs);
         Assert.Equal(obliques, clause.Event.Obliques);
     }

@@ -27,7 +27,7 @@ public class SpatialTests
     {
         var clause = Assert.IsType<Clause>(Parsed($"walk.PST  subject:3SG.M  {written}:river.DEF  hearer:below.close").Value);
 
-        Assert.Equal(new Oblique(role, new NounPhrase(new Noun("river", Number.Singular, [], null, null, null, Definiteness.Definite, null), null, new Unregarded()), configuration), Assert.Single(clause.Event.Obliques));
+        Assert.Equal(new Oblique(role, new NounPhrase(new Noun("river", [], null, new Determination.Definite(null, Number.Singular), null), null, new Unregarded()), configuration), Assert.Single(clause.Event.Obliques));
     }
 
     [Fact]
@@ -35,7 +35,7 @@ public class SpatialTests
     {
         var clause = PredicateOf<Being>(Parsed("be  subject:key.DEF  location.under:table.DEF  hearer:below.close"));
 
-        Assert.Equal(new Oblique(Role.Location, new NounPhrase(new Noun("table", Number.Singular, [], null, null, null, Definiteness.Definite, null), null, new Unregarded()), Configuration.Under), clause.Attribute.Value);
+        Assert.Equal(new Oblique(Role.Location, new NounPhrase(new Noun("table", [], null, new Determination.Definite(null, Number.Singular), null), null, new Unregarded()), Configuration.Under), clause.Attribute.Value);
     }
 
     [Theory]

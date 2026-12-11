@@ -136,11 +136,19 @@ public static class GlossPrompt
               place inside a noun phrase, which is a relative clause:
               (man.PL.DEF relative:[be  subject:_  location:here]).
             - A quantifier is a word in its noun's phrase: {string.Join(", ", ClauseFile.QuantifierNames)}.
-              'Few travelers' is (traveler.PL few), not a number, 'each light' or 'every light'
-              (light every), 'most of the men' (man.PL.DEF most), 'all three dogs' (dog.PL.DEF all 3)
-              and 'no traveler' (traveler no). Every and no never take DEF, and none takes NDF.
-              'All' or 'each' with a pronoun, as in 'they are all smiling' or 'we all want', has no
-              gloss yet: leave it out.
+              'Few travelers' is (traveler.PL few), not a number, 'the many travelers'
+              (traveler.PL.DEF many), 'some dogs' (dog.PL some), 'some bread' (bread some), 'each
+              light' or 'every light' (light every), and 'no traveler' (traveler no). NDF is only
+              'a', one thing, so 'some dogs' is never dog.PL.NDF. Some, no and every take neither DEF
+              nor NDF, and none takes NDF.
+            - A part of something is part: after its noun or pronoun, with the rest of the phrase
+              being the whole it's a part of: 'most of the men' is (man.PL.DEF part:most), 'three of
+              the dogs' (dog.PL.DEF part:3), 'one of the wolves' (wolf.PL.DEF part:1), 'all three
+              dogs' (dog.DEF 3 part:all), 'each of the lights' (light.PL.DEF part:every), 'none of
+              the travelers' (traveler.PL.DEF part:no), and 'all dogs' or 'most dogs', of dogs in
+              general, (dog.PL part:all). With a pronoun, 'all of us' and 'we all' are (1PL part:all),
+              and a third person keeps the gender it would have alone, so 'they all sang', of the
+              women, has subject:(3PL.F part:all). All and most are always a part:.
             - someone, something, nobody, nothing, everyone and everything fill a role as a noun
               does, and can take a relative clause; somewhere, nowhere and everywhere go in location:,
               goal: or source:, as here does, and sometime, never and always go in time:, as in
@@ -223,7 +231,8 @@ public static class GlossPrompt
 
             A noun with adjectives goes in parentheses, noun
             first, as in object:(wolf.PL.DEF big gray). So does a number, in digits from 1 to {NumeralSystem.Largest}, as in
-            subject:(wolf 3 gray); it gives the noun its number, so leave that out. So does an
+            subject:(wolf 3 gray); it gives the noun its number, so leave that out: 'two roots' is
+            (root 2), not (root.PL 2). So does an
             ordinal, in digits with its English ending, as in object:(door.DEF 2nd) for 'the second door',
             and 'last' and 'next' are adjectives, not ordinals. So does a
             possessor, a noun or pronoun, as in object:(house possessor:king) for 'the king's house' or

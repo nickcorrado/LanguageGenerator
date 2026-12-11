@@ -28,7 +28,7 @@ public class CausativeTests
     private static IEnumerable<Language> Languages(Func<LanguageSpec, LanguageSpec> fix) =>
         Enumerable.Range(0, 8).Select(seed => Generator.Generate(seed, fix(LanguageSpec.Free)));
 
-    private static NounPhrase The(string noun) => new(new Noun(noun, Number.Singular, [], null, null, null, Definiteness.Definite, null), null, new Unregarded());
+    private static NounPhrase The(string noun) => new(new Noun(noun, [], null, new Determination.Definite(null, Number.Singular), null), null, new Unregarded());
 
     [Fact]
     public void Parse_Causative_IsCausingWhatItsVerbSaysWithTheCauseeAsItsSubject()
