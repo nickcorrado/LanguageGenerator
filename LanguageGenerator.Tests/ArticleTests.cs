@@ -33,25 +33,25 @@ public class ArticleTests
 
     [Fact]
     public void Apply_Suffix_GoesOutsideNumberInsideCase() =>
-        Assert.Equal("dog-PL-DEF-ACC", Glossed(new Articles(Plain(DefiniteAffix, ExponentPosition.Suffix), null, false, false)
+        Assert.Equal("dog-PL-DEF-ACC", Glossed(new Articles(new DefiniteArticle.Own(Plain(DefiniteAffix, ExponentPosition.Suffix), false), null)
             .Apply(DogsAccusative, Dog, Definiteness.Definite, Number.Plural, null)));
 
     [Fact]
     public void Apply_Prefix_GoesBeforeTheRoot() =>
-        Assert.Equal("DEF-dog-PL-ACC", Glossed(new Articles(Plain(DefiniteAffix, ExponentPosition.Prefix), null, false, false)
+        Assert.Equal("DEF-dog-PL-ACC", Glossed(new Articles(new DefiniteArticle.Own(Plain(DefiniteAffix, ExponentPosition.Prefix), false), null)
             .Apply(DogsAccusative, Dog, Definiteness.Definite, Number.Plural, null)));
 
     [Theory]
     [InlineData(ExponentPosition.PrecedingParticle, "DEF dog-PL-ACC")]
     [InlineData(ExponentPosition.FollowingParticle, "dog-PL-ACC DEF")]
     public void Apply_Word_GoesAtTheEdgeOfThePhrase(ExponentPosition position, string expected) =>
-        Assert.Equal(expected, Glossed(new Articles(Plain(DefiniteWord, position), null, false, false)
+        Assert.Equal(expected, Glossed(new Articles(new DefiniteArticle.Own(Plain(DefiniteWord, position), false), null)
             .Apply(DogsAccusative, Dog, Definiteness.Definite, Number.Plural, null)));
 
     [Fact]
     public void Apply_Indefinite_OnlyMarksOneThing()
     {
-        var articles = new Articles(null, Plain(IndefiniteWord, ExponentPosition.PrecedingParticle), false, false);
+        var articles = new Articles(null, Plain(IndefiniteWord, ExponentPosition.PrecedingParticle));
         IReadOnlyList<Word> dog = [new Word([Dog])];
 
         Assert.Equal("NDF dog", Glossed(articles.Apply(dog, Dog, Definiteness.Indefinite, Number.Singular, null)));
@@ -61,7 +61,7 @@ public class ArticleTests
     [Fact]
     public void Apply_BareOrMissingArticle_LeavesThePhrase()
     {
-        var definiteOnly = new Articles(Plain(DefiniteWord, ExponentPosition.PrecedingParticle), null, false, false);
+        var definiteOnly = new Articles(new DefiniteArticle.Own(Plain(DefiniteWord, ExponentPosition.PrecedingParticle), false), null);
 
         Assert.Same(DogsAccusative, definiteOnly.Apply(DogsAccusative, Dog, null, Number.Plural, null));
         Assert.Same(DogsAccusative, definiteOnly.Apply(DogsAccusative, Dog, Definiteness.Indefinite, Number.Singular, null));
@@ -77,7 +77,7 @@ public class ArticleTests
         var g = ClauseFile.ValuesOf<Gender>().Single(v => v.Name == gender);
         var n = ClauseFile.ValuesOf<Number>().Single(v => v.Name == number);
 
-        Assert.Equal(expected, Glossed(new Articles(Agreeing, null, false, false).Apply([new Word([Dog])], Dog, Definiteness.Definite, n, g)));
+        Assert.Equal(expected, Glossed(new Articles(new DefiniteArticle.Own(Agreeing, false), null).Apply([new Word([Dog])], Dog, Definiteness.Definite, n, g)));
     }
 
     [Fact]
@@ -107,7 +107,7 @@ public class ArticleTests
         var rand = new Random(1);
 
         var definites = Enumerable.Range(0, 1000)
-            .Select(_ => Generator.GenerateArticles(rand, language.MorphologicalProfile, language.Genders, language.Numerals, language.Demonstratives, language.Phonology).Definite)
+            .Select(_ => Generator.GenerateArticles(rand, language.MorphologicalProfile, language.Genders, language.Numerals, language.Demonstratives, language.Phonology).Definite?.Article)
             .OfType<Article>().ToList();
 
         Assert.All(definites, a => Assert.Equal((a.AgreesInGender ? language.Genders.Values.Count : 1) * (a.AgreesInNumber ? 2 : 1), a.Forms.Count));
@@ -129,19 +129,19 @@ public class ArticleTests
     [Fact]
     public void Generate_LanguagesWithoutGender_HaveArticlesThatDontAgreeInIt() =>
         Assert.All(GeneratedLanguages.Sample.Where(l => l.Genders.Values.Count == 0),
-            l => Assert.DoesNotContain(new[] { l.Articles.Definite, l.Articles.Indefinite }, a => a?.AgreesInGender == true));
+            l => Assert.DoesNotContain(new[] { l.Articles.Definite?.Article, l.Articles.Indefinite }, a => a?.AgreesInGender == true));
 
     [Fact]
     public void Generate_IsolatingLanguages_HaveNoArticleAffixes() =>
         Assert.All(GeneratedLanguages.Sample.Where(l => l.MorphologicalProfile.Fusion == Fusion.Isolating),
-            l => Assert.DoesNotContain(new[] { l.Articles.Definite, l.Articles.Indefinite }.OfType<Article>(), a => FirstForm(a).Value is Affix));
+            l => Assert.DoesNotContain(new[] { l.Articles.Definite?.Article, l.Articles.Indefinite }.OfType<Article>(), a => FirstForm(a).Value is Affix));
 
     //an article that's the demonstrative goes where the demonstrative does
     [Fact]
     public void Generate_ArticleWords_GoOnOneSide()
     {
-        Assert.All(GeneratedLanguages.Sample.Where(l => l.Articles is { Definite: { } d, Indefinite: { } i, DefiniteFromDemonstrative: false } && FirstForm(d).Value is Particle && FirstForm(i).Value is Particle),
-            l => Assert.Equal(l.Articles.Definite!.Position, l.Articles.Indefinite!.Position));
+        Assert.All(GeneratedLanguages.Sample.Where(l => l.Articles is { Definite.Value: DefiniteArticle.Own { Article: var d }, Indefinite: { } i } && FirstForm(d).Value is Particle && FirstForm(i).Value is Particle),
+            l => Assert.Equal(l.Articles.Definite?.Article.Position, l.Articles.Indefinite!.Position));
     }
 
     private static bool IsArticle(Morpheme m) => m.Value is Affix { Grammemes: [Definiteness, ..] } or Particle { Grammemes: [Definiteness, ..] };
@@ -149,13 +149,13 @@ public class ArticleTests
     [Fact]
     public void Realize_DefiniteArticleWord_IsOutsideTheAdjectivesAndNumeral()
     {
-        Assert.All(GeneratedLanguages.Sample.Where(l => l.Articles.Definite is { } d && FirstForm(d).Value is Particle), l =>
+        Assert.All(GeneratedLanguages.Sample.Where(l => l.Articles.Definite?.Article is { } d && FirstForm(d).Value is Particle), l =>
         {
             var sentence = Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("dog", [new("big", null)], null, new Determination.Definite(null, new Cardinal(2)), null), null, new Unregarded()), [], []), Tense.Past, Viewpoint.Perfective, false), "x");
             var article = sentence.Words.ToList().FindIndex(w => w.Word.Morphemes.Any(IsArticle));
             var others = new[] { IndexOf(sentence, "two"), IndexOf(sentence, "big"), IndexOf(sentence, "dog") };
 
-            Assert.True(l.Articles.Definite!.Position == ExponentPosition.PrecedingParticle ? article < others.Min() : article > others.Max());
+            Assert.True(l.Articles.Definite?.Article.Position == ExponentPosition.PrecedingParticle ? article < others.Min() : article > others.Max());
         });
     }
 
@@ -165,7 +165,7 @@ public class ArticleTests
         Assert.All(GeneratedLanguages.Sample.Where(l => l.Articles.Definite is not null), l =>
         {
             var sentence = Syntax.Realize(l, Hearers.Familiar, Declared(new Event(new Doing("sleep", null), new NounPhrase(new Noun("dog", [], null, new Determination.Definite(null, Number.Plural), null), null, new Unregarded()), [], []), Tense.Past, Viewpoint.Perfective, false), "x");
-            var expected = l.Articles.Definite!.For(l.GenderOf("dog"), Number.Plural);
+            var expected = l.Articles.Definite!.Value.Article.For(l.GenderOf("dog"), Number.Plural);
 
             Assert.Contains(expected, sentence.Words.SelectMany(w => w.Word.Morphemes));
         });

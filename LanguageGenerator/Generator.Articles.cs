@@ -10,8 +10,8 @@ public static partial class Generator
       before there were demonstratives draws a word or a demonstrative now, and the rest draw what
       they did
      */
-    private static readonly (DefiniteArticle Value, int Languages)[] DefiniteCounts =
-        [(DefiniteArticle.Word, 216), (DefiniteArticle.Demonstrative, 69), (DefiniteArticle.Affix, 92), (DefiniteArticle.None, 243)];
+    private static readonly (DefiniteArticleKind Value, int Languages)[] DefiniteCounts =
+        [(DefiniteArticleKind.Word, 216), (DefiniteArticleKind.Demonstrative, 69), (DefiniteArticleKind.Affix, 92), (DefiniteArticleKind.None, 243)];
 
     /*
       WALS 38A, of 534 languages: 102 with an indefinite word distinct from 'one', 112 that use 'one'
@@ -19,8 +19,8 @@ public static partial class Generator
       article, 193 of the 291 with one have an indefinite article too, and without, 45 of 243, the
       latter from 37A since 38A doesn't split them
      */
-    private static readonly (IndefiniteArticle Value, int Languages)[] IndefiniteCounts =
-        [(IndefiniteArticle.Word, 102), (IndefiniteArticle.One, 112), (IndefiniteArticle.Affix, 24)];
+    private static readonly (IndefiniteArticleKind Value, int Languages)[] IndefiniteCounts =
+        [(IndefiniteArticleKind.Word, 102), (IndefiniteArticleKind.One, 112), (IndefiniteArticleKind.Affix, 24)];
     private const double IndefiniteGivenDefinite = 193.0 / 291;
     private const double IndefiniteWithoutDefinite = 45.0 / 243;
 
@@ -54,8 +54,8 @@ public static partial class Generator
     public static Articles GenerateArticles(Random rand, MorphologicalProfile morphology, GenderSystem genders, NumeralSystem numerals, Demonstratives demonstratives, Phonology phonology)
     {
         var definiteType = Sampling.Categorical(rand, DefiniteCounts);
-        var hasIndefinite = rand.NextDouble() < (definiteType == DefiniteArticle.None ? IndefiniteWithoutDefinite : IndefiniteGivenDefinite);
-        var indefiniteType = hasIndefinite ? Sampling.Categorical(rand, IndefiniteCounts) : IndefiniteArticle.None;
+        var hasIndefinite = rand.NextDouble() < (definiteType == DefiniteArticleKind.None ? IndefiniteWithoutDefinite : IndefiniteGivenDefinite);
+        var indefiniteType = hasIndefinite ? Sampling.Categorical(rand, IndefiniteCounts) : IndefiniteArticleKind.None;
         var wordFirst = Sampling.Categorical(rand, ArticleBeforeNounCounts);
         var isolating = morphology.Fusion == Fusion.Isolating;
         var agreesInGender = genders.Values.Count > 0 && rand.NextDouble() < 0.8;
@@ -106,23 +106,32 @@ public static partial class Generator
             return new Article(demonstratives.Position, cells);
         }
 
-        var definite = definiteType switch
+        var definiteForms = definiteType switch
         {
-            DefiniteArticle.Word => Marker(false, Definiteness.Definite),
-            DefiniteArticle.Demonstrative => FromDemonstrative(),
-            DefiniteArticle.Affix => Marker(true, Definiteness.Definite),
-            _ => null,
+            DefiniteArticleKind.Word => Marker(false, Definiteness.Definite),
+            DefiniteArticleKind.Demonstrative => FromDemonstrative(),
+            DefiniteArticleKind.Affix => Marker(true, Definiteness.Definite),
+            DefiniteArticleKind.None => null,
+            _ => throw new ArgumentOutOfRangeException(nameof(definiteType), definiteType, null),
         };
         var indefinite = indefiniteType switch
         {
-            IndefiniteArticle.Word => Marker(false, Definiteness.Indefinite),
-            IndefiniteArticle.Affix => Marker(true, Definiteness.Indefinite),
-            IndefiniteArticle.One => new Article(numerals.BeforeNoun ? ExponentPosition.PrecedingParticle : ExponentPosition.FollowingParticle,
+            IndefiniteArticleKind.Word => Marker(false, Definiteness.Indefinite),
+            IndefiniteArticleKind.Affix => Marker(true, Definiteness.Indefinite),
+            IndefiniteArticleKind.One => new Article(numerals.BeforeNoun ? ExponentPosition.PrecedingParticle : ExponentPosition.FollowingParticle,
                 new Dictionary<(Gender?, Number?), Morpheme> { [(null, null)] = numerals.Words[1].Root }),
-            _ => null,
+            IndefiniteArticleKind.None => null,
+            _ => throw new ArgumentOutOfRangeException(nameof(indefiniteType), indefiniteType, null),
         };
-        //drawn last, so the forms above are what the seed drew before there were demonstratives
-        var withDemonstrative = rand.NextDouble() < ArticleWithDemonstrativeChance && definiteType is DefiniteArticle.Word or DefiniteArticle.Affix;
-        return new Articles(definite, indefinite, definiteType == DefiniteArticle.Demonstrative, withDemonstrative);
+        //drawn last, and whatever the article, so the forms above are what the seed drew before there were demonstratives
+        var withDemonstrative = rand.NextDouble() < ArticleWithDemonstrativeChance;
+        DefiniteArticle? definite = (definiteType, definiteForms) switch
+        {
+            (DefiniteArticleKind.Word or DefiniteArticleKind.Affix, { } own) => new DefiniteArticle.Own(own, withDemonstrative),
+            (DefiniteArticleKind.Demonstrative, { } demonstrative) => new DefiniteArticle.Demonstrative(demonstrative),
+            (DefiniteArticleKind.None, null) => (DefiniteArticle?)null,
+            _ => throw new ArgumentOutOfRangeException(nameof(definiteType), definiteType, null),
+        };
+        return new Articles(definite, indefinite);
     }
 }

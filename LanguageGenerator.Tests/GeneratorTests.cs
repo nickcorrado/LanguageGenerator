@@ -9,7 +9,7 @@ public class GeneratorTests
         string.Join(",", GeneratedLanguages.AllWords(l).Select(w => $"{l.Phonology.Realize(w).Segmented(l.Orthography)}={w.Gloss}")),
         l.MorphologicalType, l.WordOrder.ConstituentWordOrder, l.WordOrder.HeadDirectionality, l.WordOrder.VerbPhraseDirectionality,
         l.WordOrder.NounPhraseDirectionality, l.WordOrder.AdjectivePhraseDirectionality, l.WordOrder.AdpositionalPhraseDirectionality,
-        ArticleForms(l, l.Articles.Definite), l.Articles.Definite?.Position,
+        ArticleForms(l, l.Articles.Definite?.Article), l.Articles.Definite?.Article.Position,
         ArticleForms(l, l.Articles.Indefinite), l.Articles.Indefinite?.Position, l.MorphosyntacticAlignment, string.Join(",", l.Cases.Select(c => c.Gloss)),
         string.Join(",", l.RoleMarkers.Select(kv => $"{kv.Key}={kv.Value}")));
 

@@ -147,7 +147,12 @@ public static class LanguageDescription
             _ => throw new ArgumentOutOfRangeException(nameof(article), article.Position, null),
         };
         var articles = lang.Articles;
-        var definite = articles.DefiniteFromDemonstrative ? $"the demonstrative as the definite article, {DescribeArticle(articles.Definite, "definite")}" : DescribeArticle(articles.Definite, "definite");
+        var definite = articles.Definite switch
+        {
+            { Value: DefiniteArticle.Demonstrative demonstrative } => $"the demonstrative as the definite article, {DescribeArticle(demonstrative.Article, "definite")}",
+            { Value: DefiniteArticle.Own { Article: var forms } } => DescribeArticle(forms, "definite"),
+            null => DescribeArticle(null, "definite"),
+        };
         output.WriteLine($"Articles: {definite}; {DescribeArticle(articles.Indefinite, "indefinite")}{(articles.WithDemonstrative ? "; the definite article stays beside a demonstrative" : "")}");
 
         var demonstratives = lang.Demonstratives;

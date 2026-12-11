@@ -171,7 +171,7 @@ public class DemonstrativeTests
     [InlineData(false)]
     public void Realize_DefiniteArticle_StaysBesideADemonstrativeOnlyWhereTheLanguageKeepsIt(bool keeps)
     {
-        var language = GeneratedLanguages.With(s => s.Fix(Settings.DefiniteArticle, DefiniteArticle.Word).Fix(Settings.ArticleWithDemonstrative, keeps));
+        var language = GeneratedLanguages.With(s => s.Fix(Settings.DefiniteArticle, DefiniteArticleKind.Word).Fix(Settings.ArticleWithDemonstrative, keeps));
         var morphemes = Syntax.Realize(language, Hearers.Familiar, TheseDogsSleep(Distance.Proximal), "x").Words.SelectMany(w => w.Word.Morphemes).ToList();
 
         Assert.Contains(morphemes, IsDemonstrative);
@@ -181,14 +181,12 @@ public class DemonstrativeTests
     [Fact]
     public void Generate_DemonstrativeArticle_HasTheFarDemonstrativesFormsAndPlace()
     {
-        Assert.All(Enumerable.Range(0, 10).Select(seed => Generator.Generate(seed, LanguageSpec.Free.Fix(Settings.DefiniteArticle, DefiniteArticle.Demonstrative))), l =>
+        Assert.All(Enumerable.Range(0, 10).Select(seed => Generator.Generate(seed, LanguageSpec.Free.Fix(Settings.DefiniteArticle, DefiniteArticleKind.Demonstrative))), l =>
         {
-            var article = l.Articles.Definite!;
+            var article = Assert.IsType<DefiniteArticle.Demonstrative>(l.Articles.Definite?.Value).Article;
             var demonstratives = l.Demonstratives;
             var genders = l.Genders.Values;
 
-            Assert.True(l.Articles.DefiniteFromDemonstrative);
-            Assert.False(l.Articles.WithDemonstrative);
             Assert.Equal(demonstratives.Position, article.Position);
             Assert.All(article.Forms, f => Assert.Equal(
                 demonstratives.For(demonstratives.Distances[^1], f.Key.Gender ?? genders.FirstOrDefault(), f.Key.Number ?? Number.Singular).Form, f.Value.Form));
