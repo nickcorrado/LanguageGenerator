@@ -148,13 +148,13 @@ public static class SpecRules
             "A perfect with 'have' needs a language that says what someone has with 'have', so predicative-possession has to be Have."),
         //'have' takes what's said to be as its object, so it isn't in the subject's place and isn't agreed with
         SpecRule.Together(Settings.ExistentialVerb, Settings.ExistentialSubject,
-            (verb, subject) => verb != ExistentialVerbKind.Have || subject != ExistentialSubject.Pivot,
+            (verb, subject) => verb != ExistentialVerbKind.Have || subject != ExistentialSubjectKind.Pivot,
             "An existential with 'have' takes what's said to be as its object, so existential-subject can't be Pivot."),
         SpecRule.Together(Settings.ExistentialVerb, Settings.ExistentialAgreement,
             (verb, agrees) => verb != ExistentialVerbKind.Have || !agrees,
             "An existential with 'have' takes what's said to be as its object, so it can't agree with it."),
         SpecRule.Together(Settings.ExistentialSubject, Settings.ExistentialAgreement,
-            (subject, agrees) => subject != ExistentialSubject.Pivot || agrees,
+            (subject, agrees) => subject != ExistentialSubjectKind.Pivot || agrees,
             "An existential with what's said to be in the subject's place agrees with it, as with any subject, so existential-agreement can't be false."),
 
         //an isolating language has no affixes, so it marks with words what another might with affixes

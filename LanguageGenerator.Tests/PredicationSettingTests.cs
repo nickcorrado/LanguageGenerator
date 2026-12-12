@@ -48,8 +48,7 @@ public class PredicationSettingTests
         Assert.All(Enumerable.Range(0, 10).Select(seed => Generator.Generate(seed, spec)), l =>
         {
             var word = Assert.IsType<ExistentialVerb.Own>(l.Existential.Verb.Value).Word;
-            Assert.Equal(ExistentialSubject.Location, l.Existential.Subject);
-            Assert.False(l.Existential.Agrees);
+            Assert.Equal(new ExistentialPivot.Demoted(ExistentialSubject.Location, false), l.Existential.Verb.Pivot.Value);
             Assert.NotNull(l.Existential.Negative);
             Assert.NotEqual(l.Predication.Copula.Root.Form, word.Root.Form);
         });
@@ -84,21 +83,23 @@ public class PredicationSettingTests
     [Fact]
     public void Write_Existential_KeepsHaveFromWhatsSaidToBeAsItsSubject()
     {
-        var have = new Existential(new ExistentialVerb.Have(), ExistentialSubject.None, false, null);
-        var pivot = new Existential(new ExistentialVerb.Locational(), ExistentialSubject.Pivot, true, null);
+        var have = new Existential(new ExistentialVerb.Have(ExistentialSubject.None), null);
+        var pivot = new Existential(new ExistentialVerb.Locational(new ExistentialPivot.Subject()), null);
+        var agreeing = new Existential(new ExistentialVerb.Locational(new ExistentialPivot.Demoted(ExistentialSubject.Location, true)), null);
 
         Assert.Throws<NoFormException>(() => Settings.ExistentialVerb.Write(pivot, [ExistentialVerbKind.Have]));
-        Assert.Throws<NoFormException>(() => Settings.ExistentialSubject.Write(have, [ExistentialSubject.Pivot]));
+        Assert.Throws<NoFormException>(() => Settings.ExistentialVerb.Write(agreeing, [ExistentialVerbKind.Have]));
+        Assert.Throws<NoFormException>(() => Settings.ExistentialSubject.Write(have, [ExistentialSubjectKind.Pivot]));
         Assert.Throws<NoFormException>(() => Settings.ExistentialAgreement.Write(have, [true]));
         Assert.Throws<NoFormException>(() => Settings.ExistentialAgreement.Write(pivot, [false]));
-        Assert.Equal(ExistentialVerbKind.Have, Settings.ExistentialVerb.Write(pivot with { Subject = ExistentialSubject.Location, Agrees = false }, [ExistentialVerbKind.Have]).Kind);
+        Assert.Equal(new ExistentialVerb.Have(ExistentialSubject.Location), Settings.ExistentialVerb.Write(Settings.ExistentialAgreement.Write(agreeing, [false]), [ExistentialVerbKind.Have]).Verb.Value);
     }
 
     [Fact]
     public void Write_ExistentialWord_IsTakenAwayButNeverMade()
     {
         var with = GeneratedLanguages.Sample.Select(l => l.Existential).First(e => e.Verb.Value is ExistentialVerb.Own);
-        var without = with with { Verb = new ExistentialVerb.Locational() };
+        var without = with with { Verb = new ExistentialVerb.Locational(with.Verb.Pivot) };
 
         Assert.Equal(ExistentialVerbKind.Locational, Settings.ExistentialVerb.Write(with, [ExistentialVerbKind.Locational]).Kind);
         Assert.Throws<NoFormException>(() => Settings.ExistentialVerb.Write(without, [ExistentialVerbKind.Own]));
