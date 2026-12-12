@@ -457,11 +457,11 @@ public static class Settings
     public static Setting<Existential, ExistentialVerbKind> ExistentialVerb { get; } = ExistentialStage.Declare("existential", Clauses,
         e => e.Kind, SettingWrites.WithExistentialVerb, Choice<ExistentialVerbKind>.Of(Enum.GetValues<ExistentialVerbKind>()));
     /// <summary>What goes in the subject's place in a clause saying that something is: what's said to be, the place, nothing, 'there' or 'it'.</summary>
-    public static Setting<Existential, ExistentialSubject> ExistentialSubject { get; } = ExistentialStage.Declare("existential-subject", Clauses,
-        e => e.Subject, SettingWrites.WithExistentialSubject, Choice<ExistentialSubject>.Of(Enum.GetValues<ExistentialSubject>()));
+    public static Setting<Existential, ExistentialSubjectKind> ExistentialSubject { get; } = ExistentialStage.Declare("existential-subject", Clauses,
+        e => e.SubjectKind, SettingWrites.WithExistentialSubject, Choice<ExistentialSubjectKind>.Of(Enum.GetValues<ExistentialSubjectKind>()));
     /// <summary>Whether the verb saying that something is agrees with it, as English there are does and French il y a doesn't.</summary>
     public static Setting<Existential, bool> ExistentialAgreement { get; } = ExistentialStage.Declare("existential-agreement", Clauses,
-        e => e.Agrees, SettingWrites.WithExistentialAgreement, YesNo);
+        e => e.Verb.Pivot.Agrees, SettingWrites.WithExistentialAgreement, YesNo);
     /// <summary>Whether the language has a word of its own for 'there isn't', as Turkish yok is.</summary>
     public static Setting<Existential, bool> NegativeExistential { get; } = ExistentialStage.Declare("negative-existential", Clauses,
         e => e.Negative is not null, NegativeExistentialPart, YesNo);
