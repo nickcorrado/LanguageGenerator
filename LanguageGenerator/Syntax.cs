@@ -1523,17 +1523,23 @@ public static class Syntax
             : null;
         //an honorific or humble word says that something is as a word of its own does, with the pivot its subject
         var pivotIsObject = respectful is null && existential.PivotIsObject;
-
-        Argument? subject = existential.Subject switch
+        //what goes in the subject's place when what's said to be doesn't
+        ExistentialSubject? standIn = existential.Verb.Pivot switch
         {
-            ExistentialSubject.Pivot => pivot,
+            ExistentialPivot.Subject => null,
+            ExistentialPivot.Demoted demoted => demoted.Subject,
+        };
+
+        Argument? subject = standIn switch
+        {
+            null => pivot,
             ExistentialSubject.Location => location?.Argument,
             ExistentialSubject.It => it,
             ExistentialSubject.None or ExistentialSubject.There => null,
-            _ => throw new ArgumentOutOfRangeException(nameof(existing), existential.Subject, null),
+            _ => throw new ArgumentOutOfRangeException(nameof(existing), standIn, null),
         };
-        var @object = existential.Subject == ExistentialSubject.Pivot ? null : (Argument?)pivot;
-        var placed = existential.Subject == ExistentialSubject.Location ? null : location;
+        var @object = standIn is null ? null : (Argument?)pivot;
+        var placed = standIn == ExistentialSubject.Location ? null : location;
         //a topic said before it, as an owner is, brings its negation too, as 'nobody has bread' does
         var concorded = Concord(speech, spine, subject, @object,
             [.. topic is { } owner ? [owner] : Array.Empty<Argument>(), .. placed is { } at ? [at.Argument] : Array.Empty<Argument>(), .. ObliqueArguments(@event.Obliques)]);
@@ -1548,24 +1554,24 @@ public static class Syntax
         };
         var drops = !negated && respectful is null && existential.Verb.Value is ExistentialVerb.Locational && DropsCopula(speech, said, tense, locational: true);
         IReadOnlyList<VerbLayer> honor = respectful is null && !pivotIsObject ? [.. HonorLayers(speech, pivot)] : [];
-        var agreesWith = !pivotIsObject && existential.Agrees ? pivot : it;
+        var agreesWith = !pivotIsObject && existential.Verb.Pivot.Agrees ? pivot : it;
         var complex = drops ? null : Complex(speech, new Respectful(verb, honor), said with { Event = said.Event with { Subject = agreesWith } }, rank);
 
         var pivotWords = pivotIsObject ? Inflect(speech, pivot, Role.DirectObject) : SubjectWords(speech, spine, rank, Role.IntransitiveSubject);
-        var subjectWords = existential.Subject switch
+        var subjectWords = standIn switch
         {
-            ExistentialSubject.Pivot => pivotWords,
+            null => pivotWords,
             ExistentialSubject.Location => location is { } where ? Oblique(speech, where) : [],
             ExistentialSubject.None => [],
             ExistentialSubject.There => Oblique(speech, new Oblique(Role.Location, new DemonstrativePlace(Distance.Distal), Configuration.At)),
             ExistentialSubject.It => Subject(speech, it, Role.IntransitiveSubject),
-            _ => throw new ArgumentOutOfRangeException(nameof(existing), existential.Subject, null),
+            _ => throw new ArgumentOutOfRangeException(nameof(existing), standIn, null),
         };
         IReadOnlyList<(Closeness Rank, IReadOnlyList<Word> Words)> modifiers =
             [(Closeness.Reason, balanced.Adverbs), .. placed is { } there ? [(Closeness.Place, Oblique(speech, there))] : Array.Empty<(Closeness, IReadOnlyList<Word>)>(),
                 .. Adverbials(speech, @event.Adverbs, @event.Obliques)];
         return new(Flat(Order(language.WordOrder, subjectWords, complex is null ? [] : Linearized(speech, complex),
-            existential.Subject == ExistentialSubject.Pivot ? null : pivotWords, WhereObliquesGo(speech, modifiers))), complex?.Outermost.Root);
+            standIn is null ? null : pivotWords, WhereObliquesGo(speech, modifiers))), complex?.Outermost.Root);
     }
 
     /*

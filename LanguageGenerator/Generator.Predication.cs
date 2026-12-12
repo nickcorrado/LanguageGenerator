@@ -98,8 +98,8 @@ public static partial class Generator
       it, most often; an expletive mostly in Europe, where pronouns aren't dropped; and with 'have',
       never what's said to be, since it's the object
      */
-    private static readonly (ExistentialSubject Value, int Weight)[] ExistentialSubjectWeights =
-        [(ExistentialSubject.Location, 40), (ExistentialSubject.Pivot, 25), (ExistentialSubject.None, 20), (ExistentialSubject.There, 10), (ExistentialSubject.It, 5)];
+    private static readonly (ExistentialSubjectKind Value, int Weight)[] ExistentialSubjectWeights =
+        [(ExistentialSubjectKind.Location, 40), (ExistentialSubjectKind.Pivot, 25), (ExistentialSubjectKind.None, 20), (ExistentialSubjectKind.There, 10), (ExistentialSubjectKind.It, 5)];
     private static readonly (ExistentialSubject Value, int Weight)[] HaveExistentialSubjectWeights =
         [(ExistentialSubject.Location, 40), (ExistentialSubject.None, 45), (ExistentialSubject.There, 10), (ExistentialSubject.It, 5)];
 
@@ -116,8 +116,9 @@ public static partial class Generator
     public static Existential GenerateExistential(Random rand, Predication predication, PredicativePossession possession, Phonology phonology)
     {
         var kind = Sampling.Categorical(rand, possession == PredicativePossession.Have ? HaveLanguageExistentialVerbWeights : ExistentialVerbWeights);
-        var subject = Sampling.Categorical(rand, kind == ExistentialVerbKind.Have ? HaveExistentialSubjectWeights : ExistentialSubjectWeights);
-        var agrees = kind != ExistentialVerbKind.Have && (subject == ExistentialSubject.Pivot || rand.NextDouble() < 0.5);
+        ExistentialPivot DrawPivot() => Existential.SubjectFor(Sampling.Categorical(rand, ExistentialSubjectWeights)) is { } subject
+            ? new ExistentialPivot.Demoted(subject, rand.NextDouble() < 0.5)
+            : new ExistentialPivot.Subject();
         var forms = new DistinctForms(draws: 11);
         forms.Take(predication.Copula.Root.Form);
         if (predication.LocationalCopula is { } locational)
@@ -127,13 +128,14 @@ public static partial class Generator
         Lexeme Coin(string gloss) => new(new Stem([CoinRoot(rand, phonology, forms.Draw(() => GenerateForm(rand, phonology, 0, maxSyllables: 1)), gloss)]), PartOfSpeech.Verb, Irregularity.None);
         ExistentialVerb verb = kind switch
         {
-            ExistentialVerbKind.Locational => new ExistentialVerb.Locational(),
-            ExistentialVerbKind.Have => new ExistentialVerb.Have(),
-            ExistentialVerbKind.Own => new ExistentialVerb.Own(Coin("EXIST")),
+            ExistentialVerbKind.Locational => new ExistentialVerb.Locational(DrawPivot()),
+            ExistentialVerbKind.Have => new ExistentialVerb.Have(Sampling.Categorical(rand, HaveExistentialSubjectWeights)),
+            //named arguments are evaluated in the order written, so the pivot is drawn before the word is coined
+            ExistentialVerbKind.Own => new ExistentialVerb.Own(Pivot: DrawPivot(), Word: Coin("EXIST")),
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
         var negative = rand.NextDouble() < NegativeExistentialShare ? Coin("NEG.EXIST") : null;
-        return new Existential(verb, subject, agrees, negative);
+        return new Existential(verb, negative);
     }
 
     /*

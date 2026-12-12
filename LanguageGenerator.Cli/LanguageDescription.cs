@@ -352,16 +352,19 @@ public static class LanguageDescription
             ExistentialVerb.Have => $"'have', {SpelledWord(lang.WordCoiner.Verb(Language.HaveMeaning))}",
             ExistentialVerb.Own existentialWord => SpelledWord(existentialWord.Word),
         };
-        var existentialSubject = existential.Subject switch
+        var existentialSubject = existential.Verb.Pivot switch
         {
-            ExistentialSubject.Pivot => "what's there as its subject",
-            ExistentialSubject.Location => "the place first",
-            ExistentialSubject.None => "nothing in the subject's place",
-            ExistentialSubject.There => "'there' in the subject's place",
-            ExistentialSubject.It => "'it' in the subject's place",
-            _ => throw new InvalidOperationException(),
+            ExistentialPivot.Subject => "what's there as its subject",
+            ExistentialPivot.Demoted demoted => demoted.Subject switch
+            {
+                ExistentialSubject.Location => "the place first",
+                ExistentialSubject.None => "nothing in the subject's place",
+                ExistentialSubject.There => "'there' in the subject's place",
+                ExistentialSubject.It => "'it' in the subject's place",
+                _ => throw new InvalidOperationException(),
+            },
         };
-        output.WriteLine($"Existential: {existentialVerb}, with {existentialSubject}{(existential.PivotIsObject ? " and what's there as its object" : existential.Agrees ? ", agreeing with what's there" : "")}"
+        output.WriteLine($"Existential: {existentialVerb}, with {existentialSubject}{(existential.PivotIsObject ? " and what's there as its object" : existential.Verb.Pivot.Agrees ? ", agreeing with what's there" : "")}"
             + (existential.Negative is { } negative ? $"; 'there isn't': {SpelledWord(negative)}" : ""));
         output.WriteLine("Possession: " + lang.PredicativePossession switch
         {

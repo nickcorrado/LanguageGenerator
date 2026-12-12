@@ -77,28 +77,58 @@ internal static class SettingWrites
 
     /*
       'have' takes what's said to be as its object, so it never agrees with it or has it in the
-      subject's place, and a draw that does can't have 'have' written in, nor that written into a
-      draw with 'have'. A word of its own needs its form
+      subject's place, and a draw that does can't have 'have' written in. Another verb written over
+      'have' keeps what's said to be where 'have' put it. A word of its own needs its form
      */
     public static Existential WithExistentialVerb(Existential drawn, ExistentialVerbKind kind) => kind switch
     {
-        ExistentialVerbKind.Locational => drawn with { Verb = new ExistentialVerb.Locational() },
-        ExistentialVerbKind.Have => drawn.Subject == ExistentialSubject.Pivot || drawn.Agrees ? throw Unfit("'have' as the existential", "what's said to be is its subject")
-            : drawn with { Verb = new ExistentialVerb.Have() },
+        ExistentialVerbKind.Locational => drawn with { Verb = new ExistentialVerb.Locational(drawn.Verb.Pivot) },
+        ExistentialVerbKind.Have => drawn with
+        {
+            Verb = drawn.Verb.Pivot switch
+            {
+                ExistentialPivot.Subject => throw Unfit("'have' as the existential", "what's said to be is its subject"),
+                ExistentialPivot.Demoted { Agrees: true } => throw Unfit("'have' as the existential", "the existential agrees with what's said to be"),
+                ExistentialPivot.Demoted demoted => new ExistentialVerb.Have(demoted.Subject),
+            },
+        },
         ExistentialVerbKind.Own => drawn.Verb.Value is ExistentialVerb.Own ? drawn : throw NoForm("An existential word of its own"),
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
     };
 
-    //what's said to be in the subject's place is agreed with, as any subject is
-    public static Existential WithExistentialSubject(Existential drawn, ExistentialSubject subject) =>
-        subject == ExistentialSubject.Pivot && drawn.PivotIsObject ? throw Unfit("What's said to be in the subject's place", "the existential is 'have'")
-            : subject == ExistentialSubject.Pivot && !drawn.Agrees ? throw Unfit("What's said to be in the subject's place", "the existential doesn't agree with it")
-            : drawn with { Subject = subject };
+    //what's said to be in the subject's place is agreed with, as any subject is, and what's put there instead keeps the verb's agreement
+    public static Existential WithExistentialSubject(Existential drawn, ExistentialSubjectKind kind) => drawn with
+    {
+        Verb = (drawn.Verb, Existential.SubjectFor(kind)) switch
+        {
+            (ExistentialVerb.Have, null) => throw Unfit("What's said to be in the subject's place", "the existential is 'have'"),
+            (ExistentialVerb.Have have, { } subject) => (ExistentialVerb)(have with { Subject = subject }),
+            (var verb, null) => verb.Pivot.Agrees ? WithPivot(verb, new ExistentialPivot.Subject()) : throw Unfit("What's said to be in the subject's place", "the existential doesn't agree with it"),
+            (var verb, { } subject) => WithPivot(verb, new ExistentialPivot.Demoted(subject, verb.Pivot.Agrees)),
+        },
+    };
 
-    public static Existential WithExistentialAgreement(Existential drawn, bool agrees) =>
-        agrees && drawn.PivotIsObject ? throw Unfit("An existential that agrees", "the existential is 'have'")
-            : !agrees && drawn.Subject == ExistentialSubject.Pivot ? throw Unfit("An existential that doesn't agree", "what's said to be is in the subject's place")
-            : drawn with { Agrees = agrees };
+    public static Existential WithExistentialAgreement(Existential drawn, bool agrees) => drawn with
+    {
+        Verb = drawn.Verb switch
+        {
+            ExistentialVerb.Have when agrees => throw Unfit("An existential that agrees", "the existential is 'have'"),
+            ExistentialVerb.Have have => have,
+            var verb => verb.Pivot switch
+            {
+                ExistentialPivot.Subject when !agrees => throw Unfit("An existential that doesn't agree", "what's said to be is in the subject's place"),
+                ExistentialPivot.Subject => verb,
+                ExistentialPivot.Demoted demoted => WithPivot(verb, demoted with { Agrees = agrees }),
+            },
+        },
+    };
+
+    private static ExistentialVerb WithPivot(ExistentialVerb verb, ExistentialPivot pivot) => verb switch
+    {
+        ExistentialVerb.Locational => new ExistentialVerb.Locational(pivot),
+        ExistentialVerb.Own own => own with { Pivot = pivot },
+        ExistentialVerb.Have => throw new ArgumentException("'have' takes what's said to be as its object.", nameof(verb)),
+    };
 
     private static bool IsAffix(Article article) => article.Position is ExponentPosition.Prefix or ExponentPosition.Suffix;
 
