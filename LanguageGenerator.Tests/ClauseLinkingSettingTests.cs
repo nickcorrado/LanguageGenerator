@@ -46,13 +46,13 @@ public class ClauseLinkingSettingTests
         {
             var markers = l.Subordination.Markers;
             Assert.Contains(Subordinator.When, l.Subordination.RegionOf(Subordinator.If));
-            Assert.Equal(markers[Subordinator.If].Marker.Form, markers[Subordinator.When].Marker.Form);
-            Assert.Equal(ExponentPosition.FollowingParticle, markers[Subordinator.When].Position);
-            Assert.True(markers[Subordinator.Purpose] is { Position: ExponentPosition.Suffix, Marker.Value: Affix, Balance: Balance.Balanced });
+            Assert.Equal(markers[Subordinator.If].Marker.Marker.Form, markers[Subordinator.When].Marker.Marker.Form);
+            Assert.Equal(ExponentPosition.FollowingParticle, markers[Subordinator.When].Marker.Position);
+            Assert.True(markers[Subordinator.Purpose] is { Marker.Position: ExponentPosition.Suffix, Balance.Kind: BalanceKind.Balanced });
             Assert.NotEqual(Fusion.Isolating, l.MorphologicalProfile.Fusion);
             Assert.True(markers[Subordinator.Until].BeforeMain);
             Assert.All([Subordinator.If, Subordinator.When, Subordinator.Before, Subordinator.After, Subordinator.Until],
-                s => Assert.Equal(Balance.Deranked, markers[s].Balance));
+                s => Assert.Equal(BalanceKind.Deranked, markers[s].Balance.Kind));
             RelatedStageTests.AssertKeepsTheRules(l);
         });
     }
@@ -110,7 +110,7 @@ public class ClauseLinkingSettingTests
         var spec = LanguageSpec.Free.ObjectFirst(false).Fix(Settings.SubordinatorOf(Subordinator.Because), ExponentPosition.Suffix);
 
         Assert.All(Enumerable.Range(0, 5).Select(seed => Generator.Generate(seed, spec)), l =>
-            Assert.True(l.Subordination.Markers[Subordinator.Because] is { Position: ExponentPosition.Suffix, Marker.Value: Affix }));
+            Assert.Equal(ExponentPosition.Suffix, l.Subordination.Markers[Subordinator.Because].Marker.Position));
     }
 
     public static TheoryData<string, string> Impossible => new()
@@ -142,8 +142,8 @@ public class ClauseLinkingSettingTests
         Assert.Contains(edge, written.Joined);
         Assert.All(written.RegionOf(Subordinator.If), s =>
         {
-            Assert.Equal(drawn.Markers[Subordinator.When].Marker.Form, written.Markers[s].Marker.Form);
-            Assert.Equal(drawn.Markers[Subordinator.When].Position, written.Markers[s].Position);
+            Assert.Equal(drawn.Markers[Subordinator.When].Marker.Marker.Form, written.Markers[s].Marker.Marker.Form);
+            Assert.Equal(drawn.Markers[Subordinator.When].Marker.Position, written.Markers[s].Marker.Position);
             Assert.Equal(drawn.Markers[s].Balance, written.Markers[s].Balance);
         });
     }
@@ -152,16 +152,31 @@ public class ClauseLinkingSettingTests
     public void Write_SubordinatorPosition_MovesItsWholeRegion()
     {
         var drawn = GeneratedLanguages.Sample.Select(l => l.Subordination)
-            .First(s => s.RegionOf(Subordinator.When).Count > 1 && s.Markers[Subordinator.When].Position != ExponentPosition.Suffix);
+            .First(s => s.RegionOf(Subordinator.When).Count > 1 && s.Markers[Subordinator.When].Marker.Position != ExponentPosition.Suffix);
 
         var written = Settings.SubordinatorOf(Subordinator.When).Write(drawn, [ExponentPosition.Suffix]);
 
         Assert.All(drawn.RegionOf(Subordinator.When), s =>
         {
-            Assert.True(written.Markers[s] is { Position: ExponentPosition.Suffix, Marker.Value: Affix });
-            Assert.Equal(drawn.Markers[s].Marker.Form, written.Markers[s].Marker.Form);
-            Assert.Equal(drawn.Markers[s].Marker.Gloss, written.Markers[s].Marker.Gloss);
+            Assert.Equal(ExponentPosition.Suffix, written.Markers[s].Marker.Position);
+            Assert.Equal(drawn.Markers[s].Marker.Marker.Form, written.Markers[s].Marker.Marker.Form);
+            Assert.Equal(drawn.Markers[s].Marker.Marker.Gloss, written.Markers[s].Marker.Marker.Gloss);
         });
+    }
+
+    //a balanced clause has no role to be marked like once it's deranked, so only another draw says whether it has one
+    [Fact]
+    public void Write_Balance_KeepsTheRoleOfADerankedClause_AndPassesABalancedOneOver()
+    {
+        var drawn = GeneratedLanguages.Sample[0].Subordination;
+        Subordination With(Balance balance) =>
+            drawn with { Markers = new Dictionary<Subordinator, SubordinatorMarking>(drawn.Markers) { [Subordinator.Purpose] = drawn.Markers[Subordinator.Purpose] with { Balance = balance } } };
+        Balance Written(Balance balance, BalanceKind kind) => Settings.PurposeBalance.Write(With(balance), [kind]).Markers[Subordinator.Purpose].Balance;
+
+        Assert.Equal(new Balance.Either(Role.Goal), Written(new Balance.Deranked(Role.Goal), BalanceKind.Either).Value);
+        Assert.Equal(new Balance.Deranked(null), Written(new Balance.Either(null), BalanceKind.Deranked).Value);
+        Assert.Equal(new Balance.Balanced(), Written(new Balance.Deranked(Role.Goal), BalanceKind.Balanced).Value);
+        Assert.Throws<NoFormException>(() => Written(new Balance.Balanced(), BalanceKind.Deranked));
     }
 
     [Fact]

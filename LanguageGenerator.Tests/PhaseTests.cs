@@ -144,17 +144,17 @@ public class PhaseTests
 
     [Fact]
     public void Realize_FoldedPhaseUnderASuffix_PutsTheSuffixOnWhatsBegun() =>
-        Assert.All(Languages(AspectKind.Affix, AspectKind.None, s => s.Inflecting().Fix(Settings.SubordinatorOf(Subordinator.If), ExponentPosition.Suffix).Fix(Settings.TemporalBalance, Balance.Balanced)), l =>
+        Assert.All(Languages(AspectKind.Affix, AspectKind.None, s => s.Inflecting().Fix(Settings.SubordinatorOf(Subordinator.If), ExponentPosition.Suffix).Fix(Settings.TemporalBalance, BalanceKind.Balanced)), l =>
         {
             var main = Declared(new Event(new Doing("sleep", null), BareNoun("cat", Number.Singular), [], []), Tense.Present, null, false);
             var sentence = Realized(l, Under(main, Subordinator.If, Phased("begin", Tense.Present, null, DogEatsFish, negative: false), false));
 
-            Assert.Contains(l.Subordination.Markers[Subordinator.If].Marker, sentence.Words[IndexOf(sentence, l.WordCoiner.Verb("eat").Root)].Word.Morphemes);
+            Assert.Contains(l.Subordination.Markers[Subordinator.If].Marker.Marker, sentence.Words[IndexOf(sentence, l.WordCoiner.Verb("eat").Root)].Word.Morphemes);
         });
 
     [Fact]
     public void Realize_DerankedPhase_FoldsToo() =>
-        Assert.All(Languages(AspectKind.Affix, AspectKind.None, s => s.Inflecting().Fix(Settings.EventBalance, Balance.Deranked).Fix(Settings.Desiderative, DesiderativeKind.Verb)), l =>
+        Assert.All(Languages(AspectKind.Affix, AspectKind.None, s => s.Inflecting().Fix(Settings.EventBalance, BalanceKind.Deranked).Fix(Settings.Desiderative, DesiderativeKind.Verb)), l =>
         {
             var wanted = Complementing(ComplementKind.Event, Phased("begin", Tense.Present, null, DogEatsFish, negative: false), true);
             var sentence = Realized(l, Declared(new Event(new Doing("want", wanted), Dog, [], []), Tense.Present, null, false));

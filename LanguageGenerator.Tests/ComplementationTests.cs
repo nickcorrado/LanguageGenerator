@@ -129,7 +129,7 @@ public class ComplementationTests
     public void Realize_PropositionWithItsComplementizerFirst_PutsItBetweenTheClauses()
     {
         var language = GeneratedLanguages.With(s => s.Fix(Settings.PropositionComplementizer, ComplementizerPosition.Initial)
-            .Fix(Settings.PropositionBalance, Balance.Balanced).Fix(Settings.ComplementsLast, true));
+            .Fix(Settings.PropositionBalance, BalanceKind.Balanced).Fix(Settings.ComplementsLast, true));
         var sentence = Syntax.Realize(language, Hearers.Familiar, Says(Complementing(ComplementKind.Proposition, DogSlept, false)), "x");
         var complementizer = sentence.Words.ToList().FindIndex(w => w.Gloss == "COMP");
 
@@ -143,7 +143,7 @@ public class ComplementationTests
     [InlineData(false)]
     public void Realize_PropositionInAnOVLanguage_GoesLastOrWhereTheObjectGoes(bool last)
     {
-        var language = GeneratedLanguages.With(s => s.ObjectFirst(true).Fix(Settings.PropositionBalance, Balance.Balanced).Fix(Settings.ComplementsLast, last));
+        var language = GeneratedLanguages.With(s => s.ObjectFirst(true).Fix(Settings.PropositionBalance, BalanceKind.Balanced).Fix(Settings.ComplementsLast, last));
         var sentence = Syntax.Realize(language, Hearers.Familiar, Says(Complementing(ComplementKind.Proposition, DogSlept, false)), "x");
 
         Assert.Equal(last, IndexOf(sentence, "sleep") > IndexOf(sentence, "say"));
@@ -152,7 +152,7 @@ public class ComplementationTests
     [Fact]
     public void Realize_BalancedEvent_KeepsItsVerbsOrdinaryForm()
     {
-        var language = GeneratedLanguages.With(s => s.Fix(Settings.EventBalance, Balance.Balanced).Fix(Settings.Desiderative, DesiderativeKind.Verb)
+        var language = GeneratedLanguages.With(s => s.Fix(Settings.EventBalance, BalanceKind.Balanced).Fix(Settings.Desiderative, DesiderativeKind.Verb)
             .Fix(Settings.EventComplementizer, ComplementizerPosition.None).Fix(Settings.ComplementsLast, true));
         var it = (Pronoun)new ThirdPerson(Number.Singular, null, new Unregarded());
         var alone = Syntax.Realize(language, Hearers.Familiar, CatEatsFish.WithEvent(e => e with { Subject = it }), "x");
@@ -164,7 +164,7 @@ public class ComplementationTests
     [Fact]
     public void Realize_DerankedEventSharingTheSubject_LeavesItUnsaid()
     {
-        var language = GeneratedLanguages.With(s => s.Fix(Settings.EventBalance, Balance.Deranked).Fix(Settings.Desiderative, DesiderativeKind.Verb));
+        var language = GeneratedLanguages.With(s => s.Fix(Settings.EventBalance, BalanceKind.Deranked).Fix(Settings.Desiderative, DesiderativeKind.Verb));
         var sentence = Syntax.Realize(language, Hearers.Familiar, Wants(BareNoun("cat", Number.Singular), CatEatsFish, true), "x");
 
         Assert.Single(sentence.Words, w => w.Word.Root?.Meaning == "cat");
@@ -259,8 +259,8 @@ public class ComplementationTests
         Assert.All(Enumerable.Range(0, 10).Select(seed => Generator.Generate(seed, spec)), l =>
         {
             var c = l.Complementation;
-            Assert.True(c.Proposition is { Position: ComplementizerPosition.Final, Balance: Balance.Either });
-            Assert.True(c.Event is { Position: ComplementizerPosition.Suffix, Balance: Balance.Balanced });
+            Assert.True(c.Proposition is { Position: ComplementizerPosition.Final, Balance.Kind: BalanceKind.Either });
+            Assert.True(c.Event is { Position: ComplementizerPosition.Suffix, Balance.Kind: BalanceKind.Balanced });
             Assert.Equal(QuotativeKind.Complementizer, c.QuotativeKind);
             Assert.False(c.Last);
             Assert.IsType<Free>(c.Desiderative?.Value);

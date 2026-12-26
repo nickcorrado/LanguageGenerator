@@ -155,13 +155,13 @@ public class ModalTests
     public void Realize_ModalClauseUnderASuffix_PutsTheSuffixOnTheModalVerb()
     {
         var spec = LanguageSpec.Free.Fix(Settings.ModalOf(SituationalModality.Ability), ModalKind.Verb)
-            .Fix(Settings.SubordinatorOf(Subordinator.If), ExponentPosition.Suffix).Fix(Settings.TemporalBalance, Balance.Balanced);
+            .Fix(Settings.SubordinatorOf(Subordinator.If), ExponentPosition.Suffix).Fix(Settings.TemporalBalance, BalanceKind.Balanced);
 
         Assert.All(Enumerable.Range(0, 5).Select(seed => Generator.Generate(seed, spec)), l =>
         {
             var main = Declared(new Event(new Doing("sleep", null), BareNoun("cat", Number.Singular), [], []), Tense.Present, null, false);
             var sentence = Realized(l, Under(main, Subordinator.If, WithModal(DogEatsFish, SituationalModality.Ability, false), false));
-            var marker = l.Subordination.Markers[Subordinator.If].Marker;
+            var marker = l.Subordination.Markers[Subordinator.If].Marker.Marker;
 
             Assert.Contains(marker, sentence.Words[ModalAt(sentence)].Word.Morphemes);
         });
@@ -275,7 +275,7 @@ public class ModalTests
     [InlineData("Dubitative", true)]
     public void Realize_EpistemicModalVerb_IsImpersonalAndLeavesTheClauseItsTense(string modality, bool negative) =>
         Assert.All(Epistemic(ClauseFile.ValuesOf<Modality>().Single(m => m.Name == modality), ModalKind.Verb,
-            s => s.Fix(Settings.PropositionBalance, Balance.Balanced).Fix(Settings.Negation, NegationStrategy.Prefix, NegationStrategy.Suffix)), l =>
+            s => s.Fix(Settings.PropositionBalance, BalanceKind.Balanced).Fix(Settings.Negation, NegationStrategy.Prefix, NegationStrategy.Suffix)), l =>
         {
             var epistemic = ClauseFile.ValuesOf<Modality>().Single(m => m.Name == modality);
             var clause = DogEatsFish.At(Tense.Past, null);

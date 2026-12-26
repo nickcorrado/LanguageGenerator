@@ -145,12 +145,12 @@ public class AspectTests
 
     [Fact]
     public void Realize_PerfectAuxiliaryUnderASuffix_PutsTheSuffixOnTheAuxiliary() =>
-        Assert.All(Languages(AspectKind.Have, AspectKind.None, s => s.Fix(Settings.SubordinatorOf(Subordinator.If), ExponentPosition.Suffix).Fix(Settings.TemporalBalance, Balance.Balanced)), l =>
+        Assert.All(Languages(AspectKind.Have, AspectKind.None, s => s.Fix(Settings.SubordinatorOf(Subordinator.If), ExponentPosition.Suffix).Fix(Settings.TemporalBalance, BalanceKind.Balanced)), l =>
         {
             var main = Declared(new Event(new Doing("sleep", null), BareNoun("cat", Number.Singular), [], []), Tense.Present, null, false);
             var sentence = Realized(l, Under(main, Subordinator.If, DogEatsFish.At(Tense.Present, RelativeTense.Perfect), false));
 
-            Assert.Contains(l.Subordination.Markers[Subordinator.If].Marker, sentence.Words[IndexOf(sentence, "have")].Word.Morphemes);
+            Assert.Contains(l.Subordination.Markers[Subordinator.If].Marker.Marker, sentence.Words[IndexOf(sentence, "have")].Word.Morphemes);
         });
 
     [Fact]

@@ -33,11 +33,11 @@ public enum ComplementizerPosition
 
 /// <summary>
 /// How a language marks one kind of complement clause: its complementizer, a word at its start or
-/// end or a suffix on its verb, or none, whether its verb is deranked, and the role, if any, whose
-/// case or adposition marks it in place of the complementizer when it's deranked, as Turkish puts a
-/// nominalized complement in the accusative and English marks 'to go' like a goal.
+/// end or a suffix on its verb, or none, and whether its verb is deranked, and then marked like a
+/// role, as Turkish puts a nominalized complement in the accusative and English marks 'to go' like
+/// a goal.
 /// </summary>
-public record ComplementMarking(Exponent? Marker, Balance Balance, Role? MarkedAs)
+public record ComplementMarking(Exponent? Marker, Balance Balance)
 {
     /// <summary>Where the complementizer goes, as a spec names it.</summary>
     public ComplementizerPosition Position => Marker switch
@@ -136,13 +136,13 @@ public record Complementation(ComplementMarking Proposition, ComplementMarking E
     /// The marker of a quotation and where it goes, or null where it has none. One that's the
     /// complementizer is glossed QUOT in this use.
     /// </summary>
-    public (Morpheme Marker, ExponentPosition Position)? QuotativeMarker => Quotative is not { } quotative ? null : quotative switch
+    public Exponent? QuotativeMarker => Quotative is not { } quotative ? null : quotative switch
     {
-        Free word => (word.Particle, ((Exponent)word).Position),
+        Free word => word,
         LanguageGenerator.Quotative.Complementizer => Proposition.Marker switch
         {
-            Bound b => (new Affix(b.Affix.Form, [Linkage.Quotative], b.Affix.Accent), ExponentPosition.Suffix),
-            Free f => (new Particle(f.Particle.Form, [Linkage.Quotative]), ((Exponent)f).Position),
+            Bound b => b with { Affix = b.Affix with { Grammemes = [Linkage.Quotative] } },
+            Free f => f with { Particle = f.Particle with { Grammemes = [Linkage.Quotative] } },
             null => throw new InvalidOperationException("A quotation can only be marked with the complementizer where a proposition has one."),
         },
     };
