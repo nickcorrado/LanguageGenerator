@@ -291,9 +291,11 @@ public static class SpecRules
             "A target-honorific can only be an Affix where words take affixes, so fusion can't be Isolating."),
         SpecRule.Together(Settings.SubjectHonorific, Settings.TargetHonorific, (subject, target) => subject == SubjectHonorificMarking.Affix || target != TargetHonorificMarking.Affix,
             "A target-honorific can only be an Affix beside one for an honored subject, so subject-honorific has to be Affix."),
+        SpecRule.Together(Settings.Imperatives, Settings.ProhibitiveUsesImperative, (imperatives, uses) => !uses || imperatives != ImperativeKind.None,
+            "A prohibitive can only use the imperative where there is one, so imperatives can't be None."),
         //hortatives like the imperative are like it in both numbers, which needs an imperative for both
         SpecRule.Together(Settings.Imperatives, Settings.Hortatives,
-            (imperatives, hortatives) => hortatives != HortativeForms.LikeImperative || imperatives is ImperativeForms.SingularAndPlural or ImperativeForms.OneForBoth,
+            (imperatives, hortatives) => hortatives != HortativeForms.LikeImperative || imperatives is ImperativeKind.SingularAndPlural or ImperativeKind.OneForBoth,
             "Hortatives can only be LikeImperative where there's an imperative for both numbers, so imperatives has to be SingularAndPlural or OneForBoth."),
         //an article agreeing in gender needs genders to agree in, and an article of its own: 'one'
         //agrees in nothing

@@ -260,12 +260,17 @@ public static class LanguageDescription
         string Negator(Negation negation) => $"{negation} ({string.Join(" ... ", negation.Markers.Select(m => Spelled(m.Position, m.Marker)))})";
         output.WriteLine($"Negation: {Negator(lang.Negation)}");
         var commands = lang.Commands;
-        string Imperative(Morpheme? marker) => marker.HasValue ? Spelled(commands.Position, marker.GetValueOrDefault()) : "second person present";
-        output.WriteLine($"Imperative: SG {Imperative(commands.Singular)}, PL {Imperative(commands.Plural)}");
-        output.WriteLine($"Prohibitive: {(commands.ProhibitiveUsesImperative ? "the imperative" : "the second person present")} with {(commands.Prohibitive is { } prohibitive ? Negator(prohibitive) : "ordinary negation")}");
+        string SpelledExponent(Exponent exponent) => Spelled(exponent.Position, exponent.Marker);
+        string Imperative(ImperativeMarker? marker) => marker is not { } own ? "second person present" : own switch
+        {
+            ImperativeMarker.BareStem => "∅",
+            Exponent exponent => SpelledExponent(exponent),
+        };
+        output.WriteLine($"Imperative: SG {Imperative(commands.Imperatives.Singular)}, PL {Imperative(commands.Imperatives.Plural)}");
+        output.WriteLine($"Prohibitive: {(commands.Imperatives.Forbid ? "the imperative" : "the second person present")} with {(commands.Prohibitive is { } prohibitive ? Negator(prohibitive) : "ordinary negation")}");
         output.WriteLine(commands.Hortatives switch
         {
-            Hortatives.Markers markers => $"Hortatives like the imperative: 1 {Spelled(commands.Position, markers.Hortative)}, 3 {Spelled(commands.Position, markers.Jussive)}",
+            Hortatives.Markers markers => $"Hortatives like the imperative: 1 {SpelledExponent(markers.Hortative)}, 3 {SpelledExponent(markers.Jussive)}",
             Hortatives.Particles particle => $"Hortatives with a particle {(particle.Side == Side.Before ? "before" : "after")} the present: {Spelled(particle.Side == Side.Before ? ExponentPosition.PrecedingParticle : ExponentPosition.FollowingParticle, particle.Hortative)}",
         });
         string Register(RegisterMarker marker) => marker switch

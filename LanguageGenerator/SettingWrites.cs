@@ -251,46 +251,62 @@ internal static class SettingWrites
         };
     }
 
-    public static ImperativeForms ImperativesOf(Commands commands) => (commands.Singular, commands.Plural) switch
+    public static ImperativeKind ImperativesOf(Commands commands) => commands.Imperatives switch
     {
-        (null, null) => ImperativeForms.None,
-        (not null, null) => ImperativeForms.SingularOnly,
-        (null, not null) => ImperativeForms.PluralOnly,
-        var (singular, plural) when singular.Equals(plural) => ImperativeForms.OneForBoth,
-        _ => ImperativeForms.SingularAndPlural,
+        Imperatives.None => ImperativeKind.None,
+        Imperatives.Own own => own.Forms switch
+        {
+            ImperativeForms.SingularOnly => ImperativeKind.SingularOnly,
+            ImperativeForms.PluralOnly => ImperativeKind.PluralOnly,
+            ImperativeForms.OneForBoth => ImperativeKind.OneForBoth,
+            ImperativeForms.SingularAndPlural => ImperativeKind.SingularAndPlural,
+        },
     };
 
     //an imperative written in reuses the form of one the draw has, glossed for its new numbers, though
     //a plural of its own always has a form, and two imperatives need two
-    public static Commands WithImperatives(Commands drawn, ImperativeForms forms)
+    public static Commands WithImperatives(Commands drawn, ImperativeKind kind)
     {
-        if (ImperativesOf(drawn) == forms)
+        if (ImperativesOf(drawn) == kind)
         {
             return drawn;
         }
-        static Morpheme Glossed(Morpheme marker, params Grammeme[] values) => marker switch
+        static ImperativeMarker Glossed(ImperativeMarker marker, params Grammeme[] values) => marker switch
         {
-            Affix a => a with { Grammemes = values },
-            Particle p => new Particle(p.Form, values),
-            _ => marker,
+            ImperativeMarker.BareStem => new ImperativeMarker.BareStem(values),
+            Exponent exponent => exponent switch
+            {
+                Bound b => (Exponent)(b with { Affix = b.Affix with { Grammemes = values } }),
+                Free f => (Exponent)(f with { Particle = new Particle(f.Particle.Form, values) }),
+            },
         };
-        var any = drawn.Singular ?? drawn.Plural;
-        var sounded = drawn.Plural is { Form.Count: > 0 } ? drawn.Plural : drawn.Singular is { Form.Count: > 0 } ? drawn.Singular : null;
-        switch (forms)
+        if (kind == ImperativeKind.None)
         {
-            case ImperativeForms.None:
-                return drawn with { Singular = null, Plural = null };
-            case ImperativeForms.SingularOnly when any is { } marker:
-                return drawn with { Singular = Glossed(marker, Mood.Imperative, Number.Singular), Plural = null };
-            case ImperativeForms.PluralOnly when sounded is { } marker:
-                return drawn with { Singular = null, Plural = Glossed(marker, Mood.Imperative, Number.Plural) };
-            case ImperativeForms.OneForBoth when any is { } marker:
-                var both = Glossed(marker, Mood.Imperative);
-                return drawn with { Singular = both, Plural = both };
-            default:
-                throw NoForm($"An imperative for {forms}");
+            return drawn with { Imperatives = new Imperatives.None() };
         }
+        if (drawn.Imperatives.Value is not Imperatives.Own own)
+        {
+            throw NoForm($"An imperative for {kind}");
+        }
+        var (singular, plural) = (own.Forms.Singular, own.Forms.Plural);
+        var any = (singular ?? plural)!.Value;
+        ImperativeMarker? sounded = plural is { Value: Exponent } ? plural : singular is { Value: Exponent } ? singular : null;
+        ImperativeForms forms = kind switch
+        {
+            ImperativeKind.SingularOnly => new ImperativeForms.SingularOnly(Glossed(any, Mood.Imperative, Number.Singular)),
+            ImperativeKind.PluralOnly => new ImperativeForms.PluralOnly(Glossed(sounded ?? throw NoForm("An imperative for only the plural"), Mood.Imperative, Number.Plural)),
+            ImperativeKind.OneForBoth => new ImperativeForms.OneForBoth(Glossed(any, Mood.Imperative)),
+            ImperativeKind.SingularAndPlural => throw NoForm("An imperative for each number"),
+            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
+        };
+        return drawn with { Imperatives = own with { Forms = forms } };
     }
+
+    public static Commands WithProhibitiveUsingImperative(Commands drawn, bool uses) => drawn.Imperatives switch
+    {
+        Imperatives.None => uses ? throw NoForm("A prohibitive using the imperative") : drawn,
+        Imperatives.Own own => drawn with { Imperatives = own with { Forbids = uses } },
+    };
 
     //honorific and humble verbs written in, from any draw, since their words are coined as they're needed
     public static Politeness WithHonorificVerbs(Politeness drawn, int count) =>

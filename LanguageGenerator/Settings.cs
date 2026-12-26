@@ -495,11 +495,11 @@ public static class Settings
     //the prohibitive's negator is coined apart from the imperatives, which the hortatives depend on
     private static readonly Part<Commands> ProhibitivePart = new("The prohibitive's negator", (drawn, from) => drawn with { Prohibitive = from.Prohibitive });
     /// <summary>Which numbers have an imperative of their own: both, one, the same one for both, or neither.</summary>
-    public static Setting<Commands, ImperativeForms> Imperatives { get; } = CommandStage.Declare("imperatives", Clauses,
-        SettingWrites.ImperativesOf, SettingWrites.WithImperatives, Choice<ImperativeForms>.Of(Enum.GetValues<ImperativeForms>()));
-    /// <summary>Whether a prohibitive, 'don't eat', uses the imperative's form of the verb.</summary>
+    public static Setting<Commands, ImperativeKind> Imperatives { get; } = CommandStage.Declare("imperatives", Clauses,
+        SettingWrites.ImperativesOf, SettingWrites.WithImperatives, Choice<ImperativeKind>.Of(Enum.GetValues<ImperativeKind>()));
+    /// <summary>Whether a prohibitive, 'don't eat', uses the imperative's form of the verb, which takes a language with one.</summary>
     public static Setting<Commands, bool> ProhibitiveUsesImperative { get; } = CommandStage.Declare("prohibitive-uses-imperative", Clauses,
-        c => c.ProhibitiveUsesImperative, (c, uses) => c with { ProhibitiveUsesImperative = uses }, YesNo);
+        c => c.Imperatives.Forbid, SettingWrites.WithProhibitiveUsingImperative, YesNo);
     /// <summary>Whether a prohibitive has a negator of its own, as Latin has nē beside nōn.</summary>
     public static Setting<Commands, bool> ProhibitiveNegator { get; } = CommandStage.Declare("prohibitive-negator", Clauses,
         c => c.Prohibitive is not null, ProhibitivePart, YesNo);

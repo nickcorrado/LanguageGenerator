@@ -30,7 +30,7 @@ public union Finiteness(Finiteness.Finite, Finiteness.Imperative, Finiteness.Nom
     /// A command, with the imperative's marker, or a hortative's or jussive's of the imperative's kind,
     /// which takes no tense or agreement.
     /// </summary>
-    public record Imperative(Morpheme Marker);
+    public record Imperative(ImperativeMarker Marker);
 
     /// <summary>Inflected as a singular noun in a case, as a nominalized verb is.</summary>
     public record Nominalized(Case Case);

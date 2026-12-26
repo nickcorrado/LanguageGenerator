@@ -15,24 +15,24 @@ public class CommandTests
         Enumerable.Range(0, 30).Select(seed => Generator.Generate(seed, fix(LanguageSpec.Free))).First(keep);
 
     private static LanguageSpec WithSingular(LanguageSpec spec) =>
-        spec.Fix(Settings.Imperatives, ImperativeForms.SingularAndPlural, ImperativeForms.SingularOnly, ImperativeForms.OneForBoth);
+        spec.Fix(Settings.Imperatives, ImperativeKind.SingularAndPlural, ImperativeKind.SingularOnly, ImperativeKind.OneForBoth);
 
-    private static bool Bare(Morpheme? marker) => marker.HasValue && marker.GetValueOrDefault().Form.Count == 0;
-    private static bool Sounded(Morpheme? marker) => marker.HasValue && marker.GetValueOrDefault().Form.Count > 0;
+    private static bool Bare(ImperativeMarker? marker) => marker is { Value: ImperativeMarker.BareStem };
+    private static bool Sounded(ImperativeMarker? marker) => marker is { Value: Exponent };
 
     private static string Glosses(Rendering sentence) => string.Join(" ", sentence.Words.Select(w => w.Gloss));
 
     [Fact]
     public void GenerateCommands_ManyLanguages_UseBareStems()
     {
-        Assert.Contains(Sample, l => Bare(l.Commands.Singular));
-        Assert.Contains(Sample, l => Sounded(l.Commands.Singular));
+        Assert.Contains(Sample, l => Bare(l.Commands.Imperatives.Singular));
+        Assert.Contains(Sample, l => Sounded(l.Commands.Imperatives.Singular));
     }
 
     [Fact]
     public void GenerateCommands_PluralWithItsOwnForm_IsNeverZero()
     {
-        Assert.DoesNotContain(Sample, l => Bare(l.Commands.Plural) && !l.Commands.Plural.Equals(l.Commands.Singular));
+        Assert.DoesNotContain(Sample, l => Settings.Imperatives.Get(l.Commands) != ImperativeKind.OneForBoth && Bare(l.Commands.Imperatives.Plural));
     }
 
     [Fact]
@@ -45,7 +45,7 @@ public class CommandTests
     [Fact]
     public void Realize_Imperative_HasNoTenseOrAgreement()
     {
-        var language = FirstWith(s => WithSingular(s).Fix(Settings.VerbAgreement, true), l => Sounded(l.Commands.Singular));
+        var language = FirstWith(s => WithSingular(s).Fix(Settings.VerbAgreement, true), l => Sounded(l.Commands.Imperatives.Singular));
 
         var gloss = Glosses(Say(language, Eat));
 
@@ -57,7 +57,7 @@ public class CommandTests
     [Fact]
     public void Realize_BareStemImperative_GlossesWithNoFormOfItsOwn()
     {
-        var language = FirstWith(WithSingular, l => Bare(l.Commands.Singular));
+        var language = FirstWith(WithSingular, l => Bare(l.Commands.Imperatives.Singular));
 
         var words = Say(language, Eat).Words;
 
@@ -68,7 +68,7 @@ public class CommandTests
     [Fact]
     public void Realize_NoImperativeOfItsOwn_UsesTheSecondPerson()
     {
-        var language = GeneratedLanguages.With(s => s.Fix(Settings.Imperatives, ImperativeForms.PluralOnly, ImperativeForms.None).Fix(Settings.VerbAgreement, true));
+        var language = GeneratedLanguages.With(s => s.Fix(Settings.Imperatives, ImperativeKind.PluralOnly, ImperativeKind.None).Fix(Settings.VerbAgreement, true));
 
         var gloss = Glosses(Say(language, Eat));
 
@@ -79,7 +79,7 @@ public class CommandTests
     [Fact]
     public void Realize_SingularAndPlural_SpeakToDifferentNumbers()
     {
-        var language = GeneratedLanguages.With(s => s.Fix(Settings.Imperatives, ImperativeForms.SingularAndPlural));
+        var language = GeneratedLanguages.With(s => s.Fix(Settings.Imperatives, ImperativeKind.SingularAndPlural));
 
         Assert.Contains("IMP.SG", Glosses(Say(language, Eat)));
         Assert.Contains("IMP.PL", Glosses(Say(language, Eat.WithEvent(e => e with { Subject = (Pronoun)new SecondPerson(Number.Plural, null) }))));
@@ -88,7 +88,7 @@ public class CommandTests
     [Fact]
     public void Realize_DualCommand_TakesThePlural()
     {
-        var language = GeneratedLanguages.With(s => s.Fix(Settings.Imperatives, ImperativeForms.SingularAndPlural));
+        var language = GeneratedLanguages.With(s => s.Fix(Settings.Imperatives, ImperativeKind.SingularAndPlural));
 
         Assert.Contains("IMP.PL", Glosses(Say(language, Eat.WithEvent(e => e with { Subject = (Pronoun)new SecondPerson(Number.Dual, null) }))));
     }

@@ -11,9 +11,9 @@ public class CommandSettingTests
 
         Assert.All(Enumerable.Range(0, 10).Select(seed => Generator.Generate(seed, spec)), l =>
         {
-            Assert.NotNull(l.Commands.Singular);
-            Assert.Equal(l.Commands.Singular, l.Commands.Plural);
-            Assert.False(l.Commands.ProhibitiveUsesImperative);
+            var own = Assert.IsType<Imperatives.Own>(l.Commands.Imperatives.Value);
+            Assert.IsType<ImperativeForms.OneForBoth>(own.Forms.Value);
+            Assert.False(own.Forbids);
             Assert.NotNull(l.Commands.Prohibitive);
         });
     }
@@ -22,35 +22,44 @@ public class CommandSettingTests
     public void Generate_RarestImperatives_HaveThem()
     {
         //only 2 of WALS's 548 languages have an imperative only for the plural
-        Assert.All(Enumerable.Range(0, 5).Select(seed => Generator.Generate(seed, LanguageSpec.Free.Fix(Settings.Imperatives, ImperativeForms.PluralOnly))), l =>
+        Assert.All(Enumerable.Range(0, 5).Select(seed => Generator.Generate(seed, LanguageSpec.Free.Fix(Settings.Imperatives, ImperativeKind.PluralOnly))), l =>
         {
-            Assert.Null(l.Commands.Singular);
-            Assert.True(l.Commands.Plural is { Form.Count: > 0 });
+            Assert.Null(l.Commands.Imperatives.Singular);
+            Assert.True(l.Commands.Imperatives.Plural is { Value: Exponent });
         });
     }
 
     [Theory]
-    [InlineData(ImperativeForms.None)]
-    [InlineData(ImperativeForms.SingularOnly)]
-    [InlineData(ImperativeForms.PluralOnly)]
-    [InlineData(ImperativeForms.OneForBoth)]
-    public void Write_ImperativesFromTwoOfTheirOwn_ReuseTheirForms(ImperativeForms forms)
+    [InlineData(ImperativeKind.None)]
+    [InlineData(ImperativeKind.SingularOnly)]
+    [InlineData(ImperativeKind.PluralOnly)]
+    [InlineData(ImperativeKind.OneForBoth)]
+    public void Write_ImperativesFromTwoOfTheirOwn_ReuseTheirForms(ImperativeKind forms)
     {
-        var drawn = GeneratedLanguages.Sample.Select(l => l.Commands).First(c => Settings.Imperatives.Get(c) == ImperativeForms.SingularAndPlural);
+        var drawn = GeneratedLanguages.Sample.Select(l => l.Commands).First(c => Settings.Imperatives.Get(c) == ImperativeKind.SingularAndPlural);
 
         var written = Settings.Imperatives.Write(drawn, [forms]);
 
         Assert.Equal(forms, Settings.Imperatives.Get(written));
-        Assert.All(new[] { written.Singular, written.Plural }.OfType<Morpheme>(),
-            m => Assert.Contains(m.Form, new[] { drawn.Singular!.Value.Form, drawn.Plural!.Value.Form }));
+        static IReadOnlyList<Phoneme>[] Forms(Commands commands) => [.. new[] { commands.Imperatives.Singular, commands.Imperatives.Plural }
+            .OfType<ImperativeMarker>().Select(m => m.Value is Exponent e ? e.Marker.Form : [])];
+        Assert.All(Forms(written), form => Assert.Contains(Forms(drawn), f => f.SequenceEqual(form)));
     }
 
     [Fact]
     public void Write_TwoImperativesFromOne_SaysItCant()
     {
-        var drawn = GeneratedLanguages.Sample.Select(l => l.Commands).First(c => Settings.Imperatives.Get(c) == ImperativeForms.OneForBoth);
+        var drawn = GeneratedLanguages.Sample.Select(l => l.Commands).First(c => Settings.Imperatives.Get(c) == ImperativeKind.OneForBoth);
 
-        Assert.Contains("can't be written in", Assert.Throws<NoFormException>(() => Settings.Imperatives.Write(drawn, [ImperativeForms.SingularAndPlural])).Message);
+        Assert.Contains("can't be written in", Assert.Throws<NoFormException>(() => Settings.Imperatives.Write(drawn, [ImperativeKind.SingularAndPlural])).Message);
+    }
+
+    [Fact]
+    public void Problems_ProhibitiveUsingAnImperativeThatsMissing_SaysWhy()
+    {
+        var spec = SpecFile.Parse("""{ "imperatives": "None", "prohibitive-uses-imperative": true }""");
+
+        Assert.Contains(spec.Problems(), p => p.Contains("imperatives can't be None"));
     }
 
     [Theory]
