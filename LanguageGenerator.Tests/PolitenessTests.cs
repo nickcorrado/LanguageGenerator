@@ -97,7 +97,7 @@ public class PolitenessTests
     [Fact]
     public void Realize_CommandToAPoliteYouAgreeingAsAPlural_IsThePluralImperative()
     {
-        var language = With(AddressRule.ByDistance, PoliteDegrees.Two, PoliteSource.SecondPlural, s => s.Fix(Settings.Imperatives, ImperativeForms.SingularAndPlural));
+        var language = With(AddressRule.ByDistance, PoliteDegrees.Two, PoliteSource.SecondPlural, s => s.Fix(Settings.Imperatives, ImperativeKind.SingularAndPlural));
 
         Assert.Contains("IMP.PL", Glosses(language, Stranger, Sleep));
         Assert.Contains("IMP.SG", Glosses(language, Hearers.Familiar, Sleep));

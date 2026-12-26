@@ -4,13 +4,13 @@ namespace LanguageGenerator;
 public static partial class Generator
 {
     // https://wals.info/feature/70A
-    private static readonly (ImperativeForms Value, int Languages)[] ImperativeCounts =
+    private static readonly (ImperativeKind Value, int Languages)[] ImperativeCounts =
     [
-        (ImperativeForms.SingularAndPlural, 292),
-        (ImperativeForms.SingularOnly, 43),
-        (ImperativeForms.PluralOnly, 2),
-        (ImperativeForms.OneForBoth, 89),
-        (ImperativeForms.None, 122),
+        (ImperativeKind.SingularAndPlural, 292),
+        (ImperativeKind.SingularOnly, 43),
+        (ImperativeKind.PluralOnly, 2),
+        (ImperativeKind.OneForBoth, 89),
+        (ImperativeKind.None, 122),
     ];
 
     /*
@@ -33,38 +33,43 @@ public static partial class Generator
      */
     public static Commands GenerateCommands(Random rand, MorphologicalProfile morphology, WordOrder wordOrder, Phonology phonology)
     {
-        var position = rand.NextDouble() < ParticleChance(morphology)
-            ? (wordOrder.VerbPhraseDirectionality == HeadDirectionality.Initial ? ExponentPosition.PrecedingParticle : ExponentPosition.FollowingParticle)
-            : rand.NextDouble() < PrefixChance(morphology) ? ExponentPosition.Prefix : ExponentPosition.Suffix;
-        var affix = position is ExponentPosition.Prefix or ExponentPosition.Suffix;
-        var forms = new DistinctForms();
+        var affix = rand.NextDouble() >= ParticleChance(morphology);
+        var side = affix
+            ? rand.NextDouble() < PrefixChance(morphology) ? Side.Before : Side.After
+            : wordOrder.VerbPhraseDirectionality == HeadDirectionality.Initial ? Side.Before : Side.After;
+        var markers = new DistinctForms();
 
-        Morpheme Marker(List<Phoneme> form, params Grammeme[] values) => affix ? CoinAffix(rand, phonology, form, values) : new Particle(form, values);
-        Morpheme Marked(params Grammeme[] values) => Marker(forms.Draw(() => MarkerForm(rand, affix, phonology)), values);
-        Morpheme Unmarkable(params Grammeme[] values) => rand.NextDouble() < 0.5 ? Marker([], values) : Marked(values);
-
-        var (singular, plural) = Sampling.Categorical(rand, ImperativeCounts) switch
+        //every marker is of one kind and goes in one place
+        Exponent Marked(params Grammeme[] values)
         {
-            ImperativeForms.SingularAndPlural => (Unmarkable(Mood.Imperative, Number.Singular), Marked(Mood.Imperative, Number.Plural)),
-            ImperativeForms.SingularOnly => (Unmarkable(Mood.Imperative, Number.Singular), (Morpheme?)null),
-            ImperativeForms.PluralOnly => ((Morpheme?)null, Marked(Mood.Imperative, Number.Plural)),
-            ImperativeForms.OneForBoth => Both(Unmarkable(Mood.Imperative)),
-            _ => ((Morpheme?)null, (Morpheme?)null),
+            var form = markers.Draw(() => MarkerForm(rand, affix, phonology));
+            return affix ? new Bound(CoinAffix(rand, phonology, form, values), side) : new Free(new Particle(form, values), side);
+        }
+        ImperativeMarker Unmarkable(params Grammeme[] values) => rand.NextDouble() < 0.5 ? new ImperativeMarker.BareStem(values) : Marked(values);
+
+        ImperativeForms? forms = Sampling.Categorical(rand, ImperativeCounts) switch
+        {
+            ImperativeKind.SingularAndPlural => new ImperativeForms.SingularAndPlural(Unmarkable(Mood.Imperative, Number.Singular), Marked(Mood.Imperative, Number.Plural)),
+            ImperativeKind.SingularOnly => new ImperativeForms.SingularOnly(Unmarkable(Mood.Imperative, Number.Singular)),
+            ImperativeKind.PluralOnly => new ImperativeForms.PluralOnly(Marked(Mood.Imperative, Number.Plural)),
+            ImperativeKind.OneForBoth => new ImperativeForms.OneForBoth(Unmarkable(Mood.Imperative)),
+            ImperativeKind.None => (ImperativeForms?)null,
+            var other => throw new ArgumentOutOfRangeException(nameof(other), other, null),
         };
 
         var (usesImperative, ownNegator) = Sampling.Categorical(rand, ProhibitiveCounts);
+        Imperatives imperatives = forms is { } own ? new Imperatives.Own(own, usesImperative) : new Imperatives.None();
         var prohibitive = ownNegator ? GenerateNegation(rand, morphology, phonology, Mood.Prohibitive) : null;
 
-        Hortatives hortatives = Sampling.Categorical(rand, HortativeImperatives(singular, plural) ? HortativeCounts : ParticleHortatives) switch
+        Hortatives hortatives = Sampling.Categorical(rand, HortativeImperatives(imperatives) ? HortativeCounts : ParticleHortatives) switch
         {
             HortativeForms.LikeImperative => new Hortatives.Markers(Marked(Mood.Hortative), Marked(Mood.Jussive)),
-            HortativeForms.WithParticle => Particles(forms.Draw(() => MarkerForm(rand, false, phonology)),
+            HortativeForms.WithParticle => Particles(markers.Draw(() => MarkerForm(rand, false, phonology)),
                 wordOrder.VerbPhraseDirectionality == HeadDirectionality.Initial ? Side.Before : Side.After),
             var other => throw new ArgumentOutOfRangeException(nameof(other), other, null),
         };
-        return new Commands(singular, plural, position, usesImperative, prohibitive, hortatives);
+        return new Commands(imperatives, prohibitive, hortatives);
 
-        static (Morpheme?, Morpheme?) Both(Morpheme marker) => (marker, marker);
         static Hortatives.Particles Particles(List<Phoneme> form, Side side) => new(new Particle(form, [Mood.Hortative]), new Particle(form, [Mood.Jussive]), side);
     }
 
@@ -82,7 +87,7 @@ public static partial class Generator
     ];
 
     //whether the imperatives leave hortatives like them possible: a form for both numbers, one or the same
-    public static bool HortativeImperatives(Morpheme? singular, Morpheme? plural) => singular is not null && plural is not null;
+    public static bool HortativeImperatives(Imperatives imperatives) => imperatives.Singular is not null && imperatives.Plural is not null;
 
     private static readonly (HortativeForms Value, int Languages)[] ParticleHortatives = [(HortativeForms.WithParticle, 1)];
 }

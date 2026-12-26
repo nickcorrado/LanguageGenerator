@@ -1072,12 +1072,12 @@ public static class Syntax
         var (person, number) = AgreementOf(speech, subject);
         IReadOnlyList<VerbLayer> negation = [.. NegationLayers(commands.Prohibitive ?? speech.Language.Negation, negative)];
         var told = person == Person.Second;
-        var marker = negative && !commands.ProhibitiveUsesImperative ? null
-            : told ? commands.MarkerFor(number)
+        var marker = negative && !commands.Imperatives.Forbid ? null
+            : told ? commands.Imperatives.MarkerFor(number)
             : commands.Hortatives switch
             {
                 Hortatives.Markers markers => person == Person.First ? markers.Hortative : markers.Jussive,
-                Hortatives.Particles => (Morpheme?)null,
+                Hortatives.Particles => (ImperativeMarker?)null,
             };
         if (marker.HasValue)
         {
@@ -2218,7 +2218,7 @@ public static class Syntax
     private static IReadOnlyList<Word> Inflected(Speech speech, Lexeme verb, Finiteness finiteness) => finiteness switch
     {
         Finiteness.Finite f => Verb(speech, verb, f.Tense, f.Viewpoint, f.Subject),
-        Finiteness.Imperative i => speech.Language.Commands.Imperative(verb, i.Marker),
+        Finiteness.Imperative i => i.Marker.On(verb),
         Finiteness.Nominalized n => AsNoun(speech, verb, n.Case),
         Finiteness.Bare => [new Word([verb.Root])],
     };
