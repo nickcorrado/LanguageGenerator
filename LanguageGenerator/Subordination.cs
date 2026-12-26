@@ -13,25 +13,74 @@ public enum Subordinator
     Purpose,
 }
 
-/// <summary>Whether a subordinate clause's verb keeps its ordinary form, as WALS 125A to 127A ask.</summary>
-public enum Balance
+/// <summary>
+/// Whether the verb of a subordinate or complement clause keeps its ordinary form, as WALS 125A to
+/// 127A ask, and what a clause whose verb doesn't is marked like.
+/// </summary>
+/*
+  a clause that's deranked is much like a noun phrase, so it can take a role's case or adposition in
+  place of its own marker, as Turkish puts a nominalized complement in the accusative and a purpose
+  clause can be 'for drinking'. MarkedAs is that role, or null where it keeps its marker
+ */
+public union Balance(Balance.Balanced, Balance.Deranked, Balance.Either)
 {
-    //the verb is as it would be in a clause of its own
+    /// <summary>The verb is as it would be in a clause of its own.</summary>
+    public record Balanced;
+
+    /// <summary>The verb loses its tense and agreement, as a converb or a nominalization does.</summary>
+    public record Deranked(Role? MarkedAs);
+
+    /// <summary>Either, and here the verb is deranked where the two clauses share a subject, as it usually is.</summary>
+    public record Either(Role? MarkedAs);
+
+    /// <summary>The balance a spec names, with the role a deranked clause is marked like, which a balanced one has no use for.</summary>
+    public static Balance Of(BalanceKind kind, Role? markedAs) => kind switch
+    {
+        BalanceKind.Balanced => new Balanced(),
+        BalanceKind.Deranked => new Deranked(markedAs),
+        BalanceKind.Either => new Either(markedAs),
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
+    };
+
+    /// <summary>Which balance it is, as a spec names it.</summary>
+    public BalanceKind Kind => this switch
+    {
+        Balanced => BalanceKind.Balanced,
+        Deranked => BalanceKind.Deranked,
+        Either => BalanceKind.Either,
+    };
+
+    /// <summary>The role whose case or adposition marks the clause when it's deranked, or null where its own marker does or it never is.</summary>
+    public Role? MarkedAs => this switch
+    {
+        Balanced => null,
+        Deranked deranked => deranked.MarkedAs,
+        Either either => either.MarkedAs,
+    };
+
+    /// <summary>Whether a clause's verb is deranked, given whether it shares its subject with the clause it's in.</summary>
+    public bool Deranks(bool sharesSubject) => this switch
+    {
+        Balanced => false,
+        Deranked => true,
+        Either => sharesSubject,
+    };
+}
+
+/// <summary>Whether a clause's verb keeps its ordinary form, as a spec names it.</summary>
+public enum BalanceKind
+{
     Balanced,
-    //the verb loses its tense and agreement, as a converb or a nominalization does
     Deranked,
-    //either, and here the verb is deranked where the two clauses share a subject, as it usually is
     Either,
 }
 
 /// <summary>
 /// How a language marks one kind of subordinate clause: a word at its start, as English if, a
-/// word at its end, or a suffix on its verb, as Turkish -sA; whether its verb is deranked; whether
-/// it comes before the main clause or after it; and the role, if any, whose case or adposition
-/// marks it in place of the marker when it's deranked, as a purpose clause can be 'for drinking'.
+/// word at its end, or a suffix on its verb, as Turkish -sA; whether its verb is deranked; and
+/// whether it comes before the main clause or after it.
 /// </summary>
-//Position is PrecedingParticle for a word at the start, FollowingParticle for one at the end, or Suffix
-public record SubordinatorMarking(Morpheme Marker, ExponentPosition Position, Balance Balance, bool BeforeMain, Role? MarkedAs);
+public record SubordinatorMarking(Exponent Marker, Balance Balance, bool BeforeMain);
 
 /// <summary>
 /// A semantic map of the subordinators: which share a marker in languages, as German wenn is both

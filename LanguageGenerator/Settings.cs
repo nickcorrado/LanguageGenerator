@@ -705,7 +705,7 @@ public static class Settings
     public static IReadOnlyList<Setting<Subordination, ExponentPosition>> SubordinatorPositions { get; } =
     [
         .. SubordinatorMap.Subordinators.Select(subordinator => SubordinationStage.Declare($"{Lower(subordinator)}-subordinator", Clauses,
-            s => s.Markers[subordinator].Position, (s, position) => SettingWrites.WithSubordinatorPosition(s, subordinator, position),
+            s => s.Markers[subordinator].Marker.Position, (s, position) => SettingWrites.WithSubordinatorPosition(s, subordinator, position),
             new Choice<ExponentPosition>([("Initial", ExponentPosition.PrecedingParticle), ("Final", ExponentPosition.FollowingParticle), ("Suffix", ExponentPosition.Suffix)]))),
     ];
     /// <summary>Whether each kind of subordinate clause comes before the main clause.</summary>
@@ -717,19 +717,19 @@ public static class Settings
             YesNo)),
     ];
     /// <summary>Whether a purpose clause's verb keeps its ordinary form, as WALS 125A asks.</summary>
-    public static Setting<Subordination, Balance> PurposeBalance { get; } = SubordinationStage.Declare("purpose-balance", Clauses,
-        s => s.Markers[Subordinator.Purpose].Balance, (s, balance) => SettingWrites.WithBalance(s, [Subordinator.Purpose], balance), Choice<Balance>.Of(Enum.GetValues<Balance>()));
+    public static Setting<Subordination, BalanceKind> PurposeBalance { get; } = SubordinationStage.Declare("purpose-balance", Clauses,
+        s => s.Markers[Subordinator.Purpose].Balance.Kind, (s, balance) => SettingWrites.WithBalance(s, [Subordinator.Purpose], balance), Choice<BalanceKind>.Of(Enum.GetValues<BalanceKind>()));
     /// <summary>Whether a reason clause's verb keeps its ordinary form, as WALS 127A asks.</summary>
-    public static Setting<Subordination, Balance> ReasonBalance { get; } = SubordinationStage.Declare("reason-balance", Clauses,
-        s => s.Markers[Subordinator.Because].Balance, (s, balance) => SettingWrites.WithBalance(s, [Subordinator.Because], balance), Choice<Balance>.Of(Enum.GetValues<Balance>()));
+    public static Setting<Subordination, BalanceKind> ReasonBalance { get; } = SubordinationStage.Declare("reason-balance", Clauses,
+        s => s.Markers[Subordinator.Because].Balance.Kind, (s, balance) => SettingWrites.WithBalance(s, [Subordinator.Because], balance), Choice<BalanceKind>.Of(Enum.GetValues<BalanceKind>()));
     /// <summary>
     /// Whether the verb of a 'when' clause keeps its ordinary form, as WALS 126A asks, and so the
     /// other temporal and conditional clauses' verbs, which follow it.
     /// </summary>
-    public static Setting<Subordination, Balance> TemporalBalance { get; } = SubordinationStage.Declare("temporal-balance", Clauses,
-        s => s.Markers[Subordinator.When].Balance,
+    public static Setting<Subordination, BalanceKind> TemporalBalance { get; } = SubordinationStage.Declare("temporal-balance", Clauses,
+        s => s.Markers[Subordinator.When].Balance.Kind,
         (s, balance) => SettingWrites.WithBalance(s, [Subordinator.If, Subordinator.When, Subordinator.Before, Subordinator.After, Subordinator.Until], balance),
-        Choice<Balance>.Of(Enum.GetValues<Balance>()));
+        Choice<BalanceKind>.Of(Enum.GetValues<BalanceKind>()));
 
     private static string Lower(Subordinator subordinator) => subordinator.ToString().ToLowerInvariant();
 
@@ -746,14 +746,14 @@ public static class Settings
         c => c.Event.Position, (c, position) => SettingWrites.WithComplementizer(c, ComplementKind.Event, position),
         Choice<ComplementizerPosition>.Of(Enum.GetValues<ComplementizerPosition>()));
     /// <summary>Whether the verb of a clause saying what's said, known or seen keeps its ordinary form.</summary>
-    public static Setting<Complementation, Balance> PropositionBalance { get; } = ComplementationStage.Declare("proposition-balance", Clauses,
-        c => c.Proposition.Balance, (c, balance) => c with { Proposition = c.Proposition with { Balance = balance } }, Choice<Balance>.Of(Enum.GetValues<Balance>()));
+    public static Setting<Complementation, BalanceKind> PropositionBalance { get; } = ComplementationStage.Declare("proposition-balance", Clauses,
+        c => c.Proposition.Balance.Kind, (c, balance) => c with { Proposition = SettingWrites.WithBalance(c.Proposition, balance) }, Choice<BalanceKind>.Of(Enum.GetValues<BalanceKind>()));
     /// <summary>
     /// Whether the verb of a clause saying what's wanted, tried or begun keeps its ordinary form, as
     /// WALS 124A asks of 'want': deranked is its implicit subject, and balanced its overt one.
     /// </summary>
-    public static Setting<Complementation, Balance> EventBalance { get; } = ComplementationStage.Declare("event-balance", Clauses,
-        c => c.Event.Balance, (c, balance) => c with { Event = c.Event with { Balance = balance } }, Choice<Balance>.Of(Enum.GetValues<Balance>()));
+    public static Setting<Complementation, BalanceKind> EventBalance { get; } = ComplementationStage.Declare("event-balance", Clauses,
+        c => c.Event.Balance.Kind, (c, balance) => c with { Event = SettingWrites.WithBalance(c.Event, balance) }, Choice<BalanceKind>.Of(Enum.GetValues<BalanceKind>()));
     /// <summary>How a quotation is marked: not at all, with the complementizer, or with a word of its own.</summary>
     public static Setting<Complementation, QuotativeKind> Quotative { get; } = ComplementationStage.Declare("quotative", Clauses,
         c => c.QuotativeKind, SettingWrites.WithQuotative, Choice<QuotativeKind>.Of(Enum.GetValues<QuotativeKind>()));

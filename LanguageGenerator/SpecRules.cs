@@ -363,7 +363,7 @@ public static class SpecRules
          */
         SpecRule.On(Settings.SubordinationStage, spec => SubordinatorMap.Subordinators.Any(s => spec.Allowed(Settings.SubordinatorOf(s)) is not null)
             ? [new Condition<Subordination>(Settings.SubordinationStage, "Subordinators that share a marker need a position the spec allows each of them.",
-                (subordination, _) => SubordinatorMap.Subordinators.All(s => spec.Allowed(Settings.SubordinatorOf(s)) is not { } allowed || allowed.Contains(subordination.Markers[s].Position)),
+                (subordination, _) => SubordinatorMap.Subordinators.All(s => spec.Allowed(Settings.SubordinatorOf(s)) is not { } allowed || allowed.Contains(subordination.Markers[s].Marker.Position)),
                 subordination => WithSharedPositions(spec, subordination))]
             : []),
         //modalities joined by an edge share a marker, so an edge fixed joined narrows them to the
@@ -518,7 +518,7 @@ public static class SpecRules
                 var parted = subordination with { Joined = [.. subordination.Joined.Where(Kept)] };
                 return parted.Joined.Count < subordination.Joined.Count ? WithSharedPositions(spec, parted) : subordination;
             }
-            if (!allowed.Contains(subordination.Markers[region[0]].Position))
+            if (!allowed.Contains(subordination.Markers[region[0]].Marker.Position))
             {
                 subordination = setting.Write(subordination, [allowed[0]]);
             }

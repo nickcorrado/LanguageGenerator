@@ -63,22 +63,12 @@ public class SubordinationTests
     }
 
     [Fact]
-    public void GenerateSubordination_ManyDraws_UseAnAffixExactlyForASuffix()
-    {
-        var vo = Draws(s => s.ObjectFirst(false)).SelectMany(s => s.Markers.Values).ToList();
-        var ov = Draws(s => s.ObjectFirst(true).Inflecting()).SelectMany(s => s.Markers.Values).ToList();
-
-        Assert.Contains(ov, m => m.Position == ExponentPosition.Suffix);
-        Assert.All(ov.Concat(vo), m => Assert.Equal(m.Position == ExponentPosition.Suffix, m.Marker.Value is Affix));
-    }
-
-    [Fact]
     public void GenerateSubordination_OtherTemporalAndConditionalClauses_BalanceAsWhenDoes()
     {
         var drawn = Draws(s => s);
 
         Assert.All(drawn, d => Assert.All(new[] { Subordinator.If, Subordinator.Before, Subordinator.After, Subordinator.Until },
-            s => Assert.Equal(d.Markers[Subordinator.When].Balance, d.Markers[s].Balance)));
+            s => Assert.Equal(d.Markers[Subordinator.When].Balance.Kind, d.Markers[s].Balance.Kind)));
     }
 
     [Fact]
@@ -86,18 +76,17 @@ public class SubordinationTests
     {
         var drawn = Draws(s => s);
         bool Share(Subordination s, Subordinator a, Subordinator b) =>
-            s.Markers[a].Marker.Form.SequenceEqual(s.Markers[b].Marker.Form) && s.Markers[a].Position == s.Markers[b].Position;
+            s.Markers[a].Marker.Marker.Form.SequenceEqual(s.Markers[b].Marker.Marker.Form) && s.Markers[a].Marker.Position == s.Markers[b].Marker.Position;
 
         Assert.Contains(drawn, d => Share(d, Subordinator.When, Subordinator.If));
         //'if' and 'before' have no path between them but through 'when' and 'after' and 'because'... and
         //none at all to 'until', so those never share
         Assert.DoesNotContain(drawn, d => Share(d, Subordinator.If, Subordinator.Until));
         //each keeps its own meaning in its gloss
-        Assert.All(drawn, d => Assert.All(d.Markers, m => Assert.Equal(Linkage.For(m.Key), Assert.Single(m.Value.Marker.Value switch
+        Assert.All(drawn, d => Assert.All(d.Markers, m => Assert.Equal(Linkage.For(m.Key), Assert.Single(m.Value.Marker switch
         {
-            Affix a => a.Grammemes,
-            Particle p => p.Grammemes,
-            _ => [],
+            Bound b => b.Affix.Grammemes,
+            Free f => f.Particle.Grammemes,
         }))));
     }
 
@@ -106,18 +95,18 @@ public class SubordinationTests
     {
         var drawn = Draws(s => s);
 
-        Assert.Contains(drawn, d => d.Markers[Subordinator.Purpose].MarkedAs is not null);
+        Assert.Contains(drawn, d => d.Markers[Subordinator.Purpose].Balance.MarkedAs is not null);
         Assert.All(drawn, d =>
         {
-            Assert.Null(d.Markers[Subordinator.If].MarkedAs);
-            Assert.Null(d.Markers[Subordinator.Before].MarkedAs);
+            Assert.Null(d.Markers[Subordinator.If].Balance.MarkedAs);
+            Assert.Null(d.Markers[Subordinator.Before].Balance.MarkedAs);
         });
     }
 
     [Fact]
     public void Realize_DerankedClauseMarkedLikeARole_TakesItsCaseOrAdposition()
     {
-        var marked = GeneratedLanguages.Sample.Where(l => l.Subordination.Markers[Subordinator.Purpose] is { Balance: not Balance.Balanced, MarkedAs: not null }).ToList();
+        var marked = GeneratedLanguages.Sample.Where(l => l.Subordination.Markers[Subordinator.Purpose].Balance.MarkedAs is not null).ToList();
 
         Assert.NotEmpty(marked);
         Assert.All(marked, l =>
@@ -126,7 +115,7 @@ public class SubordinationTests
             var sleep = IndexOf(sentence, "sleep");
 
             Assert.DoesNotContain(sentence.Words, w => w.Word.Morphemes.Any(IsMarker));
-            switch (l.RoleMarkers[l.Subordination.Markers[Subordinator.Purpose].MarkedAs!.Value])
+            switch (l.RoleMarkers[l.Subordination.Markers[Subordinator.Purpose].Balance.MarkedAs!.Value])
             {
                 //a case particle can come before the verb, and the main clause has only core cases
                 case { Case: { } c, Adposition: null }:
@@ -142,7 +131,7 @@ public class SubordinationTests
     [Fact]
     public void Generate_IsolatingLanguages_MarkClausesWithWords() =>
         Assert.All(GeneratedLanguages.Sample.Where(l => l.MorphologicalProfile.Fusion == Fusion.Isolating),
-            l => Assert.DoesNotContain(l.Subordination.Markers.Values, m => m.Position == ExponentPosition.Suffix));
+            l => Assert.DoesNotContain(l.Subordination.Markers.Values, m => m.Marker.Position == ExponentPosition.Suffix));
 
     private static bool IsMarker(Morpheme m) => m.Value is Affix { Grammemes: [Linkage] } or Particle { Grammemes: [Linkage] };
 
@@ -161,12 +150,12 @@ public class SubordinationTests
                 Assert.Equal(marking.BeforeMain, dog < cat);
                 //the clauses don't share a subject, so only a clause the language always deranks can be
                 //marked like a role in place of its subordinator
-                if (marking is { Balance: Balance.Deranked, MarkedAs: not null })
+                if (marking.Balance is Balance.Deranked { MarkedAs: not null })
                 {
                     Assert.Equal(-1, marker);
                     continue;
                 }
-                Assert.True(marking.Position switch
+                Assert.True(marking.Marker.Position switch
                 {
                     ExponentPosition.PrecedingParticle => marker < Math.Min(dog, sleep),
                     ExponentPosition.FollowingParticle => marker > Math.Max(dog, sleep),
@@ -179,7 +168,7 @@ public class SubordinationTests
     [Fact]
     public void Realize_DerankedClause_HasABareVerb()
     {
-        Assert.All(GeneratedLanguages.Sample.Where(l => l.Subordination.Markers[Subordinator.If].Balance == Balance.Deranked), l =>
+        Assert.All(GeneratedLanguages.Sample.Where(l => l.Subordination.Markers[Subordinator.If].Balance is Balance.Deranked), l =>
         {
             var sentence = Syntax.Realize(l, Hearers.Familiar, Under(CatEatsFish, Subordinator.If, DogSleeps, false), "x");
             var verb = sentence.Words[IndexOf(sentence, "sleep")].Word;
@@ -204,7 +193,7 @@ public class SubordinationTests
     [Fact]
     public void Realize_BalancedClause_IsAsItWouldBeAlone()
     {
-        Assert.All(GeneratedLanguages.Sample.Where(l => l.Subordination.Markers[Subordinator.When] is { Balance: Balance.Balanced, Position: not ExponentPosition.Suffix }), l =>
+        Assert.All(GeneratedLanguages.Sample.Where(l => l.Subordination.Markers[Subordinator.When] is { Balance.Kind: BalanceKind.Balanced, Marker.Position: not ExponentPosition.Suffix }), l =>
         {
             var sentence = Syntax.Realize(l, Hearers.Familiar, Under(CatEatsFish, Subordinator.When, DogSleeps, false), "x");
             var alone = Syntax.Realize(l, Hearers.Familiar, DogSleeps, "x").Words.Select(w => w.Gloss);

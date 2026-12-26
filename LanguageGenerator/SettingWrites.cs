@@ -333,22 +333,16 @@ internal static class SettingWrites
     //a subordinator's region keeps its form in its new position, each subordinator with its own meaning
     private static Subordination WithRegion(Subordination subordination, Subordinator subordinator, Morpheme kept, ExponentPosition position)
     {
-        var form = kept.Form;
         var markers = new Dictionary<Subordinator, SubordinatorMarking>(subordination.Markers);
         foreach (var s in subordination.RegionOf(subordinator))
         {
-            List<Grammeme> meaning = [Linkage.For(s)];
-            markers[s] = markers[s] with
-            {
-                Marker = position == ExponentPosition.Suffix ? new Affix(form, meaning, AccentOf(kept)) : new Particle(form, meaning),
-                Position = position,
-            };
+            markers[s] = markers[s] with { Marker = Exponent.At(position, kept.Form, [Linkage.For(s)], AccentOf(kept)) };
         }
         return subordination with { Markers = markers };
     }
 
     public static Subordination WithSubordinatorPosition(Subordination drawn, Subordinator subordinator, ExponentPosition position) =>
-        drawn.Markers[subordinator].Position == position ? drawn : WithRegion(drawn, subordinator, drawn.Markers[subordinator].Marker, position);
+        drawn.Markers[subordinator].Marker is var marker && marker.Position == position ? drawn : WithRegion(drawn, subordinator, marker.Marker, position);
 
     //joining two regions gives them the first one's marker; parting them would need a form for the second
     public static Subordination WithSubordinatorEdge(Subordination drawn, (Subordinator First, Subordinator Second) edge, bool joined)
@@ -361,13 +355,26 @@ internal static class SettingWrites
         {
             throw NoForm($"{edge.First} apart from {edge.Second}");
         }
-        var kept = drawn.Markers[edge.First];
+        var kept = drawn.Markers[edge.First].Marker;
         var result = drawn with { Joined = [.. SubordinatorMap.Edges.Select(e => (e.First, e.Second)).Where(e => e == edge || drawn.Joined.Contains(e))] };
         return WithRegion(result, edge.First, kept.Marker, kept.Position);
     }
 
-    public static Subordination WithBalance(Subordination drawn, IReadOnlyList<Subordinator> subordinators, Balance balance) =>
-        drawn with { Markers = drawn.Markers.ToDictionary(m => m.Key, m => subordinators.Contains(m.Key) ? m.Value with { Balance = balance } : m.Value) };
+    /*
+      a clause deranked always or only sometimes keeps the role it's marked like when it's made the
+      other. A balanced one doesn't say what role it would have, or whether it would have one, so
+      deranking it needs another draw
+     */
+    private static Balance WithKind(Balance drawn, BalanceKind kind) => drawn switch
+    {
+        Balance.Balanced when kind != BalanceKind.Balanced => throw Unfit("Deranking", "nothing says what the clause would be marked like"),
+        Balance.Balanced or Balance.Deranked or Balance.Either => Balance.Of(kind, drawn.MarkedAs),
+    };
+
+    public static Subordination WithBalance(Subordination drawn, IReadOnlyList<Subordinator> subordinators, BalanceKind kind) =>
+        drawn with { Markers = drawn.Markers.ToDictionary(m => m.Key, m => subordinators.Contains(m.Key) ? m.Value with { Balance = WithKind(m.Value.Balance, kind) } : m.Value) };
+
+    public static ComplementMarking WithBalance(ComplementMarking drawn, BalanceKind kind) => drawn with { Balance = WithKind(drawn.Balance, kind) };
 
     /*
       a complementizer keeps its form in its new position. One that goes unsaid can't mark a

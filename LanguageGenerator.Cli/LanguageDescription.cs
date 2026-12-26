@@ -457,27 +457,31 @@ public static class LanguageDescription
         };
         var clauseAnd = conjunctions.ClauseAnd is { } word ? SpelledWord(word) : "nothing, side by side";
         output.WriteLine($"Conjunctions: 'and' {nounAnd} between nouns and {clauseAnd} between clauses; 'or' {SpelledWord(conjunctions.Or)}; 'but' {SpelledWord(conjunctions.But)}");
-        var subordinators = string.Join(", ", lang.Subordination.Markers.Select(m =>
+        string AtClauseEdge(Exponent marker) => marker.Position switch
         {
-            var marker = m.Value.Marker.Spell(orthography);
-            var form = AtClauseEdge(m.Value.Position, marker);
-            var balance = m.Value.Balance switch { Balance.Deranked => ", bare verb", Balance.Either => ", bare verb if the subject is shared", _ => "" };
-            var role = m.Value.MarkedAs is { } r && m.Value.Balance != Balance.Balanced ? $", marked like the {r.ToString().ToLowerInvariant()} when bare" : "";
-            return $"{m.Key.ToString().ToLowerInvariant()} {form} ({(m.Value.BeforeMain ? "first" : "after")}{balance}{role})";
-        }));
+            ExponentPosition.Prefix => $"{marker.Marker.Spell(orthography)}-",
+            ExponentPosition.Suffix => $"-{marker.Marker.Spell(orthography)}",
+            ExponentPosition.PrecedingParticle => $"{marker.Marker.Spell(orthography)} …",
+            ExponentPosition.FollowingParticle => $"… {marker.Marker.Spell(orthography)}",
+            _ => throw new ArgumentOutOfRangeException(nameof(marker), marker, null),
+        };
+        static string WhenBare(Role? markedAs) => markedAs is { } role ? $", marked like the {(role == Role.DirectObject ? "object" : role.ToString().ToLowerInvariant())} when bare" : "";
+        static string Balanced(Balance balance) => balance switch
+        {
+            Balance.Balanced => "",
+            Balance.Deranked deranked => $", bare verb{WhenBare(deranked.MarkedAs)}",
+            Balance.Either either => $", bare verb if the subject is shared{WhenBare(either.MarkedAs)}",
+        };
+        var subordinators = string.Join(", ", lang.Subordination.Markers.Select(m =>
+            $"{m.Key.ToString().ToLowerInvariant()} {AtClauseEdge(m.Value.Marker)} ({(m.Value.BeforeMain ? "first" : "after")}{Balanced(m.Value.Balance)})"));
         output.WriteLine($"Subordinate clauses: {subordinators}");
         var complementation = lang.Complementation;
         string Complements(ComplementKind kind)
         {
             var marking = complementation.MarkingOf(kind);
-            var form = marking.Marker is not { } complementizer ? "unmarked" : AtClauseEdge(complementizer.Position, complementizer.Marker.Spell(orthography));
-            var balance = marking.Balance switch { Balance.Deranked => ", bare verb", Balance.Either => ", bare verb if the subject is shared", _ => "" };
-            var role = marking.MarkedAs is { } r && marking.Balance != Balance.Balanced ? $", marked like the {(r == Role.DirectObject ? "object" : r.ToString().ToLowerInvariant())} when bare" : "";
-            return $"{form}{balance}{role}";
+            return $"{(marking.Marker is { } complementizer ? AtClauseEdge(complementizer) : "unmarked")}{Balanced(marking.Balance)}";
         }
-        var quotative = complementation.QuotativeMarker is var (quote, at)
-            ? AtClauseEdge(at, quote.Spell(orthography))
-            : "unmarked";
+        var quotative = complementation.QuotativeMarker is { } quote ? AtClauseEdge(quote) : "unmarked";
         var want = complementation.Desiderative?.Value switch
         {
             Bound b => $"'want' is {OnVerb(b)} on the verb",
@@ -650,15 +654,6 @@ public static class LanguageDescription
     };
 
     //a spelled marker of a whole clause, with … for the clause it goes before or after
-    private static string AtClauseEdge(ExponentPosition position, string spelled) => position switch
-    {
-        ExponentPosition.Prefix => $"{spelled}-",
-        ExponentPosition.Suffix => $"-{spelled}",
-        ExponentPosition.PrecedingParticle => $"{spelled} …",
-        ExponentPosition.FollowingParticle => $"… {spelled}",
-        _ => throw new ArgumentOutOfRangeException(nameof(position), position, null),
-    };
-
     /*
       what a class's cells do to the stem besides their markers, as "; PL by ablaut (→a, a→e)": an
       ablaut by the vowel it puts in the root and the one it puts in where the root has that one

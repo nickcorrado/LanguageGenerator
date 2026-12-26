@@ -356,12 +356,11 @@ public static class Syntax
         var dependent = Stated(subordinated.Clause);
         var shares = SubjectOf(dependent).Value is Shared;
         var shared = shares || SubjectOf(dependent).Equals(main);
-        var derank = marking.Balance == Balance.Deranked || marking.Balance == Balance.Either && shared;
-        var deranked = derank ? AsDeranked(speech, shares ? WithSubject(dependent, main) : dependent, shared, marking.MarkedAs) : null;
+        var deranked = marking.Balance.Deranks(shared) ? AsDeranked(speech, shares ? WithSubject(dependent, main) : dependent, shared, marking.Balance.MarkedAs) : null;
         var clause = deranked ?? Words(speech.Within, shares ? WithSubject(dependent, Pronominal(speech, main)) : dependent);
-        var marked = deranked is not null && marking.MarkedAs is not null
+        var marked = deranked is not null && marking.Balance.MarkedAs is not null
             ? deranked.Words
-            : Subordinate(clause, marking.Marker, marking.Position);
+            : Subordinate(clause, marking.Marker);
         var said = Words(speech, subordinated.Main).Words;
         //its finite verb is its main clause's, so a suffix marking it goes on its last word
         return new(marking.BeforeMain ? [.. marked, .. said] : [.. said, .. marked], null);
@@ -385,24 +384,10 @@ public static class Syntax
 
     //a clause with its marker: a word at its start or end, or a suffix outside everything on its verb,
     //or on its last word where it has no verb, as a copular clause that drops its copula doesn't
-    private static IReadOnlyList<Word> Subordinate(ClauseWords clause, Morpheme marker, ExponentPosition position)
+    private static IReadOnlyList<Word> Subordinate(ClauseWords clause, Exponent marker)
     {
-        switch (position)
-        {
-            case ExponentPosition.PrecedingParticle:
-                return [Word.Marker(marker, Lean.Forward), .. clause.Words];
-            case ExponentPosition.FollowingParticle:
-                return [.. clause.Words, Word.Marker(marker, Lean.Back)];
-            case ExponentPosition.Prefix or ExponentPosition.Suffix:
-                break;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(position), position, null);
-        }
-        List<Word> words = [.. clause.Words];
-        var at = words.FindLastIndex(w => w.Root is { } r && r == clause.Finite);
-        at = at < 0 ? words.Count - 1 : at;
-        words[at] = words[at] with { Morphemes = position == ExponentPosition.Prefix ? [marker, .. words[at].Morphemes] : [.. words[at].Morphemes, marker] };
-        return words;
+        var host = clause.Words.ToList().FindLastIndex(w => w.Root is { } r && r == clause.Finite);
+        return marker.Place(clause.Words, host < 0 ? clause.Words.Count - 1 : host, Reach.Edge);
     }
 
     /*
@@ -467,7 +452,7 @@ public static class Syntax
         var filled = Filled(clause, filler);
         var relativizer = relativization.Relativizer?.Value;
         var words = relativizer is Bound affix
-            ? Subordinate(AsDeranked(speech, filled, dropSubject: false, markedAs: null) ?? Words(speech, filled), affix.Affix, ((Exponent)affix).Position)
+            ? Subordinate(AsDeranked(speech, filled, dropSubject: false, markedAs: null) ?? Words(speech, filled), affix)
             : Words(speech, filled).Words;
         if (filler.Value is RelativeWord word)
         {
@@ -575,14 +560,13 @@ public static class Syntax
         var shares = SubjectOf(dependent).Value is Shared;
         Argument Main() => subject ?? throw new ArgumentException("A complement that shares its subject needs the main clause's.", nameof(subject));
         var shared = shares || subject is { } main && SubjectOf(dependent).Equals(main);
-        var derank = marking.Balance == Balance.Deranked || marking.Balance == Balance.Either && shared;
-        var deranked = derank ? AsDeranked(speech, shares ? WithSubject(dependent, Main()) : dependent, shared, marking.MarkedAs) : null;
-        if (deranked is not null && marking.MarkedAs is not null)
+        var deranked = marking.Balance.Deranks(shared) ? AsDeranked(speech, shares ? WithSubject(dependent, Main()) : dependent, shared, marking.Balance.MarkedAs) : null;
+        if (deranked is not null && marking.Balance.MarkedAs is not null)
         {
             return (deranked.Words, false);
         }
         var clause = deranked ?? Words(speech, shares ? WithSubject(dependent, Pronominal(speech, Main())) : dependent);
-        var marked = marking.Marker is { } complementizer ? Subordinate(clause, complementizer.Marker, complementizer.Position) : clause.Words;
+        var marked = marking.Marker is { } complementizer ? Subordinate(clause, complementizer) : clause.Words;
         return (marked, deranked is null);
     }
 
@@ -590,7 +574,7 @@ public static class Syntax
     private static IReadOnlyList<Word> Quoted(Speech speech, Quotation quotation)
     {
         var said = Words(speech.Language, quotation.Utterance);
-        return speech.Language.Complementation.QuotativeMarker is var (marker, position) ? Subordinate(said, marker, position) : said.Words;
+        return speech.Language.Complementation.QuotativeMarker is { } marker ? Subordinate(said, marker) : said.Words;
     }
 
     /*

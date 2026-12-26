@@ -43,7 +43,7 @@ public static partial class Generator
       deranked, always or where it's shared, an overt one balanced, as Greek thélo na páo 'I want
       that I go' is
      */
-    private static readonly (Balance Value, int Weight)[] PropositionBalance = [(Balance.Balanced, 75), (Balance.Deranked, 15), (Balance.Either, 10)];
+    private static readonly (BalanceKind Value, int Weight)[] PropositionBalance = [(BalanceKind.Balanced, 75), (BalanceKind.Deranked, 15), (BalanceKind.Either, 10)];
     private const double ImplicitAlwaysDeranked = 0.7;
 
     /*
@@ -106,8 +106,8 @@ public static partial class Generator
         //'want' as an affix or particle says nothing of other events, which take one of the verb's types
         var wantVerb = want is WantComplement.Implicit or WantComplement.Overt ? want
             : Sampling.Categorical(rand, [(WantComplement.Implicit, 144), (WantComplement.Overt, 72)]);
-        var eventBalance = wantVerb == WantComplement.Overt ? Balance.Balanced
-            : rand.NextDouble() < ImplicitAlwaysDeranked ? Balance.Deranked : Balance.Either;
+        var eventBalance = wantVerb == WantComplement.Overt ? BalanceKind.Balanced
+            : rand.NextDouble() < ImplicitAlwaysDeranked ? BalanceKind.Deranked : BalanceKind.Either;
 
         Exponent? Coined(ComplementizerPosition position)
         {
@@ -119,15 +119,15 @@ public static partial class Generator
             return Complementation.Complementizer(form, position, CoinAffixAccent(rand, phonology, form));
         }
         var propositionPosition = Position(ComplementKind.Proposition);
-        var proposition = new ComplementMarking(Coined(propositionPosition), Sampling.Categorical(rand, PropositionBalance),
-            Sampling.Categorical(rand, MarkedAsOdds(ComplementKind.Proposition)));
+        var proposition = new ComplementMarking(Coined(propositionPosition),
+            Balance.Of(Sampling.Categorical(rand, PropositionBalance), Sampling.Categorical(rand, MarkedAsOdds(ComplementKind.Proposition))));
         var eventPosition = Position(ComplementKind.Event);
         //a complementizer the two share is one morpheme, accent and all
         var eventMarker = proposition.Marker is { } shared && eventPosition != ComplementizerPosition.None
             && (eventPosition == ComplementizerPosition.Suffix) == (propositionPosition == ComplementizerPosition.Suffix) && rand.NextDouble() < SharedComplementizerChance
             ? Complementation.Complementizer(shared.Marker.Form, eventPosition, shared.Value is Bound b ? b.Affix.Accent : AffixAccent.None)
             : Coined(eventPosition);
-        var @event = new ComplementMarking(eventMarker, eventBalance, Sampling.Categorical(rand, MarkedAsOdds(ComplementKind.Event)));
+        var @event = new ComplementMarking(eventMarker, Balance.Of(eventBalance, Sampling.Categorical(rand, MarkedAsOdds(ComplementKind.Event))));
 
         var quotativeKind = Sampling.Categorical(rand, QuotativeOdds(objectFirst));
         if (quotativeKind == QuotativeKind.Complementizer && propositionPosition == ComplementizerPosition.None)

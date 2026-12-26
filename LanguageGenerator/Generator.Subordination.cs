@@ -21,9 +21,9 @@ public static partial class Generator
       purpose clauses, 84, 51 and 39 for 'when' clauses, and 90, 42 and 37 for reason clauses.
       The other temporal and conditional clauses, which WALS doesn't count, follow 'when'
      */
-    private static readonly (Balance Value, int Languages)[] PurposeBalance = [(Balance.Balanced, 38), (Balance.Deranked, 102), (Balance.Either, 30)];
-    private static readonly (Balance Value, int Languages)[] WhenBalance = [(Balance.Balanced, 84), (Balance.Deranked, 51), (Balance.Either, 39)];
-    private static readonly (Balance Value, int Languages)[] ReasonBalance = [(Balance.Balanced, 90), (Balance.Deranked, 42), (Balance.Either, 37)];
+    private static readonly (BalanceKind Value, int Languages)[] PurposeBalance = [(BalanceKind.Balanced, 38), (BalanceKind.Deranked, 102), (BalanceKind.Either, 30)];
+    private static readonly (BalanceKind Value, int Languages)[] WhenBalance = [(BalanceKind.Balanced, 84), (BalanceKind.Deranked, 51), (BalanceKind.Either, 39)];
+    private static readonly (BalanceKind Value, int Languages)[] ReasonBalance = [(BalanceKind.Balanced, 90), (BalanceKind.Deranked, 42), (BalanceKind.Either, 37)];
 
     /*
       how often each kind of clause comes before the main one. Guesses after Diessel's study of their
@@ -58,7 +58,7 @@ public static partial class Generator
         var mixed = rand.NextDouble() < (objectFirst ? OVMixed : VOMixed);
         var shared = Sampling.Categorical(rand, counts);
         var whenBalance = Sampling.Categorical(rand, WhenBalance);
-        var balances = new Dictionary<Subordinator, Balance>
+        var balances = new Dictionary<Subordinator, BalanceKind>
         {
             [Subordinator.Purpose] = Sampling.Categorical(rand, PurposeBalance),
             [Subordinator.Because] = Sampling.Categorical(rand, ReasonBalance),
@@ -78,10 +78,10 @@ public static partial class Generator
             var form = forms.Draw(() => affix ? MarkerForm(rand, true, phonology) : [.. GenerateSyllable(rand, phonology.SyllableRule, phonology.Dropoff, needsOnset: false, codaCluster: false).Phonemes]);
             foreach (var subordinator in region)
             {
-                List<Grammeme> meaning = [Linkage.For(subordinator)];
-                markers[subordinator] = new SubordinatorMarking(affix ? CoinAffix(rand, phonology, form, meaning) : new Particle(form, meaning), position,
-                    balances.GetValueOrDefault(subordinator, whenBalance), rand.NextDouble() < BeforeMainChance(subordinator, objectFirst),
-                    Sampling.Categorical(rand, SubordinatorMap.AttachmentsOf(subordinator)));
+                var marker = Exponent.At(position, form, [Linkage.For(subordinator)], affix ? CoinAffixAccent(rand, phonology, form) : AffixAccent.None);
+                var beforeMain = rand.NextDouble() < BeforeMainChance(subordinator, objectFirst);
+                var markedAs = Sampling.Categorical(rand, SubordinatorMap.AttachmentsOf(subordinator));
+                markers[subordinator] = new SubordinatorMarking(marker, Balance.Of(balances.GetValueOrDefault(subordinator, whenBalance), markedAs), beforeMain);
             }
         }
         return new Subordination(markers, joined);
