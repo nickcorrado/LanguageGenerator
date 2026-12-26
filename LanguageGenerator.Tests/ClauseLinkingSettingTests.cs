@@ -75,7 +75,7 @@ public class ClauseLinkingSettingTests
             }
             """);
 
-        Assert.All(Enumerable.Range(0, 20).Select(seed => Generator.Generate(seed, spec)), l => SpecTests.AssertMeets(l, spec));
+        Assert.All(Enumerable.Range(0, 20).AsParallel().AsOrdered().Select(seed => Generator.Generate(seed, spec)), l => SpecTests.AssertMeets(l, spec));
     }
 
     /*
@@ -100,7 +100,7 @@ public class ClauseLinkingSettingTests
             }
             """);
 
-        Assert.All(Enumerable.Range(0, 10).Select(seed => Generator.Generate(seed, spec)), l => SpecTests.AssertMeets(l, spec));
+        Assert.All(Enumerable.Range(0, 10).AsParallel().AsOrdered().Select(seed => Generator.Generate(seed, spec)), l => SpecTests.AssertMeets(l, spec));
     }
 
     [Fact]

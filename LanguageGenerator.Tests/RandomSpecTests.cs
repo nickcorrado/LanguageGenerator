@@ -13,7 +13,9 @@ public class RandomSpecTests
     public void Generate_RandomSpecs_AreEachRefusedOrMet()
     {
         var rand = new Random(2026);
-        var (refused, met) = (0, 0);
+        //drawn one after another, since they share a random sequence, and only then generated in parallel
+        List<(int Index, LanguageSpec Spec, int Seed)> accepted = [];
+        var refused = 0;
         for (int i = 0; i < 300; i++)
         {
             var spec = RandomSpec(rand);
@@ -22,30 +24,38 @@ public class RandomSpecTests
                 refused++;
                 continue;
             }
-            var seed = rand.Next();
-            try
-            {
-                var language = Generator.Generate(seed, spec);
-                SpecTests.AssertMeets(language, spec);
-                RelatedStageTests.AssertKeepsTheRules(language);
-            }
-            catch (Exception e)
-            {
-                Assert.Fail($"""
-                    Random spec {i} wasn't met by the language from seed {seed}. To reproduce it, save the spec below as a file and run
-                      dotnet run --project LanguageGenerator.Cli -- {seed} --spec <file>
-
-                    {SpecFile.Format(spec)}
-
-                    {e.Message}
-                    """);
-            }
-            met++;
+            accepted.Add((i, spec, rand.Next()));
         }
 
+        var failures = accepted.AsParallel().AsOrdered().Select(a => Failure(a.Index, a.Spec, a.Seed)).OfType<string>().ToList();
+
+        Assert.True(failures.Count == 0, $"{failures.Count} random specs weren't met. The first:{Environment.NewLine}{failures.FirstOrDefault()}");
         //sound changes fixed beside a random inventory too small for them are refused often
         Assert.InRange(refused, 1, 130);
-        Assert.InRange(met, 170, 299);
+        Assert.InRange(accepted.Count, 170, 299);
+    }
+
+    //how the language from a seed fails to meet a spec, and how to reproduce it, or null if it meets it
+    private static string? Failure(int index, LanguageSpec spec, int seed)
+    {
+        try
+        {
+            var language = Generator.Generate(seed, spec);
+            SpecTests.AssertMeets(language, spec);
+            RelatedStageTests.AssertKeepsTheRules(language);
+            return null;
+        }
+        catch (Exception e)
+        {
+            return $"""
+                Random spec {index} wasn't met by the language from seed {seed}. To reproduce it, save the spec below as a file and run
+                  dotnet run --project LanguageGenerator.Cli -- {seed} --spec <file>
+
+                {SpecFile.Format(spec)}
+
+                {e.Message}
+                """;
+        }
     }
 
     //a random spec written as JSON reads back as the same spec, so a failing one can be reproduced

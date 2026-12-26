@@ -327,10 +327,8 @@ internal static class Hearers
  */
 internal static class GeneratedLanguages
 {
-    private static readonly Lazy<IReadOnlyList<Language>> sample = new(() => [.. Enumerable.Range(0, 300).Select(seed =>
-    {
-        return Generator.Generate(seed, LanguageSpec.Free).WithNouns(TestNouns.All);
-    })]);
+    private static readonly Lazy<IReadOnlyList<Language>> sample = new(() =>
+        [.. Enumerable.Range(0, 300).AsParallel().AsOrdered().Select(seed => Generator.Generate(seed, LanguageSpec.Free).WithNouns(TestNouns.All))]);
 
     public static IReadOnlyList<Language> Sample => sample.Value;
 
