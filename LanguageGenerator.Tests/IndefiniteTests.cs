@@ -320,22 +320,4 @@ public class IndefiniteTests
 
         Assert.True((before ? words[0] : words[^1]).Realizes(all));
     }
-
-    [Fact]
-    public void Generate_IndefiniteSettingsFixed_HaveThem()
-    {
-        var spec = SpecFile.Parse("""
-            {
-              "indefinite-pronouns": "Mixed",
-              "negative-indefinite-negation": "AfterVerb",
-              "quantifiers-before-noun": false
-            }
-            """);
-
-        Assert.All(Enumerable.Range(0, 10).Select(seed => Generator.Generate(seed, spec)), l =>
-        {
-            Assert.True(l.Indefinites is { Type: IndefinitePronouns.Mixed, Negation: NegativeIndefiniteNegation.AfterVerb, QuantifiersBeforeNoun: false });
-            RelatedStageTests.AssertKeepsTheRules(l);
-        });
-    }
 }

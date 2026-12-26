@@ -98,15 +98,23 @@ public class ProcessTests
         Assert.Equal("aku-ti-no", Said(Plural(paradigm, Eye)));
     }
 
-    [Theory]
-    [InlineData(ProcessKind.Reduplication)]
-    [InlineData(ProcessKind.Ablaut)]
-    [InlineData(ProcessKind.Mutation)]
-    public void Generate_PluralProcessFixed_SaysThePluralSo(ProcessKind kind)
+    //a random spec found that these threw, where nothing could mutate
+    [Fact]
+    public void Problems_PluralByMutationWithNothingToMutate_AreRefused()
     {
-        var spec = LanguageSpec.Free.Fix(Settings.PluralProcess, kind);
+        var spec = LanguageSpec.Free.Fix(Settings.PluralProcess, ProcessKind.Mutation);
 
-        Assert.All(Enumerable.Range(0, 5).Select(seed => Generator.Generate(seed, spec)), l => Assert.Equal(kind, Settings.PluralProcess.Get(l.Paradigms.Nouns)));
+        Assert.NotEmpty(spec.Fix(Settings.Consonants, [Consonant.w]).Problems());
+        //three are enough, as p and b both become m
+        Assert.NotEmpty(spec.Fix(Settings.ConsonantCount, 2).Problems());
+    }
+
+    [Fact]
+    public void Generate_PluralByMutationWithFewConsonants_HasOnesThatMutate()
+    {
+        var spec = LanguageSpec.Free.Fix(Settings.PluralProcess, ProcessKind.Mutation).Fix(Settings.ConsonantCount, 3);
+
+        Assert.All(Enumerable.Range(0, 3), seed => SpecTests.AssertMeets(Generator.Generate(seed, spec), spec));
     }
 
     [Fact]

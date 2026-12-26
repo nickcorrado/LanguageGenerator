@@ -122,39 +122,6 @@ public class InflectionClassTests
         Assert.All(GeneratedLanguages.Sample, l => Assert.IsType<InflectionClasses.One>(l.Pronouns.Paradigm.Classes.Value));
     }
 
-    public static TheoryData<int, InflectionClassBasis> Declensions => new()
-    {
-        { 2, InflectionClassBasis.Gender },
-        { 3, InflectionClassBasis.Gender },
-        { 3, InflectionClassBasis.Shape },
-        { 5, InflectionClassBasis.Lexical },
-        { 1, InflectionClassBasis.None },
-    };
-
-    [Theory]
-    [MemberData(nameof(Declensions))]
-    public void Generate_FixedDeclensions_AreMet(int count, InflectionClassBasis basis)
-    {
-        var language = GeneratedLanguages.With(s => s.Fix(Settings.Declensions, count).Fix(Settings.DeclensionBasis, basis));
-
-        Assert.Equal((count, basis), (language.Paradigms.Nouns.Classes.Count, language.Paradigms.Nouns.Classes.Basis));
-    }
-
-    public static TheoryData<int, InflectionClassBasis> Conjugations => new()
-    {
-        { 2, InflectionClassBasis.Shape },
-        { 4, InflectionClassBasis.Lexical },
-    };
-
-    [Theory]
-    [MemberData(nameof(Conjugations))]
-    public void Generate_FixedConjugations_AreMet(int count, InflectionClassBasis basis)
-    {
-        var language = GeneratedLanguages.With(s => s.Fix(Settings.Conjugations, count).Fix(Settings.ConjugationBasis, basis));
-
-        Assert.Equal((count, basis), (language.Paradigms.Verbs.Classes.Count, language.Paradigms.Verbs.Classes.Basis));
-    }
-
     /*
       where declensions follow gender, a noun is in its gender's, and an adjective agreeing with it in
       the same one, so the two take the same markers for number and case, as Latin bon-us domin-us

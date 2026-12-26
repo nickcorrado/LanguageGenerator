@@ -223,31 +223,6 @@ public class DemonstrativeTests
         Assert.Equal(house.Words[IndexOf(house, "house")].Gloss.Replace("house", "X"), here.Words[IndexOf(here, place.Root)].Gloss.Replace(place.Root.Meaning, "X"));
     }
 
-    [Fact]
-    public void Generate_DemonstrativeSettingsFixed_HaveThem()
-    {
-        var spec = SpecFile.Parse("""
-            {
-              "distance-contrast": "ThreeWay",
-              "demonstrative-position": "Prefix",
-              "demonstrative-gender-agreement": true,
-              "here-from-demonstratives": false,
-              "definite-article": "Affix",
-              "article-with-demonstrative": true
-            }
-            """);
-
-        Assert.All(Enumerable.Range(0, 10).Select(seed => Generator.Generate(seed, spec)), l =>
-        {
-            var d = l.Demonstratives;
-            Assert.True(d is { Contrast: DistanceContrast.ThreeWay, Position: ExponentPosition.Prefix, AgreesInGender: true, Places.Value: PlaceDemonstratives.Own, Pronouns.Value: PronominalDemonstratives.Own });
-            Assert.True(l.Articles.WithDemonstrative);
-            Assert.NotEqual(Fusion.Isolating, l.MorphologicalProfile.Fusion);
-            Assert.NotEmpty(l.Genders.Values);
-            RelatedStageTests.AssertKeepsTheRules(l);
-        });
-    }
-
     [Theory]
     [InlineData("""{ "demonstrative-position": "Suffix", "fusion": "Isolating" }""", "A demonstrative can only be an affix")]
     [InlineData("""{ "demonstrative-position": "Prefix", "demonstrative-pronouns-own-stem": false }""", "can't stand alone")]

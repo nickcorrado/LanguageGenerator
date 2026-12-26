@@ -104,7 +104,7 @@ Tokens go only where they're needed. Sentences go in batches of 20, sharing one 
 dotnet test
 ```
 
-runs the xUnit tests. Besides unit tests, they generate a sample of 300 languages and check properties every one must have, like every surface syllable being legal under its language's rules.
+runs the xUnit tests. Besides unit tests, they generate a sample of 300 languages and check properties every one must have, like every surface syllable being legal under its language's rules. Random specs are checked too, and [more of them can be tried](docs/configuration.md#testing) than the usual run does.
 
 ## What it leaves out
 

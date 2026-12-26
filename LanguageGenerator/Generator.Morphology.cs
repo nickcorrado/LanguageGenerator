@@ -224,24 +224,10 @@ public static partial class Generator
         }).ToDictionary(a => a.Value, a => a.Ablaut);
     }
 
-    /*
-      a mutation of a stem's first consonant: voicing, as Welsh's soft mutation makes p, t and k b,
-      d and g; spirantization, as Fula's plural makes p f; nasalization, as Welsh's nasal mutation
-      makes p m; or hardening, as Fula's singular makes f p. Each changes the consonants the
-      language has a counterpart for, and one is drawn among those that change two or more, at even
-      odds, a guess, or none where none does
-     */
+    //a mutation of a stem's first consonant, one of those the language can have at even odds, a guess, or none where it can have none
     private static Mutation? MutationFor(Random rand, Phonology phonology, IReadOnlyList<Grammeme> grammemes)
     {
-        Func<Consonant, Consonant?>[] kinds =
-        [
-            c => c.IsObstruent && !c.Voiced ? c.With(voiced: true) : null,
-            c => c.Manner == ConsonantManner.Plosive ? c.With(manner: ConsonantManner.Fricative) : null,
-            c => c.Manner == ConsonantManner.Plosive ? c.With(manner: ConsonantManner.Nasal, voiced: true) : null,
-            c => c.Manner == ConsonantManner.Fricative ? c.With(manner: ConsonantManner.Plosive) : null,
-        ];
-        var mutations = kinds.Select(kind => phonology.Consonants.Select(c => (From: c, To: kind(c))).Where(m => m.To is { } to && phonology.Consonants.Contains(to))
-            .ToDictionary(m => m.From, m => m.To!)).Where(m => m.Count >= 2).ToList();
+        var mutations = Mutation.Among(phonology.Consonants);
         return mutations.Count == 0 ? null : new Mutation(mutations[rand.Next(mutations.Count)], grammemes);
     }
 

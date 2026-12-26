@@ -80,7 +80,34 @@ public record Ablaut(IReadOnlyDictionary<Vowel, Vowel> Vowels, IReadOnlyList<Gra
 /// person' has fulɓe in the plural: the stem's first sound becomes the one this maps it to, and a
 /// sound it doesn't map stays, as Welsh words starting with n never mutate.
 /// </summary>
-public record Mutation(IReadOnlyDictionary<Consonant, Consonant> Consonants, IReadOnlyList<Grammeme> Grammemes);
+public record Mutation(IReadOnlyDictionary<Consonant, Consonant> Consonants, IReadOnlyList<Grammeme> Grammemes)
+{
+    /*
+      what a mutation can do to any consonant with a counterpart: voicing, as Welsh's soft mutation
+      makes p, t and k b, d and g; spirantization, as Fula's plural makes p f; nasalization, as
+      Welsh's nasal mutation makes p m; or hardening, as Fula's singular makes f p
+     */
+    private static readonly IReadOnlyList<IReadOnlyDictionary<Consonant, Consonant>> Kinds =
+    [
+        .. new Func<Consonant, Consonant?>[]
+        {
+            c => c.IsObstruent && !c.Voiced ? c.With(voiced: true) : null,
+            c => c.Manner == ConsonantManner.Plosive ? c.With(manner: ConsonantManner.Fricative) : null,
+            c => c.Manner == ConsonantManner.Plosive ? c.With(manner: ConsonantManner.Nasal, voiced: true) : null,
+            c => c.Manner == ConsonantManner.Fricative ? c.With(manner: ConsonantManner.Plosive) : null,
+        }.Select(kind => Consonant.All.Select(c => (From: c, To: kind(c))).Where(m => m.To is not null).ToDictionary(m => m.From, m => m.To!)),
+    ];
+
+    /// <summary>
+    /// What each mutation a language with these consonants can have does to them: it changes those
+    /// the language has a counterpart for, of which there have to be two or more.
+    /// </summary>
+    public static IReadOnlyList<IReadOnlyDictionary<Consonant, Consonant>> Among(IReadOnlyCollection<Consonant> consonants) =>
+    [
+        .. Kinds.Select(kind => consonants.Where(c => kind.TryGetValue(c, out var to) && consonants.Contains(to)).ToDictionary(c => c, c => kind[c]))
+            .Where(changes => changes.Count >= 2),
+    ];
+}
 
 /// <summary>
 /// What a paradigm's cell does to the stem besides putting its marker on it: copies some of it, or

@@ -299,7 +299,7 @@ public interface ICondition
 /// its whole result needs none, since the values of its settings are searched for a result that
 /// meets it instead.
 /// </summary>
-public sealed record Condition<T>(Stage<T> Stage, string Says, Func<T, Earlier, bool> Holds, Func<T, T>? Repair) : ICondition
+public sealed record Condition<T>(Stage<T> Stage, string Says, Func<T, Earlier, bool> Holds, Func<T, Earlier, T>? Repair) : ICondition
 {
     IStage ICondition.Stage => Stage;
 

@@ -4,20 +4,6 @@ namespace LanguageGenerator.Tests;
 //against isolating morphology, and how a value is written in where no draw gave it
 public class MorphosyntaxSettingTests
 {
-    [Fact]
-    public void Generate_AffixFixed_DrawsMorphologyThatTakesAffixes()
-    {
-        var spec = LanguageSpec.Free.Fix(Settings.Negation, NegationStrategy.Prefix).Fix(Settings.PolarQuestions, PolarQuestion.Suffix);
-
-        Assert.All(Enumerable.Range(0, 30).Select(seed => Generator.Generate(seed, spec)), l =>
-        {
-            Assert.NotEqual(Fusion.Isolating, l.MorphologicalProfile.Fusion);
-            Assert.Equal(NegationStrategy.Prefix, l.Negation.Strategy);
-            Assert.IsType<PolarQuestionMarking.ByAffix>(l.Questions.Polar.Value);
-            RelatedStageTests.AssertKeepsTheRules(l);
-        });
-    }
-
     public static TheoryData<string, string> Impossible => new()
     {
         { """{ "negation": "Suffix", "fusion": "Isolating" }""", "Negation can only be a prefix or suffix" },
@@ -29,29 +15,6 @@ public class MorphosyntaxSettingTests
         { """{ "ability-modal": "Affix", "fusion": "Isolating" }""", "ability-modal can only be an affix" },
         { """{ "modalities-ability-permission": true, "ability-modal": "Verb", "permission-modal": "Particle" }""", "ability and permission can't be joined" },
     };
-
-    [Fact]
-    public void Generate_ModalitiesMarkedDifferently_AreNeverJoined()
-    {
-        //'can' and 'may' share a marker 60% of the time, but not when they're marked differently
-        var spec = LanguageSpec.Free.Fix(Settings.ModalOf(SituationalModality.Ability), ModalKind.Particle).Fix(Settings.ModalOf(SituationalModality.Permission), ModalKind.Verb);
-
-        Assert.All(Enumerable.Range(0, 20).Select(seed => Generator.Generate(seed, spec)), l =>
-        {
-            Assert.DoesNotContain((SituationalModality.Ability, SituationalModality.Permission), l.Modals.Joined);
-            Assert.IsType<Free>(l.Modals.Markers[SituationalModality.Ability].Value);
-            Assert.IsType<ModalMarking.Verb>(l.Modals.Markers[SituationalModality.Permission].Value);
-        });
-    }
-
-    [Fact]
-    public void Generate_ModalitiesJoined_ShareTheKindFixedForOne()
-    {
-        var spec = LanguageSpec.Free.Fix(Settings.ModalityEdge(SituationalModality.Ability, SituationalModality.Permission), true).Fix(Settings.ModalOf(SituationalModality.Ability), ModalKind.Particle);
-
-        Assert.All(Enumerable.Range(0, 20).Select(seed => Generator.Generate(seed, spec)), l =>
-            Assert.IsType<Free>(l.Modals.Markers[SituationalModality.Permission].Value));
-    }
 
     [Fact]
     public void Write_ModalParticleOverAVerb_KeepsItsFormForTheWholeRegion()

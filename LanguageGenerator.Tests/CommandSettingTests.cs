@@ -4,31 +4,6 @@ namespace LanguageGenerator.Tests;
 //a draw has
 public class CommandSettingTests
 {
-    [Fact]
-    public void Generate_CommandSettingsFixed_HaveThem()
-    {
-        var spec = SpecFile.Parse("""{ "imperatives": "OneForBoth", "prohibitive-uses-imperative": false, "prohibitive-negator": true }""");
-
-        Assert.All(Enumerable.Range(0, 10).Select(seed => Generator.Generate(seed, spec)), l =>
-        {
-            var own = Assert.IsType<Imperatives.Own>(l.Commands.Imperatives.Value);
-            Assert.IsType<ImperativeForms.OneForBoth>(own.Forms.Value);
-            Assert.False(own.Forbids);
-            Assert.NotNull(l.Commands.Prohibitive);
-        });
-    }
-
-    [Fact]
-    public void Generate_RarestImperatives_HaveThem()
-    {
-        //only 2 of WALS's 548 languages have an imperative only for the plural
-        Assert.All(Enumerable.Range(0, 5).Select(seed => Generator.Generate(seed, LanguageSpec.Free.Fix(Settings.Imperatives, ImperativeKind.PluralOnly))), l =>
-        {
-            Assert.Null(l.Commands.Imperatives.Singular);
-            Assert.True(l.Commands.Imperatives.Plural is { Value: Exponent });
-        });
-    }
-
     [Theory]
     [InlineData(ImperativeKind.None)]
     [InlineData(ImperativeKind.SingularOnly)]

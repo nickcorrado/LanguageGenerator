@@ -5,18 +5,6 @@ namespace LanguageGenerator.Tests;
 public class ClauseLinkingSettingTests
 {
     [Fact]
-    public void Generate_CoordinationSettingsFixed_HaveThem()
-    {
-        var spec = SpecFile.Parse("""{ "and-is-with": true, "clause-and": "OwnWord" }""");
-
-        Assert.All(Enumerable.Range(0, 10).Select(seed => Generator.Generate(seed, spec)), l =>
-        {
-            Assert.IsType<NounAnd.With>(l.Conjunctions.NounAnd.Value);
-            Assert.NotNull(l.Conjunctions.ClauseAnd);
-        });
-    }
-
-    [Fact]
     public void Generate_ClausesSideBySide_SetNounsSideBySideToo()
     {
         Assert.All(Enumerable.Range(0, 10).Select(seed => Generator.Generate(seed, LanguageSpec.Free.Fix(Settings.ClauseAnd, ClauseAnd.Juxtaposition))), l =>
@@ -101,16 +89,6 @@ public class ClauseLinkingSettingTests
             """);
 
         Assert.All(Enumerable.Range(0, 10).AsParallel().AsOrdered().Select(seed => Generator.Generate(seed, spec)), l => SpecTests.AssertMeets(l, spec));
-    }
-
-    [Fact]
-    public void Generate_SuffixInAVerbObjectLanguage_IsWrittenIn()
-    {
-        //only 1 of WALS's 338 VO languages marks its subordinate clauses with a suffix
-        var spec = LanguageSpec.Free.ObjectFirst(false).Fix(Settings.SubordinatorOf(Subordinator.Because), ExponentPosition.Suffix);
-
-        Assert.All(Enumerable.Range(0, 5).Select(seed => Generator.Generate(seed, spec)), l =>
-            Assert.Equal(ExponentPosition.Suffix, l.Subordination.Markers[Subordinator.Because].Marker.Position));
     }
 
     public static TheoryData<string, string> Impossible => new()

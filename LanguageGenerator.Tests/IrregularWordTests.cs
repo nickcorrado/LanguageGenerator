@@ -107,26 +107,6 @@ public class IrregularWordTests
         Assert.Equal(("kabu-no", "go-PST"), (Said(ablauted), ablauted.Gloss));
     }
 
-    [Theory]
-    [InlineData(VerbStems.None)]
-    [InlineData(VerbStems.Tense)]
-    [InlineData(VerbStems.Aspect)]
-    [InlineData(VerbStems.TenseAndAspect)]
-    public void Generate_VerbStemsFixed_AreMet(VerbStems stems)
-    {
-        var spec = LanguageSpec.Free.Fix(Settings.VerbStems, stems);
-
-        Assert.All(Enumerable.Range(0, 3).Select(seed => Generator.Generate(seed, spec)), l => Assert.Equal(stems, Settings.VerbStems.Get(l.Paradigms.Verbs)));
-    }
-
-    [Fact]
-    public void Generate_PluralStemFixed_IsMet()
-    {
-        var spec = LanguageSpec.Free.Fix(Settings.PluralStem, true);
-
-        Assert.All(Enumerable.Range(0, 3).Select(seed => Generator.Generate(seed, spec)), l => Assert.True(Settings.PluralStem.Get(l.Paradigms.Nouns)));
-    }
-
     /*
       only common words keep anything, each stem in a slot its paradigm has, a comparative only
       where the comparative is an affix, and a class only where a stem's shape would have put it

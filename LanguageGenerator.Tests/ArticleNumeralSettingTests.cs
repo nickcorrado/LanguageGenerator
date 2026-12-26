@@ -33,18 +33,6 @@ public class ArticleNumeralSettingTests
         });
     }
 
-    [Fact]
-    public void Generate_AgreementWithoutADefiniteArticle_HasAnIndefiniteOneThatCanAgree()
-    {
-        var spec = LanguageSpec.Free.Fix(Settings.ArticleGenderAgreement, true).Fix(Settings.DefiniteArticle, DefiniteArticleKind.None);
-
-        Assert.All(Enumerable.Range(0, 10).Select(seed => Generator.Generate(seed, spec)), l =>
-        {
-            Assert.Null(l.Articles.Definite);
-            Assert.True(l.Articles.Indefinite?.AgreesInGender);
-        });
-    }
-
     public static TheoryData<string, string> Impossible => new()
     {
         { """{ "definite-article": "Affix", "fusion": "Isolating" }""", "A definite article can only be an affix" },
