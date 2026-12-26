@@ -59,19 +59,21 @@ public static partial class Generator
             distinct.Take(form.Root.Form);
         }
 
+        //the form the language's own pronoun has, for one borrowed from it
+        IReadOnlyList<Phoneme> FormOf(PronounForm pronoun) => pronouns.For(pronoun).Root.Form;
         PoliteYou Polite(PoliteSource source, Respect respect)
         {
             var feminine = PronounSystem.Distinguishes(pronouns.GenderedPronouns, Person.Third, Number.Singular) ? Gender.Feminine : (Gender?)null;
             var (singular, plural) = source switch
             {
-                PoliteSource.SecondPlural => (pronouns.For(new(Person.Second, Number.Plural)).Root.Form, pronouns.For(new(Person.Second, Number.Plural)).Root.Form),
-                PoliteSource.ThirdPlural => (pronouns.For(new(Person.Third, Number.Plural)).Root.Form, pronouns.For(new(Person.Third, Number.Plural)).Root.Form),
-                PoliteSource.ThirdSingular => (pronouns.For(new(Person.Third, Number.Singular, Gender: feminine)).Root.Form, pronouns.For(new(Person.Third, Number.Plural, Gender: feminine)).Root.Form),
+                PoliteSource.SecondPlural => (FormOf(new SecondPerson(Number.Plural, null)), FormOf(new SecondPerson(Number.Plural, null))),
+                PoliteSource.ThirdPlural => (FormOf(new PronounForm.ThirdPerson(Number.Plural, null)), FormOf(new PronounForm.ThirdPerson(Number.Plural, null))),
+                PoliteSource.ThirdSingular => (FormOf(new PronounForm.ThirdPerson(Number.Singular, feminine)), FormOf(new PronounForm.ThirdPerson(Number.Plural, feminine))),
                 PoliteSource.OwnForm => (Own(), Own()),
                 _ => throw new ArgumentOutOfRangeException(nameof(source), source, null),
             };
             Lexeme Coined(IReadOnlyList<Phoneme> form, Number number) =>
-                new(new Stem([CoinRoot(rand, phonology, form, $"{new PronounForm(Person.Second, number).Gloss}.{respect.Gloss}")]), PartOfSpeech.Pronoun, Irregularity.None);
+                new(new Stem([CoinRoot(rand, phonology, form, $"{((PronounForm)new SecondPerson(number, null)).Gloss}.{respect.Gloss}")]), PartOfSpeech.Pronoun, Irregularity.None);
             return new PoliteYou(source, Coined(singular, Number.Singular), Coined(plural, Number.Plural), source == PoliteSource.ThirdSingular ? feminine : null);
         }
         IReadOnlyList<Phoneme> Own() => distinct.Draw(() => GenerateForm(rand, phonology, 0.15, maxSyllables: 2));
@@ -127,10 +129,10 @@ public static partial class Generator
         {
             //borrowed from the plural two times in three, as Hindi ve and Persian išān are
             var source = rand.NextDouble() < 2.0 / 3 ? HonoredSource.ThirdPlural : HonoredSource.OwnForm;
-            var they = pronouns.For(new PronounForm(Person.Third, Number.Plural)).Root.Form;
+            var they = FormOf(new PronounForm.ThirdPerson(Number.Plural, null));
             var (singular, plural) = source == HonoredSource.ThirdPlural ? (they, they) : (Own(), Own());
-            return new HonoredThirds.Honored(source, Coined(singular, new(Person.Third, Number.Singular), Respect.Honorific),
-                Coined(plural, new(Person.Third, Number.Plural), Respect.Honorific));
+            return new HonoredThirds.Honored(source, Coined(singular, new PronounForm.ThirdPerson(Number.Singular, null), Respect.Honorific),
+                Coined(plural, new PronounForm.ThirdPerson(Number.Plural, null), Respect.Honorific));
         }
 
         HonoredThirds honored = Has(0.5) ? Honored() : new HonoredThirds.Plain();
@@ -146,7 +148,7 @@ public static partial class Generator
         //a word of its own as often as one from a noun
         HumbleIs humble = !Has(1.0 / 3) ? new HumbleIs.Plain()
             : new HumbleIs.Humble(rand.NextDouble() < 0.5 ? HumbleSource.OwnForm : HumbleSource.Noun,
-                Coined(Own(), new(Person.First, Number.Singular), Respect.Humble), Coined(Own(), new(Person.First, Number.Plural), Respect.Humble));
+                Coined(Own(), new FirstPerson(Number.Singular, null, null), Respect.Humble), Coined(Own(), new FirstPerson(Number.Plural, null, null), Respect.Humble));
 
         /*
           honorific and humble verbs, words of their own for the first few of each list of meanings,

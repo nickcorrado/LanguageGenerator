@@ -5,7 +5,7 @@ public class PronounTests
 {
     private static readonly Pronoun I = new FirstPerson(Number.Singular, null, null);
     private static readonly Pronoun You = new SecondPerson(Number.Singular, null);
-    private static readonly Pronoun We = new FirstPerson(Number.Plural, null, null);
+    private static readonly FirstPerson We = new(Number.Plural, null, null);
 
     //many pronoun systems drawn for one language, which is enough to check the WALS proportions
     private static List<PronounSystem> Draw(Language language, int count)
@@ -19,12 +19,10 @@ public class PronounTests
     {
         Assert.All(GeneratedLanguages.Sample, l =>
         {
-            foreach (var person in new[] { Person.First, Person.Second, Person.Third })
+            foreach (var number in new[] { Number.Singular, Number.Dual, Number.Plural })
             {
-                foreach (var number in new[] { Number.Singular, Number.Dual, Number.Plural })
-                {
-                    Assert.Equal(PartOfSpeech.Pronoun, l.Pronouns.For(new(person, number)).PartOfSpeech);
-                }
+                Assert.All((PronounForm[])[new FirstPerson(number, null, null), new SecondPerson(number, null), new PronounForm.ThirdPerson(number, null)],
+                    p => Assert.Equal(PartOfSpeech.Pronoun, l.Pronouns.For(p).PartOfSpeech));
             }
         });
     }
@@ -46,7 +44,7 @@ public class PronounTests
     {
         var pronouns = GeneratedLanguages.Sample[0].Pronouns;
 
-        Assert.Same(pronouns.For(new(Person.Third, Number.Plural)), pronouns.For(new(Person.Third, Number.Dual)));
+        Assert.Same(pronouns.For(new PronounForm.ThirdPerson(Number.Plural, null)), pronouns.For(new PronounForm.ThirdPerson(Number.Dual, null)));
     }
 
     [Fact]
@@ -54,9 +52,9 @@ public class PronounTests
     {
         var pronouns = GeneratedLanguages.With(s => s.Fix(Settings.FirstPersonPlural, FirstPersonPlural.InclusiveExclusive)).Pronouns;
 
-        Assert.Equal("1PL.EXCL", pronouns.For(We.Form).Root.Meaning);
-        Assert.Equal("1PL.INCL", pronouns.For(We.Form with { Clusivity = Clusivity.Inclusive }).Root.Meaning);
-        Assert.NotEqual(pronouns.For(We.Form).Root.Form, pronouns.For(We.Form with { Clusivity = Clusivity.Inclusive }).Root.Form);
+        Assert.Equal("1PL.EXCL", pronouns.For(We).Root.Meaning);
+        Assert.Equal("1PL.INCL", pronouns.For(We with { Clusivity = Clusivity.Inclusive }).Root.Meaning);
+        Assert.NotEqual(pronouns.For(We).Root.Form, pronouns.For(We with { Clusivity = Clusivity.Inclusive }).Root.Form);
     }
 
     [Fact]
@@ -64,8 +62,8 @@ public class PronounTests
     {
         var pronouns = GeneratedLanguages.With(s => s.Fix(Settings.FirstPersonPlural, FirstPersonPlural.Plain)).Pronouns;
 
-        Assert.Same(pronouns.For(We.Form), pronouns.For(We.Form with { Clusivity = Clusivity.Inclusive }));
-        Assert.Equal("1PL", pronouns.For(We.Form).Root.Meaning);
+        Assert.Same(pronouns.For(We), pronouns.For(We with { Clusivity = Clusivity.Inclusive }));
+        Assert.Equal("1PL", pronouns.For(We).Root.Meaning);
     }
 
     [Fact]
@@ -73,8 +71,8 @@ public class PronounTests
     {
         var pronouns = GeneratedLanguages.With(s => s.Fix(Settings.FirstPersonPlural, FirstPersonPlural.SameAsSingular)).Pronouns;
 
-        Assert.Same(pronouns.For(I.Form), pronouns.For(We.Form));
-        Assert.Equal("1", pronouns.For(We.Form).Root.Meaning);
+        Assert.Same(pronouns.For(I.Form), pronouns.For(We));
+        Assert.Equal("1", pronouns.For(We).Root.Meaning);
     }
 
     [Fact]
@@ -93,11 +91,12 @@ public class PronounTests
     public void For_GenderedPronouns_HaveADistinctFormForEachGender(PronounGender gendered, string gloss)
     {
         var language = GeneratedLanguages.With(s => s.Fix(Settings.GenderedPronouns, gendered));
-        var pronoun = new PronounForm(gloss[0] == '2' ? Person.Second : Person.Third, gloss.EndsWith("PL") ? Number.Plural : Number.Singular);
+        var number = gloss.EndsWith("PL") ? Number.Plural : Number.Singular;
+        PronounForm pronoun = gloss[0] == '2' ? new SecondPerson(number, null) : new PronounForm.ThirdPerson(number, null);
 
         //only the third person has a neuter
         var genders = language.Pronouns.Genders.Where(g => g != Gender.Neuter || pronoun.Person == Person.Third).ToList();
-        var forms = genders.Select(g => language.Pronouns.For(pronoun with { Gender = g })).ToList();
+        var forms = genders.Select(g => language.Pronouns.For(pronoun.WithGender(g))).ToList();
 
         Assert.Equal(forms.Count, forms.Select(f => string.Join(" ", f.Root.Form.Select(p => p.IpaSymbol))).Distinct().Count());
         Assert.Equal(genders.Select(g => $"{gloss}.{g.Gloss}"), forms.Select(f => f.Root.Meaning));
@@ -107,7 +106,7 @@ public class PronounTests
     public void For_GenderedPronoun_IsMasculineUnlessSaidOtherwise()
     {
         var pronouns = GeneratedLanguages.With(s => s.Fix(Settings.GenderedPronouns, PronounGender.ThirdSingular, PronounGender.Third, PronounGender.ThirdAndSecond)).Pronouns;
-        var he = new PronounForm(Person.Third, Number.Singular, Gender: Gender.Masculine);
+        var he = new PronounForm.ThirdPerson(Number.Singular, Gender.Masculine);
 
         Assert.Same(pronouns.For(he), pronouns.For(he with { Gender = null }));
     }
@@ -116,7 +115,7 @@ public class PronounTests
     public void For_NeuterWithoutANeuter_IsMasculine()
     {
         var pronouns = GeneratedLanguages.Sample.First(l => l.Pronouns.Genders is [_, _]).Pronouns;
-        var it = new PronounForm(Person.Third, Number.Singular, Gender: Gender.Neuter);
+        var it = new PronounForm.ThirdPerson(Number.Singular, Gender.Neuter);
 
         Assert.Same(pronouns.For(it with { Gender = Gender.Masculine }), pronouns.For(it));
     }
@@ -132,7 +131,7 @@ public class PronounTests
         Assert.All(you, l =>
         {
             Assert.DoesNotContain(l.Pronouns.Forms.Keys, p => p.Person == Person.Second && p.Gender == Gender.Neuter);
-            Assert.Same(l.Pronouns.For(new(Person.Second, Number.Singular, Gender: Gender.Masculine)), l.Pronouns.For(new(Person.Second, Number.Singular, Gender: Gender.Neuter)));
+            Assert.Same(l.Pronouns.For(new SecondPerson(Number.Singular, Gender.Masculine)), l.Pronouns.For(new SecondPerson(Number.Singular, Gender.Neuter)));
         });
     }
 
@@ -143,8 +142,8 @@ public class PronounTests
         var none = GeneratedLanguages.With(s => s.Fix(Settings.GenderedPronouns, PronounGender.None)).Pronouns;
 
         //English-like languages have one 'they', whatever its gender, and some have no gender at all
-        Assert.Same(english.For(new(Person.Third, Number.Plural)), english.For(new(Person.Third, Number.Plural, Gender: Gender.Feminine)));
-        Assert.Same(none.For(new(Person.Third, Number.Singular)), none.For(new(Person.Third, Number.Singular, Gender: Gender.Feminine)));
+        Assert.Same(english.For(new PronounForm.ThirdPerson(Number.Plural, null)), english.For(new PronounForm.ThirdPerson(Number.Plural, Gender.Feminine)));
+        Assert.Same(none.For(new PronounForm.ThirdPerson(Number.Singular, null)), none.For(new PronounForm.ThirdPerson(Number.Singular, Gender.Feminine)));
     }
 
     [Fact]
