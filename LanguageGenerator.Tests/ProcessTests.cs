@@ -109,6 +109,25 @@ public class ProcessTests
         Assert.All(Enumerable.Range(0, 5).Select(seed => Generator.Generate(seed, spec)), l => Assert.Equal(kind, Settings.PluralProcess.Get(l.Paradigms.Nouns)));
     }
 
+    //a random spec found that these threw, where nothing could mutate
+    [Fact]
+    public void Problems_PluralByMutationWithNothingToMutate_AreRefused()
+    {
+        var spec = LanguageSpec.Free.Fix(Settings.PluralProcess, ProcessKind.Mutation);
+
+        Assert.NotEmpty(spec.Fix(Settings.Consonants, [Consonant.w]).Problems());
+        //three are enough, as p and b both become m
+        Assert.NotEmpty(spec.Fix(Settings.ConsonantCount, 2).Problems());
+    }
+
+    [Fact]
+    public void Generate_PluralByMutationWithFewConsonants_HasOnesThatMutate()
+    {
+        var spec = LanguageSpec.Free.Fix(Settings.PluralProcess, ProcessKind.Mutation).Fix(Settings.ConsonantCount, 3);
+
+        Assert.All(Enumerable.Range(0, 3), seed => SpecTests.AssertMeets(Generator.Generate(seed, spec), spec));
+    }
+
     [Fact]
     public void Generate_ImperfectiveReduplicationFixed_CopiesTheStemInTheImperfective()
     {

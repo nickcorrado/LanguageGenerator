@@ -1,61 +1,38 @@
+using FsCheck;
+using FsCheck.Fluent;
+using Xunit.Abstractions;
+
 namespace LanguageGenerator.Tests;
 
 //random specs, each refused or met, in a class of their own since it's the longest test there is,
 //and xUnit runs a class's tests one after another
-public class RandomSpecTests
+public class RandomSpecTests(ITestOutputHelper output)
 {
     /*
       any spec is either refused, or met: a spec that's neither is missing a rule, or a value is
-      written in wrongly. One that isn't met is reported as JSON with its seed, to reproduce with
-      the command line
+      written in wrongly. One that isn't met is shrunk to the few settings that matter
      */
     [Fact]
     public void Generate_RandomSpecs_AreEachRefusedOrMet()
     {
-        var rand = new Random(2026);
-        //drawn one after another, since they share a random sequence, and only then generated in parallel
-        List<(int Index, LanguageSpec Spec, int Seed)> accepted = [];
         var refused = 0;
-        for (int i = 0; i < 300; i++)
+        bool Refused(LanguageSpec spec)
         {
-            var spec = RandomSpec(rand);
-            if (spec.Problems().Count > 0)
+            if (spec.Problems().Count == 0)
             {
-                refused++;
-                continue;
+                return false;
             }
-            accepted.Add((i, spec, rand.Next()));
+            Interlocked.Increment(ref refused);
+            return true;
         }
 
-        var failures = accepted.AsParallel().AsOrdered().Select(a => Failure(a.Index, a.Spec, a.Seed)).OfType<string>().ToList();
-
-        Assert.True(failures.Count == 0, $"{failures.Count} random specs weren't met. The first:{Environment.NewLine}{failures.FirstOrDefault()}");
-        //sound changes fixed beside a random inventory too small for them are refused often
-        Assert.InRange(refused, 1, 130);
-        Assert.InRange(accepted.Count, 170, 299);
-    }
-
-    //how the language from a seed fails to meet a spec, and how to reproduce it, or null if it meets it
-    private static string? Failure(int index, LanguageSpec spec, int seed)
-    {
-        try
+        Properties.Check(output, 230, Prop.ForAll(SeededSpec.Any, seeded => Prop.When(!Refused(seeded.Spec), () =>
         {
-            var language = Generator.Generate(seed, spec);
-            SpecTests.AssertMeets(language, spec);
+            var language = Generator.Generate(seeded.Seed, seeded.Spec);
+            SpecTests.AssertMeets(language, seeded.Spec);
             RelatedStageTests.AssertKeepsTheRules(language);
-            return null;
-        }
-        catch (Exception e)
-        {
-            return $"""
-                Random spec {index} wasn't met by the language from seed {seed}. To reproduce it, save the spec below as a file and run
-                  dotnet run --project LanguageGenerator.Cli -- {seed} --spec <file>
-
-                {SpecFile.Format(spec)}
-
-                {e.Message}
-                """;
-        }
+        }).Collect($"fixing {seeded.Spec.Fixed.Count / 10 * 10} settings or more")));
+        output.WriteLine($"{refused} more were refused.");
     }
 
     //a random spec written as JSON reads back as the same spec, so a failing one can be reproduced
@@ -63,38 +40,36 @@ public class RandomSpecTests
     [Fact]
     public void Format_RandomSpecs_ParseBackToTheSameSpec()
     {
-        var rand = new Random(2026);
-        Assert.All(Enumerable.Range(0, 300).Select(_ => RandomSpec(rand)), spec =>
+        Properties.Check(output, 300, Prop.ForAll(SeededSpec.Any, seeded =>
         {
-            var json = SpecFile.Format(spec);
+            var json = SpecFile.Format(seeded.Spec);
             Assert.Equal(json, SpecFile.Format(SpecFile.Parse(json)));
-        });
+        }));
     }
 
-    //a few settings, each fixed to one value or two, an inventory to a random handful of its sounds in
-    //random order, and the dropoffs to random numbers
-    private static LanguageSpec RandomSpec(Random rand)
+    /*
+      nothing else says when shrinking stops working, since it only runs once a spec fails. Here
+      'failing' takes two settings and one value of each, whatever else a spec fixes
+     */
+    [Fact]
+    public void Smaller_SpecsFailingForTwoSettings_ShrinkToThoseTwo()
     {
-        var spec = LanguageSpec.Free;
-        //an inventory is one setting here, given half the time exactly and half the time as a few
-        //sounds it requires or forbids, so its sounds don't swamp the rest
-        foreach (var setting in Settings.All.Where(s => Settings.InventoryOf(s) is null && rand.NextDouble() < 0.2))
+        static bool Fails(LanguageSpec spec) =>
+            spec.Allowed(Settings.PluralProcess)?.Contains(ProcessKind.Mutation) == true
+            && spec.Allowed(Settings.Consonants) is [IReadOnlyList<Consonant> consonants] && consonants.Contains(Consonant.w);
+        var least = SpecFile.Format(LanguageSpec.Free.Fix(Settings.Consonants, [Consonant.w]).Fix(Settings.PluralProcess, ProcessKind.Mutation));
+
+        Assert.All(SeededSpec.Any.Generator.Sample(20), seeded =>
         {
-            if (Settings.SoundsOf(setting) is [_, ..] sounds && rand.NextDouble() < 0.5)
+            var failing = seeded with
             {
-                spec = sounds.OrderBy(_ => rand.Next()).Take(rand.Next(1, 5)).Aggregate(spec, (s, sound) => s.With(sound.Has, [rand.NextDouble() < 0.5]));
-                continue;
-            }
-            IReadOnlyList<object> values = setting switch
-            {
-                { AllValues: { } all } => [.. all.OrderBy(_ => rand.Next()).Take(rand.NextDouble() < 0.7 ? 1 : 2)],
-                _ when setting == Settings.Consonants => [(IReadOnlyList<Consonant>)[.. Consonant.All.OrderBy(_ => rand.Next()).Take(rand.Next(1, 15))]],
-                _ when setting == Settings.Vowels => [(IReadOnlyList<Vowel>)[.. Vowel.All.OrderBy(_ => rand.Next()).Take(rand.Next(1, 8))]],
-                _ when setting == Settings.Allophones => [(IReadOnlyList<Phoneme>)[.. Phoneme.Every.OrderBy(_ => rand.Next()).Take(rand.Next(0, 30))]],
-                _ => [0.05 + rand.NextDouble() * 0.6],
+                Spec = seeded.Spec.Fix(Settings.Consonants, [Consonant.p, Consonant.w, Consonant.t]).Fix(Settings.PluralProcess, ProcessKind.None, ProcessKind.Mutation),
             };
-            spec = spec.With(setting, values);
-        }
-        return spec;
+            while (SeededSpec.Smaller(failing).FirstOrDefault(s => Fails(s.Spec)) is { } smaller)
+            {
+                failing = smaller;
+            }
+            Assert.Equal(least, SpecFile.Format(failing.Spec));
+        });
     }
 }

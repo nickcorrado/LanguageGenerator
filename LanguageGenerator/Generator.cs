@@ -302,7 +302,7 @@ public static partial class Generator
                     .Aggregate(drawn, (d, part) => part.Take(d, Donor(part)));
                 var written = settings.Aggregate(taken, (d, s) => s.Matches(d, spec.Allowed(s)!) ? d : s.Write(d, spec.Allowed(s)!));
                 return conditions.Aggregate(written, (d, c) => c.Holds(d, earlier) ? d
-                    : c.Repair is { } repair ? repair(d)
+                    : c.Repair is { } repair ? repair(d, earlier)
                     : throw new InvalidOperationException($"Nothing mends what {stage.Name} draws to meet a condition: {c.Says}"));
             }
 

@@ -58,7 +58,9 @@ An inventory is a list of IPA symbols, and its order is meaningful, as in Mark R
 
 ## Testing
 
-- **The random-spec test** fixes about a quarter of the settings at random, 300 times, and checks that each spec is either refused or met, and that every language it gives keeps every rule, which tests the write-ins. A spec that's neither is missing a rule. It's the longest test there is, in a class of its own.
+- **The random-spec test** fixes about a fifth of the settings at random and checks that each spec is either refused or met, and that every language it gives keeps every rule, which tests the write-ins. A spec that's neither is missing a rule. It draws from how the settings are declared, so a new setting is covered without a change to it. It's one of the longest tests, in a class of its own.
+  - It's an FsCheck property. A spec that fails is shrunk to the few settings that matter, by freeing the rest, and reported as JSON with its seed, to reproduce on the command line. Shrinking takes from seconds to a few minutes, longest where no draw meets the spec, since each step then draws to the limit. Keep what's left as a fixed test once it's mended.
+  - The usual run always draws the same specs. With `LANGUAGEGENERATOR_EXPLORE` set to a number, it draws that many specs afresh, to find what the usual ones miss. 1,000 take about 3 minutes.
 - **The per-value test** fixes every value of every choice setting alone, and checks the language has it.
 - **Free languages** should come out the same after a change that only adds settings: build the command line, generate a few dozen seeds, and compare them with the output from before.
 - **Tests about languages with some feature** fix it with a spec rather than filtering the shared sample of 300 for it, since a filter can come up empty whenever a change shifts the draws. Tests that something holds in every language, or of how often something happens, stay on the free sample, since a spec skews the odds by design. `GeneratedLanguages.With` gives a language with some settings fixed.

@@ -92,6 +92,8 @@ public static class SpecRules
                 _ => null,
             },
             "Glide insertion needs j or w, and glottal insertion ʔ or h."),
+        SoundNeed<Consonant>.Of(Settings.PluralProcess, kind => kind == ProcessKind.Mutation ? consonants => Mutation.Among(consonants).Count > 0 : null,
+            "A plural said by mutation needs two consonants that can change the same way to others the language has, like p and t to b and d."),
     ];
 
     public static IReadOnlyList<SpecRule> All { get; } =
@@ -136,7 +138,7 @@ public static class SpecRules
         SpecRule.On(Settings.CaseStage, spec => NeedsSpatialCase(spec)
             ? [new Condition<CaseSystem>(Settings.CaseStage, "A spatial case needs a case on the location's region.",
                 (system, _) => system.Cases.Contains(LocationCase(system.Regions)),
-                system => system with { Cases = CaseSystem.Ordered([.. system.Cases, LocationCase(system.Regions)]) })]
+                (system, _) => system with { Cases = CaseSystem.Ordered([.. system.Cases, LocationCase(system.Regions)]) })]
             : []),
 
         //'have' says that something is or makes a perfect only where it says what someone has
@@ -366,7 +368,7 @@ public static class SpecRules
         SpecRule.On(Settings.SubordinationStage, spec => SubordinatorMap.Subordinators.Any(s => spec.Allowed(Settings.SubordinatorOf(s)) is not null)
             ? [new Condition<Subordination>(Settings.SubordinationStage, "Subordinators that share a marker need a position the spec allows each of them.",
                 (subordination, _) => SubordinatorMap.Subordinators.All(s => spec.Allowed(Settings.SubordinatorOf(s)) is not { } allowed || allowed.Contains(subordination.Markers[s].Marker.Position)),
-                subordination => WithSharedPositions(spec, subordination))]
+                (subordination, _) => WithSharedPositions(spec, subordination))]
             : []),
         //modalities joined by an edge share a marker, so an edge fixed joined narrows them to the
         //kinds they can share, and two that can't share one can't be joined
@@ -605,10 +607,28 @@ public static class SpecRules
 
     //a setting whose values need certain sounds, given as what each needs, or null for one that needs
     //none. What a value needs only gets likelier to hold as sounds are added
-    private sealed record SoundNeed<TPhoneme>(ISetting Setting, Func<object, Func<IReadOnlyCollection<TPhoneme>, bool>?> Needs, string Says) where TPhoneme : Phoneme
+    private sealed record SoundNeed<TPhoneme>(ISetting Setting, Func<object, Func<IReadOnlyCollection<TPhoneme>, bool>?> Needs, string Says,
+        Func<Stage<IReadOnlyList<TPhoneme>>, SpecRule> KeptToWhatWasDrawn) where TPhoneme : Phoneme
     {
         public static SoundNeed<TPhoneme> Of<T, TValue>(Setting<T, TValue> setting, Func<TValue, Func<IReadOnlyCollection<TPhoneme>, bool>?> needs, string says)
-            where TValue : notnull => new(setting, value => needs((TValue)value), says);
+            where TValue : notnull
+        {
+            bool Allows(object value, IReadOnlyCollection<TPhoneme> phonemes) => needs((TValue)value) is not { } has || has(phonemes);
+
+            /*
+              where a spec allows several values and the inventory drawn has the sounds for only some,
+              the setting has to be one of those. A draw always is, so this only matters where none
+              has an allowed value and one is written in
+             */
+            return new(setting, value => needs((TValue)value), says, inventory =>
+            {
+                var stage = Settings.Stages.OfType<Stage<T>>().Single(s => s.Settings.Contains(setting));
+                return SpecRule.On(stage, spec => spec.Allowed(setting) is { Count: > 1 } values && values.Any(v => needs((TValue)v) is not null)
+                    ? [new Condition<T>(stage, says, (drawn, earlier) => earlier.Of(inventory) is not { } phonemes || Allows(setting.Get(drawn), phonemes),
+                        (drawn, earlier) => setting.Write(drawn, [.. values.Where(v => Allows(v, earlier.Of(inventory)!))]))]
+                    : []);
+            });
+        }
 
         public bool Allows(object value, IReadOnlyCollection<TPhoneme> phonemes) => Needs(value) is not { } has || has(phonemes);
 
@@ -654,8 +674,9 @@ public static class SpecRules
         });
         yield return SpecRule.On(inventory.Stage, spec => spec.Allowed(setting) is { } values && values.All(v => needs(v) is not null)
             ? [new Condition<IReadOnlyList<TPhoneme>>(inventory.Stage, says, (phonemes, _) => values.Any(v => Allows(v, phonemes)),
-                phonemes => inventory.Allowed(spec).Aggregate(phonemes, (added, sound) => values.Any(v => Allows(v, added)) ? added : SettingWrites.WithSound(added, sound, true)))]
+                (phonemes, _) => inventory.Allowed(spec).Aggregate(phonemes, (added, sound) => values.Any(v => Allows(v, added)) ? added : SettingWrites.WithSound(added, sound, true)))]
             : []);
+        yield return need.KeptToWhatWasDrawn(inventory.Stage);
     }
 
     /*
@@ -685,7 +706,7 @@ public static class SpecRules
         yield return SpecRule.On(inventory.Stage, spec => spec.Allowed(inventory.Exact) is null && inventory.Sounds.Any(s => spec.Allowed(s.Has) is [false])
             && !inventory.Sounds.Any(s => spec.Allowed(s.Has) is [true])
             ? [new Condition<IReadOnlyList<T>>(inventory.Stage, $"An inventory needs at least one sound.", (sounds, _) => sounds.Count > 0,
-                sounds => [inventory.Allowed(spec)[0]])]
+                (_, _) => [inventory.Allowed(spec)[0]])]
             : []);
     }
 
@@ -728,7 +749,7 @@ public static class SpecRules
             var (required, sounds, need) = (inventory.Required(spec), inventory.Allowed(spec), AllNeeds(needs, spec));
             bool Fits(IReadOnlyList<T> drawn) => counts.Contains(drawn.Count) && need(drawn) && required.All(drawn.Contains) && drawn.All(sounds.Contains);
             return [new Condition<IReadOnlyList<T>>(inventory.Stage, $"{name} is one the spec allows.", (drawn, _) => Fits(drawn),
-                drawn => Fit(drawn, inventory, spec, counts, need))];
+                (drawn, _) => Fit(drawn, inventory, spec, counts, need))];
         });
     }
 

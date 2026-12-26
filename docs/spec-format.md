@@ -135,7 +135,7 @@ Words without a root, particles, are clitics. Each leans on the word with a root
 | `tense` | `None`, `PresentPast`, `PresentPastFuture`, the tenses verbs inflect for |
 | `aspect` | `true` if verbs inflect for perfective and imperfective |
 | `verb-agreement` | `true` if verbs agree with their subject in person and number |
-| `plural-process` | `None`, `Reduplication`, `Ablaut`, `Mutation`, what the first declension's plural does to the stem besides its marker. Not `None` needs `noun-number` that isn't `None`, `Reduplication` needs `reduplication` that isn't `None`, `Ablaut` needs two short vowels that aren't diphthongs, and `Mutation` needs `mutation` |
+| `plural-process` | `None`, `Reduplication`, `Ablaut`, `Mutation`, what the first declension's plural does to the stem besides its marker. Not `None` needs `noun-number` that isn't `None`, `Reduplication` needs `reduplication` that isn't `None`, `Ablaut` needs two short vowels that aren't diphthongs, and `Mutation` needs `mutation` and two consonants that can change the same way to others the language has, like p and t to b and d |
 | `imperfective-reduplication` | `true` if the imperfective copies the verb's stem. Needs `reduplication` that isn't `None` and `aspect` |
 | `verb-stems` | `None`, `Tense`, `Aspect`, `TenseAndAspect`, which stems verbs have besides the plain one: a past stem, a perfective stem or both. Not `None` needs fusion that isn't `Isolating`, `Tense` and `TenseAndAspect` need `tense` that isn't `None`, and `Aspect` and `TenseAndAspect` need `aspect` |
 | `plural-stem` | `true` if nouns have a stem for the plural besides the plain one. Needs fusion that isn't `Isolating` and `noun-number` that isn't `None` |

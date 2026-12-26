@@ -65,6 +65,21 @@ public class SoundChangeSettingTests
         });
     }
 
+    /*
+      with no glides formed, a language with glides but neither ʔ nor h draws neither of these, and one
+      is written in, which was glottal insertion whether or not it had the sounds. A random spec
+      found this
+     */
+    [Fact]
+    public void Generate_ValuesNeedingSoundsBesideOneThatDoesnt_AreWrittenInOnlyWithTheirSounds()
+    {
+        var spec = LanguageSpec.Free.Fix(Settings.GlideFormation, false)
+            .Fix(Settings.Consonants, [Consonant.p, Consonant.t, Consonant.k, Consonant.j])
+            .Fix(Settings.HiatusResolution, HiatusResolution.GlottalInsertion, HiatusResolution.VowelCoalescence);
+
+        Assert.Equal(HiatusResolution.VowelCoalescence, Settings.HiatusResolution.Read(Generator.Generate(0, spec)));
+    }
+
     [Fact]
     public void Generate_ContactRepairFixed_DrawsARestrictionAndCodas()
     {
