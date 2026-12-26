@@ -264,7 +264,7 @@ Events joined under one tense and sentence type, as in 'she turns and walks away
 
 Clauses saying if, when, before, after, until, because and in order to, each marked by a word at the start of the clause, a word at its end or a suffix on its verb, as WALS 94A counts them by word order. In OV languages they nearly always come first; in VO languages conditionals do, as Greenberg's Universal 14 has it, and reason and purpose clauses mostly follow.
 
-Some languages strip a subordinate verb of its tense and agreement, as WALS 125A to 127A count for purpose, 'when' and reason clauses, and leave out a subject the two clauses share.
+Some languages strip a subordinate verb of its tense and agreement, as WALS 125A to 127A count for purpose, 'when' and reason clauses, and leave out a subject the two clauses share. The three are drawn together, from the 143 languages counted for all of them, since a language strips purpose clauses first: nearly every one that never does so there never does so in the others either, as Cristofaro's hierarchy has it.
 
 Subordinators share markers along a semantic map of their own, as German *wenn* is both 'if' and 'when' and English *since* both 'after' and 'because', and a reduced clause can be marked like a role on the [role map](#alignment-and-cases), as a purpose clause is 'for drinking' with a dative or English *to drink* with its 'to'.
 

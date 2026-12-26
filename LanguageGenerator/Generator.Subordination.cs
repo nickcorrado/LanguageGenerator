@@ -1,4 +1,6 @@
-﻿namespace LanguageGenerator;
+﻿using static LanguageGenerator.BalanceKind;
+
+namespace LanguageGenerator;
 
 //subordinate clauses
 public static partial class Generator
@@ -17,13 +19,22 @@ public static partial class Generator
     private const double VOMixed = 31.0 / (304 + 2 + 1 + 31);
 
     /*
-      WALS 125A to 127A, Cristofaro's counts of balanced, deranked and either: 38, 102 and 30 for
-      purpose clauses, 84, 51 and 39 for 'when' clauses, and 90, 42 and 37 for reason clauses.
+      WALS 125A, 126A and 127A crossed: how the 143 languages Cristofaro codes for all three derank
+      purpose, 'when' and reason clauses. They're drawn together since a language deranks purpose
+      clauses first: of the 33 that always balance them, 32 balance the others too, all but Wari'.
       The other temporal and conditional clauses, which WALS doesn't count, follow 'when'
      */
-    private static readonly (BalanceKind Value, int Languages)[] PurposeBalance = [(BalanceKind.Balanced, 38), (BalanceKind.Deranked, 102), (BalanceKind.Either, 30)];
-    private static readonly (BalanceKind Value, int Languages)[] WhenBalance = [(BalanceKind.Balanced, 84), (BalanceKind.Deranked, 51), (BalanceKind.Either, 39)];
-    private static readonly (BalanceKind Value, int Languages)[] ReasonBalance = [(BalanceKind.Balanced, 90), (BalanceKind.Deranked, 42), (BalanceKind.Either, 37)];
+    private static readonly ((BalanceKind Purpose, BalanceKind When, BalanceKind Reason) Value, int Languages)[] BalanceCounts =
+    [
+        ((Deranked, Deranked, Deranked), 25), ((Deranked, Deranked, Either), 8), ((Deranked, Deranked, Balanced), 5),
+        ((Deranked, Either, Deranked), 2), ((Deranked, Either, Either), 12), ((Deranked, Either, Balanced), 5),
+        ((Deranked, Balanced, Deranked), 2), ((Deranked, Balanced, Either), 3), ((Deranked, Balanced, Balanced), 20),
+        ((Either, Deranked, Deranked), 1), ((Either, Deranked, Balanced), 1),
+        ((Either, Either, Deranked), 1), ((Either, Either, Either), 9), ((Either, Either, Balanced), 6),
+        ((Either, Balanced, Deranked), 1), ((Either, Balanced, Balanced), 9),
+        ((Balanced, Either, Either), 1),
+        ((Balanced, Balanced, Balanced), 32),
+    ];
 
     /*
       how often each kind of clause comes before the main one. Guesses after Diessel's study of their
@@ -57,12 +68,7 @@ public static partial class Generator
         var counts = objectFirst ? OVSubordinatorCounts : VOSubordinatorCounts;
         var mixed = rand.NextDouble() < (objectFirst ? OVMixed : VOMixed);
         var shared = Sampling.Categorical(rand, counts);
-        var whenBalance = Sampling.Categorical(rand, WhenBalance);
-        var balances = new Dictionary<Subordinator, BalanceKind>
-        {
-            [Subordinator.Purpose] = Sampling.Categorical(rand, PurposeBalance),
-            [Subordinator.Because] = Sampling.Categorical(rand, ReasonBalance),
-        };
+        var balances = Sampling.Categorical(rand, BalanceCounts);
 
         var forms = new DistinctForms();
         var markers = new Dictionary<Subordinator, SubordinatorMarking>();
@@ -81,7 +87,14 @@ public static partial class Generator
                 var marker = Exponent.At(position, form, [Linkage.For(subordinator)], affix ? CoinAffixAccent(rand, phonology, form) : AffixAccent.None);
                 var beforeMain = rand.NextDouble() < BeforeMainChance(subordinator, objectFirst);
                 var markedAs = Sampling.Categorical(rand, SubordinatorMap.AttachmentsOf(subordinator));
-                markers[subordinator] = new SubordinatorMarking(marker, Balance.Of(balances.GetValueOrDefault(subordinator, whenBalance), markedAs), beforeMain);
+                var balance = subordinator switch
+                {
+                    Subordinator.Purpose => balances.Purpose,
+                    Subordinator.Because => balances.Reason,
+                    Subordinator.If or Subordinator.When or Subordinator.Before or Subordinator.After or Subordinator.Until => balances.When,
+                    _ => throw new ArgumentOutOfRangeException(nameof(subordinator), subordinator, null),
+                };
+                markers[subordinator] = new SubordinatorMarking(marker, Balance.Of(balance, markedAs), beforeMain);
             }
         }
         return new Subordination(markers, joined);
