@@ -7,17 +7,30 @@ public class SettingValueTests
     [Fact]
     public void Generate_AnyChoiceSettingFixed_HasThatValue()
     {
-        foreach (var setting in Settings.All.Where(s => s.AllValues is not null))
+        var cases =
+            from setting in Settings.All
+            where setting.AllValues is not null
+            from value in setting.AllValues!
+            //an inventory's sounds and counts are so many that one seed each is enough
+            from seed in setting is ISetting<IReadOnlyList<Vowel>> or ISetting<IReadOnlyList<Consonant>> ? [1] : new[] { 1, 2 }
+            select (Setting: setting, Value: value, Seed: seed);
+
+        var failures = cases.ToList().AsParallel().AsOrdered().Select(c => Failure(c.Setting, c.Value, c.Seed)).OfType<string>().ToList();
+
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
+    //what went wrong fixing a setting to a value, or null if the language has it
+    private static string? Failure(ISetting setting, object value, int seed)
+    {
+        try
         {
-            foreach (var value in setting.AllValues!)
-            {
-                var spec = LanguageSpec.Free.With(setting, [value]);
-                //an inventory's sounds and counts are so many that one seed each is enough
-                foreach (var seed in setting is ISetting<IReadOnlyList<Vowel>> or ISetting<IReadOnlyList<Consonant>> ? [1] : new[] { 1, 2 })
-                {
-                    Assert.Equal(value, setting.Read(Generator.Generate(seed, spec)));
-                }
-            }
+            var actual = setting.Read(Generator.Generate(seed, LanguageSpec.Free.With(setting, [value])));
+            return value.Equals(actual) ? null : $"{setting.Name} fixed to {value} was {actual} from seed {seed}.";
+        }
+        catch (Exception e)
+        {
+            return $"{setting.Name} fixed to {value} threw from seed {seed}: {e}";
         }
     }
 }

@@ -103,7 +103,7 @@ public class OrthographyTests
     [Fact]
     public void Spell_EveryStyle_SpellsTheWholeInventory()
     {
-        Assert.All(EveryStyle(), style => Assert.Equal(FullInventory.Count, style.Spell(FullInventory).Count));
+        Assert.Null(EveryStyle().AsParallel().FirstOrDefault(style => style.Spell(FullInventory).Count != FullInventory.Count));
     }
 
     [Fact]
