@@ -33,15 +33,18 @@ public static partial class Generator
         var firstPersonPlural = Sampling.Categorical(rand, FirstPersonPluralCounts);
         List<PronounForm> meanings =
         [
-            new(Person.First, Number.Singular), new(Person.Second, Number.Singular), new(Person.Third, Number.Singular),
+            new FirstPerson(Number.Singular, null, null),
+            new SecondPerson(Number.Singular, null),
+            new PronounForm.ThirdPerson(Number.Singular, null),
             .. firstPersonPlural switch
             {
-                FirstPersonPlural.Plain => (PronounForm[])[new(Person.First, Number.Plural)],
-                FirstPersonPlural.InclusiveExclusive => [new(Person.First, Number.Plural, Clusivity.Inclusive), new(Person.First, Number.Plural, Clusivity.Exclusive)],
+                FirstPersonPlural.Plain => (PronounForm[])[new FirstPerson(Number.Plural, null, null)],
+                FirstPersonPlural.InclusiveExclusive => [new FirstPerson(Number.Plural, Clusivity.Inclusive, null), new FirstPerson(Number.Plural, Clusivity.Exclusive, null)],
                 FirstPersonPlural.SameAsSingular => [],
                 _ => throw new ArgumentOutOfRangeException(nameof(firstPersonPlural), firstPersonPlural, null),
             },
-            new(Person.Second, Number.Plural), new(Person.Third, Number.Plural),
+            new SecondPerson(Number.Plural, null),
+            new PronounForm.ThirdPerson(Number.Plural, null),
         ];
 
         var forms = new Dictionary<PronounForm, Lexeme>();
@@ -56,7 +59,7 @@ public static partial class Generator
         }
         if (firstPersonPlural == FirstPersonPlural.SameAsSingular)
         {
-            forms[new(Person.First, Number.Plural)] = forms[new(Person.First, Number.Singular)];
+            forms[new FirstPerson(Number.Plural, null, null)] = forms[new FirstPerson(Number.Singular, null, null)];
         }
 
         /*
@@ -99,7 +102,7 @@ public static partial class Generator
             foreach (var gender in genders.Where(g => g != Gender.Neuter || meaning.Person == Person.Third))
             {
                 var form = gender == Gender.Masculine ? lexeme.Root.Form : NewForm();
-                var genderedMeaning = meaning with { Gender = gender };
+                var genderedMeaning = meaning.WithGender(gender);
                 withGender[genderedMeaning] = new Lexeme(new Stem([CoinRoot(rand, phonology, form, genderedMeaning.Gloss)]), PartOfSpeech.Pronoun, Irregularity.None);
             }
         }

@@ -613,7 +613,7 @@ public static class LanguageDescription
             return words.FirstOrDefault(l => paradigm.Classes.Count == 1 || ClassOf(l) == @class) ?? words.First();
         }
         var shown = lang.Paradigms.All.SelectMany(p => p.Classes.All.Select(c => (Paradigm: p, Class: c, Lexeme: Shown(p, c))))
-            .Append((pronouns.Paradigm, InflectionClass.First, pronouns.For(new(Person.First, Number.Singular))));
+            .Append((pronouns.Paradigm, InflectionClass.First, pronouns.For(new FirstPerson(Number.Singular, null, null))));
         foreach (var (paradigm, @class, lexeme) in shown)
         {
             output.WriteLine();

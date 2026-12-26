@@ -9,6 +9,41 @@
 /// <summary>A personal pronoun as a clause asks for it: 1SG, 1PL.INCL, 2PL or 3SG.F.</summary>
 public union Pronoun(FirstPerson, SecondPerson, ThirdPerson)
 {
+    public Person Person => Form.Person;
+
+    public Number Number => Form.Number;
+
+    public Gender? Gender => Form.Gender;
+
+    /// <summary>What it is as a language's pronouns are looked up, without anything the forms don't tell apart.</summary>
+    public PronounForm Form => this switch
+    {
+        FirstPerson first => first,
+        SecondPerson second => second,
+        ThirdPerson third => new PronounForm.ThirdPerson(third.Number, third.Gender),
+    };
+
+    public string Gloss => Form.Gloss;
+}
+
+/// <summary>The speaker, or a group with them: 'I' or 'we', which may include the hearer or not.</summary>
+public record FirstPerson(Number Number, Clusivity? Clusivity, Gender? Gender);
+
+/// <summary>The hearer, or a group of hearers: 'you'.</summary>
+public record SecondPerson(Number Number, Gender? Gender);
+
+/// <summary>Someone or something spoken of, and how the speaker regards them: 'he', 'she', 'it' or 'they'.</summary>
+public record ThirdPerson(Number Number, Gender? Gender, Regard Regard);
+
+/// <summary>
+/// A personal pronoun as a language's forms are told apart, independent of any language: 1SG,
+/// 1PL.INCL or 3SG.F.
+/// </summary>
+public union PronounForm(FirstPerson, SecondPerson, PronounForm.ThirdPerson)
+{
+    /// <summary>Someone or something spoken of, however the speaker regards them, which these forms don't tell apart.</summary>
+    public record ThirdPerson(Number Number, Gender? Gender);
+
     public Person Person => this switch
     {
         FirstPerson => Person.First,
@@ -30,28 +65,15 @@ public union Pronoun(FirstPerson, SecondPerson, ThirdPerson)
         ThirdPerson third => third.Gender,
     };
 
-    /// <summary>What it is as a language's pronouns are looked up, without anything the forms don't tell apart.</summary>
-    public PronounForm Form => new(Person, Number, Value is FirstPerson first ? first.Clusivity : null, Gender);
+    public string Gloss => Person.Gloss + Number.Gloss + (Value is FirstPerson { Clusivity: { } c } ? $".{c.Gloss}" : "") + (Gender is { } g ? $".{g.Gloss}" : "");
 
-    public string Gloss => Form.Gloss;
-}
-
-/// <summary>The speaker, or a group with them: 'I' or 'we', which may include the hearer or not.</summary>
-public record FirstPerson(Number Number, Clusivity? Clusivity, Gender? Gender);
-
-/// <summary>The hearer, or a group of hearers: 'you'.</summary>
-public record SecondPerson(Number Number, Gender? Gender);
-
-/// <summary>Someone or something spoken of, and how the speaker regards them: 'he', 'she', 'it' or 'they'.</summary>
-public record ThirdPerson(Number Number, Gender? Gender, Regard Regard);
-
-/// <summary>
-/// A personal pronoun as a language's forms are told apart, independent of any language: 1SG,
-/// 1PL.INCL or 3SG.F.
-/// </summary>
-public record PronounForm(Person Person, Number Number, Clusivity? Clusivity = null, Gender? Gender = null)
-{
-    public string Gloss => Person.Gloss + Number.Gloss + (Clusivity is { } c ? $".{c.Gloss}" : "") + (Gender is { } g ? $".{g.Gloss}" : "");
+    /// <summary>The same pronoun in this gender, or in none.</summary>
+    public PronounForm WithGender(Gender? gender) => this switch
+    {
+        FirstPerson first => first with { Gender = gender },
+        SecondPerson second => second with { Gender = gender },
+        ThirdPerson third => third with { Gender = gender },
+    };
 }
 
 /// <summary>How a language's pronouns say 'we'.</summary>
@@ -112,12 +134,15 @@ public class PronounSystem
     public Lexeme For(PronounForm pronoun)
     {
         var number = (Number)(Syntax.Nearest(pronoun.Number, Numbers) ?? Number.Plural);
-        var clusivity = pronoun.Person == Person.First && number != Number.Singular && FirstPersonPlural == FirstPersonPlural.InclusiveExclusive
-            ? pronoun.Clusivity ?? Clusivity.Exclusive
-            : null;
+        var tellsClusivity = number != Number.Singular && FirstPersonPlural == FirstPersonPlural.InclusiveExclusive;
         var gender = Distinguishes(GenderedPronouns, pronoun.Person, number) ? pronoun.Gender ?? Gender.Masculine : (Gender?)null;
-        var meaning = new PronounForm(pronoun.Person, number, clusivity, gender);
-        return Forms.TryGetValue(meaning, out var form) ? form : Forms[meaning with { Gender = Gender.Masculine }];
+        PronounForm meaning = pronoun switch
+        {
+            FirstPerson first => new FirstPerson(number, tellsClusivity ? first.Clusivity ?? Clusivity.Exclusive : null, gender),
+            SecondPerson => new SecondPerson(number, gender),
+            PronounForm.ThirdPerson => new PronounForm.ThirdPerson(number, gender),
+        };
+        return Forms.TryGetValue(meaning, out var form) ? form : Forms[meaning.WithGender(Gender.Masculine)];
     }
 
     //whether pronouns of this person and number come in genders

@@ -98,7 +98,7 @@ public class ReferentHonorificTests
         var honored = "sleep  subject:(3SG.F standing:above.distant)  hearer:below.close";
 
         var pronoun = Words(language, honored).Single(w => w.Root?.Meaning == "3SG.HON");
-        Assert.Equal(language.Pronouns.For(new PronounForm(Person.Third, Number.Plural)).Root.Form, pronoun.Root!.Form);
+        Assert.Equal(language.Pronouns.For(new PronounForm.ThirdPerson(Number.Plural, null)).Root.Form, pronoun.Root!.Form);
         Assert.Equal(VerbGloss(language, "sleep  subject:3PL  hearer:below.close", "sleep"), VerbGloss(language, honored, "sleep"));
         Assert.DoesNotContain(Words(language, "sleep  subject:3SG.F  hearer:below.close"), w => w.Root?.Meaning == "3SG.HON");
     }
