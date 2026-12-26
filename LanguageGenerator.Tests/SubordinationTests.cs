@@ -10,6 +10,16 @@ public class SubordinationTests
 
     private static ClauseFormatException Error(string text) => Assert.Throws<ClauseFormatException>(() => ClauseFile.Parse(text));
 
+    //purpose clauses are the first a language deranks, so one that never does so deranks no other kind always
+    [Fact]
+    public void Generate_BalancedPurposeClauses_LeaveNoOtherClauseAlwaysDeranked()
+    {
+        var balanced = GeneratedLanguages.Sample.Select(l => l.Subordination.Markers).Where(m => m[Subordinator.Purpose].Balance.Kind == BalanceKind.Balanced).ToList();
+
+        Assert.NotEmpty(balanced);
+        Assert.All(balanced, markers => Assert.All(markers.Values, m => Assert.NotEqual(BalanceKind.Deranked, m.Balance.Kind)));
+    }
+
     [Fact]
     public void Parse_LineStartingWithASubordinator_PutsItsClauseUnderTheMainOne()
     {
