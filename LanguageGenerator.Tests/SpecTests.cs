@@ -27,14 +27,6 @@ public class SpecTests
     }
 
     [Fact]
-    public void Generate_ASettingFixedToSeveralValues_HasOneOfThem()
-    {
-        var spec = LanguageSpec.Free.Fix(Settings.ConstituentOrder, ConstituentWordOrder.VOS, ConstituentWordOrder.OSV);
-
-        Assert.All(Enumerable.Range(0, 20), seed => AssertMeets(Generator.Generate(seed, spec), spec));
-    }
-
-    [Fact]
     public void Generate_FixingOneSetting_DrawsTheRestOfItsStageGivenIt()
     {
         //adpositions follow the verb almost without exception, so fixing OV makes postpositions

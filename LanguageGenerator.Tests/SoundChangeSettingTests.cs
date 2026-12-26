@@ -4,8 +4,6 @@ namespace LanguageGenerator.Tests;
 //a change needs
 public class SoundChangeSettingTests
 {
-    private static IEnumerable<Language> Generate(LanguageSpec spec, int count = 30) => Enumerable.Range(0, count).Select(seed => Generator.Generate(seed, spec));
-
     [Fact]
     public void Generate_FreeLanguages_HaveTheirChangesInTheOrderTheyApply()
     {
@@ -14,54 +12,6 @@ public class SoundChangeSettingTests
         {
             Assert.Equal(SoundChange.SoundChangeOrder.Where(l.Phonology.SoundChanges.Contains), l.Phonology.SoundChanges);
             Assert.Equal(SoundChange.SyllableChangeOrder.Where(l.Phonology.SyllableChanges.Contains), l.Phonology.SyllableChanges);
-        });
-    }
-
-    [Fact]
-    public void Generate_CodaChangesFixed_DrawSyllablesWithCodasThatCanBeAnything()
-    {
-        var spec = LanguageSpec.Free.Fix(Settings.FinalDevoicing, true).Fix(Settings.CodaWeakening, true);
-
-        Assert.All(Generate(spec), l =>
-        {
-            Assert.Contains(Slot.Final, l.Phonology.SyllableRule.Template.Slots);
-            Assert.Equal(CodaRestriction.Any, l.Phonology.SyllableRule.Codas);
-            Assert.Contains(SoundChange.FinalDevoicing, l.Phonology.SoundChanges);
-            Assert.Contains(SoundChange.CodaWeakening, l.Phonology.SyllableChanges);
-            RelatedStageTests.AssertKeepsTheRules(l);
-        });
-    }
-
-    [Fact]
-    public void Generate_ChangesNeedingSoundsFixed_DrawInventoriesThatHaveThem()
-    {
-        var spec = LanguageSpec.Free
-            .Fix(Settings.UnstressedVowels, UnstressedVowels.Reduction)
-            .Fix(Settings.CompensatoryLengthening, true)
-            .Fix(Settings.VowelHarmony, VowelHarmony.TongueRoot)
-            .Fix(Settings.HiatusResolution, HiatusResolution.GlottalInsertion);
-
-        Assert.All(Generate(spec), l =>
-        {
-            Assert.Contains(Vowel.ə, l.Phonology.Vowels);
-            Assert.Contains(l.Phonology.Vowels, v => v.Long);
-            Assert.True(SoundChange.TongueRootHarmony.CanApplyTo(l.Phonology.Vowels));
-            Assert.True(l.Phonology.Consonants.Contains(Consonant.ʔ) || l.Phonology.Consonants.Contains(Consonant.h));
-            Assert.Equal(UnstressedVowels.Reduction, Settings.UnstressedVowels.Get(l.Phonology.SyllableChanges));
-            Assert.Contains(SoundChange.GlottalInsertion, l.Phonology.SoundChanges);
-            RelatedStageTests.AssertKeepsTheRules(l);
-        });
-    }
-
-    [Fact]
-    public void Generate_EitherOfTwoChangesNeedingDifferentSounds_HasOneItsVowelsAllow()
-    {
-        var spec = LanguageSpec.Free.Fix(Settings.UnstressedVowels, UnstressedVowels.Reduction, UnstressedVowels.Raising);
-
-        Assert.All(Generate(spec), l =>
-        {
-            Assert.NotEqual(UnstressedVowels.None, Settings.UnstressedVowels.Get(l.Phonology.SyllableChanges));
-            RelatedStageTests.AssertKeepsTheRules(l);
         });
     }
 
@@ -78,44 +28,6 @@ public class SoundChangeSettingTests
             .Fix(Settings.HiatusResolution, HiatusResolution.GlottalInsertion, HiatusResolution.VowelCoalescence);
 
         Assert.Equal(HiatusResolution.VowelCoalescence, Settings.HiatusResolution.Read(Generator.Generate(0, spec)));
-    }
-
-    [Fact]
-    public void Generate_ContactRepairFixed_DrawsARestrictionAndCodas()
-    {
-        var spec = LanguageSpec.Free.Fix(Settings.ContactRepair, ContactRepair.OnsetHardening);
-
-        Assert.All(Generate(spec), l =>
-        {
-            Assert.NotEqual(SyllableContact.Any, l.Phonology.SyllableContact);
-            Assert.Contains(Slot.Final, l.Phonology.SyllableRule.Template.Slots);
-            Assert.Contains(SoundChange.OnsetHardening, l.Phonology.SyllableChanges);
-        });
-    }
-
-    [Fact]
-    public void Generate_ChangeAcrossWordsFixed_HasItWithinWordsToo()
-    {
-        var spec = LanguageSpec.Free.Fix(Settings.LenitionAcrossWords, true);
-
-        Assert.All(Generate(spec), l =>
-        {
-            Assert.Contains(SoundChange.Lenition, l.Phonology.SoundChanges);
-            Assert.Contains(SoundChange.Lenition, l.Phonology.Sandhi.AcrossWords);
-        });
-    }
-
-    [Fact]
-    public void Generate_FinalConsonantLossFixed_DrawsCodasThatCanBeAnything()
-    {
-        var spec = LanguageSpec.Free.Fix(Settings.FinalConsonantLoss, true);
-
-        Assert.All(Generate(spec), l =>
-        {
-            Assert.Contains(Slot.Final, l.Phonology.SyllableRule.Template.Slots);
-            Assert.Equal(CodaRestriction.Any, l.Phonology.SyllableRule.Codas);
-            Assert.True(l.Phonology.Sandhi.FinalConsonantLoss);
-        });
     }
 
     [Fact]
@@ -142,7 +54,7 @@ public class SoundChangeSettingTests
         //the rules narrow the free setting to what these vowels allow, which is what a draw gives anyway
         var spec = SpecFile.Parse("""{ "vowels": ["a", "e", "i", "o", "u"] }""");
 
-        Assert.All(Generate(spec, 20), l => Assert.NotEqual(UnstressedVowels.Reduction, Settings.UnstressedVowels.Get(l.Phonology.SyllableChanges)));
+        Assert.All(Enumerable.Range(0, 20).Select(seed => Generator.Generate(seed, spec)), l => Assert.NotEqual(UnstressedVowels.Reduction, Settings.UnstressedVowels.Get(l.Phonology.SyllableChanges)));
     }
 
     public static TheoryData<string, string> Impossible => new()

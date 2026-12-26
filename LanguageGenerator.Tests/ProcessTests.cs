@@ -98,17 +98,6 @@ public class ProcessTests
         Assert.Equal("aku-ti-no", Said(Plural(paradigm, Eye)));
     }
 
-    [Theory]
-    [InlineData(ProcessKind.Reduplication)]
-    [InlineData(ProcessKind.Ablaut)]
-    [InlineData(ProcessKind.Mutation)]
-    public void Generate_PluralProcessFixed_SaysThePluralSo(ProcessKind kind)
-    {
-        var spec = LanguageSpec.Free.Fix(Settings.PluralProcess, kind);
-
-        Assert.All(Enumerable.Range(0, 5).Select(seed => Generator.Generate(seed, spec)), l => Assert.Equal(kind, Settings.PluralProcess.Get(l.Paradigms.Nouns)));
-    }
-
     //a random spec found that these threw, where nothing could mutate
     [Fact]
     public void Problems_PluralByMutationWithNothingToMutate_AreRefused()

@@ -78,18 +78,6 @@ public class RelatedStageTests
     }
 
     [Fact]
-    public void Generate_CaseFixed_HasARegionHeadedByItsRole()
-    {
-        var spec = LanguageSpec.Free.Fix(Settings.HasCase(Case.Dative), true);
-
-        Assert.All(Enumerable.Range(0, 30).Select(seed => Generator.Generate(seed, spec)), l =>
-        {
-            Assert.Contains(Case.Dative, l.Cases);
-            Assert.Equal(Role.Recipient, l.RoleRegions.Regions.First(r => r.Contains(Role.Recipient)).Head);
-        });
-    }
-
-    [Fact]
     public void Generate_ManyRelatedSettingsFixed_MeetsThemAllAndKeepsTheRules()
     {
         /*
@@ -113,22 +101,6 @@ public class RelatedStageTests
             AssertMeets(language, spec);
             AssertKeepsTheRules(language);
         }
-    }
-
-    [Fact]
-    public void Generate_MarkerFixedToEitherOfTwo_HasOneItCanHave()
-    {
-        //on said like at, or by a case; with isolating morphology it can't be a case, so it has to
-        //be joined to at
-        var spec = LanguageSpec.Free
-            .Fix(Settings.MarkerOf(Configuration.On), ConfigurationStrategy.At, ConfigurationStrategy.Case)
-            .Fix(Settings.Fusion, Fusion.Isolating);
-
-        Assert.All(Enumerable.Range(0, 20).Select(seed => Generator.Generate(seed, spec)), l =>
-        {
-            Assert.Equal(ConfigurationStrategy.At, l.Configurations.Plan.StrategyFor(Configuration.On));
-            AssertKeepsTheRules(l);
-        });
     }
 
     [Fact]

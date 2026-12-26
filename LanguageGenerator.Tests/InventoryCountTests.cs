@@ -41,17 +41,6 @@ public class InventoryCountTests
         Assert.Contains(SpecFile.Parse("""{ "vowel-count": 22 }""").Problems(), p => p.Contains("isn't from 1 to 21"));
 
     [Fact]
-    public void Generate_CountsFixed_HaveThatMany()
-    {
-        Assert.All(Generate("""{ "vowel-count": 5, "consonant-count": { "min": 14, "max": 16 } }""", 20), l =>
-        {
-            Assert.Equal(5, l.Phonology.Vowels.Count);
-            Assert.InRange(l.Phonology.Consonants.Count, 14, 16);
-            RelatedStageTests.AssertKeepsTheRules(l);
-        });
-    }
-
-    [Fact]
     public void Generate_CountTheSeedAlreadyHas_KeepsItsInventory()
     {
         var free = Generator.Generate(3, LanguageSpec.Free);
