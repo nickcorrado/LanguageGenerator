@@ -55,6 +55,20 @@ public class AgentNounTests
         Assert.NotEqual(language.WordCoiner.Noun("hunter"), language.NounFor("hunter"));
     }
 
+    //an isolating language has no affix, so ruling out a root leaves it only a compound, which has to be a word
+    [Fact]
+    public void Generate_AgentNounsThatArentRoots_AreCompoundsInAnIsolatingLanguage()
+    {
+        var spec = LanguageSpec.Free.Fix(Settings.AgentNoun, AgentNounForm.Affix, AgentNounForm.Compound);
+
+        var languages = Enumerable.Range(0, 60).AsParallel().AsOrdered().Select(seed => Generator.Generate(seed, spec)).ToList();
+
+        Assert.All(languages, l => SpecTests.AssertMeets(l, spec));
+        var isolating = languages.Where(l => l.MorphologicalProfile.Fusion == Fusion.Isolating).ToList();
+        Assert.NotEmpty(isolating);
+        Assert.All(isolating, l => Assert.IsType<AgentNouns.Compound>(l.AgentNouns.Value));
+    }
+
     //Leipzig rule 6 puts what has no form of its own on the stem, so after its derivation
     [Fact]
     public void Gloss_CovertFeatures_GoAfterTheStem()
