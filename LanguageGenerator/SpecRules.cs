@@ -277,6 +277,11 @@ public static class SpecRules
         SpecRule.Together(Settings.Fusion, Settings.AgentNoun,
             (fusion, agent) => fusion != Fusion.Isolating || agent != AgentNounForm.Affix,
             "An agent noun can only be made with an affix where words take affixes, so fusion can't be Isolating."),
+        //the morphology is drawn before the compounds, so where agent nouns can't be roots, a language without affixes needs compounds that are words
+        SpecRule.On(Settings.CompoundStage, spec => spec.Allowed(Settings.AgentNoun) is { } agents && !agents.Contains(AgentNounForm.Root)
+            ? [new Condition<Compounds>(Settings.CompoundStage, "Agent nouns that aren't roots of their own need affixes, or compounds that are words.",
+                (compounds, earlier) => compounds is Compounds.Words || earlier.Of(Settings.MorphologyStage) is not { Fusion: Fusion.Isolating }, null)]
+            : []),
         SpecRule.Together(Settings.Fusion, Settings.Causative,
             (fusion, causative) => fusion != Fusion.Isolating || causative != CausativeMarking.Affix,
             "A causative can only be an affix where words take affixes, so fusion can't be Isolating."),
