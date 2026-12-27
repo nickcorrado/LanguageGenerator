@@ -28,6 +28,41 @@ public abstract record SpecRule
             return keptSeconds.Count < seconds.Count ? narrowed.With(second, [.. keptSeconds.Cast<object>()]) : narrowed;
         });
 
+    /// <summary>
+    /// Several choice settings whose values have to go together, given the rest of the spec: each is
+    /// narrowed to the values in some combination that goes together of those the spec allows.
+    /// </summary>
+    public static SpecRule Together(IReadOnlyList<ISetting> settings, Func<LanguageSpec, IReadOnlyList<object>, bool> together, string says) => new Narrowing(says, spec =>
+    {
+        List<IReadOnlyList<object>> allowed = [.. settings.Select(s => spec.Allowed(s) ?? s.AllValues!)];
+        List<HashSet<object>> kept = [.. settings.Select(_ => new HashSet<object>())];
+        void Try(IReadOnlyList<object> values)
+        {
+            //most specs keep every value within a few combinations, so the rest needn't be tried
+            if (kept.Zip(allowed).All(k => k.First.Count == k.Second.Count))
+            {
+                return;
+            }
+            if (values.Count < settings.Count)
+            {
+                foreach (var value in allowed[values.Count])
+                {
+                    Try([.. values, value]);
+                }
+            }
+            else if (together(spec, values))
+            {
+                foreach (var (set, value) in kept.Zip(values))
+                {
+                    set.Add(value);
+                }
+            }
+        }
+        Try([]);
+        return kept[0].Count == 0 ? null : settings.Select((setting, i) => (Setting: setting, Index: i)).Where(s => kept[s.Index].Count < allowed[s.Index].Count)
+            .Aggregate(spec, (narrowed, s) => narrowed.With(s.Setting, [.. allowed[s.Index].Where(kept[s.Index].Contains)]));
+    });
+
     /// <summary>The conditions a spec puts on what a stage draws.</summary>
     public static SpecRule On<T>(Stage<T> stage, Func<LanguageSpec, IEnumerable<Condition<T>>> conditions) =>
         new Conditions(spec => conditions(spec));
@@ -74,7 +109,7 @@ public static class SpecRules
             },
             "Unstressed reduction needs ə, and unstressed raising a mid vowel besides i and u."),
         //an ablaut puts one plain vowel in the root, and another where the root has that one already
-        SoundNeed<Vowel>.Of(Settings.PluralProcess, kind => kind == ProcessKind.Ablaut ? vowels => vowels.Count(v => !v.Long && !v.IsDiphthong) >= 2 : null,
+        SoundNeed<Vowel>.Of(Settings.PluralProcess, kind => kind == ProcessKind.Ablaut ? vowels => Ablaut.Possible(vowels, 1) : null,
             "A plural said by ablaut puts another vowel in the root, so it needs two short vowels that aren't diphthongs."),
         SoundNeed<Vowel>.Of(Settings.VowelHarmony, kind => SoundChange.Harmonies.Single(h => h.Kind == kind).Change is { } harmony ? harmony.CanApplyTo : null,
             "Vowel harmony needs a pair of vowels it can match: front-back harmony a front vowel and its back partner, like i and u, and tongue-root harmony e and ɛ or o and ɔ."),
@@ -190,28 +225,45 @@ public static class SpecRules
             "A plural stem needs a plural, so noun-number can't be None."),
         SpecRule.Together(Settings.Declensions, Settings.DeclensionBasis, ClassesSorted,
             "declension-basis is None just where there's one declension, and Shape sorts nouns into three at most."),
-        new SpecRule.Narrowing("Shape sorts words into three classes only where a syllable can have a coda, and otherwise into two.", NarrowShapeClassesToCodas),
+        SpecRule.Together([Settings.SyllableTemplate, Settings.Declensions, Settings.DeclensionBasis], ShapeSortsClasses,
+            "Shape sorts words into three classes only where a syllable can have a coda, and otherwise into two."),
+        SpecRule.Together([Settings.SyllableTemplate, Settings.Conjugations, Settings.ConjugationBasis], ShapeSortsClasses,
+            "Shape sorts words into three classes only where a syllable can have a coda, and otherwise into two."),
         SpecRule.Together(Settings.Conjugations, Settings.ConjugationBasis, ClassesSorted,
             "conjugation-basis is None just where there's one conjugation, and Shape sorts verbs into three at most."),
         SpecRule.Together(Settings.Genders, Settings.DeclensionBasis, (genders, basis) => basis != InflectionClassBasis.Gender || genders != NounGenders.None,
             "Declensions can only follow gender where nouns have one, so genders can't be None."),
-        new SpecRule.Narrowing("Declensions that follow gender can't outnumber the genders.", NarrowGenderDeclensions),
-        //the genders are drawn before the nouns' paradigm, so declensions that follow gender need enough of them
-        SpecRule.On(Settings.GenderStage, spec => spec.Allowed(Settings.DeclensionBasis) is [InflectionClassBasis.Gender]
-            && (spec.Allowed(Settings.Declensions) ?? Settings.Declensions.AllValues!).Cast<int>().Min() is var least
-            ? [new Condition<GenderSystem>(Settings.GenderStage, $"Declensions that follow gender need {least} genders or more.", (genders, _) => genders.Values.Count >= least, null)]
+        SpecRule.Together([Settings.Genders, Settings.Declensions, Settings.DeclensionBasis],
+            (_, values) => values is not [NounGenders genders, int count, InflectionClassBasis basis] || basis != InflectionClassBasis.Gender || count <= GenderCount(genders),
+            "Declensions that follow gender can't outnumber the genders."),
+        //the genders are drawn before the declensions, so ones that follow gender need enough of them, unless shape can sort them instead
+        SpecRule.On(Settings.GenderStage, spec => spec.Allowed(Settings.DeclensionBasis) is { } bases && bases.Contains(InflectionClassBasis.Gender)
+            && bases.All(b => b is InflectionClassBasis.Gender or InflectionClassBasis.Shape) && Allowed(spec, Settings.Declensions).Min() is var least
+            ? [new Condition<GenderSystem>(Settings.GenderStage, $"Declensions that follow gender need {least} genders or more.", (genders, earlier) => genders.Values.Count >= least
+                || bases.Contains(InflectionClassBasis.Shape) && earlier.Of(Settings.SyllableStage) is { } shape && least <= InflectionClasses.ByShape.Most(shape.Template), null)]
             : []),
-        //the syllables are drawn before the paradigms, so three classes by shape need a template with a coda
-        SpecRule.On(Settings.SyllableStage, spec => new[] { (Settings.Declensions, Settings.DeclensionBasis), (Settings.Conjugations, Settings.ConjugationBasis) }
-            .Any(classes => spec.Allowed(classes.Item2) is [InflectionClassBasis.Shape] && spec.Allowed(classes.Item1) is [3])
+        //the syllables are drawn before the classes, so three by shape need a template with a coda
+        SpecRule.On(Settings.SyllableStage, spec => spec.Allowed(Settings.DeclensionBasis) is [InflectionClassBasis.Shape] && spec.Allowed(Settings.Declensions) is [3]
+            || spec.Allowed(Settings.ConjugationBasis) is [InflectionClassBasis.Shape] && spec.Allowed(Settings.Conjugations) is [3]
             ? [new Condition<SyllableShape>(Settings.SyllableStage, "Three classes by shape need a syllable template with a coda, so that a root can end in a consonant.",
                 (shape, _) => InflectionClasses.ByShape.Most(shape.Template) == 3, null)]
             : []),
-        new SpecRule.Narrowing("More than one conjugation needs something for verbs to inflect for: tense, aspect or agreement.", NarrowConjugationsToCategories),
-        new SpecRule.Narrowing("More than one declension needs something for nouns to inflect for: number or a case.", NarrowDeclensionsToCategories),
-        //the cases are drawn before the nouns' paradigm, so declensions where nouns have no number need a case to differ in
-        SpecRule.On(Settings.CaseStage, spec => spec.Allowed(Settings.NounNumber) is [NounNumber.None] && !(spec.Allowed(Settings.Declensions) ?? Settings.Declensions.AllValues!).Contains(1)
-            ? [new Condition<CaseSystem>(Settings.CaseStage, "More than one declension, where nouns have no number, needs a case.", (system, _) => system.Cases.Count > 0, null)]
+        /*
+          classes differ in their affixes, so more than one needs an affix left once a change to the
+          stem has taken the place of the markers it does. Each stage before the classes has to leave
+          one possible for those after it
+         */
+        SpecRule.Together([Settings.Alignment, Settings.NounNumber, Settings.PluralProcess, Settings.ZeroSingular, Settings.Declensions], DeclensionsHaveAnAffix,
+            "More than one declension needs an affix to differ in: one for a case, or for a number that no copy of the stem says in its place."),
+        SpecRule.Together([Settings.Fusion, Settings.ZeroPresent, Settings.Tenses, Settings.Viewpoint, Settings.VerbAgreement, Settings.ImperfectiveReduplication, Settings.Conjugations],
+            ConjugationsHaveAnAffix,
+            "More than one conjugation needs an affix to differ in: one for agreement, or for a tense or an aspect that no change to the stem says in its place."),
+        new SpecRule.Conditions(DeclensionConditions),
+        new SpecRule.Conditions(ConjugationConditions),
+        //where every process a spec allows the plural needs the language to have it, the morphology has to have one
+        SpecRule.On(Settings.MorphologyStage, spec => spec.Allowed(Settings.PluralProcess) is { Count: > 1 } processes && !processes.Contains(ProcessKind.None)
+            ? [new Condition<MorphologicalProfile>(Settings.MorphologyStage, "A plural said by reduplication or mutation needs a language that has it.",
+                (morphology, earlier) => processes.Cast<ProcessKind>().Any(p => CanSayPlural(p, morphology, earlier)), null)]
             : []),
         SpecRule.Together(Settings.Fusion, Settings.CompoundLinker,
             (fusion, linker) => fusion != Fusion.Isolating || !linker,
@@ -417,19 +469,13 @@ public static class SpecRules
         .. CountRules(Settings.ConsonantInventory, ConsonantNeeds),
     ];
 
-    /// <summary>
-    /// The spec with its rules applied: each setting narrowed until no rule narrows any further, and
-    /// the conditions the narrowed spec puts on what stages draw, with anything that can't be met.
-    /// </summary>
     //a basis sorts just where there's more than one class, and shape three kinds of sound at most
     private static bool ClassesSorted(int count, InflectionClassBasis basis) =>
         (count == 1) == (basis == InflectionClassBasis.None) && (basis != InflectionClassBasis.Shape || count <= 3);
 
-    //where nothing but shape can sort a paradigm's classes, a third needs roots that end in a consonant
-    private static LanguageSpec? NarrowShapeClassesToCodas(LanguageSpec spec) =>
-        new[] { (Settings.Declensions, Settings.DeclensionBasis), (Settings.Conjugations, Settings.ConjugationBasis) }.Aggregate((LanguageSpec?)spec, (narrowed, classes) =>
-            narrowed is null || narrowed.Allowed(classes.Item2) is not [InflectionClassBasis.Shape] ? narrowed
-            : ((SpecRule.Narrowing)SpecRule.Together(Settings.SyllableTemplate, classes.Item1, (template, count) => count <= InflectionClasses.ByShape.Most(template), "")).Narrow(narrowed));
+    //shape tells three classes apart only where a root can end in a consonant
+    private static bool ShapeSortsClasses(LanguageSpec spec, IReadOnlyList<object> values) =>
+        values is not [SyllableTemplate template, int count, InflectionClassBasis basis] || basis != InflectionClassBasis.Shape || count <= InflectionClasses.ByShape.Most(template);
 
     private static int GenderCount(NounGenders genders) => genders switch
     {
@@ -439,30 +485,125 @@ public static class SpecRules
         _ => throw new ArgumentOutOfRangeException(nameof(genders), genders, null),
     };
 
-    //where nothing but gender can sort the declensions, there are as many genders as declensions or more
-    private static LanguageSpec? NarrowGenderDeclensions(LanguageSpec spec) => spec.Allowed(Settings.DeclensionBasis) is [InflectionClassBasis.Gender]
-        ? ((SpecRule.Narrowing)SpecRule.Together(Settings.Genders, Settings.Declensions, (genders, count) => count <= GenderCount(genders), "")).Narrow(spec)
-        : spec;
+    //whether a word inflecting for these has an affix left where changes to its stem replace these values' markers, each category having an affix of its own
+    private static bool KeepsAnAffix(IReadOnlyList<InflectionalCategory> categories, ZeroMarking zeroMarking, IReadOnlyList<Grammeme> replaced) =>
+        new InflectionalTemplate([.. categories.Select(c => new TemplateSlot([c], ExponentPosition.Suffix))]).HasAffix(zeroMarking, replaced);
 
-    //a verb paradigm with nothing to inflect for has one conjugation
-    private static LanguageSpec? NarrowConjugationsToCategories(LanguageSpec spec) =>
-        spec.Allowed(Settings.Tenses) is [Tenses.None] && spec.Allowed(Settings.Viewpoint) is [false] && spec.Allowed(Settings.VerbAgreement) is [false]
-            ? OneClass(spec, Settings.Conjugations)
-            : spec;
+    private static IEnumerable<T> Allowed<TStage, T>(LanguageSpec spec, Setting<TStage, T> setting) where T : notnull => (spec.Allowed(setting) ?? setting.AllValues!).Cast<T>();
 
-    //a noun paradigm with no number and no case has one declension: with no alignment, a noun has a case only where it has one besides the core
-    private static LanguageSpec? NarrowDeclensionsToCategories(LanguageSpec spec) =>
-        spec.Allowed(Settings.NounNumber) is [NounNumber.None] && spec.Allowed(Settings.Alignment) is [MorphosyntacticAlignment.None] && Settings.CaseSettings.All(c => spec.Allowed(c) is [false])
-            ? OneClass(spec, Settings.Declensions)
-            : spec;
+    private static bool NeedsClasses<TStage>(LanguageSpec spec, Setting<TStage, int> classes) => !Allowed(spec, classes).Contains(1);
 
-    private static LanguageSpec? OneClass(LanguageSpec spec, Setting<Paradigm, int> classes) => (spec.Allowed(classes) ?? classes.AllValues!).Cast<int>().ToList() switch
+    private static bool HasNoObliqueCase(LanguageSpec spec) => Settings.CaseSettings.All(c => spec.Allowed(c) is [false]);
+
+    //with an alignment, nouns have its core cases, and without one, they have a case only where they have one besides
+    private static bool DeclensionsHaveAnAffix(LanguageSpec spec, IReadOnlyList<object> values) =>
+        values is not [MorphosyntacticAlignment alignment, NounNumber number, ProcessKind process, bool zeroSingular, int count]
+        || count == 1 || alignment != MorphosyntacticAlignment.None || !HasNoObliqueCase(spec)
+        || KeepsAnAffix(Generator.NumberCategories(number), new ZeroMarking(zeroSingular, true, true, ThirdPersonZero.All), PluralProcess.Keeping(process).Replaced);
+
+    //whether a language with this morphology, and the sounds drawn before it, can say its plural this way
+    private static bool CanSayPlural(ProcessKind process, MorphologicalProfile morphology, Earlier earlier) => process switch
     {
-        [1] => spec,
-        var counts when counts.Contains(1) => spec.With(classes, [1]),
-        _ => null,
+        ProcessKind.None => true,
+        ProcessKind.Reduplication => morphology.Reduplication != ProductiveReduplication.None,
+        ProcessKind.Ablaut => earlier.Of(Settings.VowelStage) is not { } vowels || Ablaut.Possible(vowels, 1),
+        ProcessKind.Mutation => morphology.InitialMutation && (earlier.Of(Settings.ConsonantStage) is not { } consonants || Mutation.Among(consonants).Count > 0),
+        _ => throw new ArgumentOutOfRangeException(nameof(process), process, null),
     };
 
+    /*
+      what several declensions need of the stages before them. Nouns with no case have only number's
+      affixes for them to differ in, which the spec can rule out, or allow only by a process the
+      language lacks, or leave to a singular the language may not mark
+     */
+    private static IEnumerable<ICondition> DeclensionConditions(LanguageSpec spec)
+    {
+        if (!NeedsClasses(spec, Settings.Declensions))
+        {
+            yield break;
+        }
+        const string says = "More than one declension needs an affix to differ in: a case's, or a number's that no copy of the stem says in its place.";
+        var numbers = Allowed(spec, Settings.NounNumber).ToList();
+        var processes = Allowed(spec, Settings.PluralProcess).ToList();
+        bool NumberKeepsOne(MorphologicalProfile morphology, Earlier earlier) => numbers.Any(number => processes.Any(process =>
+            CanSayPlural(process, morphology, earlier) && KeepsAnAffix(Generator.NumberCategories(number), morphology.ZeroMarking, PluralProcess.Keeping(process).Replaced)));
+
+        //a dual always keeps its affix, and so does a plural with no process, so there's something to check only where the spec allows neither
+        if (!numbers.Contains(NounNumber.SingularDualPlural) && !(numbers.Contains(NounNumber.SingularPlural) && processes.Contains(ProcessKind.None)))
+        {
+            var noObliqueCase = HasNoObliqueCase(spec);
+            if (noObliqueCase && spec.Allowed(Settings.Alignment) is [MorphosyntacticAlignment.None])
+            {
+                yield return new Condition<MorphologicalProfile>(Settings.MorphologyStage, says, NumberKeepsOne, null);
+            }
+            else if (noObliqueCase)
+            {
+                yield return new Condition<MorphosyntacticAlignment>(Settings.AlignmentStage, says,
+                    (alignment, earlier) => alignment != MorphosyntacticAlignment.None || earlier.Of(Settings.MorphologyStage) is not { } morphology || NumberKeepsOne(morphology, earlier), null);
+            }
+            else
+            {
+                yield return new Condition<CaseSystem>(Settings.CaseStage, says,
+                    (system, earlier) => system.Cases.Count > 0 || earlier.Of(Settings.MorphologyStage) is not { } morphology || NumberKeepsOne(morphology, earlier), null);
+            }
+        }
+        yield return new Condition<NounTemplate>(Settings.NounTemplateStage, says, (nouns, earlier) => earlier.Of(Settings.MorphologyStage) is not { } morphology
+            || processes.Any(process => CanSayPlural(process, morphology, earlier) && nouns.Template.HasAffix(morphology.ZeroMarking, PluralProcess.Keeping(process).Replaced)), null);
+        yield return new Condition<PluralProcess>(Settings.PluralProcessStage, says, (plural, earlier) => earlier.Of(Settings.MorphologyStage) is not { } morphology
+            || earlier.Of(Settings.NounTemplateStage) is not { } nouns || nouns.Template.HasAffix(morphology.ZeroMarking, plural.Replaced), null);
+    }
+
+    /*
+      whether verbs like these have an affix left. An ablaut needs enough vowels, or its values keep
+      their markers, so what a spec says of vowels matters: an exact inventory is what it is, and
+      any other could be as small as the spec's count, or the two vowels of the smallest drawn
+     */
+    private static bool ConjugationsHaveAnAffix(LanguageSpec spec, IReadOnlyList<object> values) =>
+        values is not [Fusion fusion, bool zeroPresent, Tenses tenses, bool aspect, bool agrees, bool reduplicates, int count]
+        || count == 1 || (spec.Allowed(Settings.Vowels)?.Cast<IReadOnlyList<Vowel>>() ?? [[.. Ablaut.Targets(Vowel.All).Take(spec.Allowed(Settings.VowelCount)?.Cast<int>().Min() ?? 2)]])
+            .Any(vowels => VerbsKeepAnAffix(fusion, new ZeroMarking(true, true, zeroPresent, ThirdPersonZero.All), vowels, tenses, aspect, agrees, reduplicates));
+
+    private static bool VerbsKeepAnAffix(Fusion fusion, ZeroMarking zeroMarking, IReadOnlyList<Vowel> vowels, Tenses tenses, bool aspect, bool agrees, bool reduplicates)
+    {
+        var categories = Generator.VerbCategories(tenses, aspect, agrees);
+        return (aspect || !reduplicates) && KeepsAnAffix(categories, zeroMarking, new VerbProcesses([.. Generator.AblautedIn(categories, fusion, vowels)], reduplicates).Replaced);
+    }
+
+    //what several conjugations need of the stages before them, as several declensions do
+    private static IEnumerable<ICondition> ConjugationConditions(LanguageSpec spec)
+    {
+        if (!NeedsClasses(spec, Settings.Conjugations))
+        {
+            yield break;
+        }
+        const string says = "More than one conjugation needs an affix to differ in: one for agreement, or for a tense or an aspect that no change to the stem says in its place.";
+        bool KeepOne(Fusion fusion, ZeroMarking zeroMarking, IReadOnlyList<Vowel> vowels) => Allowed(spec, Settings.Tenses).Any(tenses => Allowed(spec, Settings.Viewpoint).Any(aspect =>
+            Allowed(spec, Settings.VerbAgreement).Any(agrees => Allowed(spec, Settings.ImperfectiveReduplication).Any(reduplicates =>
+                VerbsKeepAnAffix(fusion, zeroMarking, vowels, tenses, aspect, agrees, reduplicates)))));
+
+        //only an ablaut can leave none, and least where nothing else is marked, so there's something to check only where it would there
+        var least = new ZeroMarking(true, true, true, ThirdPersonZero.All);
+        if (!KeepOne(Fusion.Ablaut, least, Vowel.All))
+        {
+            if (!Allowed(spec, Settings.Fusion).Any(fusion => Allowed(spec, Settings.ZeroPresent).Any(zero => KeepOne(fusion, least with { Present = zero }, Vowel.All))))
+            {
+                yield return new Condition<IReadOnlyList<Vowel>>(Settings.VowelStage, says,
+                    (vowels, _) => Allowed(spec, Settings.Fusion).Any(fusion => Allowed(spec, Settings.ZeroPresent).Any(zero => KeepOne(fusion, least with { Present = zero }, vowels))), null);
+            }
+            yield return new Condition<MorphologicalProfile>(Settings.MorphologyStage, says,
+                (morphology, earlier) => earlier.Of(Settings.VowelStage) is not { } vowels || KeepOne(morphology.Fusion, morphology.ZeroMarking, vowels), null);
+        }
+        yield return new Condition<VerbTemplate>(Settings.VerbTemplateStage, says, (verbs, earlier) => earlier.Of(Settings.MorphologyStage) is not { } morphology
+            || earlier.Of(Settings.VowelStage) is not { } vowels || Allowed(spec, Settings.ImperfectiveReduplication).Any(reduplicates => verbs.Template.HasAffix(morphology.ZeroMarking,
+                new VerbProcesses([.. Generator.AblautedIn([.. verbs.Template.Categories], morphology.Fusion, vowels)], reduplicates).Replaced)), null);
+        yield return new Condition<VerbProcesses>(Settings.VerbProcessStage, says, (processes, earlier) => earlier.Of(Settings.MorphologyStage) is not { } morphology
+            || earlier.Of(Settings.VerbTemplateStage) is not { } verbs || verbs.Template.HasAffix(morphology.ZeroMarking, processes.Replaced), null);
+    }
+
+    /// <summary>
+    /// The spec with its rules applied: each setting narrowed until no rule narrows any further, and
+    /// the conditions the narrowed spec puts on what stages draw, with anything that can't be met.
+    /// </summary>
     public static Implications Close(LanguageSpec spec)
     {
         var narrowed = spec;

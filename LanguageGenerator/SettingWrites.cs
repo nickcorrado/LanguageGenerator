@@ -39,22 +39,24 @@ internal static class SettingWrites
     //a setting whose values each need forms a draw may not have, so it's only ever drawn
     public static Func<T, TValue, T> Unwritable<T, TValue>(string value) => (_, _) => throw NoForm(value);
 
-    public static NounNumber NounNumberOf(Paradigm nouns) => nouns.Categories.FirstOrDefault(c => c.Is<Number>())?.Values.Count switch
+    public static NounNumber NounNumberOf(NounTemplate nouns) => nouns.Template.Categories.FirstOrDefault(c => c.Is<Number>())?.Values.Count switch
     {
         null => NounNumber.None,
         2 => NounNumber.SingularPlural,
         _ => NounNumber.SingularDualPlural,
     };
 
-    public static Tenses TensesOf(Paradigm verbs) => verbs.Categories.FirstOrDefault(c => c.Is<Tense>())?.Values.Count switch
+    public static Tenses TensesOf(VerbTemplate verbs) => verbs.Template.Categories.FirstOrDefault(c => c.Is<Tense>())?.Values.Count switch
     {
         null => Tenses.None,
         2 => Tenses.PresentPast,
         _ => Tenses.PresentPastFuture,
     };
 
-    public static VerbStems VerbStemsOf(Paradigm verbs) =>
-        (verbs.StemSpace.Slots.Any(s => s.Values.Contains(Tense.Past)), verbs.StemSpace.Slots.Any(s => s.Values.Contains(Viewpoint.Perfective))) switch
+    public static NounStems NounStemsOf(StemSpace nouns) => nouns.Slots.Any(s => s.Values.Contains(Number.Plural)) ? NounStems.Plural : NounStems.None;
+
+    public static VerbStems VerbStemsOf(StemSpace verbs) =>
+        (verbs.Slots.Any(s => s.Values.Contains(Tense.Past)), verbs.Slots.Any(s => s.Values.Contains(Viewpoint.Perfective))) switch
         {
             (false, false) => VerbStems.None,
             (true, false) => VerbStems.Tense,
@@ -533,16 +535,6 @@ internal static class SettingWrites
     };
 
     //the side of the possessed noun its affixes go on, which is a suffix's where it has none
-    //the first declension's: a later one's ablaut, as English strong verbs have theirs, is its class's own
-    public static ProcessKind PluralProcessOf(Paradigm nouns) =>
-        nouns.Slots.SelectMany(s => s.Exponents).Where(e => e.Class == InflectionClass.First && e.Values.Contains(Number.Plural)).SelectMany(e => e.Processes)
-            .Select(p => p switch
-            {
-                Reduplication => ProcessKind.Reduplication,
-                Ablaut => ProcessKind.Ablaut,
-                Mutation => ProcessKind.Mutation,
-            }).FirstOrDefault(ProcessKind.None);
-
     public static ExponentPosition PossessiveAffixesOf(Possession possession) =>
         possession.Agreement is { Side: Side.Before } ? ExponentPosition.Prefix : ExponentPosition.Suffix;
 

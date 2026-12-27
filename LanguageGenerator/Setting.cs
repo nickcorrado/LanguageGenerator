@@ -306,6 +306,9 @@ public sealed record Condition<T>(Stage<T> Stage, string Says, Func<T, Earlier, 
     public bool HoldsIn(Language language) => Holds(Stage.From(language), Earlier.In(language));
 }
 
+/// <summary>What was drawn misses a condition that nothing mends, so another draw has to meet it.</summary>
+public sealed class UnmendedException(string message) : InvalidOperationException(message);
+
 /// <summary>
 /// What the stages before one drew, for a condition that depends on them, as how a configuration
 /// can be marked depends on whether the language can have spatial cases. It has nothing when a spec

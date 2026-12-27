@@ -9,7 +9,7 @@ public class InflectionSettingTests
     {
         var free = Generator.Generate(3, LanguageSpec.Free);
         var spec = LanguageSpec.Free
-            .Fix(Settings.Tenses, Settings.Tenses.Get(free.Paradigms.Verbs))
+            .Fix(Settings.Tenses, Settings.Tenses.Get(Settings.Tenses.From(free)))
             .Fix(Settings.FirstPersonPlural, free.Pronouns.FirstPersonPlural);
 
         var language = Generator.Generate(3, spec);
@@ -39,6 +39,28 @@ public class InflectionSettingTests
         var other = language.Pronouns.FirstPersonPlural == FirstPersonPlural.Plain ? FirstPersonPlural.InclusiveExclusive : FirstPersonPlural.Plain;
 
         Assert.Contains("can't be written in", Assert.Throws<NoFormException>(() => Settings.FirstPersonPlural.Write(language.Pronouns, [other])).Message);
-        Assert.Contains("can't be written in", Assert.Throws<NoFormException>(() => Settings.VerbAgreement.Write(language.Paradigms.Verbs, [!language.Paradigms.Verbs.Categories.Has<Person>()])).Message);
+        Assert.Contains("can't be written in", Assert.Throws<NoFormException>(() => Settings.VerbAgreement.Write(Settings.VerbAgreement.From(language), [!language.Paradigms.Verbs.Categories.Has<Person>()])).Message);
+    }
+
+    /*
+      values too rare together for any draw of a whole paradigm to have them all, so its steps are
+      drawn one at a time, and values that leave the classes an affix to differ in only if an earlier
+      stage draws one: a case, a singular that's marked, or a language that mutates
+     */
+    [Theory]
+    [InlineData("""{ "noun-number": "SingularDualPlural", "plural-process": "Ablaut", "declensions": 5, "plural-stem": true }""")]
+    [InlineData("""{ "tense": "PresentPastFuture", "verb-agreement": true, "imperfective-reduplication": true, "conjugations": 5, "verb-stems": "TenseAndAspect" }""")]
+    [InlineData("""{ "noun-number": "SingularPlural", "plural-process": "Reduplication", "declensions": 5 }""")]
+    [InlineData("""{ "noun-number": "SingularPlural", "plural-process": ["Reduplication", "Mutation"], "declensions": 2, "alignment": "None" }""")]
+    [InlineData("""{ "fusion": "Ablaut", "tense": "PresentPast", "aspect": false, "verb-agreement": false, "conjugations": 4 }""")]
+    public void Generate_ParadigmValuesRarelyDrawnTogether_MeetsThem(string json)
+    {
+        var spec = SpecFile.Parse(json);
+
+        Assert.All(Enumerable.Range(0, 12).AsParallel().AsOrdered().Select(seed => Generator.Generate(seed, spec)), language =>
+        {
+            SpecTests.AssertMeets(language, spec);
+            RelatedStageTests.AssertKeepsTheRules(language);
+        });
     }
 }
