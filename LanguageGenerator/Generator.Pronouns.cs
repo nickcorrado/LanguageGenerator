@@ -101,7 +101,7 @@ public static partial class Generator
             //a neuter is for things, which are spoken of but not to
             foreach (var gender in genders.Where(g => g != Gender.Neuter || meaning.Person == Person.Third))
             {
-                var form = gender == Gender.Masculine ? lexeme.Root.Form : NewForm();
+                IReadOnlyList<Phoneme> form = gender == Gender.Masculine ? lexeme.Root.Form : NewForm();
                 var genderedMeaning = meaning.WithGender(gender);
                 withGender[genderedMeaning] = new Lexeme(new Stem([CoinRoot(rand, phonology, form, genderedMeaning.Gloss)]), PartOfSpeech.Pronoun, Irregularity.None);
             }

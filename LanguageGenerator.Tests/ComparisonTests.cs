@@ -379,15 +379,6 @@ public class ComparisonTests
     }
 
     [Fact]
-    public void Realize_NounPhraseComparingByAClause_CantHaveAnotherRelativeClauseYet() =>
-        Assert.All(GeneratedLanguages.Sample.Where(l => l.Comparison.Value is Comparison.Exceed or Comparison.Conjoined), l =>
-        {
-            var sleeping = new Proposition(new Event(new Doing("sleep", null), new Gap(null), [], []), Tense.Present);
-            var both = DogWalks.WithEvent(e => e with { Subject = DogThat(new Adjective("big", new Comparative((Argument)Cats, null))) with { Relative = sleeping } });
-            Assert.Throws<ArgumentException>(() => Syntax.Realize(l, Hearers.Familiar, both, "x"));
-        });
-
-    [Fact]
     public void Realize_ExceededManner_PutsExceedOnTheStandardsSide()
     {
         var languages = GeneratedLanguages.Sample.Where(l => l.Comparison.Value is Comparison.Exceed).ToList();

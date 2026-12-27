@@ -51,6 +51,7 @@ public class ClauseFileTests
     [InlineData("go.IMP.PST  hearer:below.close", "no tense or aspect")]
     [InlineData("go.IMP.PFV  hearer:below.close", "no tense or aspect")]
     [InlineData("go.IMP.IMP  hearer:below.close", "more than one mood")]
+    [InlineData("go.IMP.NEG.NEG  hearer:below.close", "A command takes one NEG yet")]
     [InlineData("be.IMP  hearer:below.close", "be needs a noun:, an adjective:, a location: or a like:")]
     [InlineData("be.IMP  object:fool  hearer:below.close", "be has no object")]
     [InlineData("go.IMP  noun:fool  hearer:below.close", "Only be and the verbs like it")]
@@ -314,6 +315,7 @@ public class ClauseFileTests
 
     [Theory]
     [InlineData("x\n  have subject:dog  hearer:below.close", "have says what its subject has")]
+    [InlineData("x\n  have subject:dog object:UNSP  hearer:below.close", "have says what its subject has")]
     [InlineData("x\n  have subject:dog object:[that  sleep  subject:cat]  hearer:below.close", "have says what its subject has")]
     [InlineData("x\n  have subject:dog noun:cat  hearer:below.close", "Only be and the verbs like it")]
     [InlineData("x\n  have subject:dog object:cat location:house  hearer:below.close", "have can't take a location yet")]

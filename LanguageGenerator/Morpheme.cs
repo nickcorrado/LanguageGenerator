@@ -8,8 +8,9 @@
 /// root is a word from outside the language said with its sounds, whose clusters keep every sound;
 /// a name's is spelled with a capital.
 /// </summary>
+//its sounds are a list equal to another with the same ones, so a word coined again is the same word.
 //every borrowed root is a name for now, but a borrowed word needn't be one, nor a name borrowed
-public record Root(IReadOnlyList<Phoneme> Form, string Meaning, int? Accent, bool Borrowed, bool IsName);
+public record Root(ValueList<Phoneme> Form, string Meaning, int? Accent, bool Borrowed, bool IsName);
 /// <summary>
 /// A bound morpheme expressing one or more grammemes. Several make it fusional. Where stress is
 /// free, Accent is where it puts the stress, if anywhere.

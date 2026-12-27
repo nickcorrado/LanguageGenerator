@@ -268,6 +268,10 @@ public class CoordinationTests
     [InlineData("x\n  and.Q  subject:dog  [eat]  [drink]  hearer:below.close", "can't be said yet")]
     [InlineData("x\n  and  subject:dog  [eat.PST]  [drink]  hearer:below.close", "goes on the conjunction")]
     [InlineData("x\n  and  subject:dog  [eat.IMP]  [drink]  hearer:below.close", "goes on the conjunction")]
+    [InlineData("x\n  and.IMP  [eat.NEG.NEG]  [drink]  hearer:below.close", "A command takes one NEG yet")]
+    [InlineData("x\n  and.IMP  [eat.ABIL]  [drink]  hearer:below.close", "A command can't take ABIL")]
+    [InlineData("x\n  and.IMP  [eat  manner:slow.CMPR  standard:dog]  [drink]  hearer:below.close", "A command can't compare yet")]
+    [InlineData("x\n  and.IMP  [have  object:bread]  [drink]  hearer:below.close", "A command can't say what someone has yet")]
     [InlineData("x\n  but  subject:dog  [eat]  [drink]  hearer:below.close", "but joins only clauses")]
     [InlineData("x\n  and  subject:dog  [eat]  hearer:below.close", "two events or more")]
     [InlineData("x\n  and  subject:dog  location:house  [eat]  [drink]  hearer:below.close", "goes in the brackets")]
@@ -275,6 +279,15 @@ public class CoordinationTests
     [InlineData("x\n  and  [eat]  [drink]  hearer:below.close", "needs a subject")]
     [InlineData("x\n  see  subject:1SG  object:(cat relative:[and  [sleep  subject:_]  [eat  subject:_]])  hearer:below.close", "can't join events yet")]
     public void Parse_BadJoinedEvents_SayWhy(string text, string message) => Assert.Contains(message, Error(text).Message);
+
+    //an event joined under a purpose keeps a subject of its own, where the others share the main clause's
+    [Fact]
+    public void Realize_PurposeJoiningEvents_KeepsASubjectOneOfThemHas()
+    {
+        var purpose = Parsed("come  subject:dog  hearer:below.close\n  purpose  and  [eat]  [sleep  subject:cat]");
+
+        Assert.All(GeneratedLanguages.Sample, l => Assert.Single(Syntax.Realize(l, Hearers.Familiar, (Subordinated)purpose.Value!, "x").Words, w => w.Word.Root?.Meaning == "cat"));
+    }
 
     [Fact]
     public void Realize_JoinedEvents_SayASharedSubjectOnce()
