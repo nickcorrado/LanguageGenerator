@@ -303,52 +303,66 @@ public static class Settings
 
     //inflection
 
-    public static Stage<Paradigm> NounParadigmStage { get; } = new("noun paradigm", l => l.Paradigms.Nouns, null);
+    /*
+      a paradigm's steps, each a stage of its own that decides without coining anything: what the words
+      inflect for and where each marker goes, what's said by a change to the stem, the classes, and
+      the stems besides the plain one
+     */
+    public static Stage<NounTemplate> NounTemplateStage { get; } = new("noun template", l => new NounTemplate(l.Paradigms.Nouns.Template), null);
     /// <summary>Which numbers nouns inflect for: none, singular and plural, or a dual besides.</summary>
-    public static Setting<Paradigm, NounNumber> NounNumber { get; } = NounParadigmStage.Declare("noun-number", Morphology,
-        SettingWrites.NounNumberOf, SettingWrites.Unwritable<Paradigm, NounNumber>("A noun paradigm with other numbers"),
+    public static Setting<NounTemplate, NounNumber> NounNumber { get; } = NounTemplateStage.Declare("noun-number", Morphology,
+        SettingWrites.NounNumberOf, SettingWrites.Unwritable<NounTemplate, NounNumber>("Nouns with other numbers"),
         Choice<NounNumber>.Of(Enum.GetValues<NounNumber>()));
-    /// <summary>How many declensions nouns fall into, as Latin's fall into five.</summary>
-    public static Setting<Paradigm, int> Declensions { get; } = NounParadigmStage.Declare("declensions", Morphology,
-        p => p.Classes.Count, SettingWrites.Unwritable<Paradigm, int>("A noun paradigm with another number of declensions"), new Count(1, 5));
-    /// <summary>What puts a noun in its declension: its gender, the sound its stem ends in, or the noun itself, or None where there's one.</summary>
-    public static Setting<Paradigm, InflectionClassBasis> DeclensionBasis { get; } = NounParadigmStage.Declare("declension-basis", Morphology,
-        p => p.Classes.Basis, SettingWrites.Unwritable<Paradigm, InflectionClassBasis>("A noun paradigm sorting its declensions another way"),
-        Choice<InflectionClassBasis>.Of(Enum.GetValues<InflectionClassBasis>()));
-    /// <summary>What says the first declension's plural besides its marker: a copy of the stem, a change to its vowel or to its first consonant, or nothing.</summary>
-    public static Setting<Paradigm, ProcessKind> PluralProcess { get; } = NounParadigmStage.Declare("plural-process", Morphology,
-        SettingWrites.PluralProcessOf, SettingWrites.Unwritable<Paradigm, ProcessKind>("A noun paradigm saying its plural another way"),
-        Choice<ProcessKind>.Of(Enum.GetValues<ProcessKind>()));
-    /// <summary>Whether nouns have a stem of their own for the plural, as English man has men.</summary>
-    public static Setting<Paradigm, bool> PluralStem { get; } = NounParadigmStage.Declare("plural-stem", Morphology,
-        p => p.StemSpace.Slots.Any(s => s.Values.Contains(Number.Plural)), SettingWrites.Unwritable<Paradigm, bool>("A noun paradigm with or without a plural stem"), YesNo);
 
-    public static Stage<Paradigm> VerbParadigmStage { get; } = new("verb paradigm", l => l.Paradigms.Verbs, null);
+    public static Stage<PluralProcess> PluralProcessStage { get; } = new("plural process", l => LanguageGenerator.PluralProcess.Of(l.Paradigms.Nouns), null);
+    /// <summary>What says the first declension's plural besides its marker: a copy of the stem, a change to its vowel or to its first consonant, or nothing.</summary>
+    public static Setting<PluralProcess, ProcessKind> PluralProcess { get; } = PluralProcessStage.Declare("plural-process", Morphology,
+        p => p.Kind, (_, kind) => LanguageGenerator.PluralProcess.Keeping(kind), Choice<ProcessKind>.Of(Enum.GetValues<ProcessKind>()));
+
+    public static Stage<Declensions> DeclensionStage { get; } = new("declensions", l => new Declensions(l.Paradigms.Nouns.Classes), null);
+    /// <summary>How many declensions nouns fall into, as Latin's fall into five.</summary>
+    public static Setting<Declensions, int> Declensions { get; } = DeclensionStage.Declare("declensions", Morphology,
+        d => d.Classes.Count, SettingWrites.Unwritable<Declensions, int>("Another number of declensions"), new Count(1, 5));
+    /// <summary>What puts a noun in its declension: its gender, the sound its stem ends in, or the noun itself, or None where there's one.</summary>
+    public static Setting<Declensions, InflectionClassBasis> DeclensionBasis { get; } = DeclensionStage.Declare("declension-basis", Morphology,
+        d => d.Classes.Basis, SettingWrites.Unwritable<Declensions, InflectionClassBasis>("Declensions sorted another way"),
+        Choice<InflectionClassBasis>.Of(Enum.GetValues<InflectionClassBasis>()));
+
+    public static Stage<NounStems> NounStemStage { get; } = new("noun stems", l => SettingWrites.NounStemsOf(l.Paradigms.Nouns.StemSpace), null);
+    /// <summary>Whether nouns have a stem of their own for the plural, as English man has men.</summary>
+    public static Setting<NounStems, bool> PluralStem { get; } = NounStemStage.Declare("plural-stem", Morphology,
+        s => s == NounStems.Plural, (_, plural) => plural ? NounStems.Plural : NounStems.None, YesNo);
+
+    public static Stage<VerbTemplate> VerbTemplateStage { get; } = new("verb template", l => new VerbTemplate(l.Paradigms.Verbs.Template), null);
     /// <summary>Which tenses verbs inflect for.</summary>
-    public static Setting<Paradigm, Tenses> Tenses { get; } = VerbParadigmStage.Declare("tense", Morphology,
-        SettingWrites.TensesOf, SettingWrites.Unwritable<Paradigm, Tenses>("A verb paradigm with other tenses"),
+    public static Setting<VerbTemplate, Tenses> Tenses { get; } = VerbTemplateStage.Declare("tense", Morphology,
+        SettingWrites.TensesOf, SettingWrites.Unwritable<VerbTemplate, Tenses>("Verbs with other tenses"),
         Choice<Tenses>.Of(Enum.GetValues<Tenses>()));
     /// <summary>Whether verbs inflect for perfective and imperfective aspect.</summary>
-    public static Setting<Paradigm, bool> Viewpoint { get; } = VerbParadigmStage.Declare("aspect", Morphology,
-        p => p.Categories.Has<Viewpoint>(), SettingWrites.Unwritable<Paradigm, bool>("A verb paradigm with or without aspect"), YesNo);
+    public static Setting<VerbTemplate, bool> Viewpoint { get; } = VerbTemplateStage.Declare("aspect", Morphology,
+        v => v.Template.Categories.Has<Viewpoint>(), SettingWrites.Unwritable<VerbTemplate, bool>("Verbs with or without aspect"), YesNo);
     /// <summary>Whether verbs agree with their subject in person and number.</summary>
-    public static Setting<Paradigm, bool> VerbAgreement { get; } = VerbParadigmStage.Declare("verb-agreement", Morphology,
-        p => p.Categories.Has<Person>(), SettingWrites.Unwritable<Paradigm, bool>("A verb paradigm with or without agreement"), YesNo);
-    /// <summary>How many conjugations verbs fall into, as Latin's fall into four.</summary>
-    public static Setting<Paradigm, int> Conjugations { get; } = VerbParadigmStage.Declare("conjugations", Morphology,
-        p => p.Classes.Count, SettingWrites.Unwritable<Paradigm, int>("A verb paradigm with another number of conjugations"), new Count(1, 5));
-    /// <summary>What puts a verb in its conjugation: the sound its stem ends in, or the verb itself, or None where there's one. A verb has no gender for it to follow.</summary>
-    public static Setting<Paradigm, InflectionClassBasis> ConjugationBasis { get; } = VerbParadigmStage.Declare("conjugation-basis", Morphology,
-        p => p.Classes.Basis, SettingWrites.Unwritable<Paradigm, InflectionClassBasis>("A verb paradigm sorting its conjugations another way"),
-        Choice<InflectionClassBasis>.Of(InflectionClassBasis.None, InflectionClassBasis.Shape, InflectionClassBasis.Lexical));
+    public static Setting<VerbTemplate, bool> VerbAgreement { get; } = VerbTemplateStage.Declare("verb-agreement", Morphology,
+        v => v.Template.Categories.Has<Person>(), SettingWrites.Unwritable<VerbTemplate, bool>("Verbs with or without agreement"), YesNo);
+
+    public static Stage<VerbProcesses> VerbProcessStage { get; } = new("verb processes", l => VerbProcesses.Of(l.Paradigms.Verbs), null);
     /// <summary>Whether verbs say the imperfective by reduplication, as Tagalog says what's ongoing.</summary>
-    public static Setting<Paradigm, bool> ImperfectiveReduplication { get; } = VerbParadigmStage.Declare("imperfective-reduplication", Morphology,
-        p => p.Slots.Any(s => s.Exponents.Any(e => e.Values.Contains(LanguageGenerator.Viewpoint.Imperfective) && e.Processes.Any(x => x.Value is Reduplication))),
-        SettingWrites.Unwritable<Paradigm, bool>("A verb paradigm saying its imperfective another way"), YesNo);
+    public static Setting<VerbProcesses, bool> ImperfectiveReduplication { get; } = VerbProcessStage.Declare("imperfective-reduplication", Morphology,
+        p => p.ReduplicatesImperfective, (p, reduplicates) => p with { ReduplicatesImperfective = reduplicates }, YesNo);
+
+    public static Stage<Conjugations> ConjugationStage { get; } = new("conjugations", l => new Conjugations(l.Paradigms.Verbs.Classes), null);
+    /// <summary>How many conjugations verbs fall into, as Latin's fall into four.</summary>
+    public static Setting<Conjugations, int> Conjugations { get; } = ConjugationStage.Declare("conjugations", Morphology,
+        c => c.Classes.Count, SettingWrites.Unwritable<Conjugations, int>("Another number of conjugations"), new Count(1, 5));
+    /// <summary>What puts a verb in its conjugation: the sound its stem ends in, or the verb itself, or None where there's one. A verb has no gender for it to follow.</summary>
+    public static Setting<Conjugations, InflectionClassBasis> ConjugationBasis { get; } = ConjugationStage.Declare("conjugation-basis", Morphology,
+        c => c.Classes.Basis, SettingWrites.Unwritable<Conjugations, InflectionClassBasis>("Conjugations sorted another way"),
+        Choice<InflectionClassBasis>.Of(InflectionClassBasis.None, InflectionClassBasis.Shape, InflectionClassBasis.Lexical));
+
+    public static Stage<VerbStems> VerbStemStage { get; } = new("verb stems", l => SettingWrites.VerbStemsOf(l.Paradigms.Verbs.StemSpace), null);
     /// <summary>Which stems verbs have besides the plain one: one for the past, one for the perfective, both, or none, as English go has went.</summary>
-    public static Setting<Paradigm, VerbStems> VerbStems { get; } = VerbParadigmStage.Declare("verb-stems", Morphology,
-        SettingWrites.VerbStemsOf, SettingWrites.Unwritable<Paradigm, VerbStems>("A verb paradigm with other stems"),
-        Choice<VerbStems>.Of(Enum.GetValues<VerbStems>()));
+    public static Setting<VerbStems, VerbStems> VerbStems { get; } = VerbStemStage.Declare("verb-stems", Morphology,
+        s => s, (_, stems) => stems, Choice<VerbStems>.Of(Enum.GetValues<VerbStems>()));
 
     //pronouns
 
@@ -799,7 +813,7 @@ public static class Settings
     public static IReadOnlyList<IStage> Stages { get; } =
     [
         VowelStage, ConsonantStage, AllophoneStage, SyllableStage, StressStage, ClusterRepairStage, SyllableContactStage, DropoffStage, SoundChangeStage, SyllableChangeStage, SandhiStage, WordOrderStage, MorphologyStage, AlignmentStage,
-        RoleRegionStage, CaseStage, ConfigurationRegionStage, ConfigurationPlanStage, NounParadigmStage, VerbParadigmStage, PronounStage, PolitenessStage, PredicationStage, LocationalCopulaStage, PredicativePossessionStage, ExistentialStage, CopulaLikeVerbStage, ExperiencerStage, AdjectiveAgreementStage,
+        RoleRegionStage, CaseStage, ConfigurationRegionStage, ConfigurationPlanStage, NounTemplateStage, PluralProcessStage, DeclensionStage, NounStemStage, VerbTemplateStage, VerbProcessStage, ConjugationStage, VerbStemStage, PronounStage, PolitenessStage, PredicationStage, LocationalCopulaStage, PredicativePossessionStage, ExistentialStage, CopulaLikeVerbStage, ExperiencerStage, AdjectiveAgreementStage,
         CommandStage, NegationStage, QuestionStage, PassiveStage, CompoundStage, AgentNounStage, CausativeStage, ReflexiveStage, AntipassiveStage, ModalStage, AspectStage, PossessionStage, GenderStage, NumeralStage, DemonstrativeStage, ArticleStage, IndefiniteStage, ConjunctionStage, SubordinationStage, ComplementationStage, RelativizationStage, ComparisonStage, DegreeStage, SimilativeStage,
     ];
 
@@ -808,8 +822,8 @@ public static class Settings
     [
         .. VowelStage.Settings, .. ConsonantStage.Settings, .. AllophoneStage.Settings, .. SyllableStage.Settings, .. StressStage.Settings, .. ClusterRepairStage.Settings,
         .. SyllableContactStage.Settings, .. DropoffStage.Settings, .. SoundChangeStage.Settings, .. SyllableChangeStage.Settings, .. SandhiStage.Settings, .. WordOrderStage.Settings, .. MorphologyStage.Settings, .. AlignmentStage.Settings, .. RoleRegionStage.Settings,
-        .. CaseStage.Settings, .. ConfigurationRegionStage.Settings, .. ConfigurationPlanStage.Settings, .. NounParadigmStage.Settings,
-        .. VerbParadigmStage.Settings, .. PronounStage.Settings, .. PolitenessStage.Settings, .. PredicationStage.Settings, .. LocationalCopulaStage.Settings, .. PredicativePossessionStage.Settings, .. ExistentialStage.Settings, .. CopulaLikeVerbStage.Settings, .. ExperiencerStage.Settings, .. AdjectiveAgreementStage.Settings,
+        .. CaseStage.Settings, .. ConfigurationRegionStage.Settings, .. ConfigurationPlanStage.Settings, .. NounTemplateStage.Settings, .. PluralProcessStage.Settings, .. DeclensionStage.Settings, .. NounStemStage.Settings,
+        .. VerbTemplateStage.Settings, .. VerbProcessStage.Settings, .. ConjugationStage.Settings, .. VerbStemStage.Settings, .. PronounStage.Settings, .. PolitenessStage.Settings, .. PredicationStage.Settings, .. LocationalCopulaStage.Settings, .. PredicativePossessionStage.Settings, .. ExistentialStage.Settings, .. CopulaLikeVerbStage.Settings, .. ExperiencerStage.Settings, .. AdjectiveAgreementStage.Settings,
         .. CommandStage.Settings, .. NegationStage.Settings, .. QuestionStage.Settings, .. PassiveStage.Settings, .. CompoundStage.Settings, .. AgentNounStage.Settings, .. CausativeStage.Settings, .. ReflexiveStage.Settings, .. AntipassiveStage.Settings, .. ModalStage.Settings, .. AspectStage.Settings, .. PossessionStage.Settings, .. GenderStage.Settings,
         .. NumeralStage.Settings, .. DemonstrativeStage.Settings, .. ArticleStage.Settings, .. IndefiniteStage.Settings, .. ConjunctionStage.Settings, .. SubordinationStage.Settings, .. ComplementationStage.Settings, .. RelativizationStage.Settings, .. ComparisonStage.Settings,
         .. DegreeStage.Settings, .. SimilativeStage.Settings,

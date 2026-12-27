@@ -158,7 +158,9 @@ public class InflectionClassTests
         { """{ "declension-basis": "Gender", "genders": "None" }""", "Declensions can only follow gender" },
         { """{ "declensions": 3, "declension-basis": "Gender", "genders": "MasculineFeminine" }""", "can't outnumber the genders" },
         { """{ "conjugations": 2, "tense": "None", "aspect": false, "verb-agreement": false }""", "More than one conjugation needs" },
+        { """{ "conjugations": 2, "fusion": "Ablaut", "tense": "PresentPast", "aspect": false, "verb-agreement": false, "zero-present": true }""", "More than one conjugation needs" },
         { """{ "declensions": 3, "declension-basis": "Shape", "syllable-template": "CV" }""", "Shape sorts words into three classes only where" },
+        { """{ "declensions": 3, "declension-basis": ["Shape", "Gender"], "syllable-template": "CV", "genders": "MasculineFeminine" }""", "can't outnumber the genders" },
     };
 
     [Theory]

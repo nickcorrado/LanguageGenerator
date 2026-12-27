@@ -32,6 +32,57 @@ public enum ProcessKind
 }
 
 /// <summary>
+/// What nouns do to the stem in the plural besides marking it, and whether that takes the marker's
+/// place where the plural has a slot of its own: a copy always does, as Indonesian rumah-rumah
+/// 'houses' has nothing but the copy, a mutation never does, and an ablaut may, as German Gäst-e
+/// keeps its suffix.
+/// </summary>
+public record PluralProcess(ProcessKind Kind, bool ReplacesMarker)
+{
+    /// <summary>The plural said this way, with its marker kept wherever it can be.</summary>
+    public static PluralProcess Keeping(ProcessKind kind) => new(kind, ReplacesMarker: kind == ProcessKind.Reduplication);
+
+    /// <summary>The values said in place of a marker.</summary>
+    public IReadOnlyList<Grammeme> Replaced => ReplacesMarker ? [Number.Plural] : [];
+
+    /// <summary>What a paradigm's plural does.</summary>
+    //the first declension's: a later one's ablaut, as English strong verbs have theirs, is its class's own
+    public static PluralProcess Of(Paradigm nouns)
+    {
+        var plurals = nouns.Slots.SelectMany(s => s.Exponents).Where(e => e.Class == InflectionClass.First && e.Values.Contains(Number.Plural)).ToList();
+        return plurals.SelectMany(e => e.Processes).ToList() switch
+        {
+            [] => new(ProcessKind.None, false),
+            [var process, ..] => process switch
+            {
+                Reduplication => new(ProcessKind.Reduplication, true),
+                Ablaut => new(ProcessKind.Ablaut, plurals.All(e => e.Exponent.Form.Count == 0)),
+                Mutation => new(ProcessKind.Mutation, false),
+            },
+        };
+    }
+}
+
+/// <summary>
+/// What verbs do to the stem in place of a marker: the values they say by an ablaut, as Hebrew says
+/// its tenses, and whether they say the imperfective by a copy of the stem, as Tagalog does.
+/// </summary>
+public record VerbProcesses(ValueList<Grammeme> Ablauted, bool ReduplicatesImperfective)
+{
+    /// <summary>The values said in place of a marker.</summary>
+    public IReadOnlyList<Grammeme> Replaced => ReduplicatesImperfective ? [.. Ablauted, Viewpoint.Imperfective] : Ablauted;
+
+    /// <summary>What a paradigm's verbs do.</summary>
+    //the first conjugation's, as a noun's plural is the first declension's
+    public static VerbProcesses Of(Paradigm verbs)
+    {
+        var processes = verbs.Slots.SelectMany(s => s.Exponents).Where(e => e.Class == InflectionClass.First).SelectMany(e => e.Processes).ToList();
+        return new([.. processes.Where(p => p.Value is Ablaut).SelectMany(p => p.Grammemes).Distinct()],
+            processes.Any(p => p.Value is Reduplication && p.Grammemes.Contains(Viewpoint.Imperfective)));
+    }
+}
+
+/// <summary>
 /// A cell said by copying part of the stem or all of it, before or after it, as Tagalog su-sulat
 /// 'will write' copies the first consonant and vowel of sulat.
 /// </summary>
@@ -73,7 +124,17 @@ public record Reduplication(Side Side, ReduplicationExtent Extent, IReadOnlyList
   and Hebrew's templates put their own vowels in, and a root that already has that vowel takes
   another, so the change always shows. A long vowel stays long where the language has the long one
  */
-public record Ablaut(IReadOnlyDictionary<Vowel, Vowel> Vowels, IReadOnlyList<Grammeme> Grammemes);
+public record Ablaut(IReadOnlyDictionary<Vowel, Vowel> Vowels, IReadOnlyList<Grammeme> Grammemes)
+{
+    /// <summary>The vowels an ablaut can put in a root: the short ones that aren't diphthongs.</summary>
+    public static IReadOnlyList<Vowel> Targets(IEnumerable<Vowel> vowels) => [.. vowels.Where(v => !v.Long && !v.IsDiphthong)];
+
+    /// <summary>
+    /// Whether a language with these vowels can say this many values by ablaut: each needs a vowel of
+    /// its own, and they need another for a root that already has one's.
+    /// </summary>
+    public static bool Possible(IEnumerable<Vowel> vowels, int values) => Targets(vowels).Count > values;
+}
 
 /// <summary>
 /// A change to the first consonant of a stem that says a cell's features, as Fula pullo 'Fula

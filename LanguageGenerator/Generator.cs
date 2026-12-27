@@ -80,12 +80,31 @@ public static partial class Generator
         var (regions, cases) = (roleRegions.Regions, caseSystem.Cases);
         //the words are coined apart from the plan, so they don't change when the plan is drawn again
         var configurations = CoinConfigurations(stages.For("configuration words"), plan, wordOrder, phonology);
-        //genders come between the paradigms, since whether verbs agree in gender depends on the verbs', and which declension a noun is in can depend on its gender
-        var verbParadigm = stages.Draw(Settings.VerbParadigmStage, rand => GenerateVerbParadigm(rand, morphology, wordOrder, phonology));
+        /*
+          each paradigm's steps are drawn together, so that what one leaves free is drawn given what a
+          spec fixes of the rest, and the paradigm is coined after them. Genders come between the two,
+          since whether verbs agree in gender depends on the verbs', and which declension a noun is in
+          can depend on its gender
+         */
+        var (verbTemplate, verbProcesses, conjugations, verbStems) = stages.DrawTogether(group =>
+        {
+            var template = group.Draw(Settings.VerbTemplateStage, rand => SelectVerbTemplate(rand, morphology, wordOrder));
+            var processes = group.Draw(Settings.VerbProcessStage, rand => SelectVerbProcesses(rand, template, morphology, phonology));
+            var conjugations = group.Draw(Settings.ConjugationStage, rand => SelectConjugations(rand, template, processes, morphology, phonology));
+            var stems = group.Draw(Settings.VerbStemStage, rand => SelectVerbStems(rand, template, morphology));
+            return (template, processes, conjugations, stems);
+        });
+        var verbParadigm = CoinVerbParadigm(stages.For("verb paradigm"), verbTemplate, verbProcesses, conjugations, verbStems, morphology, phonology);
         var genders = stages.Draw(Settings.GenderStage, rand => GenerateGenders(rand, morphology, verbParadigm, phonology));
-        var paradigms = new Paradigms(
-            stages.Draw(Settings.NounParadigmStage, rand => GenerateNounParadigm(rand, morphology, wordOrder, alignment, cases, configurations.Localizations, genders, phonology)),
-            verbParadigm);
+        var (nounTemplate, pluralProcess, declensions, nounStems) = stages.DrawTogether(group =>
+        {
+            var template = group.Draw(Settings.NounTemplateStage, rand => SelectNounTemplate(rand, morphology, wordOrder, alignment, cases, configurations.Localizations));
+            var process = group.Draw(Settings.PluralProcessStage, rand => SelectPluralProcess(rand, template, morphology, phonology));
+            var declensions = group.Draw(Settings.DeclensionStage, rand => SelectDeclensions(rand, template, process, morphology, genders, phonology));
+            var stems = group.Draw(Settings.NounStemStage, rand => SelectNounStems(rand, template, morphology));
+            return (template, process, declensions, stems);
+        });
+        var paradigms = new Paradigms(CoinNounParadigm(stages.For("noun paradigm"), nounTemplate, pluralProcess, declensions, nounStems, morphology, phonology), verbParadigm);
         var pronouns = stages.Draw(Settings.PronounStage, rand => GeneratePronouns(rand, paradigms, morphology, wordOrder, phonology));
         var negation = stages.Draw(Settings.NegationStage, rand => GenerateNegation(rand, morphology, phonology));
         var copula = stages.Draw(Settings.PredicationStage, rand => GeneratePredication(rand, verbParadigm, phonology));
@@ -251,9 +270,9 @@ public static partial class Generator
           whose forms are coined with a part of the draw, as the polite 'you' is, is taken with that
           part from the first draw that has every value fixed for it, so a value rare only in
           combination with the rest still comes out right. A draw missing a value that can't be
-          written, one that needs a form it has none for, is passed over: otherwise the closest draw
-          could lack a common value of that kind for having chased rare ones, which a draw meeting as
-          much of the spec would have
+          written, one that needs a form it has none for, or a condition nothing mends, is passed
+          over: otherwise the closest draw could lack a common value of that kind for having chased
+          rare ones, which a draw meeting as much of the spec would have
          */
         public T DrawAlone<T>(Stage<T> stage, Func<Random, T> draw, int limit)
         {
@@ -269,7 +288,7 @@ public static partial class Generator
             int Meeting(T drawn) => redrawable.Count(s => s.Matches(drawn, spec.Allowed(s)!)) + conditions.Count(c => c.Holds(drawn, earlier));
             var goal = redrawable.Count + conditions.Count;
             (T Written, int Meeting)? best = null;
-            NoFormException? missed = null;
+            InvalidOperationException? missed = null;
             Dictionary<Part<T>, T> donors = [];
             T Attempt(int attempt) => draw(Sampling.For(seed, attempt == 0 ? stage.Name : $"{stage.Name} #{attempt}"));
             for (int attempt = 0; (best?.Meeting ?? -1) < goal && attempt < limit; attempt++)
@@ -279,15 +298,15 @@ public static partial class Generator
                 {
                     /*
                       EXCEPTION AS CONTROL FLOW: a write throws NoFormException for a value the draw
-                      has no form for, which only trying the write finds out. It's expected, not an
-                      error: the draw is just passed over. Only a draw closer than the one kept is
-                      tried, and few are
+                      has no form for, and mending throws UnmendedException for a condition nothing
+                      mends, which only trying them finds out. It's expected, not an error: the draw
+                      is just passed over. Only a draw closer than the one kept is tried, and few are
                      */
                     try
                     {
                         best = (Written(drawn), meeting);
                     }
-                    catch (NoFormException e)
+                    catch (InvalidOperationException e) when (e is NoFormException or UnmendedException)
                     {
                         missed = e;
                     }
@@ -303,7 +322,7 @@ public static partial class Generator
                 var written = settings.Aggregate(taken, (d, s) => s.Matches(d, spec.Allowed(s)!) ? d : s.Write(d, spec.Allowed(s)!));
                 return conditions.Aggregate(written, (d, c) => c.Holds(d, earlier) ? d
                     : c.Repair is { } repair ? repair(d, earlier)
-                    : throw new InvalidOperationException($"Nothing mends what {stage.Name} draws to meet a condition: {c.Says}"));
+                    : throw new UnmendedException($"Nothing mends what {stage.Name} draws to meet a condition: {c.Says}"));
             }
 
             /*

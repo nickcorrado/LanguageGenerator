@@ -73,6 +73,13 @@ public record StemSpace(IReadOnlyList<StemSlot> Slots, IReadOnlyList<SlotFormati
     public Stem Regular(Stem plain, InflectionClass @class, StemSlot slot) => FormationOf(@class, slot) is { } formation ? formation.Building.Build(plain) : plain;
 }
 
+/// <summary>Which stems a language's nouns have besides the plain one: one for the plural, as English man has men, or none.</summary>
+public enum NounStems
+{
+    None,
+    Plural,
+}
+
 /// <summary>
 /// Which stems a language's verbs have besides the plain one, as WALS 79A counts where verbs
 /// supplete: one for the past, as went is, one for the perfective, as Latin's perfect stem is, both,

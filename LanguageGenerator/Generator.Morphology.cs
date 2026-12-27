@@ -4,27 +4,45 @@
 public static partial class Generator
 {
     /*
-      case and number particles on nouns behave like adpositions, so they follow the same
-      directionality. What the plural does to the stem is drawn next, and the classes after the
-      rest, so that the first class's exponents are what the paradigm would have with no classes
-      at all, and last the stems each class builds
+      a paradigm is drawn in steps, each a stage of its own: what the words inflect for and where each
+      marker goes, what says some of it by a change to the stem, the classes, and the stems besides
+      the plain one. None of them coins anything, so they can be drawn together, and the paradigm they
+      decide is coined after them
      */
-    public static Paradigm GenerateNounParadigm(Random rand, MorphologicalProfile morphology, WordOrder wordOrder, MorphosyntacticAlignment alignment, IReadOnlyList<Case> cases,
-        IReadOnlyList<Localization> localizations, GenderSystem genders, Phonology phonology)
-    {
-        var paradigm = GenerateParadigm(rand, PartOfSpeech.Noun, SelectNounCategories(rand, alignment, cases, localizations), morphology, wordOrder.AdpositionalPhraseDirectionality, phonology);
-        paradigm = Processed(rand, paradigm, SelectPluralProcess(rand, paradigm, morphology, phonology), stemChangeReplaces: false);
-        paradigm = Classed(rand, paradigm, SelectClasses(rand, paradigm, genders.Values, phonology), phonology);
-        return Spaced(rand, paradigm, SelectNounStemSlots(rand, paradigm, morphology), morphology, phonology);
-    }
+
+    //case and number particles on nouns behave like adpositions, so they follow the same directionality
+    public static NounTemplate SelectNounTemplate(Random rand, MorphologicalProfile morphology, WordOrder wordOrder, MorphosyntacticAlignment alignment, IReadOnlyList<Case> cases,
+        IReadOnlyList<Localization> localizations) =>
+        new(SelectTemplate(rand, SelectNounCategories(rand, alignment, cases, localizations), morphology, wordOrder.AdpositionalPhraseDirectionality));
+
+    public static VerbTemplate SelectVerbTemplate(Random rand, MorphologicalProfile morphology, WordOrder wordOrder) =>
+        new(SelectTemplate(rand, SelectVerbCategories(rand), morphology, wordOrder.VerbPhraseDirectionality));
+
+    public static Declensions SelectDeclensions(Random rand, NounTemplate nouns, PluralProcess plural, MorphologicalProfile morphology, GenderSystem genders, Phonology phonology) =>
+        new(SelectClasses(rand, nouns.Template, morphology.ZeroMarking, plural.Replaced, genders.Values, phonology));
 
     //a verb has no gender, so its classes can't follow one
-    public static Paradigm GenerateVerbParadigm(Random rand, MorphologicalProfile morphology, WordOrder wordOrder, Phonology phonology)
+    public static Conjugations SelectConjugations(Random rand, VerbTemplate verbs, VerbProcesses processes, MorphologicalProfile morphology, Phonology phonology) =>
+        new(SelectClasses(rand, verbs.Template, morphology.ZeroMarking, processes.Replaced, [], phonology));
+
+    /*
+      the classes are coined after what the stem does, so that the first class's exponents are what
+      the paradigm would have with no classes at all, and last the stems each class builds
+     */
+    public static Paradigm CoinNounParadigm(Random rand, NounTemplate nouns, PluralProcess plural, Declensions declensions, NounStems stems, MorphologicalProfile morphology, Phonology phonology)
     {
-        var paradigm = GenerateParadigm(rand, PartOfSpeech.Verb, SelectVerbCategories(rand), morphology, wordOrder.VerbPhraseDirectionality, phonology);
-        paradigm = Processed(rand, paradigm, SelectVerbProcesses(rand, paradigm, morphology, phonology), stemChangeReplaces: true);
-        paradigm = Classed(rand, paradigm, SelectClasses(rand, paradigm, [], phonology), phonology);
-        return Spaced(rand, paradigm, SelectVerbStemSlots(rand, paradigm, morphology), morphology, phonology);
+        var paradigm = CoinParadigm(rand, PartOfSpeech.Noun, nouns.Template, morphology.ZeroMarking, phonology);
+        paradigm = Processed(paradigm, CoinPluralProcess(rand, plural.Kind, morphology, phonology), plural.Replaced);
+        paradigm = Classed(rand, paradigm, declensions.Classes, phonology);
+        return Spaced(rand, paradigm, SlotsOf(stems), morphology, phonology);
+    }
+
+    public static Paradigm CoinVerbParadigm(Random rand, VerbTemplate verbs, VerbProcesses processes, Conjugations conjugations, VerbStems stems, MorphologicalProfile morphology, Phonology phonology)
+    {
+        var paradigm = CoinParadigm(rand, PartOfSpeech.Verb, verbs.Template, morphology.ZeroMarking, phonology);
+        paradigm = Processed(paradigm, CoinVerbProcesses(rand, processes, morphology, phonology), processes.Replaced);
+        paradigm = Classed(rand, paradigm, conjugations.Classes, phonology);
+        return Spaced(rand, paradigm, SlotsOf(stems), morphology, phonology);
     }
 
     /*
@@ -38,10 +56,10 @@ public static partial class Generator
     private static readonly (VerbStems Value, int Weight)[] VerbStemCounts =
         [(VerbStems.None, 123), (VerbStems.Tense, 36), (VerbStems.Aspect, 10), (VerbStems.TenseAndAspect, 24)];
 
-    private static IReadOnlyList<StemSlot> SelectVerbStemSlots(Random rand, Paradigm verbs, MorphologicalProfile morphology)
+    public static VerbStems SelectVerbStems(Random rand, VerbTemplate verbs, MorphologicalProfile morphology)
     {
-        var tense = verbs.Categories.Any(c => c.Values.Contains(Tense.Past));
-        var aspect = verbs.Categories.Has<Viewpoint>();
+        var tense = verbs.Template.Categories.Has<Tense>();
+        var aspect = verbs.Template.Categories.Has<Viewpoint>();
         bool Possible(VerbStems kind) => kind switch
         {
             VerbStems.None => true,
@@ -50,16 +68,17 @@ public static partial class Generator
             VerbStems.TenseAndAspect => tense && aspect,
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
-        var kind = morphology.Fusion == Fusion.Isolating ? VerbStems.None : Sampling.Categorical(rand, [.. VerbStemCounts.Where(k => Possible(k.Value))]);
-        return kind switch
-        {
-            VerbStems.None => [StemSlot.Plain],
-            VerbStems.Tense => [StemSlot.Plain, new([Tense.Past])],
-            VerbStems.Aspect => [StemSlot.Plain, new([Viewpoint.Perfective])],
-            VerbStems.TenseAndAspect => [StemSlot.Plain, new([Viewpoint.Perfective]), new([Tense.Past])],
-            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
-        };
+        return morphology.Fusion == Fusion.Isolating ? VerbStems.None : Sampling.Categorical(rand, [.. VerbStemCounts.Where(k => Possible(k.Value))]);
     }
+
+    private static IReadOnlyList<StemSlot> SlotsOf(VerbStems stems) => stems switch
+    {
+        VerbStems.None => [StemSlot.Plain],
+        VerbStems.Tense => [StemSlot.Plain, new([Tense.Past])],
+        VerbStems.Aspect => [StemSlot.Plain, new([Viewpoint.Perfective])],
+        VerbStems.TenseAndAspect => [StemSlot.Plain, new([Viewpoint.Perfective]), new([Tense.Past])],
+        _ => throw new ArgumentOutOfRangeException(nameof(stems), stems, null),
+    };
 
     /*
       a noun's plural stem, as English man has men and person people, is a guess, since no survey
@@ -68,10 +87,15 @@ public static partial class Generator
      */
     private const double PluralStemChance = 0.15;
 
-    private static IReadOnlyList<StemSlot> SelectNounStemSlots(Random rand, Paradigm nouns, MorphologicalProfile morphology) =>
-        morphology.Fusion != Fusion.Isolating && nouns.Categories.Any(c => c.Values.Contains(Number.Plural)) && rand.NextDouble() < PluralStemChance
-            ? [StemSlot.Plain, new([Number.Plural])]
-            : [StemSlot.Plain];
+    public static NounStems SelectNounStems(Random rand, NounTemplate nouns, MorphologicalProfile morphology) =>
+        morphology.Fusion != Fusion.Isolating && nouns.Template.Categories.Has<Number>() && rand.NextDouble() < PluralStemChance ? NounStems.Plural : NounStems.None;
+
+    private static IReadOnlyList<StemSlot> SlotsOf(NounStems stems) => stems switch
+    {
+        NounStems.None => [StemSlot.Plain],
+        NounStems.Plural => [StemSlot.Plain, new([Number.Plural])],
+        _ => throw new ArgumentOutOfRangeException(nameof(stems), stems, null),
+    };
 
     /*
       how each class builds each stem besides the plain one, as Latin's conjugations build their
@@ -119,13 +143,14 @@ public static partial class Generator
       the stem and 60 by several means, as German Gäst-e changes the stem and adds a suffix: a
       mutation most of the time where the language has one, since number is what Fula's marks; an
       ablaut half the time where tense is said by one, as Arabic's and Beja's broken plurals are;
-      and otherwise either rarely
+      and otherwise either rarely. An ablaut keeps the plural's marker half the time, as English sang
+      has no suffix but German Gäst-e keeps one
      */
-    private static IReadOnlyDictionary<Grammeme, Process> SelectPluralProcess(Random rand, Paradigm paradigm, MorphologicalProfile morphology, Phonology phonology)
+    public static PluralProcess SelectPluralProcess(Random rand, NounTemplate nouns, MorphologicalProfile morphology, Phonology phonology)
     {
-        if (!paradigm.Categories.Any(c => c.Values.Contains(Number.Plural)))
+        if (!nouns.Template.Categories.Has<Number>())
         {
-            return new Dictionary<Grammeme, Process>();
+            return PluralProcess.Keeping(ProcessKind.None);
         }
         var kind = morphology.InitialMutation && rand.NextDouble() < 0.8 ? ProcessKind.Mutation
             : morphology.Fusion == Fusion.Ablaut && rand.NextDouble() < 0.5 ? ProcessKind.Ablaut
@@ -134,15 +159,22 @@ public static partial class Generator
             : ProcessKind.None;
         return kind switch
         {
-            ProcessKind.None => new Dictionary<Grammeme, Process>(),
-            ProcessKind.Reduplication => new Dictionary<Grammeme, Process> { [Number.Plural] = ReduplicationFor(rand, morphology.Reduplication, [Number.Plural]) },
-            ProcessKind.Ablaut => Ablauts(rand, phonology, [Number.Plural]),
-            ProcessKind.Mutation => MutationFor(rand, phonology, [Number.Plural]) is { } mutation
-                ? new Dictionary<Grammeme, Process> { [Number.Plural] = mutation }
-                : new Dictionary<Grammeme, Process>(),
+            ProcessKind.Ablaut when Ablaut.Possible(phonology.Vowels, 1) => new(ProcessKind.Ablaut, ReplacesMarker: rand.NextDouble() < AblautReplacesChance),
+            ProcessKind.Mutation when Mutation.Among(phonology.Consonants).Count > 0 => PluralProcess.Keeping(ProcessKind.Mutation),
+            ProcessKind.Reduplication => PluralProcess.Keeping(ProcessKind.Reduplication),
+            ProcessKind.None or ProcessKind.Ablaut or ProcessKind.Mutation => PluralProcess.Keeping(ProcessKind.None),
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
     }
+
+    private static IReadOnlyDictionary<Grammeme, Process> CoinPluralProcess(Random rand, ProcessKind kind, MorphologicalProfile morphology, Phonology phonology) => kind switch
+    {
+        ProcessKind.None => new Dictionary<Grammeme, Process>(),
+        ProcessKind.Reduplication => new Dictionary<Grammeme, Process> { [Number.Plural] = ReduplicationFor(rand, morphology.Reduplication, [Number.Plural]) },
+        ProcessKind.Ablaut => Ablauts(rand, phonology, [Number.Plural]),
+        ProcessKind.Mutation => new Dictionary<Grammeme, Process> { [Number.Plural] = MutationFor(rand, phonology, [Number.Plural]) },
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
+    };
 
     /*
       a language whose tense is said by ablaut, as Hebrew's is, says every tense but the present by
@@ -150,31 +182,32 @@ public static partial class Generator
       reduplication says its imperfective by it some of the time, a guess, as Rubino finds aspect,
       continued or repeated action, among what reduplication says of verbs
      */
-    private static IReadOnlyDictionary<Grammeme, Process> SelectVerbProcesses(Random rand, Paradigm paradigm, MorphologicalProfile morphology, Phonology phonology)
+    public static VerbProcesses SelectVerbProcesses(Random rand, VerbTemplate verbs, MorphologicalProfile morphology, Phonology phonology) => new(
+        [.. AblautedIn([.. verbs.Template.Categories], morphology.Fusion, phonology.Vowels)],
+        morphology.Reduplication != ProductiveReduplication.None && verbs.Template.Categories.Has<Viewpoint>() && rand.NextDouble() < 0.15);
+
+    /// <summary>The values of these categories that verbs say by ablaut: any an ablaut says, in a language that has it and enough vowels for them.</summary>
+    public static IReadOnlyList<Grammeme> AblautedIn(IReadOnlyList<InflectionalCategory> verbs, Fusion fusion, IReadOnlyList<Vowel> vowels) =>
+        fusion == Fusion.Ablaut && AblautValues(PartOfSpeech.Verb, verbs) is var values && Ablaut.Possible(vowels, values.Count) ? values : [];
+
+    private static IReadOnlyDictionary<Grammeme, Process> CoinVerbProcesses(Random rand, VerbProcesses processes, MorphologicalProfile morphology, Phonology phonology)
     {
-        var processes = new Dictionary<Grammeme, Process>();
-        if (morphology.Fusion == Fusion.Ablaut)
+        var coined = Ablauts(rand, phonology, processes.Ablauted);
+        if (processes.ReduplicatesImperfective)
         {
-            foreach (var (value, ablaut) in Ablauts(rand, phonology, AblautValues(paradigm)))
-            {
-                processes[value] = ablaut;
-            }
+            coined[Viewpoint.Imperfective] = ReduplicationFor(rand, morphology.Reduplication, [Viewpoint.Imperfective]);
         }
-        if (morphology.Reduplication != ProductiveReduplication.None && paradigm.Categories.Has<Viewpoint>() && rand.NextDouble() < 0.15)
-        {
-            processes[Viewpoint.Imperfective] = ReduplicationFor(rand, morphology.Reduplication, [Viewpoint.Imperfective]);
-        }
-        return processes;
+        return coined;
     }
 
     //the values an ablaut says where it says any: a noun's plural, and a verb's tenses but the present or, with no tense, its perfective
-    private static IReadOnlyList<Grammeme> AblautValues(Paradigm paradigm) => paradigm.PartOfSpeech switch
+    private static IReadOnlyList<Grammeme> AblautValues(PartOfSpeech partOfSpeech, IReadOnlyList<InflectionalCategory> categories) => partOfSpeech switch
     {
-        PartOfSpeech.Noun => paradigm.Categories.Any(c => c.Values.Contains(Number.Plural)) ? [Number.Plural] : [],
-        PartOfSpeech.Verb => paradigm.Categories.FirstOrDefault(c => c.Is<Tense>()) is { } tense ? [.. tense.Values.Where(v => v != Tense.Present)]
-            : paradigm.Categories.Has<Viewpoint>() ? [Viewpoint.Perfective]
+        PartOfSpeech.Noun => categories.Any(c => c.Values.Contains(Number.Plural)) ? [Number.Plural] : [],
+        PartOfSpeech.Verb => categories.FirstOrDefault(c => c.Is<Tense>()) is { } tense ? [.. tense.Values.Where(v => v != Tense.Present)]
+            : categories.Has<Viewpoint>() ? [Viewpoint.Perfective]
             : [],
-        _ => throw new ArgumentException($"A {paradigm.PartOfSpeech} paradigm has no values an ablaut says.", nameof(paradigm)),
+        _ => throw new ArgumentException($"A {partOfSpeech} paradigm has no values an ablaut says.", nameof(partOfSpeech)),
     };
 
     //partial reduplication more often than full where both are productive, and before the stem more
@@ -196,8 +229,8 @@ public static partial class Generator
      */
     private static Dictionary<Grammeme, Process> Ablauts(Random rand, Phonology phonology, IReadOnlyList<Grammeme> values)
     {
-        var plain = phonology.Vowels.Where(v => !v.Long && !v.IsDiphthong).ToList();
-        if (values.Count == 0 || plain.Count < values.Count + 1)
+        var plain = Ablaut.Targets(phonology.Vowels);
+        if (values.Count == 0 || !Ablaut.Possible(phonology.Vowels, values.Count))
         {
             return [];
         }
@@ -224,26 +257,24 @@ public static partial class Generator
         }).ToDictionary(a => a.Value, a => a.Ablaut);
     }
 
-    //a mutation of a stem's first consonant, one of those the language can have at even odds, a guess, or none where it can have none
-    private static Mutation? MutationFor(Random rand, Phonology phonology, IReadOnlyList<Grammeme> grammemes)
+    //a mutation of a stem's first consonant, one of those the language can have at even odds, a guess
+    private static Mutation MutationFor(Random rand, Phonology phonology, IReadOnlyList<Grammeme> grammemes)
     {
         var mutations = Mutation.Among(phonology.Consonants);
-        return mutations.Count == 0 ? null : new Mutation(mutations[rand.Next(mutations.Count)], grammemes);
+        return new Mutation(mutations[rand.Next(mutations.Count)], grammemes);
     }
 
     /*
-      the paradigm with each of these values said by its process too, in every cell with the value:
-      where it has a slot of its own, a reduplication takes the place of its marker, as Indonesian
-      rumah-rumah 'houses' has nothing but the copy, and so does an ablaut where ablauts replace
-      markers, as Hebrew's tense has none apart from its stem, or half the time otherwise, as English
-      sang has no suffix but German Gäst-e keeps one. A mutation never does, as Fula's plural keeps
+      the paradigm with each of these values said by its process too, in every cell with the value.
+      Those replaced lose their marker where it has a slot of its own: a reduplication takes its
+      place, as Indonesian rumah-rumah 'houses' has nothing but the copy, and so does a verb's ablaut,
+      as Hebrew's tense has none apart from its stem. A mutation never does, as Fula's plural keeps
       its suffix, since it leaves every word starting with a sound it doesn't change unmarked, as
       Welsh words starting with n never mutate. In a slot it's fused in, the cell keeps its marker
       for the rest, as Latin cu-curr-ī keeps its ending
      */
-    private static Paradigm Processed(Random rand, Paradigm paradigm, IReadOnlyDictionary<Grammeme, Process> processes, bool stemChangeReplaces)
+    private static Paradigm Processed(Paradigm paradigm, IReadOnlyDictionary<Grammeme, Process> processes, IReadOnlyList<Grammeme> replaced)
     {
-        var replaced = processes.Where(p => Replaces(rand, p.Value, stemChangeReplaces)).Select(p => p.Key).ToHashSet();
         var slots = paradigm.Slots.Select(slot => new ExponentSlot
         {
             Categories = slot.Categories,
@@ -253,14 +284,10 @@ public static partial class Generator
         return new Paradigm { PartOfSpeech = paradigm.PartOfSpeech, Categories = paradigm.Categories, Slots = slots, Classes = paradigm.Classes, StemSpace = paradigm.StemSpace };
     }
 
-    private static bool Replaces(Random rand, Process process, bool ablautReplaces) => process switch
-    {
-        Reduplication => true,
-        Ablaut => ablautReplaces || rand.NextDouble() < 0.5,
-        Mutation => false,
-    };
+    //how often an ablaut that says a noun's plural, or is a class's own, takes the marker's place: a guess
+    private const double AblautReplacesChance = 0.5;
 
-    private static List<CellExponent> WithProcesses(ExponentSlot slot, IEnumerable<CellExponent> cells, IReadOnlyDictionary<Grammeme, Process> processes, IReadOnlySet<Grammeme> replaced) =>
+    private static List<CellExponent> WithProcesses(ExponentSlot slot, IEnumerable<CellExponent> cells, IReadOnlyDictionary<Grammeme, Process> processes, IReadOnlyCollection<Grammeme> replaced) =>
     [
         .. cells.Select(cell => cell.Values.Where(processes.ContainsKey).ToList() is { Count: > 0 } said
             ? cell with
@@ -300,14 +327,13 @@ public static partial class Generator
       which tells apart three kinds of sound at most, and two where no syllable has a coda, since then
       no root ends in a consonant; or each word's own
      */
-    public static InflectionClasses SelectClasses(Random rand, Paradigm paradigm, IReadOnlyList<Gender> genders, Phonology phonology)
+    private static InflectionClasses SelectClasses(Random rand, InflectionalTemplate template, ZeroMarking zeroMarking, IReadOnlyList<Grammeme> replaced, IReadOnlyList<Gender> genders, Phonology phonology)
     {
-        var affixes = paradigm.Slots.Where(s => s.Position is ExponentPosition.Prefix or ExponentPosition.Suffix).ToList();
-        if (!affixes.Any(s => s.Exponents.Any(e => e.Exponent.Form.Count > 0)))
+        if (!template.HasAffix(zeroMarking, replaced))
         {
             return new InflectionClasses.One();
         }
-        var fused = affixes.Any(s => s.Categories.Count > 1 && s.Categories is not [{ Values: [Person, ..] }, { Values: [Number, ..] }]);
+        var fused = template.Slots.Any(s => s.IsAffix && s.Categories.Count > 1 && s.Categories is not [{ Values: [Person, ..] }, { Values: [Number, ..] }]);
         var count = Sampling.Categorical(rand, fused ? FusedClassCounts : SeparateClassCounts);
         if (count == 1)
         {
@@ -345,11 +371,11 @@ public static partial class Generator
         var overt = paradigm.Slots.SelectMany((slot, i) => slot.Position is ExponentPosition.Prefix or ExponentPosition.Suffix
             ? slot.Exponents.Select((e, j) => (Slot: i, Cell: j, e.Exponent)).Where(e => e.Exponent.Form.Count > 0).Select(e => (e.Slot, e.Cell))
             : []).ToList();
-        var ablautValues = AblautValues(paradigm);
+        var ablautValues = AblautValues(paradigm.PartOfSpeech, paradigm.Categories);
         var free = ablautValues.Count > 0 && !paradigm.Slots.Any(s => s.Exponents.Any(e => e.Processes.Count > 0 && e.Values.Any(ablautValues.Contains)));
         var ablauts = classes.All.Skip(1).ToDictionary(c => c, _ => free && rand.NextDouble() < ClassAblautChance
             ? Ablauts(rand, phonology, ablautValues) : new Dictionary<Grammeme, Process>());
-        var replaced = classes.All.Skip(1).ToDictionary(c => c, c => ablauts[c].Where(a => Replaces(rand, a.Value, ablautReplaces: false)).Select(a => a.Key).ToHashSet());
+        var replaced = classes.All.Skip(1).ToDictionary(c => c, c => ablauts[c].Where(_ => rand.NextDouble() < AblautReplacesChance).Select(a => a.Key).ToHashSet());
         var own = classes.All.Skip(1).ToDictionary(c => c, c =>
         {
             var cells = overt.Where(_ => rand.NextDouble() < 0.5)
@@ -372,7 +398,8 @@ public static partial class Generator
                     Class = @class,
                     Exponent = own[@class].Contains((i, j)) ? CoinAffix(rand, phonology, DrawExponentForm(rand, phonology, forms, bare: rand.NextDouble() < 0.3), e.Values) : e.Exponent,
                 });
-                exponents.AddRange(WithProcesses(slot, cells, ablauts[@class], replaced[@class]));
+                //a particle stays beside an ablaut, since it's the same in every class
+                exponents.AddRange(WithProcesses(slot, cells, ablauts[@class], slot.Position is ExponentPosition.Prefix or ExponentPosition.Suffix ? replaced[@class] : []));
             }
             return new ExponentSlot { Categories = slot.Categories, Position = slot.Position, Exponents = exponents };
         }).ToList();
@@ -390,12 +417,8 @@ public static partial class Generator
      */
     public static List<InflectionalCategory> SelectNounCategories(Random rand, MorphosyntacticAlignment alignment, IReadOnlyList<Case> cases, IReadOnlyList<Localization> localizations)
     {
-        var categories = new List<InflectionalCategory>();
-        if (rand.NextDouble() < 0.85)
-        {
-            List<Grammeme> numbers = rand.NextDouble() < 0.1 ? [Number.Singular, Number.Dual, Number.Plural] : [Number.Singular, Number.Plural];
-            categories.Add(new("Number", numbers));
-        }
+        var number = rand.NextDouble() >= 0.85 ? NounNumber.None : rand.NextDouble() < 0.1 ? NounNumber.SingularDualPlural : NounNumber.SingularPlural;
+        List<InflectionalCategory> categories = [.. NumberCategories(number)];
         if (localizations.Count > 0)
         {
             categories.Add(new("Localization", [Localization.None, .. localizations]));
@@ -408,26 +431,38 @@ public static partial class Generator
         return categories;
     }
 
-    //innermost first: aspect, then tense, then subject agreement, the usual order outward from the root
-    public static List<InflectionalCategory> SelectVerbCategories(Random rand)
+    /// <summary>What a noun inflects for in number.</summary>
+    public static IReadOnlyList<InflectionalCategory> NumberCategories(NounNumber number) => number switch
     {
-        var categories = new List<InflectionalCategory>();
-        if (rand.NextDouble() < 0.3)
-        {
-            categories.Add(new("Aspect", [Viewpoint.Imperfective, Viewpoint.Perfective]));
-        }
-        if (rand.NextDouble() < 0.8)
-        {
-            List<Grammeme> tenses = rand.NextDouble() < 0.4 ? [Tense.Present, Tense.Past, Tense.Future] : [Tense.Present, Tense.Past];
-            categories.Add(new("Tense", tenses));
-        }
-        if (rand.NextDouble() < 0.6)
-        {
-            categories.Add(new("Person", [Person.First, Person.Second, Person.Third]));
-            categories.Add(new("Number", [Number.Singular, Number.Plural]));
-        }
-        return categories;
+        NounNumber.None => [],
+        NounNumber.SingularPlural => [new("Number", [Number.Singular, Number.Plural])],
+        NounNumber.SingularDualPlural => [new("Number", [Number.Singular, Number.Dual, Number.Plural])],
+        _ => throw new ArgumentOutOfRangeException(nameof(number), number, null),
+    };
+
+    private static IReadOnlyList<InflectionalCategory> SelectVerbCategories(Random rand)
+    {
+        var aspect = rand.NextDouble() < 0.3;
+        var tenses = rand.NextDouble() >= 0.8 ? Tenses.None : rand.NextDouble() < 0.4 ? Tenses.PresentPastFuture : Tenses.PresentPast;
+        return VerbCategories(tenses, aspect, agrees: rand.NextDouble() < 0.6);
     }
+
+    /// <summary>What a verb with these tenses, and with or without aspect and agreement, inflects for.</summary>
+    //innermost first: aspect, then tense, then subject agreement, the usual order outward from the root
+    public static IReadOnlyList<InflectionalCategory> VerbCategories(Tenses tenses, bool aspect, bool agrees) =>
+    [
+        .. aspect ? [new InflectionalCategory("Aspect", [Viewpoint.Imperfective, Viewpoint.Perfective])] : Array.Empty<InflectionalCategory>(),
+        .. tenses switch
+        {
+            Tenses.None => Array.Empty<InflectionalCategory>(),
+            Tenses.PresentPast => [new("Tense", [Tense.Present, Tense.Past])],
+            Tenses.PresentPastFuture => [new("Tense", [Tense.Present, Tense.Past, Tense.Future])],
+            _ => throw new ArgumentOutOfRangeException(nameof(tenses), tenses, null),
+        },
+        .. agrees
+            ? [new InflectionalCategory("Person", [Person.First, Person.Second, Person.Third]), new InflectionalCategory("Number", [Number.Singular, Number.Plural])]
+            : Array.Empty<InflectionalCategory>(),
+    ];
 
     //whether a category shares its marker with the one just inside it
     private static bool FusesWithPrevious(InflectionalCategory inner, InflectionalCategory outer, Exponence exponence) => (inner.Values[0], outer.Values[0]) switch
@@ -464,7 +499,11 @@ public static partial class Generator
         _ => throw new ArgumentOutOfRangeException(nameof(morphology), morphology.Affixation, null),
     };
 
-    public static Paradigm GenerateParadigm(Random rand, PartOfSpeech partOfSpeech, IReadOnlyList<InflectionalCategory> categories, MorphologicalProfile morphology, HeadDirectionality directionality, Phonology phonology)
+    //a paradigm with no classes, processes or stems besides the plain one, as pronouns have
+    public static Paradigm GenerateParadigm(Random rand, PartOfSpeech partOfSpeech, IReadOnlyList<InflectionalCategory> categories, MorphologicalProfile morphology, HeadDirectionality directionality, Phonology phonology) =>
+        CoinParadigm(rand, partOfSpeech, SelectTemplate(rand, categories, morphology, directionality), morphology.ZeroMarking, phonology);
+
+    private static InflectionalTemplate SelectTemplate(Random rand, IReadOnlyList<InflectionalCategory> categories, MorphologicalProfile morphology, HeadDirectionality directionality)
     {
         var particlePosition = directionality == HeadDirectionality.Initial ? ExponentPosition.PrecedingParticle : ExponentPosition.FollowingParticle;
 
@@ -484,18 +523,18 @@ public static partial class Generator
                 groups.Add(([category], rand.NextDouble() < PrefixChance(morphology) ? ExponentPosition.Prefix : ExponentPosition.Suffix));
             }
         }
+        return new([.. groups.Select(g => new TemplateSlot([.. g.Categories], g.Position))]);
+    }
 
-        var slots = new List<ExponentSlot>();
-        foreach (var (slotCategories, position) in groups)
+    private static Paradigm CoinParadigm(Random rand, PartOfSpeech partOfSpeech, InflectionalTemplate template, ZeroMarking zeroMarking, Phonology phonology)
+    {
+        var slots = template.Slots.Select(slot => new ExponentSlot
         {
-            slots.Add(new ExponentSlot
-            {
-                Categories = slotCategories,
-                Position = position,
-                Exponents = GenerateExponents(rand, slotCategories, position, morphology.ZeroMarking, phonology),
-            });
-        }
-        return new Paradigm { PartOfSpeech = partOfSpeech, Categories = categories, Slots = slots, Classes = new InflectionClasses.One(), StemSpace = StemSpace.Plain };
+            Categories = slot.Categories,
+            Position = slot.Position,
+            Exponents = GenerateExponents(rand, slot.Categories, slot.Position, zeroMarking, phonology),
+        }).ToList();
+        return new Paradigm { PartOfSpeech = partOfSpeech, Categories = [.. template.Categories], Slots = slots, Classes = new InflectionClasses.One(), StemSpace = StemSpace.Plain };
     }
 
     /*

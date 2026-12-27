@@ -46,6 +46,33 @@ public enum ExponentPosition
     FollowingParticle,
 }
 
+/// <summary>One place where a word's features are marked: the categories its markers say, several together where they're fused, and where the markers go.</summary>
+public record TemplateSlot(ValueList<InflectionalCategory> Categories, ExponentPosition Position)
+{
+    /// <summary>Whether its markers are affixes, rather than particles beside the word.</summary>
+    public bool IsAffix => Position is ExponentPosition.Prefix or ExponentPosition.Suffix;
+}
+
+/// <summary>What a part of speech inflects for and where each marker goes, before any marker has a form.</summary>
+public record InflectionalTemplate(ValueList<TemplateSlot> Slots)
+{
+    /// <summary>Innermost first, as the slots are.</summary>
+    public IEnumerable<InflectionalCategory> Categories => Slots.SelectMany(s => s.Categories);
+
+    /// <summary>
+    /// Whether some cell has an affix with a form, where these values are said by a change to the stem
+    /// in place of the marker they'd have in a slot of their own.
+    /// </summary>
+    public bool HasAffix(ZeroMarking zeroMarking, IReadOnlyCollection<Grammeme> replaced) => Slots.Where(s => s.IsAffix).Any(slot =>
+        Paradigm.Combinations(slot.Categories).Any(values => !zeroMarking.IsZero(values) && !(slot.Categories.Count == 1 && values.Any(replaced.Contains))));
+}
+
+/// <summary>What nouns inflect for, and where each marker goes.</summary>
+public record NounTemplate(InflectionalTemplate Template);
+
+/// <summary>What verbs inflect for, and where each marker goes.</summary>
+public record VerbTemplate(InflectionalTemplate Template);
+
 /// <summary>
 /// One of a paradigm's inflection classes, the words that inflect alike, numbered from the first, as
 /// Latin's first declension is.
@@ -152,6 +179,12 @@ public union InflectionClasses(InflectionClasses.One, InflectionClasses.ByGender
     }
 }
 
+/// <summary>The classes nouns fall into.</summary>
+public record Declensions(InflectionClasses Classes);
+
+/// <summary>The classes verbs fall into.</summary>
+public record Conjugations(InflectionClasses Classes);
+
 /// <summary>
 /// What one cell of a slot is in one class: its marker, an affix or a particle with no form at all
 /// where the cell is unmarked, and anything it does to the stem besides, as English sang is sing
@@ -203,6 +236,9 @@ public class Paradigm
     public required InflectionClasses Classes { get; init; }
     /// <summary>Its stem slots, which its cells and derivations are built on, and how each class builds each.</summary>
     public required StemSpace StemSpace { get; init; }
+
+    /// <summary>What it inflects for and where each marker goes, apart from their forms.</summary>
+    public InflectionalTemplate Template => new([.. Slots.Select(s => new TemplateSlot([.. s.Categories], s.Position))]);
 
     /// <summary>Every combination of feature values, one per cell of the paradigm table.</summary>
     public IEnumerable<IReadOnlyList<Grammeme>> Cells => Combinations(Categories);
