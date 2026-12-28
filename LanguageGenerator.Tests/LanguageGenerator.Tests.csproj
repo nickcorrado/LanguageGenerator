@@ -25,9 +25,11 @@
     <ProjectReference Include="..\LanguageGenerator\LanguageGenerator.csproj" />
   </ItemGroup>
 
-  <!-- so a test can check that the example parses -->
+  <!-- so tests can check that the examples parse -->
   <ItemGroup>
     <None Include="..\examples\scene.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\README.md" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\docs\clause-format.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

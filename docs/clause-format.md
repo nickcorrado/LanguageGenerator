@@ -23,7 +23,7 @@ Anything the generator can't express yet, like a superlative, is an error naming
 
 | Gloss | Meaning | Example |
 | --- | --- | --- |
-| `NEG` | Negates the clause | `see.PST.NEG` |
+| `NEG` | Negates the clause | `see.PST.NEG  subject:2SG  object:3PL` |
 | `PRF` | A perfect, as in 'has gone', or with `PST` 'had gone' | `repair.PRF  subject:nobody  object:3SG.N` |
 | `PROG` | A progressive, as in 'is waiting', or with `PST` 'was waiting' | `mend.PST.PROG  subject:3SG.F  object:net.NDF` |
 | `HAB` | A habitual, as in 'usually drinks', or with `PST` 'used to drink' | `walk.PST.HAB  subject:3SG.F  goal:there` |
@@ -257,7 +257,7 @@ Adjectives are written in English order, which already puts the nearest last, so
 | `often:` | How often, or whether still, as a word of its own |
 | `manner:` | How, as an adjective |
 
-Any clause can call who it's said to, with `addressee:Marta` or `addressee:(man old(aged))`, a name or a bare noun that comes first in the vocative case where the language has one. A command to a plural addressee, as in `addressee:child.PL`, is to all of them.
+Any clause can call who it's said to, with `addressee:Marta` or `addressee:(man old(aged))`, a name or a bare noun that comes first in the vocative case where the language has one. A command to a plural addressee, as in `addressee:child(young-human).PL`, is to all of them.
 
 Every line says who it's said to with `hearer:`, and so does every quote, since a quote has a speaker and a hearer of its own. `hearer:general` is for no one in particular, as a heading, a sign or a notice is said to whoever reads it. Otherwise it's the hearer's power against the speaker's, `above`, `equal` or `below`, then how close they are, `close` or `distant`, as in `hearer:below.distant` for a stranger younger or humbler than the speaker, which are Brown and Levinson's power and social distance. A line that calls someone is said to them, so its hearer isn't `general`, and a call, as in `addressee:stranger  hearer:below.distant`, is to someone in particular. English never shows these, so the glosser judges them from the story; many languages say 'you' by them, as French *tu* and *vous* do. A narrator speaking to the reader or the player is someone in particular too:
 
@@ -494,7 +494,7 @@ A noun file sits beside the clause file, or wherever `--nouns` says, and tells t
 ```
 miller HUM mill-AGT
 watchtower THING watch.V+tower
-child HUM
+child(young-human) HUM
 crow ANIM
 river THING
 Marta F /ˈmɑɹtə/
