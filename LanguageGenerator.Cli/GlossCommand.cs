@@ -9,14 +9,15 @@ namespace LanguageGenerator.Cli;
 /*
   the output defaults to the input's name with .clauses.txt, and if it's already there, the
   sentences it glosses are kept, unless --again says to gloss them all afresh, as after the format
-  learns something new
+  learns something new. A run that fails never loses an earlier gloss, even with --again
  */
 public static class GlossCommand
 {
     public const string Usage = """
         Usage: LanguageGenerator.Cli gloss <english.txt> [output] [--provider anthropic|openai] [--model name]
                  [--base-url url] [--effort low|medium|high|max] [--batch sentences] [--nouns file] [--verbs file] [--again]
-          Sentences already glossed in the output are kept; --again glosses them all afresh.
+          Sentences already glossed in the output are kept; --again glosses them all afresh, but
+          for any it doesn't get to if it fails.
           Nouns go in a list of their own, by default beside the output as <name>.nouns.txt, and
           verbs in another, <name>.verbs.txt. Their lines are always kept, so a word's class only
           changes if you change it.
@@ -102,7 +103,7 @@ public static class GlossCommand
         try
         {
             english = await File.ReadAllTextAsync(input);
-            previous = !again && File.Exists(output) ? await File.ReadAllTextAsync(output) : null;
+            previous = File.Exists(output) ? await File.ReadAllTextAsync(output) : null;
             knownNouns = File.Exists(nounsPath) ? NounFile.Parse(await File.ReadAllTextAsync(nounsPath)) : NounList.None;
             knownVerbs = File.Exists(verbsPath) ? VerbFile.Parse(await File.ReadAllTextAsync(verbsPath)) : [];
         }
@@ -112,17 +113,25 @@ public static class GlossCommand
         }
 
         var glosser = new Glosser(model, batchSize);
-        var result = await glosser.Gloss(english, previous, Console.Error.WriteLine);
+        var result = await glosser.Gloss(english, previous, again, Console.Error.WriteLine);
         var header = $"# Glossed from {Path.GetFileName(input)} by {model.Name}. Glossing it again keeps the sentences here that\n# still parse, so edit those freely; delete one to have it glossed again.\n\n";
-        await File.WriteAllTextAsync(output, header + result.Text);
-
-        Console.Error.WriteLine($"Wrote {output}: {result.Sentences} sentences, {result.Reused} kept from before, " +
-            $"{result.Unexpressible} that can't be expressed yet, {result.Failed} that didn't parse.");
+        if (result.Error is null || result.Advanced)
+        {
+            await File.WriteAllTextAsync(output, header + result.Text);
+            Console.Error.WriteLine($"Wrote {output}: {result.Sentences} sentences, {result.Reused} kept from before, " +
+                $"{result.Unexpressible} that can't be expressed yet, {result.Failed} that didn't parse.");
+        }
+        else
+        {
+            Console.Error.WriteLine($"Nothing new was glossed, so {output} wasn't written.");
+        }
         Console.Error.WriteLine($"Used {result.Usage}.");
         if (result.Error is { } error)
         {
             var reason = error is ChatModelException or HttpRequestException or AnthropicException ? error.Message : error.ToString();
-            Console.Error.WriteLine($"Stopped with {result.Missing} sentences left, which glossing again will pick up: {reason}");
+            Console.Error.WriteLine(again && result.Reused > 0
+                ? $"Stopped with {result.Reused} sentences keeping their earlier gloss and {result.Missing} with none. Only --again glosses the kept ones afresh, along with all the others: {reason}"
+                : $"Stopped with {result.Missing} sentences left, which glossing again will pick up: {reason}");
             (model as IDisposable)?.Dispose();
             return 1;
         }

@@ -36,6 +36,23 @@ public class ProgramTests
         Assert.Contains("'nobody' isn't a provider", output);
     }
 
+    //nothing listens on port 9, so no request gets through
+    [Fact]
+    public void Gloss_AgainWithNoServer_LeavesTheOutputAsItWas()
+    {
+        var folder = Directory.CreateTempSubdirectory().FullName;
+        var (english, clauses) = (Path.Combine(folder, "tale.txt"), Path.Combine(folder, "tale.clauses.txt"));
+        File.WriteAllText(english, "The widow slept.");
+        var glossed = $"# > The widow slept.\n{Clause}";
+        File.WriteAllText(clauses, glossed);
+
+        var (exitCode, output) = Run("gloss", english, "--again", "--provider", "openai", "--model", "none", "--base-url", "http://127.0.0.1:9/v1");
+
+        Assert.Equal(1, exitCode);
+        Assert.Contains("wasn't written", output);
+        Assert.Equal(glossed, File.ReadAllText(clauses));
+    }
+
     [Fact]
     public void Main_AnySeed_DescribesTheLanguageWithoutFailing()
     {
