@@ -53,6 +53,23 @@ public class ProgramTests
         Assert.Equal(glossed, File.ReadAllText(clauses));
     }
 
+    //run as a process of its own, since what's tested is the bytes it writes to a pipe
+    [Fact]
+    public void Main_Piped_WritesUtf8()
+    {
+        var start = new System.Diagnostics.ProcessStartInfo("dotnet", [typeof(GlossCommand).Assembly.Location, "11"])
+        {
+            RedirectStandardOutput = true,
+            StandardOutputEncoding = new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true),
+        };
+        using var process = System.Diagnostics.Process.Start(start)!;
+
+        var output = process.StandardOutput.ReadToEnd();
+
+        Assert.Contains("ˈ", output);
+        Assert.StartsWith("Seed: 11", output);
+    }
+
     [Fact]
     public void Main_AnySeed_DescribesTheLanguageWithoutFailing()
     {
