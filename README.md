@@ -15,12 +15,12 @@ This is a proof of concept: general-purpose language generation is possible, and
 
 The markup is the point. A gloss records what each piece of a word means, which makes generated text something a program can reason about. A game can translate it, teach it to the player piece by piece, or check a guess.
 
-### Where it's headed
+### The pipeline
 
-The intended use is a pipeline:
+It's meant to be used as a pipeline:
 
 1. English text from a game's script goes in.
-2. An NLP step lemmatizes and tags it (*saw* → *see*/VERB), producing the features a gloss needs.
+2. A language model glosses it (*the dog saw the cat* → `see.PST.PFV  subject:dog.DEF  object:cat.DEF  hearer:equal.close`), and the [clause format](docs/clause-format.md)'s parser checks each gloss.
 3. The generator realizes each sentence in a generated language, coining roots on demand for whatever words appear.
 4. Out come translated text and its interlinear glosses.
 
@@ -77,10 +77,10 @@ translates a file of clauses into seed 11's language, glossing each one. Each cl
 
 ```
 the hunter saw the wolves
-  see.PST.PFV  subject:hunter.DEF  object:wolf.PL.DEF
+  see.PST.PFV  subject:hunter.DEF  object:wolf.PL.DEF  hearer:equal.close
 ```
 
-The verb comes first, then its arguments as `role:noun`. Anything the generator can't express yet, like a question, is an error naming the line, never silently dropped. The [clause format](docs/clause-format.md) has the full syntax and describes the noun and verb files that tell a language what its nouns name, how its names are said, and which of its verbs are of feeling, pair a change with its causing, or are acts on one's own body. See [examples/scene.txt](examples/scene.txt) for a whole file.
+The verb comes first, then its arguments as `role:noun`, and `hearer:` says how whoever it's said to stands to the speaker, here a close equal. Anything the generator can't express yet, like a superlative, is an error naming the line, never silently dropped. The [clause format](docs/clause-format.md) has the full syntax and describes the noun and verb files that tell a language what its nouns name, how its names are said, and which of its verbs are of feeling, pair a change with its causing, or are acts on one's own body. See [examples/scene.txt](examples/scene.txt) for a whole file.
 
 ### Glossing English
 
@@ -92,7 +92,7 @@ dotnet run --project LanguageGenerator.Cli -- gloss examples/story.txt
 
 writes `examples/story.clauses.txt`, ready for `translate`. Any model will do: Claude by default (with `ANTHROPIC_API_KEY` or an `ant auth login` profile), or anything with an OpenAI-style endpoint, like OpenAI itself or a local model, with `--provider openai --model <name>` and, for a local server, `--base-url http://localhost:11434/v1`. Each provider is a small adapter behind `IChatModel`.
 
-Every gloss is checked by `ClauseFile`'s parser, and one that doesn't parse goes back to the model with the parser's error, a couple of times at most. A sentence the format can't say, like a question, comes back as a `# can't express yet (question): ...` comment, so the output doubles as a list of what grammar real text needs next. The prompt is built from the parser's own tables of roles and glosses, so it keeps up as the format grows.
+Every gloss is checked by `ClauseFile`'s parser, and one that doesn't parse goes back to the model with the parser's error, a couple of times at most. A sentence the format can't say, like a question inside another clause, comes back as a `# can't express yet (question inside another clause): ...` comment, so the output doubles as a list of what grammar real text needs next. The prompt is built from the parser's own tables of roles and glosses, so it keeps up as the format grows.
 
 Every line says who it's said to and how they stand to the speaker, which English never shows and many languages do, as French *tu* and *vous* are. Everyone a line speaks of has a standing too, which languages with honorifics honor, as Korean does. So before the sentences it asks once for the text's cast, who speaks to whom and how each hearer stands, and how each speaker regards whoever they speak of, and keeps it at the top of the clause file as `# cast:` lines, which every request is given with the whole text, so the same two get the same standing throughout. Deleting the cast has it judged again.
 
@@ -117,4 +117,4 @@ Some of what real languages do is out of scope, by design:
 
 ## What's next
 
-The [roadmap](docs/roadmap.md) lists what real text still needs, from questions and relative clauses to language families, and what's left for configuring generation, whose [spec format](docs/spec-format.md) and [design](docs/configuration.md) have documents of their own.
+The [roadmap](docs/roadmap.md) lists what real text still needs, from superlatives and measure phrases to language families, and what's left for configuring generation, whose [spec format](docs/spec-format.md) and [design](docs/configuration.md) have documents of their own.

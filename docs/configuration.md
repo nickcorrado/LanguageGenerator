@@ -70,6 +70,7 @@ An inventory is a list of IPA symbols, and its order is meaningful, as in Mark R
 - **The per-value test** fixes every value of every choice setting alone, and checks the language has it.
 - **Free languages** should come out the same after a change that only adds settings: build the command line, generate a few dozen seeds, and compare them with the output from before.
 - **Tests about languages with some feature** fix it with a spec rather than filtering the shared sample of 300 for it, since a filter can come up empty whenever a change shifts the draws. Tests that something holds in every language, or of how often something happens, stay on the free sample, since a spec skews the odds by design. `GeneratedLanguages.With` gives a language with some settings fixed.
+- **Tests of a share** check a sampler, something no table sets, like how often roots collide, or that fixing a setting shifts the odds of the rest, and take their bounds from `Binomial` at a stated false-failure rate. None checks only that a stage follows the table it draws from, which would restate the table.
 
 ## What it leaves out
 

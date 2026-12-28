@@ -9,7 +9,7 @@
 
     # a comment
     the dog didn't see the cat
-      see.PST.PFV.NEG  subject:dog  object:cat
+      see.PST.PFV.NEG  subject:dog.DEF  object:cat.DEF  hearer:equal.close
 
   docs/clause-format.md describes the format. A gloss line is read in two steps: ClauseSyntax reads
   what's nested in what, words, groups in parentheses and clauses in brackets, each with the role
