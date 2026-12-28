@@ -15,7 +15,8 @@ namespace LanguageGenerator.Glossing;
 
   Each sentence's clauses follow a "# > " comment quoting it, which is how a later run finds them.
   If a request fails partway, what was glossed before it is still returned, and the rest is left
-  out, so the next run picks up where this one stopped.
+  out, so the next run picks up where this one stopped. Glossing a text afresh, a sentence it didn't
+  get to keeps its earlier gloss instead, so a failure never loses one.
 
   Every request has the whole text, and the cast, who speaks to whom and how they stand, and how
   each speaker regards whoever they speak of, judged once from it and kept at the top of the file
@@ -29,20 +30,26 @@ public sealed partial class Glosser(IChatModel model, int batchSize = 20, int re
     public const string CastMarker = "# cast: ";
     private const string CastHeading = "# The cast, judged once from the whole text, which every sentence's hearer: and standing: follow. Delete these lines to have it judged again.";
 
-    //Missing counts the sentences left out because a request failed with Error
-    public record Result(string Text, TokenUsage Usage, int Sentences, int Reused, int Unexpressible, int Failed, int Missing, Exception? Error);
+    /*
+      Reused counts the sentences that keep an earlier gloss, and Missing the ones left out because a
+      request failed with Error. Advanced is whether Text has anything new, a gloss or a cast: if a
+      request failed before there was any, the earlier output is still the one to keep
+     */
+    public record Result(string Text, TokenUsage Usage, int Sentences, int Reused, int Unexpressible, int Failed, int Missing, bool Advanced, Exception? Error);
 
-    public async Task<Result> Gloss(string english, string? previousOutput = null, Action<string>? progress = null, CancellationToken cancellationToken = default)
+    //again glosses every sentence and judges the cast afresh, where the earlier output's are otherwise kept
+    public async Task<Result> Gloss(string english, string? previousOutput, bool again, Action<string>? progress = null, CancellationToken cancellationToken = default)
     {
         var sentences = Sentences(english);
-        var reused = previousOutput is null ? [] : Blocks(previousOutput);
-        IReadOnlyList<string> cast = previousOutput is null ? [] : Cast(previousOutput);
+        var earlier = previousOutput is null ? [] : Blocks(previousOutput);
+        IReadOnlyList<string> earlierCast = previousOutput is null ? [] : Cast(previousOutput);
+        var cast = again ? [] : earlierCast;
         var glossed = new Dictionary<string, string>();
         var usage = TokenUsage.None;
 
         //each distinct sentence still to gloss, in order
         var pending = sentences.Select((s, i) => (Rendering: s, Index: i))
-            .Where(p => !reused.ContainsKey(p.Rendering))
+            .Where(p => again || !earlier.ContainsKey(p.Rendering))
             .DistinctBy(p => p.Rendering)
             .ToList();
 
@@ -67,15 +74,21 @@ public sealed partial class Glosser(IChatModel model, int batchSize = 20, int re
             interrupted = e;
         }
 
-        var blocks = sentences.Where(s => reused.ContainsKey(s) || glossed.ContainsKey(s))
-            .Select(s => (Rendering: s, Block: reused.TryGetValue(s, out var r) ? r : glossed[s])).ToList();
+        //with nothing glossed by a new cast, the earlier glosses keep the one they followed
+        if (interrupted is not null && glossed.Count == 0 && earlierCast.Count > 0)
+        {
+            cast = earlierCast;
+        }
+        var blocks = sentences.Where(s => glossed.ContainsKey(s) || earlier.ContainsKey(s))
+            .Select(s => (Rendering: s, Block: glossed.TryGetValue(s, out var g) ? g : earlier[s])).ToList();
         var castLines = cast.Count == 0 ? "" : string.Join("\n", [CastHeading, .. cast.Select(c => CastMarker + c)]) + "\n\n";
         var text = castLines + string.Join("\n\n", blocks.Select(b => $"{SentenceMarker}{b.Rendering}\n{b.Block}")) + "\n";
         return new Result(text, usage, sentences.Count,
-            Reused: sentences.Count(reused.ContainsKey),
+            Reused: sentences.Count(s => !glossed.ContainsKey(s) && earlier.ContainsKey(s)),
             Unexpressible: blocks.Count(b => b.Block.StartsWith(GlossPrompt.CantExpress)),
             Failed: blocks.Count(b => b.Block.StartsWith(CouldNotGloss)),
             Missing: sentences.Count - blocks.Count,
+            Advanced: glossed.Count > 0 || !cast.SequenceEqual(earlierCast),
             interrupted);
     }
 

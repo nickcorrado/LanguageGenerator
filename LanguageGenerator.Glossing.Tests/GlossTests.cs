@@ -272,7 +272,7 @@ public partial class GlossTests
     {
         var model = new FakeModel((s, _) => Good(s));
 
-        var result = await new Glosser(model, batchSize: 2).Gloss(Text);
+        var result = await new Glosser(model, batchSize: 2).Gloss(Text, null, again: false);
 
         Assert.Equal(3, model.Requests.Count);
         Assert.Equal(5, ClauseFile.Parse(result.Text).Count);
@@ -287,7 +287,7 @@ public partial class GlossTests
     {
         var model = new FakeModel((s, request) => s.Contains("cat") && request == 1 ? $"{s}\n  sleep.PAST  subject:cat" : Good(s));
 
-        var result = await new Glosser(model).Gloss(Text);
+        var result = await new Glosser(model).Gloss(Text, null, again: false);
 
         Assert.Equal(2, model.Requests.Count);
         Assert.Contains("Did you mean PST", model.Requests[1]);
@@ -302,7 +302,7 @@ public partial class GlossTests
     {
         var model = new FakeModel((s, _) => s.Contains("cat") ? $"{s}\n  sleep.PAST  subject:cat" : Good(s));
 
-        var result = await new Glosser(model, retries: 2).Gloss(Text);
+        var result = await new Glosser(model, retries: 2).Gloss(Text, null, again: false);
 
         Assert.Equal(3, model.Requests.Count);
         Assert.Equal(1, result.Failed);
@@ -315,7 +315,7 @@ public partial class GlossTests
     {
         var model = new FakeModel((s, request) => s.Contains("bird") && request == 1 ? "" : Good(s));
 
-        var result = await new Glosser(model).Gloss(Text);
+        var result = await new Glosser(model).Gloss(Text, null, again: false);
 
         Assert.Equal(2, model.Requests.Count);
         Assert.Contains("no gloss", model.Requests[1]);
@@ -327,7 +327,7 @@ public partial class GlossTests
     {
         var model = new FakeModel((s, _) => s.EndsWith('?') ? $"{GlossPrompt.CantExpress} (question): {s}" : Good(s));
 
-        var result = await new Glosser(model).Gloss("The dog slept. Where did it sleep?");
+        var result = await new Glosser(model).Gloss("The dog slept. Where did it sleep?", null, again: false);
 
         Assert.Single(model.Requests);
         Assert.Equal(1, result.Unexpressible);
@@ -341,7 +341,7 @@ public partial class GlossTests
         var previous = $"# header\n\n{Glosser.SentenceMarker}The dog slept.\n{edited}\n\n{Glosser.SentenceMarker}The cat slept.\n{Glosser.CouldNotGloss} (whatever)\n";
         var model = new FakeModel((s, _) => Good(s));
 
-        var result = await new Glosser(model).Gloss("The dog slept. The cat slept. The bird slept.", previous);
+        var result = await new Glosser(model).Gloss("The dog slept. The cat slept. The bird slept.", previous, again: false);
 
         var asked = Assert.Single(model.Requests).Split("Gloss these:")[1];
         Assert.DoesNotContain("dog", asked);
@@ -356,7 +356,7 @@ public partial class GlossTests
     {
         var model = new FakeModel((s, _) => Good(s));
 
-        await new Glosser(model, batchSize: 2).Gloss(Text);
+        await new Glosser(model, batchSize: 2).Gloss(Text, null, again: false);
 
         Assert.Equal(3, model.Systems.Count);
         Assert.All(model.Systems, s =>
@@ -372,7 +372,7 @@ public partial class GlossTests
     {
         var model = new FakeModel((s, _) => Good(s));
 
-        var result = await new Glosser(model, batchSize: 1).Gloss(Text);
+        var result = await new Glosser(model, batchSize: 1).Gloss(Text, null, again: false);
 
         Assert.Single(model.CastRequests);
         Assert.Equal([Cast], Glosser.Cast(result.Text));
@@ -383,13 +383,13 @@ public partial class GlossTests
     [Fact]
     public async Task Gloss_AgainWithACast_KeepsItAndWithoutOne_JudgesItAgain()
     {
-        var first = await new Glosser(new FakeModel((s, _) => Good(s))).Gloss(Text);
+        var first = await new Glosser(new FakeModel((s, _) => Good(s))).Gloss(Text, null, again: false);
         var edited = first.Text.Replace(Cast, "the narrator to the reader: below.close, told to a child");
         var keeping = new FakeModel((s, _) => Good(s));
         var judging = new FakeModel((s, _) => Good(s));
 
-        var kept = await new Glosser(keeping).Gloss(Text, edited);
-        await new Glosser(judging).Gloss(Text, string.Join("\n", edited.Split('\n').Where(l => !l.StartsWith("# "))));
+        var kept = await new Glosser(keeping).Gloss(Text, edited, again: false);
+        await new Glosser(judging).Gloss(Text, string.Join("\n", edited.Split('\n').Where(l => !l.StartsWith("# "))), again: false);
 
         Assert.Empty(keeping.CastRequests);
         Assert.Equal(["the narrator to the reader: below.close, told to a child"], Glosser.Cast(kept.Text));
@@ -423,17 +423,76 @@ public partial class GlossTests
     {
         var failing = new FakeModel((s, _) => Good(s), failOn: 2);
 
-        var partial = await new Glosser(failing, batchSize: 2).Gloss(Text);
+        var partial = await new Glosser(failing, batchSize: 2).Gloss(Text, null, again: false);
 
         Assert.IsType<ChatModelException>(partial.Error);
         Assert.Equal(3, partial.Missing);
         Assert.Equal(2, ClauseFile.Parse(partial.Text).Count);
 
         var model = new FakeModel((s, _) => Good(s));
-        var result = await new Glosser(model, batchSize: 10).Gloss(Text, partial.Text);
+        var result = await new Glosser(model, batchSize: 10).Gloss(Text, partial.Text, again: false);
         Assert.Single(model.Requests);
         Assert.Equal(2, result.Reused);
         Assert.Equal(5, ClauseFile.Parse(result.Text).Count);
+    }
+
+    //an earlier output of Text, its glosses and its cast told apart from the ones the fakes give
+    private const string EarlierCast = "the narrator to the reader: below.close, told to a child";
+
+    private static async Task<string> Earlier()
+    {
+        var first = await new Glosser(new FakeModel((s, _) => Good(s).Replace("sleep.PST", "sleep.FUT"))).Gloss(Text, null, again: false);
+        return first.Text.Replace(Cast, EarlierCast);
+    }
+
+    [Fact]
+    public async Task Gloss_Again_GlossesEverythingAfresh()
+    {
+        var model = new FakeModel((s, _) => Good(s));
+
+        var result = await new Glosser(model).Gloss(Text, await Earlier(), again: true);
+
+        Assert.DoesNotContain("sleep.FUT", result.Text);
+        Assert.Equal([Cast], Glosser.Cast(result.Text));
+        Assert.Equal(0, result.Reused);
+    }
+
+    [Fact]
+    public async Task Gloss_AgainFailingPartway_KeepsTheEarlierGlossesOfTheRest()
+    {
+        var failing = new FakeModel((s, _) => Good(s), failOn: 2);
+
+        var result = await new Glosser(failing, batchSize: 2).Gloss(Text, await Earlier(), again: true);
+
+        Assert.IsType<ChatModelException>(result.Error);
+        Assert.True(result.Advanced);
+        Assert.Equal((3, 0), (result.Reused, result.Missing));
+        Assert.Equal(2, result.Text.Split("sleep.PST").Length - 1);
+        Assert.Equal(3, result.Text.Split("sleep.FUT").Length - 1);
+    }
+
+    //the cast was judged afresh before the failure, but the glosses that are kept followed the earlier one
+    [Fact]
+    public async Task Gloss_AgainFailingBeforeAnyGloss_ChangesNothing()
+    {
+        var failing = new FakeModel((s, _) => Good(s), failOn: 1);
+        var earlier = await Earlier();
+
+        var result = await new Glosser(failing).Gloss(Text, earlier, again: true);
+
+        Assert.False(result.Advanced);
+        Assert.Equal(earlier, result.Text);
+        Assert.Equal([EarlierCast], Glosser.Cast(result.Text));
+    }
+
+    //with no cast before, the one just judged is worth keeping
+    [Fact]
+    public async Task Gloss_FailingAfterTheFirstCast_KeepsTheCast()
+    {
+        var result = await new Glosser(new FakeModel((s, _) => Good(s), failOn: 1)).Gloss(Text, null, again: false);
+
+        Assert.True(result.Advanced);
+        Assert.Equal([Cast], Glosser.Cast(result.Text));
     }
 
     [Theory]
@@ -464,7 +523,7 @@ public partial class GlossTests
         var fixedReply = "[1] The cat slept.\n" + Good("The cat slept.") + "\n[2] The bird slept.\n" + Good("The bird slept.");
         var model = new ScriptedModel(shifted, fixedReply);
 
-        var result = await new Glosser(model).Gloss("The dog slept. The cat slept. The bird slept.");
+        var result = await new Glosser(model).Gloss("The dog slept. The cat slept. The bird slept.", null, again: false);
 
         Assert.Equal(2, model.Requests.Count);
         Assert.Contains("repeated \"The dog slept.\", not its own sentence", model.Requests[1]);
@@ -478,7 +537,7 @@ public partial class GlossTests
     {
         var model = new ScriptedModel("[1]\n" + Good("The dog slept."), "[1] The dog slept.\n" + Good("The dog slept."));
 
-        var result = await new Glosser(model).Gloss("The dog slept.");
+        var result = await new Glosser(model).Gloss("The dog slept.", null, again: false);
 
         Assert.Equal(2, model.Requests.Count);
         Assert.Contains("didn't repeat its sentence", model.Requests[1]);
@@ -490,7 +549,7 @@ public partial class GlossTests
     {
         var model = new ScriptedModel("[1] you're late, she says\n" + Good("The dog slept."));
 
-        await new Glosser(model).Gloss("\"You're late,\" she says.");
+        await new Glosser(model).Gloss("\"You're late,\" she says.", null, again: false);
 
         Assert.Single(model.Requests);
     }

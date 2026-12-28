@@ -10,6 +10,8 @@ using LanguageGenerator.Cli;
   --spec with a JSON file fixing some of the language's settings (see SpecFile), and --phonetic, which
   adds how each sentence is said beneath it
  */
+//IPA is outside Windows' usual code pages, which would write each of its letters as '?'
+Console.OutputEncoding = System.Text.Encoding.UTF8;
 if (args is ["gloss", .. var glossArguments])
 {
     return await GlossCommand.Run(glossArguments);

@@ -115,7 +115,8 @@ public class ExperiencerTests
         {
             var (language, verb) = x;
             var sentence = Say(language, $"{verb}  subject:1SG  object:fish.DEF");
-            var me = sentence.Words.Single(w => w.Gloss.GlossParts().Contains("1SG") && w.Word.Root?.Meaning != verb);
+            //'I' is just 1 where pronouns don't tell number
+            var me = sentence.Words.Single(w => w.Gloss.GlossParts().Any(p => p is "1" or "1SG") && w.Word.Root?.Meaning != verb);
             var fish = sentence.Words.Single(w => w.Word.Root?.Meaning == "fish");
             switch (language.RoleMarkers[Role.Recipient])
             {

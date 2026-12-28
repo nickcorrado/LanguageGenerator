@@ -63,3 +63,25 @@ Annika Tjuka, Robert Forkel, Christoph Rzymski and Johann-Mattis List (2026), *C
 Each concept's ID and gloss, and the ontological category its part of speech is taken from, are from version 3.4.0 of Concepticon, the version CLICS⁴ maps its concepts to.
 
 Johann Mattis List, Annika Tjuka, Frederic Blum, Alžběta Kučerová, Carlos Barrientos Ugarte, Christoph Rzymski, Simon Greenhill and Robert Forkel (eds.) (2025), *Concepticon v3.4.0: A Resource for the Linking of Concept Lists*, Leipzig: Max Planck Institute for Evolutionary Anthropology, https://concepticon.clld.org.
+
+## The odds and counts in the code
+
+No table of these is bundled, but many of the odds a language is drawn with, and the counts quoted beside them in the code and the docs, come from three databases, each licensed under the [Creative Commons Attribution 4.0 International License](https://creativecommons.org/licenses/by/4.0/). The counts are adapted to the features and sounds generated here: some are merged, rounded or leave out what isn't generated.
+
+### WALS
+
+How many languages have each value of a grammatical or phonological feature, and of two features together. Each place that uses a count names its chapter, as WALS 81A.
+
+Matthew S. Dryer and Martin Haspelmath (eds.) (2013), *The World Atlas of Language Structures Online*, Leipzig: Max Planck Institute for Evolutionary Anthropology, https://wals.info.
+
+### PHOIBLE
+
+What share of phoneme inventories have each sound.
+
+Steven Moran and Daniel McCloy (eds.) (2019), *PHOIBLE 2.0*, Jena: Max Planck Institute for the Science of Human History, https://doi.org/10.5281/zenodo.2626687, https://phoible.org.
+
+### NorthEuraLex
+
+How unevenly words use their language's sounds, fitted from its word lists.
+
+Johannes Dellert, Thora Daneyko, Alla Münch et al. (2020), "NorthEuraLex: A Wide-Coverage Lexical Database of Northern Eurasia," *Language Resources and Evaluation* 54, https://doi.org/10.1007/s10579-019-09480-6, http://www.northeuralex.org.
