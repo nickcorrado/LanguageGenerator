@@ -131,8 +131,7 @@ public record Phonology
                 ? [Nearest(diphthong.Start!), Nearest(diphthong.Offglide!)]
                 : [Nearest(sound)]);
         }
-        //a list equal to another with the same sounds, so the root is equal to the same word said again
-        return new Root(new ValueList<Phoneme>(form), meaning, accent, true, false);
+        return new Root([.. form], meaning, accent, true, false);
     }
 
     /// <summary>A name's root: borrowed, since a name is carried over rather than translated, and spelled with a capital.</summary>

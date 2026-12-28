@@ -141,7 +141,7 @@ public static class Stems
         {
             form[last] = vowel;
         }
-        morphemes[at] = root with { Form = form };
+        morphemes[at] = root with { Form = [.. form] };
         return new Stem([.. morphemes]);
     }
 
@@ -151,7 +151,7 @@ public static class Stems
      */
     private static Morpheme WithSounds(Morpheme morpheme, IReadOnlyList<Phoneme> sounds, Side side)
     {
-        IReadOnlyList<Phoneme> With(IReadOnlyList<Phoneme> form) => side == Side.Before ? [.. sounds, .. form] : [.. form, .. sounds];
+        ValueList<Phoneme> With(IReadOnlyList<Phoneme> form) => side == Side.Before ? [.. sounds, .. form] : [.. form, .. sounds];
         var vowels = side == Side.Before ? sounds.Count(s => s is Vowel) : 0;
         Root Rooted(Root root) => root with { Form = With(root.Form), Accent = root.Accent + vowels };
         return morpheme switch

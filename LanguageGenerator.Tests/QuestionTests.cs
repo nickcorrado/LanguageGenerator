@@ -126,6 +126,21 @@ public class QuestionTests
         });
     }
 
+    //'everything' is 'what' with a marker in some languages, and isn't what a question with both asks
+    [Fact]
+    public void Realize_QuestionSayingEverythingToo_FrontsOnlyTheQuestionWord()
+    {
+        var languages = GeneratedLanguages.Sample.Where(l => l.Questions.FrontsQuestionWords && l.Indefinites.SourceOf(Ontology.Thing) is IndefiniteSource.Interrogative).ToList();
+        Assert.NotEmpty(languages);
+        Assert.All(languages, l =>
+        {
+            NounPhrase everything = new(new IndefinitePronoun(Series.Every, Ontology.Thing), null, new Unregarded());
+            var alone = Realized(l, Asked(DogEatsFish.WithEvent(e => e with { Subject = new QuestionWord(InterrogativeWord.What) }), null)).Words[0].Gloss;
+            var both = Realized(l, Asked(DogEatsFish.WithEvent(e => e with { Subject = new QuestionWord(InterrogativeWord.What), Obliques = [new Oblique(Role.Instrument, everything, Configuration.At)] }), null)).Words[0].Gloss;
+            Assert.Equal(alone, both);
+        });
+    }
+
     [Theory]
     [InlineData(QuestionAdverb.Why)]
     [InlineData(QuestionAdverb.How)]

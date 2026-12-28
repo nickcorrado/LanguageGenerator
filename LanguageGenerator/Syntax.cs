@@ -135,8 +135,8 @@ public static class Syntax
     {
         Declarative stated => Words(speech, stated.Propositional, []),
         Interrogative asked => Words(speech, asked),
-        Directive told => JoinedUnder(told.StateOfAffairs) is var (aspects, joined)
-            ? Joined(speech, joined, aspects, null)
+        Directive told => JoinsEvents(told.StateOfAffairs)
+            ? Joined(speech, told.StateOfAffairs, null)
             : Words(speech, Recast(speech, Collected(told.StateOfAffairs, null)), new Balanced([], false)),
     };
 
@@ -294,10 +294,11 @@ public static class Syntax
         _ => throw new ArgumentException("Only a recurrence or a relative tense is over joined states of affairs and said on each.", nameof(layer)),
     };
 
-    //the states of affairs joined, each with the conjunction before it, none for the first
+    //the states of affairs joined, each with the conjunction before it, none for the first, and with
+    //the recurrences and relative tenses over any it's joined with
     private static IEnumerable<(StateOfAffairs Conjunct, Conjunction? Before)> Conjuncts(StateOfAffairs layers, Conjunction? before) =>
-        layers.Value is Coordinated<StateOfAffairs> joined
-            ? [.. Conjuncts(joined.First, before), .. Conjuncts(joined.Second, joined.Conjunction)]
+        JoinedUnder(layers) is var (over, joined)
+            ? new[] { (joined.First, before), (joined.Second, joined.Conjunction) }.SelectMany(c => Conjuncts(over.Reverse().Aggregate(c.Item1, Over), c.Item2))
             : [(layers, before)];
 
     /*
@@ -306,14 +307,13 @@ public static class Syntax
       its perfect on both, and the language's word for the conjunction between, as clauses are
       joined. A subject the one before it has isn't said again, as in 'she turns and walks away'
      */
-    private static ClauseWords Joined(Speech speech, Coordinated<StateOfAffairs> joined, IReadOnlyList<StateOfAffairs> over, Tense? tense)
+    private static ClauseWords Joined(Speech speech, StateOfAffairs joined, Tense? tense)
     {
         List<Word> words = [];
         Argument? previous = null;
         foreach (var (conjunct, before) in Conjuncts(joined, null))
         {
-            var layered = Enumerable.Reverse(over).Aggregate(conjunct, Over);
-            var spine = Collected(layered, tense);
+            var spine = Collected(conjunct, tense);
             //the subject as the clause is said, as 'at you is a purse' has none to share
             var subject = Recast(speech, spine).Event.Subject;
             var drop = previous is { } said && said.Equals(subject);
@@ -354,7 +354,7 @@ public static class Syntax
         var marking = speech.Language.Subordination.Markers[subordinated.Clause.Subordinator];
         var main = SubjectOf(subordinated.Main);
         var dependent = Stated(subordinated.Clause);
-        var shares = SubjectOf(dependent).Value is Shared;
+        var shares = SharesSubject(dependent);
         var shared = shares || SubjectOf(dependent).Equals(main);
         var deranked = marking.Balance.Deranks(shared) ? AsDeranked(speech, shares ? WithSubject(dependent, main) : dependent, shared, marking.Balance.MarkedAs) : null;
         var clause = deranked ?? Words(speech.Within, shares ? WithSubject(dependent, Pronominal(speech, main)) : dependent);
@@ -393,39 +393,39 @@ public static class Syntax
     /*
       a noun phrase whose adjective is compared with a standard, in a language that compares by
       exceeding or with two clauses, which are clause constructions: the phrase without the adjective,
-      with a relative clause in its place. Exceeding, the relative clause compares, as in 'arms that
+      and a relative clause to go in its place. Exceeding, the relative clause compares, as in 'arms that
       are strong, exceed yours'; with two clauses, it says the adjective plainly, and the clause
       denying it of the standard follows the phrase, as in 'arms that are strong, yours are not
       strong'. Both are at the present, since a noun phrase has no time of its own, which the clause
       it's in would say more truly. Null for any other phrase
      */
-    private static (NounPhrase Phrase, Sentence? Denial)? ComparedByClause(Speech speech, NounPhrase phrase)
+    private static (NounPhrase Plain, Propositional? Comparing, Sentence? Denial)? ComparedByClause(Speech speech, NounPhrase phrase)
     {
         bool ByClause(Adjective adjective) => Standards(adjective).Any(s => speech.Language.Comparison.Value is Comparison.Exceed || InTwoClauses(speech, s));
         if (phrase.Head.Value is not Noun noun || noun.Adjectives.ToList().FindIndex(ByClause) is var at && at < 0)
         {
             return null;
         }
-        if (phrase.Relative is not null || noun.Adjectives.Skip(at + 1).Any(a => a.Grade is { Value: Comparative { Standard: not null } }))
+        if (noun.Adjectives.Skip(at + 1).Any(a => a.Grade is { Value: Comparative { Standard: not null } }))
         {
-            throw new ArgumentException("A noun phrase that compares by a relative clause can't have another relative clause or comparison yet.", nameof(phrase));
+            throw new ArgumentException("A noun phrase that compares by a relative clause can't have another comparison yet.", nameof(phrase));
         }
         var compared = noun.Adjectives[at];
         var standard = Standards(compared).Single();
         var conjoined = InTwoClauses(speech, standard);
-        var relative = new Proposition(new Event(new Being(conjoined ? Uncompared(compared) : compared, new Plain()), new Gap(null), [], []), Tense.Present);
+        var comparing = new Proposition(new Event(new Being(conjoined ? Uncompared(compared) : compared, new Plain()), new Gap(null), [], []), Tense.Present);
         Sentence? denial = conjoined ? Denial(Uncompared(compared), standard) : (Sentence?)null;
-        return (new NounPhrase(noun with { Adjectives = [.. noun.Adjectives.Where((_, i) => i != at)] }, relative, phrase.Regard), denial);
+        return (phrase with { Head = noun with { Adjectives = [.. noun.Adjectives.Where((_, i) => i != at)] } }, comparing, denial);
     }
 
-    //a noun phrase with its relative clause, if it has one, before or after it all
-    private static IReadOnlyList<Word> Relativized(Speech speech, NounPhrase phrase, IReadOnlyList<Word> words)
+    //a noun phrase's words with a relative clause, if there is one, before or after them all
+    private static IReadOnlyList<Word> Relativized(Speech speech, NounPhrase phrase, Propositional? clause, IReadOnlyList<Word> words)
     {
-        if (phrase.Relative is not { } clause)
+        if (clause is not { } stated)
         {
             return words;
         }
-        var relative = RelativeClause(speech, (Clause)new Declarative(clause), phrase);
+        var relative = RelativeClause(speech, (Clause)new Declarative(stated), phrase);
         return speech.Language.Relativization.BeforeNoun ? [.. relative, .. words] : [.. words, .. relative];
     }
 
@@ -441,12 +441,13 @@ public static class Syntax
         //a relative clause is inside the line, so it takes no register
         speech = speech.Within;
         var relativization = speech.Language.Relativization;
-        var (role, oblique) = GapSlot(speech, clause);
-        Argument filler = relativization.StrategyFor(role) switch
+        var (role, oblique) = GapSlot(speech, Filled(clause, new Gap(head)));
+        //a relative pronoun goes first and leaves the gap where it would be
+        var (filler, pronoun) = relativization.StrategyFor(role) switch
         {
-            RelativeStrategy.Gap => new Gap(head),
-            RelativeStrategy.Resumptive => Pronominal(speech, head),
-            RelativeStrategy.Pronoun => new RelativeWord(RelativePronounFor(speech, head.Head, role), head),
+            RelativeStrategy.Gap => ((Argument)new Gap(head), (Argument?)null),
+            RelativeStrategy.Resumptive => (Pronominal(speech, head), null),
+            RelativeStrategy.Pronoun => (new Gap(head), new RelativeWord(RelativePronounFor(speech, head.Head, role), head)),
             var strategy => throw new ArgumentOutOfRangeException(nameof(clause), strategy, null),
         };
         var filled = Filled(clause, filler);
@@ -454,12 +455,9 @@ public static class Syntax
         var words = relativizer is Bound affix
             ? Subordinate(AsDeranked(speech, filled, dropSubject: false, markedAs: null) ?? Words(speech, filled), affix)
             : Words(speech, filled).Words;
-        if (filler.Value is RelativeWord word)
+        if (pronoun is { } said)
         {
-            var phrase = oblique is { } o ? Oblique(speech, o with { Argument = filler })
-                : role == Role.Agent ? Marked(speech, filler, role)
-                : Inflect(speech, filler, role);
-            words = TakePhrase(words, word.Word.Root, phrase) is var (taken, rest) ? [.. taken, .. rest] : words;
+            words = [.. Phrase(speech, new Filler(said, role, oblique is { } o ? o with { Argument = said } : null)), .. words];
         }
         return relativizer is not Particle particle ? words
             : relativization.BeforeNoun ? [.. words, Word.Marker(particle, Lean.Back)]
@@ -498,21 +496,11 @@ public static class Syntax
             : words[InterrogativeWord.What];
     }
 
-    //a phrase taken out of a clause's words, found by its root, and the words left, or null where
-    //the clause doesn't say it, for a question word or relative pronoun to go first
-    private static (IReadOnlyList<Word> Taken, List<Word> Left)? TakePhrase(IReadOnlyList<Word> words, Root root, IReadOnlyList<Word> phrase)
-    {
-        var rest = words.ToList();
-        var found = rest.FindIndex(w => w.Realizes(root));
-        if (found < 0)
-        {
-            return null;
-        }
-        var at = found - phrase.ToList().FindIndex(w => w.Realizes(root));
-        var taken = rest.GetRange(at, phrase.Count);
-        rest.RemoveRange(at, phrase.Count);
-        return (taken, rest);
-    }
+    //what fills a role as its clause says it, with the role's case and adposition
+    private static IReadOnlyList<Word> Phrase(Speech speech, Filler filler) =>
+        filler.Oblique is { } oblique ? Oblique(speech, oblique)
+        : filler.Role is Role.Agent or Role.Experiencer ? Marked(speech, filler.Argument, filler.Role)
+        : Inflect(speech, filler.Argument, filler.Role);
 
     //an object as its clause says it: in the object's place, or last in the clause, where it's a
     //quotation or a complement that keeps its verb and the language puts those last
@@ -557,7 +545,7 @@ public static class Syntax
         speech = speech.Within;
         var marking = speech.Language.Complementation.MarkingOf(complement.Kind);
         var dependent = Stated(complement);
-        var shares = SubjectOf(dependent).Value is Shared;
+        var shares = SharesSubject(dependent);
         Argument Main() => subject ?? throw new ArgumentException("A complement that shares its subject needs the main clause's.", nameof(subject));
         var shared = shares || subject is { } main && SubjectOf(dependent).Equals(main);
         var deranked = marking.Balance.Deranks(shared) ? AsDeranked(speech, shares ? WithSubject(dependent, Main()) : dependent, shared, marking.Balance.MarkedAs) : null;
@@ -589,23 +577,34 @@ public static class Syntax
      */
     private static Spine Fold(Speech speech, Spine spine)
     {
-        if (Embedded(spine) is not var (verb, embedded) || FoldedInto(speech, verb, embedded) is not { } folded)
+        if (Embedded(spine) is not var (verb, embedded) || FoldedInto(speech, verb, spine, embedded) is not { } folded)
         {
             return spine;
         }
         return Fold(speech, embedded with { Operators = [.. embedded.Operators, folded, .. spine.Operators] });
     }
 
-    //the operator a verb folds into what it takes where the language marks it on the verb, or null where it keeps its verb
-    private static Operator? FoldedInto(Speech speech, string verb, Spine embedded)
+    /*
+      the operator a verb folds into what it takes where the language marks it on the verb, or null
+      where it keeps its verb: with a comparison, which can't be said with a modal or a phase yet,
+      and where a phase, its own or one already folded into it, would go on be
+     */
+    private static Operator? FoldedInto(Speech speech, string verb, Spine spine, Spine embedded)
     {
+        var phase = Aspects.PhaseOf(verb);
+        if ((phase is not null || spine.HasPhase) && embedded.Event.Predicate.Value is not (Doing or Done))
+        {
+            return null;
+        }
+        if (embedded.Event.Predicate.Value is Being { Attribute.Value: Adjective { Grade.Value: Comparative } } || embedded.Event.Adverbs.Any(a => InTwoClauses(speech, a)))
+        {
+            return null;
+        }
         if (verb == "want")
         {
             return speech.Language.Complementation.DesiderativeMarking is null ? null : (Operator?)Volition.Desiderative;
         }
-        return Aspects.PhaseOf(verb) is { } phase && speech.Language.Aspects.MarkingOf(phase) is not null && embedded.Event.Predicate.Value is Doing or Done
-            ? (Operator?)phase
-            : null;
+        return phase is not null && speech.Language.Aspects.MarkingOf(phase) is not null ? (Operator?)phase : null;
     }
 
     /*
@@ -633,6 +632,10 @@ public static class Syntax
             },
         });
     }
+
+    //whether a clause says anything besides its copula, which stays where it would leave nothing said, as in
+    //'the king that is', whose relative clause leaves its subject out
+    private static bool SaysMore(IEnumerable<IReadOnlyList<Word>> constituents) => constituents.Any(c => c.Count > 0);
 
     //whether a clause's copula can be dropped: not with a modal or an aspect's marker, which go with
     //it, and only in the tense its verb is said in, as a perfect the language lacks is a past
@@ -723,24 +726,26 @@ public static class Syntax
         {
             spine = spine with { Event = spine.Event with { Predicate = doing with { Object = (Argument?)null } }, Derived = [marker] };
         }
-        var @event = spine.Event;
-        return spine with
-        {
-            Event = Reflected(speech, @event with
-            {
-                Predicate = @event.Predicate.Value is Causing causing
-                    ? causing with { Caused = causing.Caused with { Subject = ReflexiveFor(speech, causing.Caused.Subject, subject) } }
-                    : @event.Predicate,
-            }, subject),
-        };
+        return spine with { Event = Reflected(speech, spine.Event, subject) };
     }
 
-    //an event's own object and obliques with the reflexives and reciprocals among them said as words, bound to this
-    private static Event Reflected(Speech speech, Event @event, Argument bound) => @event with
+    //an event with its reflexives and reciprocals said as words, bound to this: a causing's causee, but
+    //not the rest of what it causes, which the causee binds
+    private static Event Reflected(Speech speech, Event @event, Argument bound)
     {
-        Predicate = @event.Predicate.Value is Doing { Object: { } @object } doing ? doing with { Object = ReflexiveFor(speech, @object, bound) } : @event.Predicate,
-        Obliques = [.. @event.Obliques.Select(o => o with { Argument = ReflexiveFor(speech, o.Argument, bound) })],
-    };
+        Argument Bind(Argument argument) => ReflexiveFor(speech, argument, bound);
+        Causing WithCausee(Causing causing) => causing with { Caused = causing.Caused with { Subject = Bind(causing.Caused.Subject) } };
+        return @event with
+        {
+            Predicate = @event.Predicate switch
+            {
+                Causing causing => WithCausee(causing),
+                Done { Active.Value: Causing causing } done => done with { Active = WithCausee(causing) },
+                Doing or Done or Being or Existing or Having => @event.Predicate.Refilled(Bind),
+            },
+            Obliques = [.. @event.Obliques.Select(o => o with { Argument = Bind(o.Argument) })],
+        };
+    }
 
     //the marker a verb takes in place of a reflexive or a reciprocal object, or null where it's said as a word
     private static VerbLayer? OnVerb(Speech speech, string verb, Argument @object)
@@ -968,7 +973,7 @@ public static class Syntax
             PredicativePossession.Have => spine with { Event = @event with { Predicate = new Doing(Language.HaveMeaning, had) } },
             PredicativePossession.At => AtOwner(Role.Location),
             PredicativePossession.To => AtOwner(Role.Recipient),
-            PredicativePossession.Genitive => owner.Value is not (Gap or RelativeWord or QuestionWord)
+            PredicativePossession.Genitive => owner.Value is not (Gap or QuestionWord)
                 && had.Value is NounPhrase { Head.Value: Noun { Possessor: null } noun } phrase
                     ? Existing(phrase with { Head = noun with { Possessor = owner } }, null)
                     : AtOwner(Role.Location),
@@ -1021,11 +1026,15 @@ public static class Syntax
         _ => new Unregarded(),
     };
 
-    //a command is never under another clause, so it never shares one's subject
+    //whether a clause, or any of the events it joins, leaves its subject to the main clause
+    private static bool SharesSubject(Sentence statement) => statement.Value is Clause clause && clause.StateOfAffairs.Events.Any(e => e.Subject.Value is Shared);
+
+    //a clause with this as the subject it shares, which an event joined in it with a subject of its own
+    //doesn't. A command is never under another clause, so it never shares one's subject
     private static Sentence WithSubject(Sentence statement, Argument subject) => statement.Value switch
     {
         Clause { Value: Directive } => statement,
-        Clause c => Rebuilt(c, e => e with { Subject = subject }),
+        Clause c => Rebuilt(c, e => e.Subject.Value is Shared ? e with { Subject = subject } : e),
         _ => statement,
     };
 
@@ -1207,7 +1216,7 @@ public static class Syntax
         var concorded = Concord(speech, spine, subject, @object, [.. Given(agent), .. ObliqueArguments(@event.Obliques)]);
         var complex = Complex(speech, verb, concorded, rank);
         var (inPlace, last) = Object(speech, @object, experiencer?.Argument ?? subject);
-        var role = @object is null ? Role.IntransitiveSubject : Role.TransitiveSubject;
+        var role = @object is null || @event.Predicate.Value is Done ? Role.IntransitiveSubject : Role.TransitiveSubject;
         var (first, second) = experiencer is null
             ? (SubjectWords(speech, spine, rank, role), inPlace)
             : (rank.Value is Deranked { DropSubject: true } or Balanced { DropSubject: true } ? [] : Oblique(speech, experiencer),
@@ -1445,9 +1454,9 @@ public static class Syntax
                 throw new ArgumentException("Only an adjective can be compared.", nameof(being));
             }
             var locational = oblique.Role != Role.Similative;
-            var be = Drops(locational) ? null : Be(verb ?? predication.CopulaFor(locational), []);
-            return new(Flat(Order(speech.Language.WordOrder, subjectWords, be is null ? [] : Linearized(speech, be), null,
-                WhereObliquesGo(speech, [(locational ? Closeness.Place : Closeness.Complement, Oblique(speech, oblique)), .. modifiers]))), be?.Outermost.Root);
+            modifiers = [(locational ? Closeness.Place : Closeness.Complement, Oblique(speech, oblique)), .. modifiers];
+            var be = Drops(locational) && SaysMore([subjectWords, .. modifiers.Select(m => m.Words)]) ? null : Be(verb ?? predication.CopulaFor(locational), []);
+            return new(Flat(Order(speech.Language.WordOrder, subjectWords, be is null ? [] : Linearized(speech, be), null, WhereObliquesGo(speech, modifiers))), be?.Outermost.Root);
         }
 
         /*
@@ -1500,13 +1509,9 @@ public static class Syntax
         var location = existing.Location;
         Pronoun it = new ThirdPerson(Number.Singular, null, new Unregarded());
 
-        var politeness = language.Politeness;
-        var honored = Honored(speech, pivot);
-        var respectful = honored && politeness.Honoring.Words.Contains(LanguageGenerator.Existential.Meaning) ? language.WordCoiner.Verb(LanguageGenerator.Existential.Meaning, Respect.Honorific)
-            : !honored && politeness.Humbling.Words.Contains(LanguageGenerator.Existential.Meaning) && DefersBefore(speech, pivot) ? language.WordCoiner.Verb(LanguageGenerator.Existential.Meaning, Respect.Humble)
-            : null;
-        //an honorific or humble word says that something is as a word of its own does, with the pivot its subject
-        var pivotIsObject = respectful is null && existential.PivotIsObject;
+        var respectful = RespectfulExistential(speech, pivot);
+        var pivotRole = PivotRole(speech, pivot);
+        var pivotIsObject = pivotRole == Role.DirectObject;
         //what goes in the subject's place when what's said to be doesn't
         ExistentialSubject? standIn = existential.Verb.Pivot switch
         {
@@ -1536,12 +1541,7 @@ public static class Syntax
             ExistentialVerb.Have => language.WordCoiner.Verb(Language.HaveMeaning),
             ExistentialVerb.Own own => own.Word,
         };
-        var drops = !negated && respectful is null && existential.Verb.Value is ExistentialVerb.Locational && DropsCopula(speech, said, tense, locational: true);
-        IReadOnlyList<VerbLayer> honor = respectful is null && !pivotIsObject ? [.. HonorLayers(speech, pivot)] : [];
-        var agreesWith = !pivotIsObject && existential.Verb.Pivot.Agrees ? pivot : it;
-        var complex = drops ? null : Complex(speech, new Respectful(verb, honor), said with { Event = said.Event with { Subject = agreesWith } }, rank);
-
-        var pivotWords = pivotIsObject ? Inflect(speech, pivot, Role.DirectObject) : SubjectWords(speech, spine, rank, Role.IntransitiveSubject);
+        var pivotWords = pivotIsObject ? Inflect(speech, pivot, pivotRole) : SubjectWords(speech, spine, rank, pivotRole);
         var subjectWords = standIn switch
         {
             null => pivotWords,
@@ -1554,9 +1554,30 @@ public static class Syntax
         IReadOnlyList<(Closeness Rank, IReadOnlyList<Word> Words)> modifiers =
             [(Closeness.Reason, balanced.Adverbs), .. placed is { } there ? [(Closeness.Place, Oblique(speech, there))] : Array.Empty<(Closeness, IReadOnlyList<Word>)>(),
                 .. Adverbials(speech, @event.Adverbs, @event.Obliques)];
+
+        var drops = !negated && respectful is null && existential.Verb.Value is ExistentialVerb.Locational && DropsCopula(speech, said, tense, locational: true)
+            && SaysMore([subjectWords, .. standIn is null ? [] : new[] { pivotWords }, .. modifiers.Select(m => m.Words)]);
+        IReadOnlyList<VerbLayer> honor = respectful is null && !pivotIsObject ? [.. HonorLayers(speech, pivot)] : [];
+        var agreesWith = !pivotIsObject && existential.Verb.Pivot.Agrees ? pivot : it;
+        var complex = drops ? null : Complex(speech, new Respectful(verb, honor), said with { Event = said.Event with { Subject = agreesWith } }, rank);
         return new(Flat(Order(language.WordOrder, subjectWords, complex is null ? [] : Linearized(speech, complex),
             standIn is null ? null : pivotWords, WhereObliquesGo(speech, modifiers))), complex?.Outermost.Root);
     }
+
+    //the honorific or humble word that says something is, where it's said of what takes one, or null for the plain one
+    private static Lexeme? RespectfulExistential(Speech speech, Argument pivot)
+    {
+        var politeness = speech.Language.Politeness;
+        var honored = Honored(speech, pivot);
+        return honored && politeness.Honoring.Words.Contains(LanguageGenerator.Existential.Meaning) ? speech.Language.WordCoiner.Verb(LanguageGenerator.Existential.Meaning, Respect.Honorific)
+            : !honored && politeness.Humbling.Words.Contains(LanguageGenerator.Existential.Meaning) && DefersBefore(speech, pivot) ? speech.Language.WordCoiner.Verb(LanguageGenerator.Existential.Meaning, Respect.Humble)
+            : null;
+    }
+
+    //the role whose case what's said to be takes: the object of 'have', and otherwise the subject, as an
+    //honorific or humble word says it as a word of its own does
+    private static Role PivotRole(Speech speech, Argument pivot) =>
+        RespectfulExistential(speech, pivot) is null && speech.Language.Existential.PivotIsObject ? Role.DirectObject : Role.IntransitiveSubject;
 
     /*
       a standard of comparison goes right before the adjective in an OV language, as Japanese Taroo
@@ -1804,10 +1825,10 @@ public static class Syntax
     private static ClauseWords Words(Speech speech, Propositional propositional, IReadOnlyList<Word> adverbs)
     {
         var (proposition, epistemic, denied) = Judgment(propositional);
-        if (JoinedUnder(proposition.StateOfAffairs) is var (aspects, joined))
+        if (JoinsEvents(proposition.StateOfAffairs))
         {
             return epistemic is null && adverbs.Count == 0
-                ? Joined(speech, joined, aspects, proposition.Tense)
+                ? Joined(speech, proposition.StateOfAffairs, proposition.Tense)
                 : throw new ArgumentException("A judgment or a question over joined states of affairs can't be said yet.", nameof(propositional));
         }
         var spine = Collected(proposition.StateOfAffairs, proposition.Tense);
@@ -1865,26 +1886,20 @@ public static class Syntax
         var questions = speech.Language.Questions;
         var adverbial = question.Propositional.Proposition.StateOfAffairs.Event.Adverbs.Select(a => a.Value).OfType<QuestionAdverbial>().FirstOrDefault();
         var stated = Rebuilt(question.Propositional, e => e with { Adverbs = [.. e.Adverbs.Where(a => a.Value is not QuestionAdverbial)] });
-        var said = Words(speech, stated, []);
-        var finite = said.Finite;
         var asked = Asked(speech, stated.Proposition);
         if (asked is null && adverbial is null)
         {
-            return new(Polar(speech, said.Words, finite), finite);
+            var said = Words(speech, stated, []);
+            return new(Polar(speech, said.Words, said.Finite), said.Finite);
         }
         IReadOnlyList<Word> adverb = adverbial is { } which ? [new Word([questions.Adverbs[which.Word].Root])] : [];
         if (!questions.FrontsQuestionWords)
         {
             return Words(speech, stated, adverb);
         }
-        var words = said.Words.ToList();
-        List<Word> fronted = [.. adverb];
-        if (asked is var (root, phrase) && TakePhrase(words, root, phrase) is var (taken, rest))
-        {
-            fronted.AddRange(taken);
-            words = rest;
-        }
-        return new([.. fronted, .. questions.Polar.Value is PolarQuestionMarking.ByInversion ? Inverted(words, finite) : words], finite);
+        //a fronted phrase leaves a gap where it would be
+        var (words, finite) = Words(speech, Rebuilt(stated, e => e.Refilled(a => a.Value is QuestionWord ? new Gap(null) : a)), []);
+        return new([.. adverb, .. asked ?? [], .. questions.Polar.Value is PolarQuestionMarking.ByInversion ? Inverted(words, finite) : words], finite);
     }
 
     /*
@@ -1927,35 +1942,38 @@ public static class Syntax
         return [verb, .. words];
     }
 
-    //the question word a statement asks with, if it has one, and its whole phrase as the statement
-    //says it, with the role's case and adposition
-    private static (Root Root, IReadOnlyList<Word> Phrase)? Asked(Speech speech, Proposition proposition)
-    {
-        foreach (var (argument, role, oblique) in FillersOf(speech, Recast(speech, Collected(proposition.StateOfAffairs, proposition.Tense))))
-        {
-            if (argument.Value is QuestionWord question)
-            {
-                var marked = oblique is not null || role == Role.Agent;
-                return (speech.Language.Questions.Words[question.Word].Root, marked ? Marked(speech, argument, role) : Inflect(speech, argument, role));
-            }
-        }
-        return null;
-    }
+    //the phrase a statement asks with, if it has one: its question word, with the role's case and adposition
+    private static IReadOnlyList<Word>? Asked(Speech speech, Proposition proposition) =>
+        FillersOf(speech, proposition).FirstOrDefault(f => f.Argument.Value is QuestionWord) is { } filler ? Phrase(speech, filler) : null;
 
     //what fills each of a clause's roles, as the language says it once it's recast
     private static IEnumerable<Filler> Roles(Speech speech, Sentence statement) => statement.Value switch
     {
-        Clause { Value: Declarative stated } => FillersOf(speech, Recast(speech, Collected(stated.Propositional.Proposition.StateOfAffairs, stated.Propositional.Proposition.Tense))),
+        Clause { Value: Declarative stated } => FillersOf(speech, stated.Propositional.Proposition),
         _ => [],
     };
 
-    //what fills each of a recast clause's roles, and where it says a causing with 'make', those of what's caused too, which 'make' takes as a clause
+    private static IEnumerable<Filler> FillersOf(Speech speech, Proposition proposition) =>
+        FillersOf(speech, Recast(speech, Fold(speech, Collected(proposition.StateOfAffairs, proposition.Tense))));
+
+    /*
+      what fills each of a recast clause's roles, and where it says a causing with 'make', those of
+      what's caused too, which 'make' takes as a clause. What's said to be is in the role its
+      existential puts it in, and an owner that's still a subject is a topic, as Topical says one
+     */
     private static IEnumerable<Filler> FillersOf(Speech speech, Spine spine)
     {
         var made = spine.Event.Predicate.Value is Done { Active.Value: Doing passive } ? passive : spine.Event.Predicate.Value as Doing;
         return spine.Caused && made is { Object: { Value: Complement { Value: Wanted wanted } } }
             ? [.. spine.Event.Fillers, .. FillersOf(speech, Recast(speech, Collected(wanted.StateOfAffairs, spine.Tense ?? Tense.Present)))]
-            : spine.Event.Fillers;
+            : spine.Event.Predicate.Value switch
+            {
+                Existing => Existentially(spine.Event.Subject),
+                Having having => Existentially(having.Possessed),
+                _ => spine.Event.Fillers,
+            };
+        IEnumerable<Filler> Existentially(Argument pivot) => spine.Event.Fillers.Select(f =>
+            f.Oblique is not null ? f : f with { Role = f.Argument.Equals(pivot) ? PivotRole(speech, pivot) : Role.IntransitiveSubject });
     }
 
     /*
@@ -2435,12 +2453,8 @@ public static class Syntax
         var pronouns = speech.Language.Pronouns.Paradigm;
         return argument switch
         {
-            NounPhrase compares when ComparedByClause(speech, compares) is var (relative, denial) =>
-                [.. Inflect(speech, relative, @case, localization), .. denial is { } denied ? Words(speech, denied).Words : []],
             NounPhrase phrase => Phrase(speech, phrase, null, @case, localization),
             //a portion of a noun phrase goes with its noun's quantifiers, and of anything else beside it
-            Argument.Partitive { Whole.Value: NounPhrase { Head.Value: Noun } compares } partitive when ComparedByClause(speech, compares) is var (relative, denial) =>
-                [.. Phrase(speech, relative, partitive.Portion, @case, localization), .. denial is { } denied ? Words(speech, denied).Words : []],
             Argument.Partitive { Whole.Value: NounPhrase { Head.Value: Noun } phrase } partitive => Phrase(speech, phrase, partitive.Portion, @case, localization),
             Argument.Partitive partitive => speech.Language.Indefinites.QuantifiersBeforeNoun
                 ? [.. PortionWords(speech, partitive.Portion), .. Inflect(speech, partitive.Whole.Argument, @case, localization)]
@@ -2462,18 +2476,30 @@ public static class Syntax
         };
     }
 
-    //a noun phrase's words, with a partitive's portion if it's the whole of one
+    /*
+      a noun phrase's words, with a partitive's portion if it's the whole of one. A relative clause
+      that says its comparison goes inside its own, as the adjective it stands for would, as in 'arms
+      that are strong, exceed yours, that I saw'
+     */
     private static IReadOnlyList<Word> Phrase(Speech speech, NounPhrase phrase, Portion? portion, Case @case, Localization localization)
     {
+        var (plain, comparing, denial) = ComparedByClause(speech, phrase) ?? (phrase, null, null);
+        var compared = Relativized(speech, plain, comparing, Headed(speech, plain, portion, @case, localization));
+        return [.. Relativized(speech, plain, plain.Relative, compared), .. denial is { } denied ? Words(speech, denied).Words : []];
+    }
+
+    //a noun phrase's words without its relative clause
+    private static IReadOnlyList<Word> Headed(Speech speech, NounPhrase phrase, Portion? portion, Case @case, Localization localization)
+    {
         var nouns = speech.Language.Paradigms.Nouns;
-        return Relativized(speech, phrase, phrase.Head switch
+        return phrase.Head switch
         {
             IndefinitePronoun pronoun => Indefinite(speech, pronoun, @case, localization),
             Noun noun => Possessed(speech, noun, Determined(speech, noun, Honorific(speech, phrase, LexemeOf(speech, noun),
                 Compounded(speech, noun, Modified(speech, noun, Features(nouns, [NumberOf(speech, noun), @case, localization]), portion))))),
             //a name is one particular person or place, so it's singular, and takes no article
             Name name when LexemeOf(speech, name) is var said => Honorific(speech, phrase, said, nouns.Inflect(said, nouns.ClassOf(said.Stem, speech.Language.GenderOf(name)), Features(nouns, [Number.Singular, @case, localization]))),
-        });
+        };
     }
 
     //a word inflected as a noun that has no gender of its own, as a demonstrative or a question word has none

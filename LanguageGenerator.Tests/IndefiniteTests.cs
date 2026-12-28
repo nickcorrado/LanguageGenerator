@@ -155,7 +155,7 @@ public class IndefiniteTests
             Assert.Equal(markers.Count > 0 ? Enum.GetValues<Series>().Length : 0, markers.Count);
             Assert.Equal(i.Type == IndefinitePronouns.Special ? 12 : 0, i.Own.Count());
             Assert.Equal(Enum.GetValues<Quantifier>(), i.Quantifiers.Keys.Order());
-            var forms = markers.Select(m => m.Marker.Form).Concat(i.Own.Concat(i.Quantifiers.Values).Select(l => l.Root.Form)).Select(f => string.Concat(f.Select(p => p.IpaSymbol))).ToList();
+            var forms = markers.Select(m => m.Marker.Form).Concat(i.Own.Concat(i.Quantifiers.Values).Select(l => (IReadOnlyList<Phoneme>)l.Root.Form)).Select(f => string.Concat(f.Select(p => p.IpaSymbol))).ToList();
             Assert.Equal(forms.Count, forms.Distinct().Count());
         });
     }

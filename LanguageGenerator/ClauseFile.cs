@@ -382,7 +382,7 @@ public static class ClauseFile
         {
             return ParseFragment(written, number);
         }
-        var statement = Ungapped(ParseClause(written, number, null, out var said), number);
+        var statement = Ungapped(ParseClause(written, number, null, told: false, out var said), number);
         return new Message(statement, ToHearer(said, number) ?? throw new ClauseFormatException(NeedsHearer, number));
     }
 
@@ -609,12 +609,13 @@ public static class ClauseFile
     //a clause that can't be said to anyone, as one inside another can't, with what to say where it is
     private static Sentence ParseClause(SyntaxClause written, int number, Argument? impliedSubject, string unaddressable)
     {
-        var statement = ParseClause(written, number, impliedSubject, out var said);
+        var statement = ParseClause(written, number, impliedSubject, told: false, out var said);
         return said is { Hearer: null, Addressee: null } ? statement : throw new ClauseFormatException(unaddressable, number);
     }
 
-    //a clause, and who it's said to, if it says. A subject that isn't said is the given one, if there is one
-    private static Sentence ParseClause(SyntaxClause written, int number, Argument? impliedSubject, out Spoken said)
+    //a clause, and who it's said to, if it says. A subject that isn't said is the given one, if there
+    //is one. One of a command's joined events is told, though only the conjunction has IMP
+    private static Sentence ParseClause(SyntaxClause written, int number, Argument? impliedSubject, bool told, out Spoken said)
     {
         if (written.Items is not [{ Role: null, Value.Value: SyntaxWord head }, ..])
         {
@@ -625,9 +626,9 @@ public static class ClauseFile
         var (verb, glosses) = ParseWord(head.Text, number);
         if (Conjunctions.TryGetValue(verb, out var conjunction))
         {
-            return ParseJoined(conjunction, verb, glosses, written, number, impliedSubject, out said);
+            return ParseJoined(conjunction, verb, glosses, written, number, impliedSubject, told, out said);
         }
-        var features = ParseVerbFeatures(verb, glosses, number);
+        var features = ParseVerbFeatures(verb, glosses, told, number);
         //why and how fill no role, so they're written on their own
         static bool IsAdverb(SyntaxItem item) => item is { Role: null, Value.Value: SyntaxWord { Text: var text } } && QuestionAdverbs.ContainsKey(text);
         var adverb = written.Items.Skip(1).Where(IsAdverb).ToList() switch
@@ -662,6 +663,10 @@ public static class ClauseFile
         if (features.Passive && features.Imperative)
         {
             throw new ClauseFormatException("A command can't be passive yet.", number);
+        }
+        if (features.Imperative && features.Operators.Count(o => o is Polarity) > 1)
+        {
+            throw new ClauseFormatException($"A command takes one {Polarity.Negative.Gloss} yet, not one over another, as in 'don't not go'.", number);
         }
         /*
           a standard: goes with the clause's one comparative, be's adjective: or a manner:. A comparison
@@ -700,7 +705,7 @@ public static class ClauseFile
         }
         var asked = CheckQuestion(features, roles, adverb, number);
 
-        var subject = features.Imperative ? ToDirectiveSubject(verb, features, roles, addressee, number) : ToSubject(roles, impliedSubject, number);
+        var subject = features.Imperative ? ToDirectiveSubject(verb, features, roles, impliedSubject, addressee, number) : ToSubject(roles, impliedSubject, number);
         var predicate = features.Causative is { } causation ? ToCausing(verb, copula, features, roles, causation, number) : ToPredicate(verb, copula, features, roles, number);
         IReadOnlyList<Adverbial> adverbs = roles.Adverbs;
         if (beCompared)
@@ -751,6 +756,11 @@ public static class ClauseFile
         return asked ? (Clause)new Interrogative(proposition) : new Declarative(proposition);
     }
 
+    //whether an event joined with others has the subject they share, or joins any that do
+    private static bool LeavesSubject(SyntaxClause @event) => @event.Items.All(i => i.Role != "subject")
+        && (@event.Items is not [{ Role: null, Value.Value: SyntaxWord verb }, ..] || !Conjunctions.ContainsKey(verb.Text.Split('.')[0])
+            || @event.Items.Any(i => i is { Role: null, Value.Value: SyntaxClause inner } && LeavesSubject(inner)));
+
     /*
       states of affairs joined under one tense and sentence type, as in 'she turns and walks away':
       the conjunction heads them, glossed with what they share, the tense, the mood and any aspect
@@ -760,7 +770,7 @@ public static class ClauseFile
       over them all can't be said yet, since saying it on each changes what it says, and but joins
       only clauses
      */
-    private static Sentence ParseJoined(Conjunction conjunction, string word, IReadOnlyList<Grammeme> glosses, SyntaxClause written, int number, Argument? impliedSubject, out Spoken said)
+    private static Sentence ParseJoined(Conjunction conjunction, string word, IReadOnlyList<Grammeme> glosses, SyntaxClause written, int number, Argument? impliedSubject, bool told, out Spoken said)
     {
         const string Example = "and.PST  subject:3SG.F  [turn]  [walk  goal:away]";
         //a verb after it is a clause joined to the one above, which the line can't follow when it's first
@@ -772,7 +782,7 @@ public static class ClauseFile
         {
             throw new ClauseFormatException("but joins only clauses, on a line of its own starting with but.", number);
         }
-        var features = ParseVerbFeatures(word, glosses, number);
+        var features = ParseVerbFeatures(word, glosses, told, number);
         if (features.Question || features.Modality is not null || features.Negated)
         {
             throw new ClauseFormatException("A negation, a modal or Q over joined events can't be said yet, since saying it on each changes what it says: "
@@ -813,6 +823,10 @@ public static class ClauseFile
         {
             throw new ClauseFormatException($"A conjunction heading a clause joins two events or more, each in brackets, as in {Example}.", number);
         }
+        if (written.Items.FirstOrDefault(i => i.Role == "subject") is { } unused && !events.Any(LeavesSubject))
+        {
+            throw new ClauseFormatException($"Every event joined has a subject of its own, so none has '{unused.Text}': leave it out, or leave out the subject of the events that share it.", number);
+        }
         var shared = features.Imperative ? Told(subject, addressee, number) : subject;
         StateOfAffairs? layers = null;
         foreach (var @event in events)
@@ -822,10 +836,17 @@ public static class ClauseFile
             {
                 throw new ClauseFormatException($"{whole.Gloss} is what joined events share, so it goes on the conjunction, as in and.{whole.Gloss}, not on one of them.", number);
             }
-            var clause = ParseClause(@event, number, shared, "Who's addressed goes on the conjunction, not on one of the events it joins.");
-            var joined = clause.Value is Clause { Value: Declarative { Propositional.Value: Proposition proposition } }
-                ? proposition.StateOfAffairs
-                : throw new ClauseFormatException("An event in brackets says something, and can't ask yet.", number);
+            var clause = ParseClause(@event, number, shared, features.Imperative, out var spoken);
+            if (spoken is not { Hearer: null, Addressee: null })
+            {
+                throw new ClauseFormatException("Who's addressed goes on the conjunction, not on one of the events it joins.", number);
+            }
+            var joined = clause.Value switch
+            {
+                Clause { Value: Declarative { Propositional.Value: Proposition proposition } } => proposition.StateOfAffairs,
+                Clause { Value: Directive directive } => directive.StateOfAffairs,
+                _ => throw new ClauseFormatException("An event in brackets says something, and can't ask yet.", number),
+            };
             layers = layers is { } before ? new Coordinated<StateOfAffairs>(conjunction, before, joined) : joined;
         }
         //a recurrence or relative tense on the conjunction is over them all, and a viewpoint goes on each
@@ -991,7 +1012,7 @@ public static class ClauseFile
         Negated => throw new ClauseFormatException($"{viewpoint.Gloss} goes before {Polarity.Negative.Gloss}, which denies what's seen, as sing.PFV.NEG is 'didn't sing it through'.", number),
     };
 
-    private static VerbFeatures ParseVerbFeatures(string verb, IReadOnlyList<Grammeme> glosses, int number)
+    private static VerbFeatures ParseVerbFeatures(string verb, IReadOnlyList<Grammeme> glosses, bool told, int number)
     {
         if (glosses.FirstOrDefault(g => g is not (Tense or Viewpoint or Recurrence or RelativeTense or Polarity or Modality or Directness) && g != Mood.Imperative && g != Mood.Interrogative && g != Voice.Passive && g != Voice.Causative) is { } unsupported)
         {
@@ -1024,7 +1045,7 @@ public static class ClauseFile
         return new VerbFeatures(
             glosses.OfType<Tense>().SingleOrDefault(),
             glosses.FirstOrDefault(IsAspect),
-            glosses.Contains(Mood.Imperative),
+            told || glosses.Contains(Mood.Imperative),
             glosses.Contains(Mood.Interrogative),
             glosses.Contains(Voice.Passive),
             glosses.Contains(Voice.Causative) ? (glosses.Contains(Directness.Indirect) ? Causation.Indirect : Causation.Direct) : null,
@@ -1297,13 +1318,13 @@ public static class ClauseFile
             or Itself or EachOther or ReflexivePronoun or Unspecified => false,
     };
 
-    private static Argument ToDirectiveSubject(string verb, VerbFeatures features, ClauseRoles roles, NounPhrase? addressee, int number)
+    private static Argument ToDirectiveSubject(string verb, VerbFeatures features, ClauseRoles roles, Argument? impliedSubject, NounPhrase? addressee, int number)
     {
         if (features.Tense is not null || features.Aspect is not null)
         {
             throw new ClauseFormatException($"'{verb}' can't take {(features.Tense as Grammeme ?? features.Aspect)!.Gloss}: a command has no tense or aspect.", number);
         }
-        return Told(roles.Arguments.TryGetValue("subject", out var subject) ? subject : (Argument?)null, addressee, number);
+        return Told(roles.Arguments.TryGetValue("subject", out var subject) ? subject : impliedSubject, addressee, number);
     }
 
     //a clause that isn't a command needs a subject
@@ -1559,7 +1580,7 @@ public static class ClauseFile
     private static Argument Possessed(ClauseRoles roles, int number)
     {
         RejectAttribute("have", roles, number);
-        if (roles.Object is not { } possessed || possessed.Value is Complement or Quotation)
+        if (roles.Object is not { } possessed || possessed.Value is Complement or Quotation or Unspecified)
         {
             throw new ClauseFormatException("have says what its subject has, as its object:, as in have  subject:1SG  object:boat.NDF for 'I have a boat'.", number);
         }

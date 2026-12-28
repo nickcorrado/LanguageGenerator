@@ -27,7 +27,7 @@ Anything the generator can't express yet, like a superlative, is an error naming
 | `PRF` | A perfect, as in 'has gone', or with `PST` 'had gone' | `repair.PRF  subject:nobody  object:3SG.N` |
 | `PROG` | A progressive, as in 'is waiting', or with `PST` 'was waiting' | `mend.PST.PROG  subject:3SG.F  object:net.NDF` |
 | `HAB` | A habitual, as in 'usually drinks', or with `PST` 'used to drink' | `walk.PST.HAB  subject:3SG.F  goal:there` |
-| `IMP` | A command, with no tense or aspect, to 'you' or to anyone its subject says | `drink.IMP.NEG  object:wine` |
+| `IMP` | A command, with no tense or aspect and one `NEG` at most, to 'you' or to anyone its subject says | `drink.IMP.NEG  object:wine` |
 | `PASS` | Passive, with what's done to as its subject and `agent:` saying who does it | `carry.PASS  subject:light.DEF  agent:(figure.NDF small)` |
 | `CAUS` | Causing what the verb says, right after it, with who causes it as its subject and `causee:` saying who or what acts or changes | `die.CAUS  subject:cold.DEF  causee:crop.PL.DEF` |
 | `INDIR` | After `CAUS`, a causing brought about through what the causee does, as in 'made him wait' | `wait.CAUS.INDIR  subject:3SG.F  causee:3SG.M` |
@@ -386,7 +386,7 @@ sit down and eat
   and.IMP  [sit]  [eat]
 ```
 
-An event with no subject has the shared one, or a command's 'you' where it has none, so `and.IMP  subject:1PL.INCL  [sit]  [eat]` is 'let's sit and eat'. Three or more go under one conjunction, as in `and  subject:dog  [see]  [eat]  [sleep]`, and a line starting with `and`, `or` or `but` can join a clause to them. An oblique that applies to all of them is written in each.
+An event with no subject has the shared one, or a command's 'you' where it has none, so `and.IMP  subject:1PL.INCL  [sit]  [eat]` is 'let's sit and eat'. At least one has to have it, or there's no use for it. What a command can't say, as with `have` or a comparison, none of a command's events can. Three or more go under one conjunction, as in `and  subject:dog  [see]  [eat]  [sleep]`, and a line starting with `and`, `or` or `but` can join a clause to them. An oblique that applies to all of them is written in each.
 
 Each event is said as a clause of its own at the shared tense, with the aspect on the conjunction on each, as 'had eaten and drunk' has, and the language's word for the conjunction between, as clauses are joined. A subject the event before it has isn't said again. A negation, a modal or `Q` on the conjunction can't be said yet, since saying it on each changes what it says: 'you can't eat and drink here', meaning not both, isn't 'you can't eat and you can't drink here'. Nor can a question word in one of the events, joined events in a relative clause, or 'but' heading them.
 

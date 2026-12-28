@@ -30,7 +30,7 @@ public class PhonologyTests
     [Fact]
     public void Realize_IllegalClusterInABorrowedRootWithDeletion_BreaksItWithAVowel()
     {
-        var borrowed = new Word([new Root(Kabak, "kabak", null, true, false), new Affix(S, [Number.Plural], AffixAccent.None)]);
+        var borrowed = new Word([new Root([.. Kabak], "kabak", null, true, false), new Affix(S, [Number.Plural], AffixAccent.None)]);
 
         var surface = TestData.Phonology(SyllableTemplates.CVF, ClusterRepair.Deletion).Realize(borrowed);
 
