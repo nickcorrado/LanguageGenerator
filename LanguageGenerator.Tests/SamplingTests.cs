@@ -42,6 +42,37 @@ public class SamplingTests
         });
     }
 
+    //a random number at either end of its range, where rounding could push an index out of bounds
+    [Theory]
+    [InlineData(1, 0.3)]
+    [InlineData(25, 0.09)]
+    [InlineData(25, 0.999)]
+    [InlineData(25, 1e-9)]
+    [InlineData(25, 1e-300)]
+    [InlineData(1000, 0.5)]
+    public void TruncatedGeometric_ExtremeDraws_StayInRange(int max, double p)
+    {
+        Assert.Equal(0, Sampling.TruncatedGeometric(new Fixed(0), max, p));
+        Assert.InRange(Sampling.TruncatedGeometric(new Fixed(Math.BitDecrement(1)), max, p), 0, max - 1);
+    }
+
+    //a Random that always gives the same number
+    private sealed class Fixed(double value) : Random
+    {
+        public override double NextDouble() => value;
+    }
+
+    [Fact]
+    public void TruncatedGeometric_ATinyProbability_IsNearlyUniform()
+    {
+        var rand = new Random(1);
+
+        var zeros = Enumerable.Range(0, 30000).Count(_ => Sampling.TruncatedGeometric(rand, 4, 1e-300) == 0);
+
+        var (least, most) = Binomial.Range(30000, 0.25, 1e-6);
+        Assert.InRange(zeros, least, most);
+    }
+
     [Fact]
     public void TruncatedGeometric_ProbabilityOne_AlwaysGivesZero()
     {

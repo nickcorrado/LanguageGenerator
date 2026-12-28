@@ -275,7 +275,10 @@ public class ModalTests
     [InlineData("Dubitative", true)]
     public void Realize_EpistemicModalVerb_IsImpersonalAndLeavesTheClauseItsTense(string modality, bool negative) =>
         Assert.All(Epistemic(ClauseFile.ValuesOf<Modality>().Single(m => m.Name == modality), ModalKind.Verb,
-            s => s.Fix(Settings.PropositionBalance, BalanceKind.Balanced).Fix(Settings.Negation, NegationStrategy.Prefix, NegationStrategy.Suffix)), l =>
+            //a complementizer that's a suffix would go on the verb whose gloss is compared
+            s => s.Fix(Settings.PropositionBalance, BalanceKind.Balanced)
+                .Fix(Settings.PropositionComplementizer, ComplementizerPosition.None, ComplementizerPosition.Initial, ComplementizerPosition.Final)
+                .Fix(Settings.Negation, NegationStrategy.Prefix, NegationStrategy.Suffix)), l =>
         {
             var epistemic = ClauseFile.ValuesOf<Modality>().Single(m => m.Name == modality);
             var clause = DogEatsFish.At(Tense.Past, null);

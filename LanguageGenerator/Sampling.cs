@@ -41,26 +41,30 @@ public static class Sampling
 
     /*
       an index below max, where 0 is likeliest and each index after it is (1 - p) times as likely:
-      a geometric distribution truncated at max. Wrapping past max instead of starting over keeps
-      the truncation exact. Borrowed from Mark Rosenfelder at view-source:http://www.zompist.com/gen.html,
-      which calls it a power law, though it decays exponentially rather than as a power
+      a geometric distribution truncated at max. An index is at most r with probability
+      (1 - (1 - p)^(r + 1)) / (1 - (1 - p)^max), and solving that for r turns one uniform draw into
+      an index
      */
     public static int TruncatedGeometric(Random rand, int max, double p)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(max);
-        //with p = 0 no draw could ever succeed
+        //with p = 0 no index would be likelier than another, which isn't a dropoff at all
         if (!(p > 0 && p <= 1))
         {
             throw new ArgumentOutOfRangeException(nameof(p), p, "The probability must be in (0, 1].");
         }
 
-        for (int r = 0; true; r = (r + 1) % max)
+        var uniform = rand.NextDouble();
+        var ratio = 1 - p;
+        return ratio switch
         {
-            if (rand.NextDouble() < p)
-            {
-                return r;
-            }
-        }
+            //only 0 is possible, and the logarithm below would be of 0
+            0 => 0,
+            //a p too small for a double to tell the ratio from 1 leaves every index as likely
+            1 => (int)(uniform * max),
+            //rounding could take a draw close to 1 up to max itself
+            _ => Math.Min((int)(Math.Log(1 - uniform * (1 - Math.Pow(ratio, max))) / Math.Log(ratio)), max - 1),
+        };
     }
 
     /*
