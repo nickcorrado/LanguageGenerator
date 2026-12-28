@@ -213,6 +213,6 @@ public class ExperiencerTests
               want  subject:3SG.F  object:3SG.N  hearer:below.close
             """);
 
-        Assert.Equal([("want", "she wants to go"), ("go", "she wants to go"), ("sleep", "the man who likes fish sleeps"), ("like", "the man who likes fish sleeps")], ClauseFile.Verbs(entries));
+        Assert.Equal([("want", "she wants to go"), ("go", "she wants to go"), ("sleep", "the man who likes fish sleeps"), ("like", "the man who likes fish sleeps")], ClauseVocabulary.Verbs(entries));
     }
 }

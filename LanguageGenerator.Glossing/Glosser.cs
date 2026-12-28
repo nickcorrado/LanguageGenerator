@@ -108,7 +108,7 @@ public sealed partial class Glosser(IChatModel model, int batchSize = 20, int re
         var pronunciations = new Dictionary<string, Pronunciation>(known.Pronunciations);
         var formations = new Dictionary<string, Formation>(known.Formations);
         var usage = TokenUsage.None;
-        var pending = ClauseFile.Nouns(clauses).Where(n => !known.Classes.ContainsKey(n.Noun)).ToList();
+        var pending = ClauseVocabulary.Nouns(clauses).Where(n => !known.Classes.ContainsKey(n.Noun)).ToList();
         if (pending.Count == 0)
         {
             return new NounResult(known, usage, 0, null);
@@ -165,7 +165,7 @@ public sealed partial class Glosser(IChatModel model, int batchSize = 20, int re
     {
         var verbs = new Dictionary<string, VerbClass>(known);
         var usage = TokenUsage.None;
-        var pending = ClauseFile.Verbs(clauses).Where(v => !known.ContainsKey(v.Verb)).ToList();
+        var pending = ClauseVocabulary.Verbs(clauses).Where(v => !known.ContainsKey(v.Verb)).ToList();
         if (pending.Count == 0)
         {
             return new VerbResult(verbs, usage, 0, null);

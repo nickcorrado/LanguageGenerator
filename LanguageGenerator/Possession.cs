@@ -42,7 +42,7 @@ public record PossessedAgreement(IReadOnlyDictionary<(Person, Number), Affix> Af
      */
     public Word Agree(Word noun, Person person, Number number)
     {
-        var nearest = (Number)(Syntax.Nearest(number, Numbers) ?? Number.Plural);
+        var nearest = (Number)(GrammemeFallback.Nearest(number, Numbers) ?? Number.Plural);
         if (!Affixes.TryGetValue((person, nearest), out var affix))
         {
             return noun;

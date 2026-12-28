@@ -202,7 +202,7 @@ public record IndefinitePronoun(Series Series, Ontology Kind)
 /// reflexive is the subject again and a reciprocal each of the subject's to the others, and an
 /// object can be unspecified, there but not said.
 /// </summary>
-//what agrees with one depends on the language, so that's Syntax.AgreementOf's to say
+//what agrees with one depends on the language, so that's Agreement.AgreementOf's to say
 public union Argument(NounPhrase, Pronoun, DemonstrativePronoun, Argument.Partitive, Coordination, QuestionWord, DemonstrativePlace, Complement, Quotation, Gap, RelativeWord, Shared, Impersonal,
     Promoted, Itself, EachOther, ReflexivePronoun, Unspecified)
 {

@@ -67,7 +67,7 @@ public class DemonstrativeTests
 
     [Fact]
     public void Nouns_SkipDemonstrativesAndPlaces() =>
-        Assert.Equal(["key"], ClauseFile.Nouns(ClauseFile.Parse("x\n  give.PST  subject:PROX  object:key.DIST  source:here  hearer:below.close")).Select(n => n.Noun));
+        Assert.Equal(["key"], ClauseVocabulary.Nouns(ClauseFile.Parse("x\n  give.PST  subject:PROX  object:key.DIST  source:here  hearer:below.close")).Select(n => n.Noun));
 
     private static List<Demonstratives> Draws(Func<LanguageSpec, LanguageSpec> fix)
     {

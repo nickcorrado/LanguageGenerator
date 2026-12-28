@@ -90,7 +90,7 @@ public class ComplementationTests
 
     [Fact]
     public void Nouns_IncludeTheClausesInside() =>
-        Assert.Equal(["woman", "dog", "cat"], ClauseFile.Nouns(ClauseFile.Parse("x\n  say  subject:woman.DEF  object:[that  see.PST  subject:dog  object:cat]  hearer:below.close")).Select(n => n.Noun));
+        Assert.Equal(["woman", "dog", "cat"], ClauseVocabulary.Nouns(ClauseFile.Parse("x\n  say  subject:woman.DEF  object:[that  see.PST  subject:dog  object:cat]  hearer:below.close")).Select(n => n.Noun));
 
     private static List<Complementation> Draws(Func<LanguageSpec, LanguageSpec> fix)
     {

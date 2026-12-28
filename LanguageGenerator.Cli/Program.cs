@@ -93,7 +93,7 @@ if (translating)
         return 1;
     }
     //a name is said from its pronunciation, which only the noun file can give
-    if (ClauseFile.Nouns(script).FirstOrDefault(n => Name.LooksLike(n.Noun) && !nouns.Pronunciations.ContainsKey(n.Noun)) is ({ } unsaid, _))
+    if (ClauseVocabulary.Nouns(script).FirstOrDefault(n => Name.LooksLike(n.Noun) && !nouns.Pronunciations.ContainsKey(n.Noun)) is ({ } unsaid, _))
     {
         Console.Error.WriteLine($"{nounsPath}: {unsaid} is a name, so it needs a line saying how it's said, in IPA, as in Marta F /ˈmɑɹtə/.");
         return 1;

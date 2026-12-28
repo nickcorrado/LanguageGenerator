@@ -86,15 +86,15 @@ public record Demonstratives(DistanceContrast Contrast, ExponentPosition Positio
 
     private static readonly Number[] Numbers = [Number.Singular, Number.Plural];
 
-    /// <summary>The distance the language says for this one, which falls back as Syntax.Nearest has it.</summary>
-    public Distance Nearest(Distance wanted) => (Distance)Syntax.Nearest(wanted, [.. Distances])!;
+    /// <summary>The distance the language says for this one, which falls back as GrammemeFallback.Nearest has it.</summary>
+    public Distance Nearest(Distance wanted) => (Distance)GrammemeFallback.Nearest(wanted, [.. Distances])!;
 
     /// <summary>The form beside a noun of this gender and number.</summary>
     //a dual or paucal falls back on the plural, as articles' numbers do
     public Morpheme For(Distance distance, Gender? gender, Number number) => Forms[(
         Nearest(distance),
         AgreesInGender ? gender : null,
-        AgreesInNumber ? (Number)(Syntax.Nearest(number, Numbers) ?? Number.Plural) : null)];
+        AgreesInNumber ? (Number)(GrammemeFallback.Nearest(number, Numbers) ?? Number.Plural) : null)];
 
     /// <summary>The demonstrative standing alone for a noun.</summary>
     public Lexeme Pronoun(Distance distance) => Pronouns.For(Nearest(distance));

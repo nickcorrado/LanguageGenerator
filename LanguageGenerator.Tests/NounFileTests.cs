@@ -93,7 +93,7 @@ public class NounFileTests
               Be  subject:Marta  adjective:Big  hearer:below.close
             """);
 
-        Assert.Equal(["Marta", "wolf", "marta"], ClauseFile.Nouns(entries).Select(n => n.Noun));
+        Assert.Equal(["Marta", "wolf", "marta"], ClauseVocabulary.Nouns(entries).Select(n => n.Noun));
         var (first, second) = ((Clause)Stated(entries[0].Utterance).Value!, (Clause)Stated(entries[1].Utterance).Value!);
         Assert.Equal(PredicateOf<Doing>(second).Verb, PredicateOf<Doing>(first).Verb);
         Assert.Equal(NounOf(PredicateOf<Doing>(second).Object.GetValueOrDefault()).Meaning, NounOf(PredicateOf<Doing>(first).Object.GetValueOrDefault()).Meaning);
@@ -139,7 +139,7 @@ public class NounFileTests
               sleep  subject:dog  addressee:Marta  hearer:below.close
             """);
 
-        var nouns = ClauseFile.Nouns(entries);
+        var nouns = ClauseVocabulary.Nouns(entries);
 
         Assert.Equal(["hunter", "king", "wolf", "house", "smith", "fool", "cat", "barn", "wine", "well", "dog", "Marta"], nouns.Select(n => n.Noun));
         Assert.Equal("one", nouns[0].Translation);

@@ -94,7 +94,7 @@ public class FragmentTests
     {
         var entries = ClauseFile.Parse("x\n  label:item  noun:(key rusty)  hearer:below.close\ny\n  beneficiary:ear.PL  addressee:stranger  hearer:below.close");
 
-        Assert.Equal(["item", "key", "ear", "stranger"], ClauseFile.Nouns(entries).Select(n => n.Noun));
+        Assert.Equal(["item", "key", "ear", "stranger"], ClauseVocabulary.Nouns(entries).Select(n => n.Noun));
     }
 
     [Theory]

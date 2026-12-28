@@ -133,7 +133,7 @@ public class PronounSystem
      */
     public Lexeme For(PronounForm pronoun)
     {
-        var number = (Number)(Syntax.Nearest(pronoun.Number, Numbers) ?? Number.Plural);
+        var number = (Number)(GrammemeFallback.Nearest(pronoun.Number, Numbers) ?? Number.Plural);
         var tellsClusivity = number != Number.Singular && FirstPersonPlural == FirstPersonPlural.InclusiveExclusive;
         var gender = Distinguishes(GenderedPronouns, pronoun.Person, number) ? pronoun.Gender ?? Gender.Masculine : (Gender?)null;
         PronounForm meaning = pronoun switch
