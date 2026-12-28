@@ -14,4 +14,10 @@
     <EmbeddedResource Include="Data\colexifications.tsv" LogicalName="colexifications.tsv" />
   </ItemGroup>
 
+  <!-- the data is in the library, so its sources' notices go wherever the library does: beside it in
+       a build, a game's included, and in its package -->
+  <ItemGroup>
+    <None Include="Data\NOTICE.md" Link="LanguageGenerator.NOTICE.md" CopyToOutputDirectory="PreserveNewest" Pack="true" PackagePath="LanguageGenerator.NOTICE.md" />
+  </ItemGroup>
+
 </Project>
