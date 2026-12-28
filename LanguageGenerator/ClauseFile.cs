@@ -756,6 +756,11 @@ public static class ClauseFile
         return asked ? (Clause)new Interrogative(proposition) : new Declarative(proposition);
     }
 
+    //whether an event joined with others has the subject they share, or joins any that do
+    private static bool LeavesSubject(SyntaxClause @event) => @event.Items.All(i => i.Role != "subject")
+        && (@event.Items is not [{ Role: null, Value.Value: SyntaxWord verb }, ..] || !Conjunctions.ContainsKey(verb.Text.Split('.')[0])
+            || @event.Items.Any(i => i is { Role: null, Value.Value: SyntaxClause inner } && LeavesSubject(inner)));
+
     /*
       states of affairs joined under one tense and sentence type, as in 'she turns and walks away':
       the conjunction heads them, glossed with what they share, the tense, the mood and any aspect
@@ -817,6 +822,10 @@ public static class ClauseFile
         if (events.Count < 2)
         {
             throw new ClauseFormatException($"A conjunction heading a clause joins two events or more, each in brackets, as in {Example}.", number);
+        }
+        if (written.Items.FirstOrDefault(i => i.Role == "subject") is { } unused && !events.Any(LeavesSubject))
+        {
+            throw new ClauseFormatException($"Every event joined has a subject of its own, so none has '{unused.Text}': leave it out, or leave out the subject of the events that share it.", number);
         }
         var shared = features.Imperative ? Told(subject, addressee, number) : subject;
         StateOfAffairs? layers = null;

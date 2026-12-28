@@ -386,7 +386,7 @@ sit down and eat
   and.IMP  [sit]  [eat]
 ```
 
-An event with no subject has the shared one, or a command's 'you' where it has none, so `and.IMP  subject:1PL.INCL  [sit]  [eat]` is 'let's sit and eat'. What a command can't say, as with `have` or a comparison, none of a command's events can. Three or more go under one conjunction, as in `and  subject:dog  [see]  [eat]  [sleep]`, and a line starting with `and`, `or` or `but` can join a clause to them. An oblique that applies to all of them is written in each.
+An event with no subject has the shared one, or a command's 'you' where it has none, so `and.IMP  subject:1PL.INCL  [sit]  [eat]` is 'let's sit and eat'. At least one has to have it, or there's no use for it. What a command can't say, as with `have` or a comparison, none of a command's events can. Three or more go under one conjunction, as in `and  subject:dog  [see]  [eat]  [sleep]`, and a line starting with `and`, `or` or `but` can join a clause to them. An oblique that applies to all of them is written in each.
 
 Each event is said as a clause of its own at the shared tense, with the aspect on the conjunction on each, as 'had eaten and drunk' has, and the language's word for the conjunction between, as clauses are joined. A subject the event before it has isn't said again. A negation, a modal or `Q` on the conjunction can't be said yet, since saying it on each changes what it says: 'you can't eat and drink here', meaning not both, isn't 'you can't eat and you can't drink here'. Nor can a question word in one of the events, joined events in a relative clause, or 'but' heading them.
 

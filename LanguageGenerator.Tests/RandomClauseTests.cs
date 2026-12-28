@@ -39,4 +39,9 @@ public class RandomClauseTests(ITestOutputHelper output)
             }
         })));
     }
+
+    //whatever the parser accepts means something: an entry with a part it ignores is one it should refuse
+    [Fact]
+    public void Parse_RandomEntries_IgnoresNothingInThem() =>
+        Properties.Check(output, 5000, Prop.ForAll(GlossedEntry.Any, entry => Prop.When(entry.Utterance.HasValue, () => Assert.Empty(entry.Ignored()))));
 }

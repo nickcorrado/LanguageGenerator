@@ -40,47 +40,57 @@ internal sealed partial record GlossedEntry(string Lines)
     public static Arbitrary<GlossedEntry> Any { get; } = Arb.From(Drawn.Entry.Select(lines => new GlossedEntry(lines)), Smaller);
 
     /*
-      the entry with less in it: without one of its lines, or one of the parts of a line at any
-      depth, with a part in brackets or parentheses in place of what holds it, or without a gloss.
-      The outermost come first, so that what doesn't matter goes quickly. Many of these don't parse,
-      and aren't tried
+      the entry with less in it: without a part of it, or with a part in brackets or parentheses in
+      place of what holds it. The outermost come first, so that what doesn't matter goes quickly.
+      Many of these don't parse, and aren't tried
      */
-    public static IEnumerable<GlossedEntry> Smaller(GlossedEntry entry)
+    private static IEnumerable<GlossedEntry> Smaller(GlossedEntry entry)
     {
-        var lines = entry.Lines.Split('\n');
-        var fewer = lines.Length > 1 ? lines.Select((_, i) => string.Join('\n', lines.Where((_, j) => j != i))) : [];
-        var shorter = lines.SelectMany((line, i) => SmallerLines(line).Select(smaller => string.Join('\n', lines.Select((l, j) => j == i ? smaller : l))));
-        return fewer.Concat(shorter).Where(l => l != entry.Lines).Distinct().Select(l => new GlossedEntry(l)).Where(e => e.Utterance.HasValue);
+        var parts = Parts(entry.Lines).ToList();
+        var unwrapped = from part in parts
+                        let value = entry.Lines.IndexOfAny(['(', '['], part.Start, part.End - part.Start)
+                        where value >= 0
+                        from inner in parts
+                        where inner.Start > value && inner.End < part.End
+                        select entry.Lines[..value] + entry.Lines[inner.Start..inner.End] + entry.Lines[part.End..];
+        return parts.Select(p => entry.With(p, "")).Concat(unwrapped).Distinct().Select(l => new GlossedEntry(l)).Where(e => e.Utterance.HasValue);
     }
 
-    private static IEnumerable<string> SmallerLines(string line)
+    /// <summary>The parts the parser reads and then ignores, where a file should be refused or mean something else for having them.</summary>
+    /*
+      what leaving out changes nothing, and what putting another in its place doesn't either: PRS can
+      be left out too, but PST in its place would say something else. One that no other is known for
+      should never be left out for nothing
+     */
+    public IEnumerable<string> Ignored() =>
+        from part in Parts(Lines)
+        let text = Lines[part.Start..part.End]
+        where SaysTheSame(With(part, "")) && (Another(text) is not { } other || SaysTheSame(With(part, other)))
+        select text;
+
+    private bool SaysTheSame(string lines) => new GlossedEntry(lines).Utterance is { } said && said.Equals(Utterance);
+
+    //another of the same kind as a part that can go without saying, or null for a part that can't
+    private static string? Another(string part) => part switch
     {
-        var parts = Parts(line).ToList();
-        foreach (var (start, end) in parts)
-        {
-            yield return Spaced(line[..start] + line[end..]);
-        }
-        foreach (var (start, end) in parts)
-        {
-            var value = line.IndexOfAny(['(', '['], start, end - start);
-            foreach (var (innerStart, innerEnd) in value < 0 ? [] : parts.Where(p => p.Start > value && p.End < end))
-            {
-                yield return line[..value] + line[innerStart..innerEnd] + line[end..];
-            }
-        }
-        foreach (Match gloss in Gloss.Matches(line))
-        {
-            yield return line.Remove(gloss.Index, gloss.Length);
-        }
-    }
+        ".PRS" => ".PST",
+        ".DEF" => ".NDF",
+        ".SG" => ".PL",
+        ".DU" or ".PA" or ".PL" => ".SG",
+        _ when part.StartsWith("subject:") => "subject:Marta",
+        _ => null,
+    };
+
+    //the lines with this in place of a part of them
+    private string With((int Start, int End) part, string other) => string.Join('\n', (Lines[..part.Start] + other + Lines[part.End..]).Split('\n')
+        .Select(l => string.Join("  ", l.Split("  ", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))).Where(l => l.Length > 0));
 
     [GeneratedRegex(@"\.\w+")]
     private static partial Regex Gloss { get; }
 
-    private static string Spaced(string line) => string.Join("  ", line.Split("  ", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
-
-    //where each part of a line starts and ends, one in brackets or parentheses before the parts in it
-    private static IEnumerable<(int Start, int End)> Parts(string line)
+    //where each part of an entry starts and ends: its lines where it has several, then what's in them at any
+    //depth, one in brackets or parentheses before the parts in it, and then the glosses
+    private static IEnumerable<(int Start, int End)> Parts(string lines)
     {
         List<(int Start, int End)> parts = [];
         Stack<int> open = [];
@@ -93,11 +103,11 @@ internal sealed partial record GlossedEntry(string Lines)
                 word = null;
             }
         }
-        for (var i = 0; i < line.Length; i++)
+        for (var i = 0; i < lines.Length; i++)
         {
-            switch (line[i])
+            switch (lines[i])
             {
-                case ' ':
+                case ' ' or '\n':
                     Close(i);
                     break;
                 case '(' or '[':
@@ -113,9 +123,15 @@ internal sealed partial record GlossedEntry(string Lines)
                     break;
             }
         }
-        Close(line.Length);
-        return parts.OrderBy(p => p.Start).ThenByDescending(p => p.End);
+        Close(lines.Length);
+        var whole = lines.Contains('\n') ? Line.Matches(lines) : Enumerable.Empty<Match>();
+        return [.. whole.Select(Span), .. parts.OrderBy(p => p.Start).ThenByDescending(p => p.End), .. Gloss.Matches(lines).Select(Span)];
+
+        static (int Start, int End) Span(Match match) => (match.Index, match.Index + match.Length);
     }
+
+    [GeneratedRegex(".+")]
+    private static partial Regex Line { get; }
 
     /*
       the generators, each of some text. How deep a part nests is how many phrases or clauses it can

@@ -277,6 +277,7 @@ public class CoordinationTests
     [InlineData("x\n  and  subject:dog  location:house  [eat]  [drink]  hearer:below.close", "goes in the brackets")]
     [InlineData("x\n  and  subject:dog  [eat  object:what]  [drink]  hearer:below.close", "can't ask yet")]
     [InlineData("x\n  and  [eat]  [drink]  hearer:below.close", "needs a subject")]
+    [InlineData("x\n  and  subject:dog  [eat  subject:cat]  [or  [drink  subject:cat]  [sleep  subject:cat]]  hearer:below.close", "none has 'subject:dog'")]
     [InlineData("x\n  see  subject:1SG  object:(cat relative:[and  [sleep  subject:_]  [eat  subject:_]])  hearer:below.close", "can't join events yet")]
     public void Parse_BadJoinedEvents_SayWhy(string text, string message) => Assert.Contains(message, Error(text).Message);
 
