@@ -48,7 +48,7 @@ public record Article(ExponentPosition Position, IReadOnlyDictionary<(Gender? Ge
     //a dual or paucal falls back on the plural, as pronouns' numbers do
     public Morpheme For(Gender? gender, Number number) => Forms[(
         AgreesInGender ? gender : null,
-        AgreesInNumber ? (Number)(Syntax.Nearest(number, Numbers) ?? Number.Plural) : null)];
+        AgreesInNumber ? (Number)(GrammemeFallback.Nearest(number, Numbers) ?? Number.Plural) : null)];
 }
 
 /// <summary>
