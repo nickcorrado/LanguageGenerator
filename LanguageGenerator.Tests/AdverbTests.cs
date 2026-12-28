@@ -285,7 +285,7 @@ public class AdverbTests
 
     [Fact]
     public void Nouns_IncludeTimesSaidOfBe() =>
-        Assert.Contains("night", ClauseFile.Nouns(ClauseFile.Parse("x\n  be  subject:dog  adjective:big  time:night  hearer:below.close")).Select(n => n.Noun));
+        Assert.Contains("night", ClauseVocabulary.Nouns(ClauseFile.Parse("x\n  be  subject:dog  adjective:big  time:night  hearer:below.close")).Select(n => n.Noun));
 
     [Theory]
     [InlineData("walk  subject:dog  adverb:now  hearer:below.close", "Say what an adverb says: when:now")]

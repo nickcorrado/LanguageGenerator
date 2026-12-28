@@ -127,7 +127,7 @@ public class IndefiniteTests
 
     [Fact]
     public void Nouns_SkipIndefinitesButNotTheirRelativeClauses() =>
-        Assert.Equal(["forest"], ClauseFile.Nouns(ClauseFile.Parse("x\n  return  subject:(nobody relative:[go  subject:_  goal.in:forest.DEF])  location:somewhere  hearer:below.close")).Select(n => n.Noun));
+        Assert.Equal(["forest"], ClauseVocabulary.Nouns(ClauseFile.Parse("x\n  return  subject:(nobody relative:[go  subject:_  goal.in:forest.DEF])  location:somewhere  hearer:below.close")).Select(n => n.Noun));
 
     private static List<Indefinites> Draws(Func<LanguageSpec, LanguageSpec> fix)
     {

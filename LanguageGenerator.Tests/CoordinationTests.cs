@@ -77,7 +77,7 @@ public class CoordinationTests
 
     [Fact]
     public void Nouns_IncludeEveryConjunct() =>
-        Assert.Equal(["dog", "cat", "bird"], ClauseFile.Nouns(ClauseFile.Parse("x\n  see  subject:(and dog cat)  hearer:below.close\n  and  sleep  subject:bird")).Select(n => n.Noun));
+        Assert.Equal(["dog", "cat", "bird"], ClauseVocabulary.Nouns(ClauseFile.Parse("x\n  see  subject:(and dog cat)  hearer:below.close\n  and  sleep  subject:bird")).Select(n => n.Noun));
 
     [Fact]
     public void GenerateConjunctions_ManyDraws_AreConjunctionsAndJuxtaposeClausesWhereTheyJuxtaposeNouns()

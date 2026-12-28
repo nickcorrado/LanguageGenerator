@@ -296,7 +296,7 @@ public class ComparisonTests
 
     [Fact]
     public void Nouns_IncludeStandardsInNounPhrasesAndManners() =>
-        Assert.Equal(["cat", "dog", "fish"], ClauseFile.Nouns(ClauseFile.Parse("x\n  walk  subject:(dog big.CMPR  standard:cat)  manner:slow.CMPR  standard:fish  hearer:below.close")).Select(n => n.Noun).Order());
+        Assert.Equal(["cat", "dog", "fish"], ClauseVocabulary.Nouns(ClauseFile.Parse("x\n  walk  subject:(dog big.CMPR  standard:cat)  manner:slow.CMPR  standard:fish  hearer:below.close")).Select(n => n.Noun).Order());
 
     //'the bigger dog walks' and 'the dog walks bigger', with the comparative where be doesn't say it,
     //and the same with 'than the cats'
@@ -440,7 +440,7 @@ public class ComparisonTests
 
     [Fact]
     public void Nouns_IncludeAClauseStandards() =>
-        Assert.Equal(["cat", "dog", "night"], ClauseFile.Nouns(ClauseFile.Parse("x\n  be  subject:dog  adjective:big.CMPR  standard:[be  subject:cat  adjective:_  time:night]  hearer:below.close")).Select(n => n.Noun).Order());
+        Assert.Equal(["cat", "dog", "night"], ClauseVocabulary.Nouns(ClauseFile.Parse("x\n  be  subject:dog  adjective:big.CMPR  standard:[be  subject:cat  adjective:_  time:night]  hearer:below.close")).Select(n => n.Noun).Order());
 
     [Theory]
     [InlineData("be  subject:dog  adjective:_  hearer:below.close", "goes only in a clause in standard:[...]")]

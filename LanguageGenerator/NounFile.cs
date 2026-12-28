@@ -77,7 +77,7 @@ public static class NounFile
                 throw new ClauseFormatException($"'{parts[1]}' isn't a tag. The tags are {string.Join(", ", TagNames)}.", number);
             }
             //as in a clause file, case doesn't matter in a noun, but a capital makes a name
-            var noun = named ? parts[0] : ClauseFile.CheckMeaning(parts[0].ToLowerInvariant(), PartOfSpeech.Noun, number);
+            var noun = named ? parts[0] : TokenParser.CheckMeaning(parts[0].ToLowerInvariant(), PartOfSpeech.Noun, number);
             if (classes.TryGetValue(noun, out var earlier) && earlier != meaning)
             {
                 throw new ClauseFormatException($"'{noun}' is listed as both {earlier} and {meaning}.", number);
@@ -117,16 +117,16 @@ public static class NounFile
             throw new ClauseFormatException($"'{head}' is a compound's head, which is a noun, so it takes no tag.", number);
         }
         var dot = modifier.IndexOf('.');
-        var compoundHead = ClauseFile.CheckMeaning(head.ToLowerInvariant(), PartOfSpeech.Noun, number);
+        var compoundHead = TokenParser.CheckMeaning(head.ToLowerInvariant(), PartOfSpeech.Noun, number);
         if (dot < 0)
         {
-            return new(new(ClauseFile.CheckMeaning(modifier.ToLowerInvariant(), PartOfSpeech.Noun, number), PartOfSpeech.Noun), compoundHead);
+            return new(new(TokenParser.CheckMeaning(modifier.ToLowerInvariant(), PartOfSpeech.Noun, number), PartOfSpeech.Noun), compoundHead);
         }
         if (!MemberTags.TryGetValue(modifier[(dot + 1)..], out var partOfSpeech))
         {
             throw new ClauseFormatException($"'{modifier[(dot + 1)..]}' isn't a part of speech a compound's modifier can be. The tags are {string.Join(", ", MemberTags.Keys)}, and a noun takes none.", number);
         }
-        return new(new(ClauseFile.CheckMeaning(modifier[..dot].ToLowerInvariant(), partOfSpeech, number), partOfSpeech), compoundHead);
+        return new(new(TokenParser.CheckMeaning(modifier[..dot].ToLowerInvariant(), partOfSpeech, number), partOfSpeech), compoundHead);
     }
 
     //what a noun is made from, as in hunt-AGT: a verb, and the derivation's gloss after its last hyphen
@@ -141,7 +141,7 @@ public static class NounFile
         {
             throw new ClauseFormatException($"'{text[(hyphen + 1)..]}' isn't a derivation. The derivations are {string.Join(", ", Derivations.Keys)}.", number);
         }
-        return new(ClauseFile.CheckMeaning(text[..hyphen].ToLowerInvariant(), PartOfSpeech.Verb, number), derivation);
+        return new(TokenParser.CheckMeaning(text[..hyphen].ToLowerInvariant(), PartOfSpeech.Verb, number), derivation);
     }
 
     //alphabetical, so a file changes only where its nouns do

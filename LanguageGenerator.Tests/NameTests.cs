@@ -77,6 +77,6 @@ public class NameTests
     {
         var entries = ClauseFile.Parse("x\n  see.PST  subject:Jean-Luc  object:O'Brien  hearer:equal.distant");
 
-        Assert.Equal(["Jean-Luc", "O'Brien"], ClauseFile.Nouns(entries).Select(n => n.Noun));
+        Assert.Equal(["Jean-Luc", "O'Brien"], ClauseVocabulary.Nouns(entries).Select(n => n.Noun));
     }
 }

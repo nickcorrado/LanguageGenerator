@@ -63,7 +63,7 @@ public class SubordinationTests
 
     [Fact]
     public void Nouns_IncludeTheSubordinateClauses() =>
-        Assert.Equal(["dog", "cat"], ClauseFile.Nouns(ClauseFile.Parse("x\n  sleep  subject:dog  hearer:below.close\n  because  eat  subject:cat")).Select(n => n.Noun));
+        Assert.Equal(["dog", "cat"], ClauseVocabulary.Nouns(ClauseFile.Parse("x\n  sleep  subject:dog  hearer:below.close\n  because  eat  subject:cat")).Select(n => n.Noun));
 
     private static List<Subordination> Draws(Func<LanguageSpec, LanguageSpec> fix)
     {

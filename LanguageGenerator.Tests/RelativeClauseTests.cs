@@ -66,7 +66,7 @@ public class RelativeClauseTests
 
     [Fact]
     public void Nouns_IncludeTheRelativeClauses() =>
-        Assert.Equal(["woman", "net", "fish"], ClauseFile.Nouns(ClauseFile.Parse("x\n  lift  subject:woman.DEF  object:(net.DEF relative:[catch.PST  subject:_  object:fish.PL])  hearer:below.close")).Select(n => n.Noun));
+        Assert.Equal(["woman", "net", "fish"], ClauseVocabulary.Nouns(ClauseFile.Parse("x\n  lift  subject:woman.DEF  object:(net.DEF relative:[catch.PST  subject:_  object:fish.PL])  hearer:below.close")).Select(n => n.Noun));
 
     private static List<Relativization> Draws(Func<LanguageSpec, LanguageSpec> fix)
     {
