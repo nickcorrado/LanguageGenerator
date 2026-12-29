@@ -23,11 +23,16 @@ public sealed partial record Concept(int Id, string Gloss, PartOfSpeech PartOfSp
     public bool Marked => Gloss.Contains('(');
 
     /*
-      how a root with this meaning is glossed: its head in lowercase, with periods between its words,
-      as the Leipzig rules join a gloss of more than one word, as in tree.stump. A sentence says which
+      how a root with this meaning is glossed: its head, as Glossed writes it. A sentence says which
       of a word's senses it means, so the gloss leaves that out, as day is for both of day's
      */
-    public string RootGloss => HeadOf(Gloss).ToLowerInvariant().Replace(' ', '.');
+    public string RootGloss => Glossed(Head);
+
+    /*
+      a word as a root's gloss: with periods between its parts, as the Leipzig rules join a gloss of
+      more than one word, as in tree.stump, since a hyphen there would divide the root into morphemes
+     */
+    internal static string Glossed(string word) => word.Replace('-', '.');
 
     private static string HeadOf(string gloss) => gloss.Split(" (")[0];
 
@@ -53,7 +58,7 @@ public union Meaning(Concept, EnglishWord)
     public string RootGloss => this switch
     {
         Concept c => c.RootGloss,
-        EnglishWord w => w.Name,
+        EnglishWord w => Concept.Glossed(w.Name),
     };
 }
 

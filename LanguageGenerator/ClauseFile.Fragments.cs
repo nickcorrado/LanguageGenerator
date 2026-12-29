@@ -161,7 +161,7 @@ public static partial class ClauseFile
     {
         SyntaxWord { Text: var text } when Answers.ContainsKey(text.ToLowerInvariant()) =>
             throw new ClauseFormatException($"{text} answers, so it's answer:{text.ToLowerInvariant()}, not interjection:{text}.", number),
-        SyntaxWord { Text: var text } when !text.Contains('.') && text != "_" => new Interjection(text.ToLowerInvariant()),
+        SyntaxWord { Text: var text } when !text.Contains('.') && text != "_" => new Interjection(TokenParser.CheckWord(text.ToLowerInvariant(), number)),
         _ => throw new ClauseFormatException($"An interjection is a word with no glosses, as in interjection:hello, not '{value.Text}'.", number),
     };
 
