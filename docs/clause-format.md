@@ -4,10 +4,10 @@
 
 ```
 the hunter saw the wolves
-  see.PST.PFV  subject:hunter.DEF  object:wolf.PL.DEF
+  see.PST.PFV  subject:hunter.DEF  object:wolf.PL.DEF  hearer:equal.close
 ```
 
-The verb comes first, then its arguments as `role:noun`. A line with no verb is a [fragment](#fragments). What a line is read as is described in [the clause model](clause-model.md). See [examples/scene.txt](../examples/scene.txt) for a whole file, and `ClauseFile` for the parser.
+The verb comes first, then its arguments as `role:noun`. Every line says who it's said to with `hearer:` (see [Roles](#roles)), which the short examples in the tables and text below leave out. A line with no verb is a [fragment](#fragments). What a line is read as is described in [the clause model](clause-model.md). See [examples/scene.txt](../examples/scene.txt) for a whole file, and `ClauseFile` for the parser.
 
 Words are English meanings, whatever their case, which the language coins roots for as needed, but a word with a capital where a noun goes is a [name](#names).
 
@@ -23,7 +23,7 @@ Anything the generator can't express yet, like a superlative, is an error naming
 
 | Gloss | Meaning | Example |
 | --- | --- | --- |
-| `NEG` | Negates the clause | `see.PST.NEG` |
+| `NEG` | Negates the clause | `see.PST.NEG  subject:2SG  object:3PL` |
 | `PRF` | A perfect, as in 'has gone', or with `PST` 'had gone' | `repair.PRF  subject:nobody  object:3SG.N` |
 | `PROG` | A progressive, as in 'is waiting', or with `PST` 'was waiting' | `mend.PST.PROG  subject:3SG.F  object:net.NDF` |
 | `HAB` | A habitual, as in 'usually drinks', or with `PST` 'used to drink' | `walk.PST.HAB  subject:3SG.F  goal:there` |
@@ -257,7 +257,7 @@ Adjectives are written in English order, which already puts the nearest last, so
 | `often:` | How often, or whether still, as a word of its own |
 | `manner:` | How, as an adjective |
 
-Any clause can call who it's said to, with `addressee:Marta` or `addressee:(man old)`, a name or a bare noun that comes first in the vocative case where the language has one. A command to a plural addressee, as in `addressee:child.PL`, is to all of them.
+Any clause can call who it's said to, with `addressee:Marta` or `addressee:(man old(aged))`, a name or a bare noun that comes first in the vocative case where the language has one. A command to a plural addressee, as in `addressee:child(young-human).PL`, is to all of them.
 
 Every line says who it's said to with `hearer:`, and so does every quote, since a quote has a speaker and a hearer of its own. `hearer:general` is for no one in particular, as a heading, a sign or a notice is said to whoever reads it. Otherwise it's the hearer's power against the speaker's, `above`, `equal` or `below`, then how close they are, `close` or `distant`, as in `hearer:below.distant` for a stranger younger or humbler than the speaker, which are Brown and Levinson's power and social distance. A line that calls someone is said to them, so its hearer isn't `general`, and a call, as in `addressee:stranger  hearer:below.distant`, is to someone in particular. English never shows these, so the glosser judges them from the story; many languages say 'you' by them, as French *tu* and *vous* do. A narrator speaking to the reader or the player is someone in particular too:
 
@@ -280,7 +280,7 @@ Anything else that goes with a noun goes in parentheses, noun first:
 | --- | --- | --- |
 | Adjectives | `object:(wolf.PL big gray)` | 'big gray wolves' |
 | A number, in digits | `subject:(wolf 3)` | 'three wolves' |
-| An ordinal, in digits with its English ending | `subject:(day 3rd)` | 'third day' |
+| An ordinal, in digits with its English ending | `subject:(day(24-hours) 3rd)` | 'third day' |
 | A possessor | `object:(house possessor:king)` | 'the king's house' |
 | A pronoun as possessor | `object:(dog.PL possessor:3SG.F)` | 'her dogs' |
 | A possessor with its own | `subject:(son possessor:(sister possessor:1SG))` | 'my sister's son' |
@@ -302,7 +302,7 @@ A word with a capital where a noun goes is a name, as in `subject:Marta` or `loc
 | Written | Means |
 | --- | --- |
 | `subject:village.PROX` | 'this village' |
-| `object:(tree.PL.DIST old)` | 'those old trees' |
+| `object:(tree.PL.DIST old(aged))` | 'those old trees' |
 | `be  subject:DIST  noun:bargain.DEF` | 'that is the bargain' |
 | `give.PST  subject:woman.DEF  recipient:2SG  object:PROX` | 'the woman gave you this' |
 | `object:DIST.PL` | 'those' |
@@ -365,7 +365,7 @@ Clauses joined by 'and', 'or' or 'but' stay one entry: the first clause, then ea
 
 ```
 hunters sit by the fire and argue
-  sit  subject:hunter.PL  location:fire.DEF
+  sit  subject:hunter.PL  location:fire.DEF  hearer:equal.close
   and  argue  subject:hunter.PL
 ```
 
@@ -377,13 +377,13 @@ Events that share their tense and sentence type can be joined under one clause i
 
 ```
 she turns and walks away
-  and.PST  subject:3SG.F  [turn]  [walk  goal:away]
+  and.PST  subject:3SG.F  [turn]  [walk  goal:away]  hearer:equal.close
 
 the dog ate and the cat slept
-  and.PST  [eat  subject:dog.DEF]  [sleep  subject:cat.DEF]
+  and.PST  [eat  subject:dog.DEF]  [sleep  subject:cat.DEF]  hearer:equal.close
 
 sit down and eat
-  and.IMP  [sit]  [eat]
+  and.IMP  [sit]  [eat]  hearer:equal.close
 ```
 
 An event with no subject has the shared one, or a command's 'you' where it has none, so `and.IMP  subject:1PL.INCL  [sit]  [eat]` is 'let's sit and eat'. At least one has to have it, or there's no use for it. What a command can't say, as with `have` or a comparison, none of a command's events can. Three or more go under one conjunction, as in `and  subject:dog  [see]  [eat]  [sleep]`, and a line starting with `and`, `or` or `but` can join a clause to them. An oblique that applies to all of them is written in each.
@@ -396,7 +396,7 @@ A clause under another goes on an indented line of its own after the main clause
 
 ```
 if you hear the song, cover your ears
-  cover.IMP  object:(ear.PL possessor:2SG)
+  cover.IMP  object:(ear.PL possessor:2SG)  hearer:equal.close
   if  hear  subject:2SG  object:song.DEF
 ```
 
@@ -427,7 +427,7 @@ What someone said word for word is `quote:[...]`, in place of an object, on the 
 
 ```
 "you are late," she says
-  say  subject:3SG.F  quote:[be  subject:2SG  adjective:late]
+  say  subject:3SG.F  quote:[be  subject:2SG  adjective:late  hearer:below.distant]  hearer:equal.distant
 ```
 
 A complement is marked as its language marks its kind: by a complementizer, glossed `COMP`, that's a word at its start, as English *that*, a word at its end, as Japanese *to*, or a suffix on its verb, as Korean *-ko*, or by nothing at all, as Mandarin sets a complement beside its verb. WALS doesn't count complementizers, so the odds are guesses after Dryer, who finds a word at the start in nearly every VO language and all three in OV ones. An event's complementizer is the proposition's in some languages, as Romance *que* is both.
@@ -467,7 +467,7 @@ Game text is full of lines with no verb: headings, item descriptions, replies, g
 
 | Written | Means |
 | --- | --- |
-| `noun:(key.NDF old iron)` | 'an old iron key', a phrase on its own |
+| `noun:(key.NDF old(aged) iron)` | 'an old iron key', a phrase on its own |
 | `beneficiary:(ear.PL possessor:2SG)` | 'for your ears', an oblique on its own |
 | `goal.in:river.DEF  addressee:Marta` | 'Marta, into the river', either of them said to someone |
 | `label:item  noun:(key rusty)` | 'Item: Rusty Key', a heading |
@@ -494,7 +494,7 @@ A noun file sits beside the clause file, or wherever `--nouns` says, and tells t
 ```
 miller HUM mill-AGT
 watchtower THING watch.V+tower
-child HUM
+child(young-human) HUM
 crow ANIM
 river THING
 Marta F /ˈmɑɹtə/

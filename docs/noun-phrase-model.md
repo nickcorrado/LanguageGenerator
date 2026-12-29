@@ -188,11 +188,11 @@ A portion is written `part:` in its whole's parentheses, after the noun or prono
 | `(water some)` | 'some water' | `Some(Singular)` |
 | `(dog.DEF 3)` | 'the three dogs' | `Definite(Amount: Cardinal 3)` |
 | `(traveler.PL.DEF many)` | 'the many travelers' | `Definite(Amount: Many)` |
-| `(tree.PL.DIST old)` | 'those old trees' | `Definite(Distal, Plural)` |
+| `(tree.PL.DIST old(aged))` | 'those old trees' | `Definite(Distal, Plural)` |
 | `(light every)` | 'every light' | `Every`, singular |
 | `(traveler no)` | 'no traveler' | `No(Singular)` |
 | `(house possessor:king)` | 'the king's house' | `Definite`, with a possessor |
-| `(edge.DEF possessor:(forest.DEF old))` | 'the edge of the old forest' | `Definite`, with a possessor, as without `DEF` |
+| `(edge.DEF possessor:(forest.DEF old(aged)))` | 'the edge of the old forest' | `Definite`, with a possessor, as without `DEF` |
 | `(house.NDF possessor:king)` | 'a house of the king's' | `Indefinite`, with a possessor |
 | `(dog.PL part:all)` | 'all dogs' | `Partitive(All, dogs)`, of the kind |
 | `(man.PL.DEF part:most relative:[be  subject:_  location:here])` | 'most of the men here' | `Partitive(Most, the men who are here)` |
