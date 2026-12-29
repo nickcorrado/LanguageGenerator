@@ -75,6 +75,17 @@ public class ColexificationTests
         Assert.Equal(new EnglishWord("ferryman"), Concepts.Clics.MeaningOf("ferryman", PartOfSpeech.Noun).Value);
     }
 
+    //a hyphen in a gloss would divide the root into morphemes
+    [Theory]
+    [InlineData("tree-stump", "tree.stump")]
+    [InlineData("daughter-in-law", "daughter.in.law")]
+    [InlineData("well-being", "well.being")]
+    [InlineData("day(not-night)", "day")]
+    public void RootGloss_AWordWithHyphens_HasPeriodsForThem(string name, string gloss)
+    {
+        Assert.Equal(gloss, Concepts.Clics.MeaningOf(name, PartOfSpeech.Noun).RootGloss);
+    }
+
     [Theory]
     [InlineData("day", PartOfSpeech.Noun, "day(24-hours) or day(not-night)")]
     [InlineData("day(night)", PartOfSpeech.Noun, "day(24-hours) or day(not-night)")]

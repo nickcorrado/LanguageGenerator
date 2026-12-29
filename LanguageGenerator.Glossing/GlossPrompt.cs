@@ -34,6 +34,7 @@ public static class GlossPrompt
                 see.PST.PFV  subject:hunter.DEF  object:wolf.PL.DEF
 
             Words are English meanings in dictionary form, in lowercase: wolf, not wolves; see, not saw.
+            A word is letters, with hyphens or apostrophes only between them.
             A word means its commonest English sense. For another, write a word that says it, as shore
             for the bank of a river, or paraphrase. Some words have senses that languages often say
             with words of their own, so its sense goes in parentheses right after such a word, with

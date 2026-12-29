@@ -270,12 +270,19 @@ internal static class TokenParser
         {
             throw new ClauseFormatException($"{word} is a name, so it takes no glosses: it's one particular person or place, and singular and definite already.", number);
         }
-        if (!word.All(c => char.IsLetter(c) || c is '-' or '\'') || !char.IsLetter(word[^1]))
-        {
-            throw new ClauseFormatException($"'{word}' isn't a name: a name is one word, letters with hyphens or apostrophes between them, as Jean-Luc and O'Brien are.", number);
-        }
-        return new Name(word);
+        return new Name(CheckName(word, number));
     }
+
+    //a name, which has to be written as a word is
+    public static string CheckName(string name, int number) => IsWord(name) ? name
+        : throw new ClauseFormatException($"'{name}' isn't a name: a name is one word, letters with hyphens or apostrophes between them, as Jean-Luc and O'Brien are.", number);
+
+    //a word, without its sense or its glosses, which has to be written as one
+    public static string CheckWord(string word, int number) => IsWord(word) ? word
+        : throw new ClauseFormatException($"'{word}' isn't a word: a word is letters, with hyphens or apostrophes between them, as well-being and o'clock are.", number);
+
+    //letters, with any hyphens or apostrophes each between two of them
+    private static bool IsWord(string text) => text.Split('-', '\'').All(part => part.Length > 0 && part.All(char.IsLetter));
 
     /*
       a word's meaning as this part of speech, which has to be one the word can have: one of its
@@ -283,6 +290,7 @@ internal static class TokenParser
      */
     public static string CheckMeaning(string meaning, PartOfSpeech partOfSpeech, int number)
     {
+        CheckWord(meaning.Split('(')[0], number);
         try
         {
             Concepts.Clics.MeaningOf(meaning, partOfSpeech);

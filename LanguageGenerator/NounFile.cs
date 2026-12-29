@@ -77,7 +77,7 @@ public static class NounFile
                 throw new ClauseFormatException($"'{parts[1]}' isn't a tag. The tags are {string.Join(", ", TagNames)}.", number);
             }
             //as in a clause file, case doesn't matter in a noun, but a capital makes a name
-            var noun = named ? parts[0] : TokenParser.CheckMeaning(parts[0].ToLowerInvariant(), PartOfSpeech.Noun, number);
+            var noun = named ? TokenParser.CheckName(parts[0], number) : TokenParser.CheckMeaning(parts[0].ToLowerInvariant(), PartOfSpeech.Noun, number);
             if (classes.TryGetValue(noun, out var earlier) && earlier != meaning)
             {
                 throw new ClauseFormatException($"'{noun}' is listed as both {earlier} and {meaning}.", number);
