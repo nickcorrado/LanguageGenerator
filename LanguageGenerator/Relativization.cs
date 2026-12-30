@@ -79,7 +79,9 @@ public record Relativization(bool BeforeNoun, RelativeStrategy Subject, Relative
     {
         Role.IntransitiveSubject or Role.TransitiveSubject => Subject,
         Role.DirectObject => Object,
-        _ => Oblique,
+        Role.Possessor or Role.Recipient or Role.Experiencer or Role.Addressee or Role.Location or Role.Goal or Role.Source or Role.Route
+            or Role.Companion or Role.Instrument or Role.Beneficiary or Role.Agent or Role.Similative or Role.Time or Role.Duration => Oblique,
+        _ => throw new ArgumentOutOfRangeException(nameof(role), role, null),
     };
 }
 

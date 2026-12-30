@@ -47,7 +47,8 @@ public class SyntaxTests
             {
                 MorphosyntacticAlignment.NominativeAccusative => ("NOM", "ACC", "NOM"),
                 MorphosyntacticAlignment.ErgativeAbsolutive => ("ERG", "ABS", "ABS"),
-                _ => ("DIR", "DIR", "DIR"),
+                MorphosyntacticAlignment.None => ("DIR", "DIR", "DIR"),
+                _ => throw new InvalidOperationException($"{language.MorphosyntacticAlignment} isn't an alignment."),
             };
 
             Assert.Contains(agent, Glosses(DogSawCat(language)));

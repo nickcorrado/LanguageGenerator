@@ -516,6 +516,7 @@ public static partial class Syntax
     {
         MorphosyntacticAlignment.NominativeAccusative => Case.Nominative,
         MorphosyntacticAlignment.ErgativeAbsolutive => Case.Absolutive,
-        _ => Case.Direct,
+        MorphosyntacticAlignment.None => Case.Direct,
+        var alignment => throw new InvalidOperationException($"{alignment} isn't an alignment."),
     };
 }

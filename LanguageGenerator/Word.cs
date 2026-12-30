@@ -196,7 +196,7 @@ public static class Endings
     {
         Vowel { Backness: VowelFrontness.Front } or Vowel { Height: VowelHeight.Open } => Ending.FrontOrOpenVowel,
         Vowel => Ending.OtherVowel,
-        _ => Ending.Consonant,
+        Consonant or null => Ending.Consonant,
     };
 }
 

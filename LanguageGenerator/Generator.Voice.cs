@@ -12,7 +12,8 @@ public static partial class Generator
     {
         MorphosyntacticAlignment.NominativeAccusative => 37.0 / 52,
         MorphosyntacticAlignment.ErgativeAbsolutive => 7.0 / 32,
-        _ => 42.0 / 97,
+        MorphosyntacticAlignment.None => 42.0 / 97,
+        _ => throw new ArgumentOutOfRangeException(nameof(alignment), alignment, null),
     };
 
     //a passive is marked on the side the language puts its other affixes, and an isolating language,
@@ -117,7 +118,8 @@ public static partial class Generator
     private static double AntipassiveChance(MorphosyntacticAlignment alignment) => alignment switch
     {
         MorphosyntacticAlignment.ErgativeAbsolutive => 0.6,
-        _ => 0.15,
+        MorphosyntacticAlignment.NominativeAccusative or MorphosyntacticAlignment.None => 0.15,
+        _ => throw new ArgumentOutOfRangeException(nameof(alignment), alignment, null),
     };
 
     //an antipassive is an affix on the side the language puts its others, and an isolating language has none

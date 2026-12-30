@@ -71,7 +71,7 @@ internal static class Agreement
       Things joined by 'or' take their last's gender; things joined by 'and' share it if they all have
       one, and otherwise take the masculine, or the animate, as real gender systems mostly resolve them
      */
-    public static Gender? GenderOf(Speech speech, Argument argument) => argument.Value switch
+    public static Gender? GenderOf(Speech speech, Argument argument) => argument switch
     {
         NounPhrase n => GenderOf(speech, n.Head),
         //a polite 'you' whose form has a gender agrees in it, as Italian Lei is feminine
@@ -83,7 +83,8 @@ internal static class Agreement
         RelativeWord word => GenderOf(speech, word.Head),
         Coordination { Conjunction: Conjunction.Or } c => GenderOf(speech, c.Items[^1]),
         Coordination c => Resolved([.. c.Items.Select(i => GenderOf(speech, i))]),
-        _ => null,
+        Pronoun or DemonstrativePronoun or QuestionWord or DemonstrativePlace or Complement or Quotation or Gap or Shared or Impersonal
+            or Promoted or Itself or EachOther or Unspecified => null,
     };
 
     private static Gender? GenderOf(Speech speech, Nominal nominal) => nominal switch

@@ -55,7 +55,8 @@ public static partial class Generator
             PolarKind.Affix => new PolarQuestionMarking.ByAffix(new Bound(CoinAffix(rand, phonology, MarkerForm(rand, true, phonology), [Mood.Interrogative]),
                 rand.NextDouble() < PrefixChance(morphology) ? Side.Before : Side.After)),
             PolarKind.Inversion => new PolarQuestionMarking.ByInversion(),
-            _ => new PolarQuestionMarking.ByIntonation(),
+            PolarKind.Intonation => new PolarQuestionMarking.ByIntonation(),
+            _ => throw new InvalidOperationException($"{kind} isn't a way to ask a polar question."),
         };
 
         var (initial, inPlace) = FrontingCounts[wordOrder.ConstituentWordOrder];

@@ -63,11 +63,11 @@ public class ArticleNumeralSettingTests
         Assert.Equal(drawn.Definite.Value.Value.GetType(), written.Definite.Value.Value.GetType());
         Assert.False(after.AgreesInGender);
         Assert.Equal(before.Forms.Count / before.Forms.Keys.Select(k => k.Gender).Distinct().Count(), after.Forms.Count);
-        Assert.All(after.Forms.Values, m => Assert.DoesNotContain(m.Value switch
+        Assert.All(after.Forms.Values, m => Assert.DoesNotContain(m switch
         {
             Affix a => a.Grammemes,
             Particle p => p.Grammemes,
-            _ => [],
+            Root or Modifier or Reduplicant => [],
         }, g => g is Gender));
     }
 

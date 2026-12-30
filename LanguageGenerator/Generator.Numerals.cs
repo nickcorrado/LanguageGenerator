@@ -47,7 +47,8 @@ public static partial class Generator
         {
             NumeralBase.Decimal => [.. Enumerable.Range(1, 9), 10, 100],
             NumeralBase.Vigesimal => [.. Enumerable.Range(1, 9), 10, 20, 400],
-            _ => Enumerable.Range(1, limit).ToList(),
+            NumeralBase.Restricted => Enumerable.Range(1, limit).ToList(),
+            _ => throw new InvalidOperationException($"{numeralBase} isn't a numeral base."),
         };
         var words = numbers.ToDictionary(n => n, n => Word(NumeralNames[n]));
         var many = numeralBase == NumeralBase.Restricted ? Word("many") : null;

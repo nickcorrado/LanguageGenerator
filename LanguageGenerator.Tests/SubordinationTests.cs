@@ -169,7 +169,8 @@ public class SubordinationTests
                 {
                     ExponentPosition.PrecedingParticle => marker < Math.Min(dog, sleep),
                     ExponentPosition.FollowingParticle => marker > Math.Max(dog, sleep),
-                    _ => marker == sleep,
+                    ExponentPosition.Prefix or ExponentPosition.Suffix => marker == sleep,
+                    _ => throw new InvalidOperationException($"{marking.Marker.Position} isn't a place for a marker."),
                 });
             }
         });

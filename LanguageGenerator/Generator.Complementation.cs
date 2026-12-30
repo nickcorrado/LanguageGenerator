@@ -69,7 +69,8 @@ public static partial class Generator
     {
         ComplementizerPosition.Initial => 0.9,
         ComplementizerPosition.None => 0.4,
-        _ => 0.1,
+        ComplementizerPosition.Final or ComplementizerPosition.Suffix => 0.1,
+        _ => throw new ArgumentOutOfRangeException(nameof(proposition), proposition, null),
     };
 
     /*
@@ -148,7 +149,8 @@ public static partial class Generator
         {
             (WantComplement.Affix, false) => new Bound(CoinAffix(rand, phonology, Form(true), [Volition.Desiderative]), rand.NextDouble() < PrefixChance(morphology) ? Side.Before : Side.After),
             (WantComplement.Affix or WantComplement.Particle, _) => new Free(new Particle(Form(false), [Volition.Desiderative]), before ? Side.Before : Side.After),
-            _ => null,
+            (WantComplement.Implicit or WantComplement.Overt, _) => null,
+            _ => throw new InvalidOperationException($"{want} isn't a way to say 'want'."),
         };
         return new Complementation(proposition, @event, quotative, last, desiderative);
     }

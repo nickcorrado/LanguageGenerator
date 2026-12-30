@@ -178,12 +178,13 @@ public static partial class ClauseFile
             : throw new ClauseFormatException($"An answer is answer:yes or answer:no, not answer:{value.Text}.", number);
 
     //what a fragment says, which asks nothing yet and has no gap
-    private static Argument Alone(Argument argument, int number) => argument.Value switch
+    private static Argument Alone(Argument argument, int number) => argument switch
     {
         QuestionWord => throw new ClauseFormatException("A fragment can't ask anything yet, as 'where?' does.", number),
         _ when Binding.Bound(argument).Cast<Argument?>().FirstOrDefault() is { } bound => throw new ClauseFormatException($"{Binding.Written(bound)} stands in a clause's role, so a fragment can't have one.", number),
         _ when Gaps(argument) > 0 => throw new ClauseFormatException("_ marks the role a relative clause's noun fills in it, so it goes only inside relative:[...].", number),
-        _ => argument,
+        NounPhrase or Pronoun or DemonstrativePronoun or Argument.Partitive or Coordination or DemonstrativePlace or Complement or Quotation or Gap
+            or RelativeWord or Shared or Impersonal or Promoted or Itself or EachOther or ReflexivePronoun or Unspecified => argument,
     };
 
     //who a clause is said to: a noun phrase, bare, since vocatives take no article

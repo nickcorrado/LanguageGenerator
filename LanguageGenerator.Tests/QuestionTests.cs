@@ -55,7 +55,8 @@ public class QuestionTests
                     {
                         QuestionParticlePosition.Initial => 0,
                         QuestionParticlePosition.Final => question.Words.Count - 1,
-                        _ => 1,
+                        QuestionParticlePosition.Second => 1,
+                        _ => throw new InvalidOperationException($"{p.Position} isn't a place for a question particle."),
                     }, MarkerAt(question));
                     break;
                 case PolarQuestionMarking.ByAffix:

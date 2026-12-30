@@ -59,19 +59,22 @@ public static partial class Generator
     /// </summary>
     public static (Role? Like, Lexeme? Word) GenerateDuration(Random rand, IReadOnlyDictionary<Role, Lexeme> adpositions, Phonology phonology)
     {
-        switch (Sampling.Categorical(rand, DurationCounts))
+        var type = Sampling.Categorical(rand, DurationCounts);
+        switch (type)
         {
             case DurationType.AsObject:
                 return (Role.DirectObject, null);
             case DurationType.AsTime:
                 return (Role.Time, null);
-            default:
+            case DurationType.Word:
                 var forms = new DistinctForms(draws: 11);
                 foreach (var word in adpositions.Values.Distinct())
                 {
                     forms.Take(word.Root.Form);
                 }
                 return (null, new Lexeme(new Stem([CoinRoot(rand, phonology, forms.Draw(() => GenerateForm(rand, phonology, 0, maxSyllables: 1)), "for")]), PartOfSpeech.Adposition, Irregularity.None));
+            default:
+                throw new InvalidOperationException($"{type} isn't a way to mark a duration.");
         }
     }
 }

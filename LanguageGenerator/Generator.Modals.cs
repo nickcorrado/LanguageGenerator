@@ -71,7 +71,8 @@ public static partial class Generator
             {
                 ModalKind.Affix => MarkerForm(rand, true, phonology),
                 ModalKind.Verb => GenerateForm(rand, phonology, 0, maxSyllables: 1),
-                _ => MarkerForm(rand, false, phonology),
+                ModalKind.Particle => MarkerForm(rand, false, phonology),
+                _ => throw new InvalidOperationException($"{kind} isn't a kind of modal."),
             });
             foreach (var modality in region)
             {
@@ -79,7 +80,8 @@ public static partial class Generator
                 {
                     ModalKind.Affix => new Bound(CoinAffix(rand, phonology, form, [modality]), prefix ? Side.Before : Side.After),
                     ModalKind.Verb => new ModalMarking.Verb(new Lexeme(new Stem([CoinRoot(rand, phonology, form, ModalityMap.VerbGloss(modality))]), PartOfSpeech.Verb, Irregularity.None), before),
-                    _ => new Free(new Particle(form, [modality]), before ? Side.Before : Side.After),
+                    ModalKind.Particle => new Free(new Particle(form, [modality]), before ? Side.Before : Side.After),
+                    _ => throw new InvalidOperationException($"{kind} isn't a kind of modal."),
                 };
             }
         }

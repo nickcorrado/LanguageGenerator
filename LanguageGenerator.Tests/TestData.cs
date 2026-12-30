@@ -266,11 +266,11 @@ internal static class Clauses
     };
 
     //the judgment over what a statement states or asks, if it has one
-    public static EpistemicModality? JudgmentOf(Sentence statement) => ClauseOf(statement).Value switch
+    public static EpistemicModality? JudgmentOf(Sentence statement) => ClauseOf(statement) switch
     {
         Declarative stated => JudgmentOf(stated.Propositional),
         Interrogative asked => JudgmentOf(asked.Propositional),
-        _ => null,
+        Directive => null,
     };
 
     private static EpistemicModality? JudgmentOf(Propositional propositional) => propositional switch

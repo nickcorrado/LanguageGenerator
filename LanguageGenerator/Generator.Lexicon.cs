@@ -57,14 +57,17 @@ public static partial class Generator
         PartOfSpeech.Verb => 0.6 * Math.Exp(-rank / 25.0),
         PartOfSpeech.Noun => 0.15 * Math.Exp(-rank / 40.0),
         PartOfSpeech.Adjective => 0.6 * Math.Exp(-rank / 50.0),
-        _ => 0,
+        PartOfSpeech.Pronoun or PartOfSpeech.Adposition or PartOfSpeech.Numeral or PartOfSpeech.Conjunction or PartOfSpeech.Adverb or PartOfSpeech.Interjection => 0,
+        _ => throw new ArgumentOutOfRangeException(nameof(partOfSpeech), partOfSpeech, null),
     };
     private static double OwnAblautChance(PartOfSpeech partOfSpeech, int rank) => partOfSpeech switch
     {
         PartOfSpeech.Verb => 0.25 * Math.Exp(-rank / 200.0),
         PartOfSpeech.Noun => 0.1 * Math.Exp(-rank / 150.0),
         //Bobaljik's comparatives are suppletive or regular
-        _ => 0,
+        PartOfSpeech.Adjective => 0,
+        PartOfSpeech.Pronoun or PartOfSpeech.Adposition or PartOfSpeech.Numeral or PartOfSpeech.Conjunction or PartOfSpeech.Adverb or PartOfSpeech.Interjection => 0,
+        _ => throw new ArgumentOutOfRangeException(nameof(partOfSpeech), partOfSpeech, null),
     };
     //where classes go by a stem's last sound, so a rule puts every word somewhere
     private static double OddClassChance(int rank) => 0.15 * Math.Exp(-rank / 200.0);
@@ -87,7 +90,8 @@ public static partial class Generator
         {
             PartOfSpeech.Noun => paradigms.Nouns,
             PartOfSpeech.Verb => paradigms.Verbs,
-            _ => null,
+            PartOfSpeech.Adjective or PartOfSpeech.Pronoun or PartOfSpeech.Adposition or PartOfSpeech.Numeral or PartOfSpeech.Conjunction or PartOfSpeech.Adverb or PartOfSpeech.Interjection => null,
+            _ => throw new ArgumentOutOfRangeException(nameof(partOfSpeech), partOfSpeech, null),
         };
         IReadOnlyList<StemSlot> slots = partOfSpeech == PartOfSpeech.Adjective
             ? degree.Marker.Value is Bound ? [StemSlot.Comparative] : []

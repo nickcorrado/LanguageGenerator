@@ -116,11 +116,11 @@ internal static class SettingWrites
         {
             ExistentialVerb.Have when agrees => throw Unfit("An existential that agrees", "the existential is 'have'"),
             ExistentialVerb.Have have => have,
-            var verb => verb.Pivot switch
+            ExistentialVerb.Locational or ExistentialVerb.Own => drawn.Verb.Pivot switch
             {
                 ExistentialPivot.Subject when !agrees => throw Unfit("An existential that doesn't agree", "what's said to be is in the subject's place"),
-                ExistentialPivot.Subject => verb,
-                ExistentialPivot.Demoted demoted => WithPivot(verb, demoted with { Agrees = agrees }),
+                ExistentialPivot.Subject => drawn.Verb,
+                ExistentialPivot.Demoted demoted => WithPivot(drawn.Verb, demoted with { Agrees = agrees }),
             },
         },
     };
@@ -168,11 +168,11 @@ internal static class SettingWrites
             var first = article.Forms.Keys.First().Gender;
             return article with
             {
-                Forms = article.Forms.Where(f => f.Key.Gender == first).ToDictionary(f => ((Gender?)null, f.Key.Number), f => f.Value.Value switch
+                Forms = article.Forms.Where(f => f.Key.Gender == first).ToDictionary(f => ((Gender?)null, f.Key.Number), f => f.Value switch
                 {
                     Affix a => (Morpheme)(a with { Grammemes = [.. a.Grammemes.Where(g => g is not Gender)] }),
                     Particle p => new Particle(p.Form, [.. p.Grammemes.Where(g => g is not Gender)]),
-                    _ => f.Value,
+                    Root or Modifier or Reduplicant => f.Value,
                 }),
             };
         }
@@ -244,11 +244,11 @@ internal static class SettingWrites
         var first = drawn.Forms.Keys.First().Gender;
         return drawn with
         {
-            Forms = drawn.Forms.Where(f => f.Key.Gender == first).ToDictionary(f => (f.Key.Distance, (Gender?)null, f.Key.Number), f => f.Value.Value switch
+            Forms = drawn.Forms.Where(f => f.Key.Gender == first).ToDictionary(f => (f.Key.Distance, (Gender?)null, f.Key.Number), f => f.Value switch
             {
                 Affix a => (Morpheme)(a with { Grammemes = [.. a.Grammemes.Where(g => g is not Gender)] }),
                 Particle p => new Particle(p.Form, [.. p.Grammemes.Where(g => g is not Gender)]),
-                _ => f.Value,
+                Root or Modifier or Reduplicant => f.Value,
             }),
         };
     }
@@ -593,11 +593,11 @@ internal static class SettingWrites
 
     public static Questions WithPolarQuestion(Questions drawn, PolarQuestion polar)
     {
-        IReadOnlyList<Phoneme>? form = drawn.Polar.Value switch
+        IReadOnlyList<Phoneme>? form = drawn.Polar switch
         {
             PolarQuestionMarking.ByParticle p => p.Marker.Form,
             PolarQuestionMarking.ByAffix a => a.Marker.Affix.Form,
-            _ => null,
+            PolarQuestionMarking.ByInversion or PolarQuestionMarking.ByIntonation => null,
         };
         var accent = drawn.Polar.Value is PolarQuestionMarking.ByAffix { Marker.Affix: var marker } ? marker.Accent : AffixAccent.None;
         IReadOnlyList<Phoneme> Form() => form ?? throw NoForm($"{polar} for polar questions");
@@ -615,31 +615,32 @@ internal static class SettingWrites
         return drawn with { Polar = marking };
     }
 
-    public static ComparisonKind ComparisonKindOf(Comparison comparison) => comparison.Value switch
+    public static ComparisonKind ComparisonKindOf(Comparison comparison) => comparison switch
     {
         Comparison.Locational => ComparisonKind.Locational,
         Comparison.Exceed => ComparisonKind.Exceed,
         Comparison.Conjoined => ComparisonKind.Conjoined,
-        _ => ComparisonKind.Particle,
+        Comparison.Particle => ComparisonKind.Particle,
     };
 
     //a locational comparison marks the standard as a source, as most do; 'than' and 'exceed' can
     //only take each other's form
     public static Comparison WithComparison(Comparison drawn, ComparisonKind kind)
     {
-        var root = drawn.Value switch
+        var root = drawn switch
         {
             Comparison.Particle p => p.Than.Root,
             Comparison.Exceed e => e.Verb.Root,
-            _ => null,
+            Comparison.Locational or Comparison.Conjoined => null,
         };
         return kind switch
         {
             ComparisonKind.Locational => new Comparison.Locational(Role.Source),
             ComparisonKind.Conjoined => new Comparison.Conjoined(),
             ComparisonKind.Exceed => new Comparison.Exceed(new Lexeme(new Stem([(root ?? throw NoForm("Exceed comparison")) with { Meaning = "exceed" }]), PartOfSpeech.Verb, Irregularity.None)),
-            _ => drawn.Value is Comparison.Particle ? drawn
+            ComparisonKind.Particle => drawn.Value is Comparison.Particle ? drawn
                 : throw NoForm("Particle comparison"),
+            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
     }
 
@@ -788,7 +789,8 @@ internal static class SettingWrites
             {
                 ModalKind.Affix => new Bound(new Affix(form.Form, [m], form.Accent), affixSide),
                 ModalKind.Verb => new ModalMarking.Verb(new Lexeme(new Stem([new Root([.. form.Form], ModalityMap.VerbGloss(m), RootAccentOf(form.Accent), false, false)]), PartOfSpeech.Verb, Irregularity.None), beforeVerb),
-                _ => new Free(new Particle(form.Form, [m]), beforeVerb ? Side.Before : Side.After),
+                ModalKind.Particle => new Free(new Particle(form.Form, [m]), beforeVerb ? Side.Before : Side.After),
+                _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
             };
         }
         return modals with { Markers = markers };

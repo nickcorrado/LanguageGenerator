@@ -300,7 +300,8 @@ public record ZeroMarking(bool Singular, bool CoreCase, bool Present, ThirdPerso
         {
             ThirdPersonZero.Singular => values.Contains(Number.Singular),
             ThirdPersonZero.All => true,
-            _ => false,
+            ThirdPersonZero.None => false,
+            _ => throw new InvalidOperationException($"{ThirdPerson} isn't a way to leave out the third person."),
         };
         return values.All(v => v switch
         {
