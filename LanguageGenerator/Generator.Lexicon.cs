@@ -135,7 +135,7 @@ public static partial class Generator
             }
             else if (rand.NextDouble() < OwnAblautChance(partOfSpeech, rank) && Ablauts(rand, phonology, [slot.Values[0]]) is { Count: > 0 } ablauts)
             {
-                var ablauted = Stems.Ablauted(plain, ((Ablaut)ablauts[slot.Values[0]].Value).Vowels);
+                var ablauted = Stems.Ablauted(plain, ablauts[slot.Values[0]].Vowels);
                 if (!ablauted.Root.Form.SequenceEqual(plain.Root.Form))
                 {
                     stems.Add(new StoredStem(slot, ablauted, StoredStemKind.Ablaut));

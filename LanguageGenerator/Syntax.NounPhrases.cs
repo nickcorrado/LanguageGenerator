@@ -209,8 +209,10 @@ public static partial class Syntax
             Noun noun => Possessed(speech, noun, Determined(speech, noun, Honorific(speech, phrase, LexemeOf(speech, noun),
                 Compounded(speech, noun, Modified(speech, noun, GrammemeFallback.Features(nouns, [Agreement.NumberOf(speech, noun), @case, localization]), portion))))),
             //a name is one particular person or place, so it's singular, and takes no article
-            Name name when LexemeOf(speech, name) is var said => Honorific(speech, phrase, said, nouns.Inflect(said, nouns.ClassOf(said.Stem, speech.Language.GenderOf(name)), GrammemeFallback.Features(nouns, [Number.Singular, @case, localization]))),
+            Name name => Named(name, LexemeOf(speech, name)),
         };
+        IReadOnlyList<Word> Named(Name name, Lexeme said) => Honorific(speech, phrase, said,
+            nouns.Inflect(said, nouns.ClassOf(said.Stem, speech.Language.GenderOf(name)), GrammemeFallback.Features(nouns, [Number.Singular, @case, localization])));
     }
 
     //a word inflected as a noun that has no gender of its own, as a demonstrative or a question word has none
