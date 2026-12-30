@@ -168,84 +168,31 @@ public static partial class ClauseFile
         Binding.CheckBound(roles, features, number);
         var addressee = roles.Arguments.TryGetValue("addressee", out var called) ? ToAddressee(called, number) : null;
         said = new Spoken(roles.Hearer, addressee);
-        var standard = roles.Standard;
         var copula = CopulaOf(verb, roles);
         //a copula says what its subject is with a word of the grammar's own, so it names no meaning
         if (copula is null)
         {
             TokenParser.CheckMeaning(verb, PartOfSpeech.Verb, number);
         }
-        if (roles.Arguments.ContainsKey("agent") && !features.Passive)
-        {
-            throw new ClauseFormatException($"Only a passive verb takes an agent:, as in {verb}.PASS subject:light agent:figure for 'the light is {verb}ed by a figure'.", number);
-        }
-        if (roles.Arguments.ContainsKey("causee") && features.Causative is null)
-        {
-            throw new ClauseFormatException($"Only a causative verb takes a causee:, who or what it causes to {verb}, as in {verb}.CAUS  subject:3SG.M  causee:dog.PL.DEF.", number);
-        }
-        if (roles.Arguments.ContainsKey("experiencer") && copula is not { Value: Appearing })
-        {
-            throw new ClauseFormatException($"Only seem and the verbs for how something seems to a sense take an experiencer:, saying who it seems so to, as in seem  subject:3SG.N  adjective:strange  experiencer:1SG for 'it seems strange to me'. Whoever feels is the subject of any other verb, as in like  subject:1SG  object:3SG.N.", number);
-        }
-        if (features.Passive && features.Imperative)
-        {
-            throw new ClauseFormatException("A command can't be passive yet.", number);
-        }
-        if (features.Imperative && features.Operators.Count(o => o is Polarity) > 1)
-        {
-            throw new ClauseFormatException($"A command takes one {Polarity.Negative.Gloss} yet, not one over another, as in 'don't not go'.", number);
-        }
-        /*
-          a standard: goes with the clause's one comparative, be's adjective: or a manner:. A comparison
-          of the clause, be's or a manner's with a standard, can't be a command, take a modal or be
-          negated yet, since a language that compares with two clauses would have to say each
-         */
-        var manners = roles.ComparedManners;
-        var beCompared = roles.Attribute is { Value: Adjective { Grade.Value: Comparative } };
-        if (features.Imperative && (roles.Compared || standard.HasValue))
-        {
-            throw new ClauseFormatException("A command can't compare yet.", number);
-        }
-        if (standard.HasValue && !beCompared && manners.Count == 0)
-        {
-            throw new ClauseFormatException(roles.Attribute switch
-            {
-                { Value: Adjective adjective } => $"A standard: compares a comparative adjective:, as in adjective:{adjective.Meaning}.CMPR for 'more {adjective.Meaning} than'.",
-                { Value: AdjectiveCoordination } when roles.Compared => "Adjectives joined can't share a standard: yet, as in 'older and wiser than his brother'.",
-                _ when copula is not null => "A standard: compares an adjective:, as in adjective:tall.CMPR standard:(man.PL) for 'taller than the men'.",
-                _ => "A standard: compares a comparative adjective: or manner:, as in manner:slow.CMPR standard:cat for 'more slowly than the cat'.",
-            }, number);
-        }
-        if (standard.HasValue && (beCompared ? 1 : 0) + manners.Count > 1)
-        {
-            throw new ClauseFormatException("A standard: goes with one comparative, and this clause has more than one.", number);
-        }
-        if (standard.HasValue && !beCompared && features.Negated)
-        {
-            throw new ClauseFormatException("A comparison can't be negated yet.", number);
-        }
-        if (features.Modality is { } modality && (features.Imperative || roles.Compared || standard.HasValue))
-        {
-            throw new ClauseFormatException(features.Imperative
-                ? $"A command can't take {modality.Gloss}: it already says what to do."
-                : $"A comparison can't take {modality.Gloss} yet.", number);
-        }
+        CheckRoles(verb, copula, features, roles, number);
+        CheckCommand(features, roles, number);
+        CheckComparison(copula, features, roles, number);
         var asked = CheckQuestion(features, roles, adverb, number);
 
         var subject = features.Imperative ? ToDirectiveSubject(verb, features, roles, impliedSubject, addressee, number) : ToSubject(roles, impliedSubject, number);
         var predicate = features.Causative is { } causation ? ToCausing(verb, copula, features, roles, causation, number) : ToPredicate(verb, copula, features, roles, number);
         IReadOnlyList<Adverbial> adverbs = roles.Adverbs;
-        if (beCompared)
+        if (roles.ComparedAlone)
         {
             //not in a command, which the checks above make sure of, and in a causative, of what's caused
             predicate = predicate.Value is Causing causing
-                ? causing with { Caused = causing.Caused with { Predicate = ToCompared((Being)causing.Caused.Predicate.Value!, standard, features, number) } }
-                : ToCompared((Being)predicate.Value!, standard, features, number);
+                ? causing with { Caused = causing.Caused with { Predicate = ToCompared((Being)causing.Caused.Predicate.Value!, roles.Standard, features, number) } }
+                : ToCompared((Being)predicate.Value!, roles.Standard, features, number);
         }
-        else if (standard.HasValue)
+        else if (roles.Standard is { } standard)
         {
             //the one comparative manner, which the checks above make sure of
-            adverbs = [.. adverbs.Select((a, i) => i == manners[0] ? new Manner(Compared(((Manner)a.Value!).Adjective, standard.GetValueOrDefault())) : a)];
+            adverbs = [.. adverbs.Select((a, i) => i == roles.ComparedManners[0] ? new Manner(Compared(((Manner)a.Value!).Adjective, standard)) : a)];
         }
         var @event = new Event(predicate, subject, EventObliques(predicate, roles),
             [.. adverbs, .. adverb is { } why ? [new QuestionAdverbial(why)] : Array.Empty<Adverbial>()]);
@@ -255,32 +202,7 @@ public static partial class ClauseFile
         {
             throw new ClauseFormatException("A clause with nobody, nothing, nowhere or no already says 'not', so its verb takes no NEG, as in come.PST subject:nobody for 'nobody came'.", number);
         }
-        //each operator wraps what's written before it, as glosses put a morpheme outside what it scopes over
-        StateOfAffairs layers = @event;
-        foreach (var @operator in features.Operators)
-        {
-            layers = @operator switch
-            {
-                Polarity => new Negated(layers),
-                SituationalModality modal => new Modalized(modal, layers),
-                Viewpoint viewpoint => VerbParser.Seen(viewpoint, layers, number),
-                Recurrence recurrence => new Repeated(recurrence, layers),
-                RelativeTense relative => new Related(relative, layers),
-                _ => throw new InvalidOperationException($"{@operator.Gloss} scopes over nothing here."),
-            };
-        }
-        if (features.Imperative)
-        {
-            return (Clause)new Directive(layers);
-        }
-        //a judgment wraps the proposition, and a negation written after it denies the judgment
-        Propositional proposition = new Proposition(layers, features.Tense ?? Tense.Present);
-        if (features.Epistemic is { } epistemic)
-        {
-            proposition = new Judged(epistemic, proposition);
-            proposition = features.Denied ? new Denied(proposition) : proposition;
-        }
-        return asked ? (Clause)new Interrogative(proposition) : new Declarative(proposition);
+        return ToClause(@event, features, asked, number);
     }
 
     //whether an event joined with others has the subject they share, or joins any that do
@@ -377,19 +299,113 @@ public static partial class ClauseFile
             layers = layers is { } before ? new Coordinated<StateOfAffairs>(conjunction, before, joined) : joined;
         }
         //a recurrence or relative tense on the conjunction is over them all, and a viewpoint goes on each
+        return ToClause(layers!.Value, features, asked: false, number);
+    }
+
+    //what a verb says, with its glosses around it: the operators, and then whether it's a command, a statement or a question
+    private static Clause ToClause(StateOfAffairs layers, VerbFeatures features, bool asked, int number)
+    {
+        //each operator wraps what's written before it, as glosses put a morpheme outside what it scopes over
         foreach (var @operator in features.Operators)
         {
             layers = @operator switch
             {
-                Viewpoint viewpoint => VerbParser.Seen(viewpoint, layers!.Value, number),
-                Recurrence recurrence => new Repeated(recurrence, layers!.Value),
-                RelativeTense relative => new Related(relative, layers!.Value),
-                _ => throw new InvalidOperationException($"{@operator.Gloss} is refused on a conjunction above."),
+                Polarity => new Negated(layers),
+                SituationalModality modal => new Modalized(modal, layers),
+                Viewpoint viewpoint => VerbParser.Seen(viewpoint, layers, number),
+                Recurrence recurrence => new Repeated(recurrence, layers),
+                RelativeTense relative => new Related(relative, layers),
+                _ => throw new InvalidOperationException($"{@operator.Gloss} scopes over nothing here."),
             };
         }
-        return features.Imperative
-            ? (Clause)new Directive(layers!.Value)
-            : new Declarative(new Proposition(layers!.Value, features.Tense ?? Tense.Present));
+        if (features.Imperative)
+        {
+            return new Directive(layers);
+        }
+        //a judgment wraps the proposition, and a negation written after it denies the judgment
+        Propositional proposition = new Proposition(layers, features.Tense ?? Tense.Present);
+        if (features.Epistemic is { } epistemic)
+        {
+            proposition = new Judged(epistemic, proposition);
+            proposition = features.Denied ? new Denied(proposition) : proposition;
+        }
+        return asked ? new Interrogative(proposition) : new Declarative(proposition);
+    }
+
+    //the roles only some verbs take: a passive's agent, a causative's causee, and the experiencer of seem
+    private static void CheckRoles(string verb, Copula? copula, VerbFeatures features, ClauseRoles roles, int number)
+    {
+        if (roles.Arguments.ContainsKey("agent") && !features.Passive)
+        {
+            throw new ClauseFormatException($"Only a passive verb takes an agent:, as in {verb}.PASS subject:light agent:figure for 'the light is {verb}ed by a figure'.", number);
+        }
+        if (roles.Arguments.ContainsKey("causee") && features.Causative is null)
+        {
+            throw new ClauseFormatException($"Only a causative verb takes a causee:, who or what it causes to {verb}, as in {verb}.CAUS  subject:3SG.M  causee:dog.PL.DEF.", number);
+        }
+        if (roles.Arguments.ContainsKey("experiencer") && copula is not { Value: Appearing })
+        {
+            throw new ClauseFormatException($"Only seem and the verbs for how something seems to a sense take an experiencer:, saying who it seems so to, as in seem  subject:3SG.N  adjective:strange  experiencer:1SG for 'it seems strange to me'. Whoever feels is the subject of any other verb, as in like  subject:1SG  object:3SG.N.", number);
+        }
+    }
+
+    //what a command can't say, or can't say yet
+    private static void CheckCommand(VerbFeatures features, ClauseRoles roles, int number)
+    {
+        if (!features.Imperative)
+        {
+            return;
+        }
+        if (features.Passive)
+        {
+            throw new ClauseFormatException("A command can't be passive yet.", number);
+        }
+        if (features.Operators.Count(o => o is Polarity) > 1)
+        {
+            throw new ClauseFormatException($"A command takes one {Polarity.Negative.Gloss} yet, not one over another, as in 'don't not go'.", number);
+        }
+        if (roles.Compared || roles.Standard.HasValue)
+        {
+            throw new ClauseFormatException("A command can't compare yet.", number);
+        }
+        if (features.Modality is { } modality)
+        {
+            throw new ClauseFormatException($"A command can't take {modality.Gloss}: it already says what to do.", number);
+        }
+    }
+
+    /*
+      a standard: goes with the clause's one comparative, be's adjective: or a manner:. A comparison
+      of the clause, be's or a manner's with a standard, can't take a modal or be negated yet, or be a
+      command, which CheckCommand refuses, since a language that compares with two clauses would have
+      to say each
+     */
+    private static void CheckComparison(Copula? copula, VerbFeatures features, ClauseRoles roles, int number)
+    {
+        var standard = roles.Standard;
+        var manners = roles.ComparedManners;
+        if (standard.HasValue && !roles.ComparedAlone && manners.Count == 0)
+        {
+            throw new ClauseFormatException(roles.Attribute switch
+            {
+                { Value: Adjective adjective } => $"A standard: compares a comparative adjective:, as in adjective:{adjective.Meaning}.CMPR for 'more {adjective.Meaning} than'.",
+                { Value: AdjectiveCoordination } when roles.Compared => "Adjectives joined can't share a standard: yet, as in 'older and wiser than his brother'.",
+                _ when copula is not null => "A standard: compares an adjective:, as in adjective:tall.CMPR standard:(man.PL) for 'taller than the men'.",
+                _ => "A standard: compares a comparative adjective: or manner:, as in manner:slow.CMPR standard:cat for 'more slowly than the cat'.",
+            }, number);
+        }
+        if (standard.HasValue && (roles.ComparedAlone ? 1 : 0) + manners.Count > 1)
+        {
+            throw new ClauseFormatException("A standard: goes with one comparative, and this clause has more than one.", number);
+        }
+        if (standard.HasValue && !roles.ComparedAlone && features.Negated)
+        {
+            throw new ClauseFormatException("A comparison can't be negated yet.", number);
+        }
+        if (features.Modality is { } modality && (roles.Compared || standard.HasValue))
+        {
+            throw new ClauseFormatException($"A comparison can't take {modality.Gloss} yet.", number);
+        }
     }
 
     /*
