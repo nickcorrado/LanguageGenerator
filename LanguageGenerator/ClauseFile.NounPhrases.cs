@@ -11,23 +11,8 @@ public static partial class ClauseFile
      */
     private static Argument ParseModifiedNounPhrase(SyntaxGroup group, int number)
     {
+        CheckShape(group, number);
         var items = group.Items;
-        if (items.FirstOrDefault(i => i.Value.Value is SyntaxClause && i.Role is not ("relative" or "standard")) is { } clause)
-        {
-            throw Misplaced($"'{clause.Text}' in a noun phrase", number);
-        }
-        if (items.FirstOrDefault(i => i.Value.Value is SyntaxGroup && i.Role is not ("possessor" or "standard")) is { } nested)
-        {
-            throw new ClauseFormatException($"Only a possessor or a standard can be a noun phrase of its own inside parentheses, as in (son possessor:(sister possessor:1SG)), not '{nested.Text}'.", number);
-        }
-        if (items.Count == 0)
-        {
-            throw new ClauseFormatException("A noun phrase in parentheses needs a noun.", number);
-        }
-        if (items[0].Role is not null)
-        {
-            throw new ClauseFormatException($"A noun phrase in parentheses starts with its noun, not '{items[0].Text}'.", number);
-        }
         var head = items[0].Text;
         //a part of a pronoun or a demonstrative, as in (1PL part:all) for 'all of us', is said of the whole
         var parts = items.Skip(1).Where(i => i.Role == "part").ToList();
@@ -57,7 +42,55 @@ public static partial class ClauseFile
         {
             throw new ClauseFormatException($"{head} takes only a relative clause and a standing, not '{extra.Text}'.", number);
         }
+        var modifiers = ParseModifiers(group, number);
+        //an indefinite pronoun or a name takes nothing but its relative clause and standing
+        if (parsed.Head.Value is not Noun noun)
+        {
+            return parsed with { Relative = modifiers.Relative, Regard = modifiers.Regard };
+        }
+        var adjectives = modifiers.Standard is { } than ? WithStandard(modifiers.Adjectives, than, head, number) : modifiers.Adjectives;
+        var determination = Determined(noun.Determination, head, TokenParser.ParseWord(head, number).Features.OfType<Number>().FirstOrDefault(), modifiers.Count, modifiers.Quantifier, number);
+        //a possessor makes its noun definite, as 'my dog' is, and takes the article's place
+        if (modifiers.Possessor.HasValue && determination.Value is Determination.Bare bare)
+        {
+            determination = new Determination.Definite(null, bare.Amount);
+        }
+        var phrase = new NounPhrase(noun with
+        {
+            Adjectives = [.. adjectives],
+            Ordinal = modifiers.Ordinal,
+            Possessor = modifiers.Possessor,
+            Determination = determination,
+        }, modifiers.Relative, modifiers.Regard);
+        return portion is { } whole ? new Argument.Partitive(whole, phrase) : phrase;
+    }
 
+    //parentheses hold a noun first, and nothing nested but a possessor, a standard or a relative clause
+    private static void CheckShape(SyntaxGroup group, int number)
+    {
+        var items = group.Items;
+        if (items.FirstOrDefault(i => i.Value.Value is SyntaxClause && i.Role is not ("relative" or "standard")) is { } clause)
+        {
+            throw Misplaced($"'{clause.Text}' in a noun phrase", number);
+        }
+        if (items.FirstOrDefault(i => i.Value.Value is SyntaxGroup && i.Role is not ("possessor" or "standard")) is { } nested)
+        {
+            throw new ClauseFormatException($"Only a possessor or a standard can be a noun phrase of its own inside parentheses, as in (son possessor:(sister possessor:1SG)), not '{nested.Text}'.", number);
+        }
+        if (items.Count == 0)
+        {
+            throw new ClauseFormatException("A noun phrase in parentheses needs a noun.", number);
+        }
+        if (items[0].Role is not null)
+        {
+            throw new ClauseFormatException($"A noun phrase in parentheses starts with its noun, not '{items[0].Text}'.", number);
+        }
+    }
+
+    //what's written after a noun in its parentheses, less its part:, which a pronoun and a demonstrative can have too
+    private static NounModifiers ParseModifiers(SyntaxGroup group, int number)
+    {
+        var head = group.Items[0].Text;
         int? count = null;
         int? ordinal = null;
         Quantifier? quantifier = null;
@@ -66,14 +99,10 @@ public static partial class ClauseFile
         Propositional? relative = null;
         Regard regard = new Unregarded();
         var adjectives = new List<Adjective>();
-        foreach (var item in items.Skip(1))
+        foreach (var item in group.Items.Skip(1).Where(i => i.Role != "part"))
         {
             var word = item.Value.Text;
-            if (item.Role == "part")
-            {
-                //read above, with the pronoun's and the demonstrative's
-            }
-            else if (item.Role == "standing")
+            if (item.Role == "standing")
             {
                 regard = regard.Value is Unregarded ? ParseStanding(item.Value, number)
                     : throw new ClauseFormatException($"'{head}' has more than one standing.", number);
@@ -133,58 +162,49 @@ public static partial class ClauseFile
                     : quantifier is null ? q
                     : throw new ClauseFormatException($"'{head}' has more than one quantifier.", number);
             }
-            else if (word.Split('.')[0] == "each")
-            {
-                throw new ClauseFormatException($"Write every for each, as in ({head} every).", number);
-            }
-            else if (Conjunctions.ContainsKey(word))
-            {
-                throw new ClauseFormatException($"Write {word} first, before what it joins, as in ({word} dog.DEF cat.DEF), not '{group.Text}'.", number);
-            }
-            else if (NumberWords.Contains(word.Split('.')[0]))
-            {
-                throw new ClauseFormatException($"Write numbers in digits, as in ({head} 3), not '{word}'.", number);
-            }
-            else if (OrdinalWords.Contains(word.Split('.')[0]))
-            {
-                throw new ClauseFormatException($"Write ordinals in digits, as in ({head} 3rd), not '{word}'.", number);
-            }
             else
             {
-                adjectives.Add(TokenParser.ParseAdjective(word, number));
+                adjectives.Add(ParseModifyingAdjective(word, group, number));
             }
         }
-        //an indefinite pronoun or a name takes nothing but its relative clause and standing
-        if (parsed.Head.Value is not Noun noun)
+        return new NounModifiers(count, ordinal, quantifier, possessor, standard, relative, regard, adjectives);
+    }
+
+    //a word on its own that's none of a noun's other modifiers, so it's an adjective, unless it's one of those written another way
+    private static Adjective ParseModifyingAdjective(string word, SyntaxGroup group, int number)
+    {
+        var head = group.Items[0].Text;
+        var bare = word.Split('.')[0];
+        if (bare == "each")
         {
-            return parsed with { Relative = relative, Regard = regard };
+            throw new ClauseFormatException($"Write every for each, as in ({head} every).", number);
         }
-        //a standard goes with the noun's one comparative adjective, as in (arm.PL strong.CMPR standard:...)
-        if (standard is { } than)
+        if (Conjunctions.ContainsKey(word))
         {
-            var compared = adjectives.FindAll(a => a.Grade is { Value: Comparative });
-            if (compared.Count != 1)
-            {
-                throw new ClauseFormatException(compared.Count == 0
-                    ? $"A standard: in a noun phrase compares its comparative adjective, as in ({head} big.CMPR standard:cat) for 'a bigger {head.Split('.')[0]} than the cat'."
-                    : $"A standard: goes with one comparative, and '{head}' has more than one.", number);
-            }
-            adjectives = [.. adjectives.Select(a => a == compared[0] ? Compared(a, than) : a)];
+            throw new ClauseFormatException($"Write {word} first, before what it joins, as in ({word} dog.DEF cat.DEF), not '{group.Text}'.", number);
         }
-        var determination = Determined(noun.Determination, head, TokenParser.ParseWord(head, number).Features.OfType<Number>().FirstOrDefault(), count, quantifier, number);
-        //a possessor makes its noun definite, as 'my dog' is, and takes the article's place
-        if (possessor.HasValue && determination.Value is Determination.Bare bare)
+        if (NumberWords.Contains(bare))
         {
-            determination = new Determination.Definite(null, bare.Amount);
+            throw new ClauseFormatException($"Write numbers in digits, as in ({head} 3), not '{word}'.", number);
         }
-        var phrase = new NounPhrase(noun with
+        if (OrdinalWords.Contains(bare))
         {
-            Adjectives = [.. adjectives],
-            Ordinal = ordinal,
-            Possessor = possessor,
-            Determination = determination,
-        }, relative, regard);
-        return portion is { } whole ? new Argument.Partitive(whole, phrase) : phrase;
+            throw new ClauseFormatException($"Write ordinals in digits, as in ({head} 3rd), not '{word}'.", number);
+        }
+        return TokenParser.ParseAdjective(word, number);
+    }
+
+    //a standard goes with the noun's one comparative adjective, as in (arm.PL strong.CMPR standard:...)
+    private static IReadOnlyList<Adjective> WithStandard(IReadOnlyList<Adjective> adjectives, Standard standard, string head, int number)
+    {
+        var compared = adjectives.Where(a => a.Grade is { Value: Comparative }).ToList();
+        if (compared.Count != 1)
+        {
+            throw new ClauseFormatException(compared.Count == 0
+                ? $"A standard: in a noun phrase compares its comparative adjective, as in ({head} big.CMPR standard:cat) for 'a bigger {head.Split('.')[0]} than the cat'."
+                : $"A standard: goes with one comparative, and '{head}' has more than one.", number);
+        }
+        return [.. adjectives.Select(a => a == compared[0] ? Compared(a, standard) : a)];
     }
 
     /*
