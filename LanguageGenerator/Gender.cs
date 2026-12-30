@@ -82,11 +82,11 @@ public class GenderSystem
         {
             NounGenders.None => null,
             NounGenders.AnimateInanimate => meaning != SemanticClass.Thing || formal && ending == Ending.Consonant ? Gender.Animate : Gender.Inanimate,
-            _ => meaning switch
+            NounGenders.MasculineFeminine or NounGenders.MasculineFeminineNeuter => meaning switch
             {
                 SemanticClass.Male or SemanticClass.Human => Gender.Masculine,
                 SemanticClass.Female => Gender.Feminine,
-                _ when formal => ending switch
+                SemanticClass.Animal or SemanticClass.Thing when formal => ending switch
                 {
                     Ending.FrontOrOpenVowel => Gender.Feminine,
                     Ending.OtherVowel => Gender.Masculine,
@@ -94,8 +94,10 @@ public class GenderSystem
                     _ => throw new ArgumentOutOfRangeException(nameof(noun), ending, null),
                 },
                 //everything that isn't a person shares one gender
-                _ => Genders == NounGenders.MasculineFeminineNeuter ? Gender.Neuter : Gender.Masculine,
+                SemanticClass.Animal or SemanticClass.Thing => Genders == NounGenders.MasculineFeminineNeuter ? Gender.Neuter : Gender.Masculine,
+                _ => throw new ArgumentOutOfRangeException(nameof(meaning), meaning, null),
             },
+            _ => throw new InvalidOperationException($"{Genders} isn't a set of genders."),
         };
     }
 

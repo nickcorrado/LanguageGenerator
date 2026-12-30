@@ -145,12 +145,11 @@ public static partial class ClauseFile
             ? throw new ClauseFormatException("A question can't be joined to another clause yet.", number)
             : new Coordinated<Sentence>(conjunction, first, second);
 
-    private static bool IsQuestion(Sentence statement) => statement.Value switch
+    private static bool IsQuestion(Sentence statement) => statement switch
     {
-        Clause { Value: Interrogative } => true,
+        Clause c => c.Value is Interrogative,
         Coordinated<Sentence> c => IsQuestion(c.First) || IsQuestion(c.Second),
         Subordinated s => IsQuestion(s.Main),
-        _ => false,
     };
 
     /*

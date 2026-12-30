@@ -21,7 +21,7 @@ public class MorphosyntaxSettingTests
     {
         var drawn = GeneratedLanguages.Sample.Select(l => l.Modals)
             .First(m => m.Joined.Contains((SituationalModality.Ability, SituationalModality.Permission)) && m.Markers[SituationalModality.Ability].Value is ModalMarking.Verb);
-        var form = ((ModalMarking.Verb)drawn.Markers[SituationalModality.Ability].Value).Word.Root.Form;
+        var form = Assert.IsType<ModalMarking.Verb>(drawn.Markers[SituationalModality.Ability].Value).Word.Root.Form;
 
         var written = Settings.ModalOf(SituationalModality.Ability).Write(drawn, [ModalKind.Particle]);
 

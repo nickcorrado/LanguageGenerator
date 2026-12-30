@@ -24,6 +24,8 @@ It's meant to be used as a pipeline:
 3. The generator realizes each sentence in a generated language, coining roots on demand for whatever words appear.
 4. Out come translated text and its interlinear glosses.
 
+The generator is a library of its own, `LanguageGenerator`, with no dependencies, so a game can embed it without the language model or the command line.
+
 So nothing should depend on hand-curating the vocabulary: a language has to be able to coin a word for any meaning, and anything about a word the generator needs to know, like how frequent it is, has to come from data it can look up.
 
 ## How a language is generated
@@ -54,8 +56,6 @@ So nothing should depend on hand-curating the vocabulary: a language has to be a
 - **Tendencies in language, conventions in spelling.** Grammar varies the way real languages do, but an orthography is designed, so once a language picks a spelling convention it applies it everywhere.
 - **Description is separate from generation.** A `Language` is plain data that knows nothing about how it was chosen; everything random lives in `Generator`.
 - **Deterministic from a seed.** Each stage draws from a `Random` of its own, made from the seed and the stage's name, so a seed always reproduces the same language, and changing how one stage draws changes only that stage and those that use its result.
-- **Closed sets in the type system.** Category values, morphemes, syllable slots and role markers are C# 15 unions or closed hierarchies, so a switch over them is checked for exhaustiveness.
-- **The pipeline's stages are separate projects.** `LanguageGenerator` is the generator, and has no dependencies, so a game can embed it; it also owns the clause format, the contract between the stages. `LanguageGenerator.Glossing` turns English into clause files with a language model, and is the only project with a model's SDK. `LanguageGenerator.Cli` is the command line over both. Each has its own test project.
 
 ## Running it
 

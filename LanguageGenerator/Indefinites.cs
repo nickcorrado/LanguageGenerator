@@ -113,12 +113,14 @@ public record Indefinites(IndefiniteSource Persons, IndefiniteSource Things, IRe
     };
 
     /// <summary>What the indefinite pronouns are made from, as a spec names it.</summary>
-    public IndefinitePronouns Type => (Persons.Value, Things.Value) switch
+    public IndefinitePronouns Type => (Persons, Things) switch
     {
         (IndefiniteSource.Interrogative, IndefiniteSource.Interrogative) => IndefinitePronouns.InterrogativeBased,
         (IndefiniteSource.GenericNoun, IndefiniteSource.GenericNoun) => IndefinitePronouns.GenericNounBased,
         (IndefiniteSource.Special, IndefiniteSource.Special) => IndefinitePronouns.Special,
-        _ => IndefinitePronouns.Mixed,
+        (IndefiniteSource.Interrogative, IndefiniteSource.GenericNoun or IndefiniteSource.Special)
+            or (IndefiniteSource.GenericNoun, IndefiniteSource.Interrogative or IndefiniteSource.Special)
+            or (IndefiniteSource.Special, IndefiniteSource.Interrogative or IndefiniteSource.GenericNoun) => IndefinitePronouns.Mixed,
     };
 
     /// <summary>The indefinite pronouns' words of their own, where they have any.</summary>

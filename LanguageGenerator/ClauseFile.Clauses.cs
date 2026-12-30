@@ -86,11 +86,11 @@ public static partial class ClauseFile
      */
     private static IEnumerable<string> GapRoles(Sentence statement)
     {
-        return statement.Value switch
+        return statement switch
         {
             Clause c => [.. c.StateOfAffairs.Events.SelectMany(e => e.Fillers).Where(f => f.Argument.Value is Gap).Select(NameOf),
                 .. c.StateOfAffairs.Events.Any(e => e.Predicate.Value is Being { Attribute.Value: Adjective { Grade.Value: Comparative { Standard.Value: Argument { Value: Gap } } } }) ? ["standard"] : Array.Empty<string>()],
-            _ => [],
+            Coordinated<Sentence> or Subordinated => [],
         };
 
         //an oblique's role is written as its name, as a location be says its subject is in is

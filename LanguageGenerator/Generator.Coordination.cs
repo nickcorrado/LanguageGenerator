@@ -32,7 +32,8 @@ public static partial class Generator
         {
             ClauseAnd.Juxtaposition => null,
             ClauseAnd.SameAsNouns when nounAnd.Value is NounAnd.Own shared => shared.Word,
-            _ => Word("and"),
+            ClauseAnd.SameAsNouns or ClauseAnd.OwnWord => Word("and"),
+            _ => throw new InvalidOperationException($"{clauseAndType} isn't a way to join clauses."),
         };
         return new Conjunctions(nounAnd, clauseAnd, Word("or"), Word("but"));
     }

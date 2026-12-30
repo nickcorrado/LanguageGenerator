@@ -62,9 +62,13 @@ public static partial class Generator
                 case ConfigurationStrategy.Case:
                     marker = new SpatialCase(Localization.For(region.Head));
                     break;
-                default:
+                case ConfigurationStrategy.Adposition:
                     marker = new PlannedAdposition(GovernedCase(rand, alignment, cases));
                     break;
+                case ConfigurationStrategy.At:
+                    throw new InvalidOperationException("A region without at isn't said like it.");
+                default:
+                    throw new InvalidOperationException($"{strategy} isn't a way to mark a configuration.");
             }
             foreach (var configuration in region.Configurations)
             {

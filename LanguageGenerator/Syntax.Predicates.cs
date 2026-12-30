@@ -13,21 +13,16 @@ public static partial class Syntax
         }
         var argument = @object.GetValueOrDefault();
         var last = speech.Language.Complementation.Last;
-        switch (argument.Value)
+        return argument switch
         {
-            case Complement complement:
-            {
-                var (words, balanced) = ComplementWords(speech, complement, subject);
-                return balanced && last ? (null, words) : (words, []);
-            }
-            case Quotation quotation:
-            {
-                var words = Quoted(speech, quotation);
-                return last ? (null, words) : (words, []);
-            }
-            default:
-                return (Inflect(speech, argument, Role.DirectObject), []);
-        }
+            Complement complement => Placed(ComplementWords(speech, complement, subject)),
+            Quotation quotation => Placed((Quoted(speech, quotation), true)),
+            NounPhrase or Pronoun or DemonstrativePronoun or Argument.Partitive or Coordination or QuestionWord or DemonstrativePlace or Gap or RelativeWord
+                or Shared or Impersonal or Promoted or Itself or EachOther or ReflexivePronoun or Unspecified => (Inflect(speech, argument, Role.DirectObject), []),
+        };
+        //only a clause that keeps its verb goes last
+        (IReadOnlyList<Word>?, IReadOnlyList<Word>) Placed((IReadOnlyList<Word> Words, bool Balanced) clause) =>
+            clause.Balanced && last ? (null, clause.Words) : (clause.Words, []);
     }
 
     //whether a clause says anything besides its copula, which stays where it would leave nothing said, as in
@@ -53,11 +48,11 @@ public static partial class Syntax
 
     //a predicate's adjectives and how they're joined: one alone, or several said of the subject
     //together, joined as clauses are, since a predicate is what a clause says
-    private static (IReadOnlyList<Adjective> Adjectives, Lexeme? Between)? PredicateAdjectives(Speech speech, Attribute attribute) => attribute.Value switch
+    private static (IReadOnlyList<Adjective> Adjectives, Lexeme? Between)? PredicateAdjectives(Speech speech, Attribute attribute) => attribute switch
     {
         Adjective adjective => ([adjective], null),
         AdjectiveCoordination together => ([.. together.Adjectives.Select(Unstandarded)], speech.Language.Conjunctions.BetweenClauses(together.Conjunction)),
-        _ => null,
+        NounPhrase or LanguageGenerator.Oblique => null,
     };
 
     //a clause that states something, with what's folded into its verb, and with words said where its obliques go, before them
@@ -427,7 +422,8 @@ public static partial class Syntax
             'S' => subject,
             'V' => verb,
             'X' => obliques,
-            _ => @object!,
+            'O' => @object!,
+            _ => throw new ArgumentOutOfRangeException(nameof(order), letter, null),
         });
 
     private static List<char> Letters(WordOrder order, bool hasObject, bool hasObliques)
@@ -440,7 +436,8 @@ public static partial class Syntax
             {
                 ObliquePosition.BeforeVerbAndObject => verbAndObject.Min(),
                 ObliquePosition.BetweenObjectAndVerb => letters.IndexOf('V'),
-                _ => verbAndObject.Max() + 1,
+                ObliquePosition.AfterVerbAndObject => verbAndObject.Max() + 1,
+                _ => throw new ArgumentOutOfRangeException(nameof(order), order.ObliquePosition, null),
             }, 'X');
         }
         return letters;
@@ -469,7 +466,8 @@ public static partial class Syntax
         {
             NegativeIndefiniteNegation.Always => roles.Any(r => Indefinites.IsNegative(r.Argument)),
             NegativeIndefiniteNegation.AfterVerb => roles.Any(r => Indefinites.IsNegative(r.Argument) && After(r.Letter)),
-            _ => false,
+            NegativeIndefiniteNegation.Never => false,
+            var negation => throw new InvalidOperationException($"{negation} isn't a way to negate with an indefinite."),
         };
         return negated ? Recasting.Denied(spine) : spine;
     }

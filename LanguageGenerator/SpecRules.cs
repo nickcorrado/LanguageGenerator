@@ -105,7 +105,8 @@ public static class SpecRules
             {
                 UnstressedVowels.Reduction => vowels => vowels.Contains(Vowel.ə),
                 UnstressedVowels.Raising => vowels => vowels.Any(v => v.Height is VowelHeight.CloseMid or VowelHeight.OpenMid) && vowels.Contains(Vowel.i) && vowels.Contains(Vowel.u),
-                _ => null,
+                UnstressedVowels.None => null,
+                _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
             },
             "Unstressed reduction needs ə, and unstressed raising a mid vowel besides i and u."),
         //an ablaut puts one plain vowel in the root, and another where the root has that one already
@@ -124,7 +125,8 @@ public static class SpecRules
             {
                 HiatusResolution.GlideInsertion => HasGlide,
                 HiatusResolution.GlottalInsertion => consonants => consonants.Contains(Consonant.ʔ) || consonants.Contains(Consonant.h),
-                _ => null,
+                HiatusResolution.None or HiatusResolution.VowelElision or HiatusResolution.VowelCoalescence or HiatusResolution.GreekContraction => null,
+                _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
             },
             "Glide insertion needs j or w, and glottal insertion ʔ or h."),
         SoundNeed<Consonant>.Of(Settings.PluralProcess, kind => kind == ProcessKind.Mutation ? consonants => Mutation.Among(consonants).Count > 0 : null,
@@ -763,7 +765,8 @@ public static class SpecRules
         ConfigurationStrategy.At => region.Contains(Configuration.At),
         ConfigurationStrategy.Case => !region.Contains(Configuration.At) && (earlier.Of(Settings.MorphologyStage) is not { } morphology
             || earlier.Of(Settings.CaseStage) is not { } system || ConfigurationPlan.CasesAllowedIn(morphology, system.Regions, system.Cases)),
-        _ => !region.Contains(Configuration.At),
+        ConfigurationStrategy.Adposition or ConfigurationStrategy.RelationalNoun => !region.Contains(Configuration.At),
+        _ => throw new ArgumentOutOfRangeException(nameof(strategy), strategy, null),
     };
 
     private static IEnumerable<Condition<ConfigurationRegions>> ConfigurationConditions(LanguageSpec spec)

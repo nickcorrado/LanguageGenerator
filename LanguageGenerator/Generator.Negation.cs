@@ -30,7 +30,8 @@ public static partial class Generator
             {
                 NegationStrategy.Prefix => NegationStrategy.ParticleBefore,
                 NegationStrategy.Suffix => NegationStrategy.ParticleAfter,
-                _ => strategy,
+                NegationStrategy.ParticleBefore or NegationStrategy.ParticleAfter or NegationStrategy.Double => strategy,
+                _ => throw new InvalidOperationException($"{strategy} isn't a way to negate."),
             };
         }
         var positions = Negation.PositionsFor(strategy);

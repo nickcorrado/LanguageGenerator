@@ -487,7 +487,7 @@ internal static class Recasting
       person's, what a gap or a relative word stands for, and what things joined share, if they all
       share one. Anything else is regarded no way in particular, as a clause or a question word is
      */
-    private static Regard RegardOf(Argument argument) => argument.Value switch
+    private static Regard RegardOf(Argument argument) => argument switch
     {
         NounPhrase phrase => phrase.Regard,
         Pronoun { Value: ThirdPerson third } => third.Regard,
@@ -496,7 +496,8 @@ internal static class Recasting
         Gap { Head: { } head } => head.Regard,
         RelativeWord word => word.Head.Regard,
         Coordination c when c.Items.Select(RegardOf).Distinct().Count() == 1 => RegardOf(c.Items[0]),
-        _ => new Unregarded(),
+        Pronoun or DemonstrativePronoun or Coordination or QuestionWord or DemonstrativePlace or Complement or Quotation or Gap or Shared or Impersonal
+            or Promoted or Itself or EachOther or Unspecified => new Unregarded(),
     };
 
     //a passive said as the active, with its subject where it was promoted from and its agent as the subject, or 'they' where nobody says who

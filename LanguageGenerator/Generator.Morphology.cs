@@ -130,7 +130,7 @@ public static partial class Generator
                 }
                 else if (roll - StemReduplicationChance < StemAblautChance && !ablauted && Ablauts(rand, phonology, [slot.Values[0]]) is { Count: > 0 } ablauts)
                 {
-                    formations.Add(new SlotFormation(@class, slot, (Ablaut)ablauts[slot.Values[0]].Value));
+                    formations.Add(new SlotFormation(@class, slot, ablauts[slot.Values[0]]));
                 }
             }
         }
@@ -171,7 +171,7 @@ public static partial class Generator
     {
         ProcessKind.None => new Dictionary<Grammeme, Process>(),
         ProcessKind.Reduplication => new Dictionary<Grammeme, Process> { [Number.Plural] = ReduplicationFor(rand, morphology.Reduplication, [Number.Plural]) },
-        ProcessKind.Ablaut => Ablauts(rand, phonology, [Number.Plural]),
+        ProcessKind.Ablaut => AblautProcesses(rand, phonology, [Number.Plural]),
         ProcessKind.Mutation => new Dictionary<Grammeme, Process> { [Number.Plural] = MutationFor(rand, phonology, [Number.Plural]) },
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
     };
@@ -192,7 +192,7 @@ public static partial class Generator
 
     private static IReadOnlyDictionary<Grammeme, Process> CoinVerbProcesses(Random rand, VerbProcesses processes, MorphologicalProfile morphology, Phonology phonology)
     {
-        var coined = Ablauts(rand, phonology, processes.Ablauted);
+        var coined = AblautProcesses(rand, phonology, processes.Ablauted);
         if (processes.ReduplicatesImperfective)
         {
             coined[Viewpoint.Imperfective] = ReduplicationFor(rand, morphology.Reduplication, [Viewpoint.Imperfective]);
@@ -227,7 +227,7 @@ public static partial class Generator
       long vowel or a diphthong becomes the long one where the language has it. None where the
       language has too few vowels for that
      */
-    private static Dictionary<Grammeme, Process> Ablauts(Random rand, Phonology phonology, IReadOnlyList<Grammeme> values)
+    private static Dictionary<Grammeme, Ablaut> Ablauts(Random rand, Phonology phonology, IReadOnlyList<Grammeme> values)
     {
         var plain = Ablaut.Targets(phonology.Vowels);
         if (values.Count == 0 || !Ablaut.Possible(phonology.Vowels, values.Count))
@@ -253,9 +253,13 @@ public static partial class Generator
                 var to = quality == targets[i] ? otherwise : targets[i];
                 return v.Heavy && to.Lengthened is { } longer && phonology.Vowels.Contains(longer) ? longer : to;
             });
-            return (Value: value, Ablaut: (Process)new Ablaut(vowels, [value]));
+            return (Value: value, Ablaut: new Ablaut(vowels, [value]));
         }).ToDictionary(a => a.Value, a => a.Ablaut);
     }
+
+    //the same, among the other processes a cell can be said by
+    private static Dictionary<Grammeme, Process> AblautProcesses(Random rand, Phonology phonology, IReadOnlyList<Grammeme> values) =>
+        Ablauts(rand, phonology, values).ToDictionary(a => a.Key, a => (Process)a.Value);
 
     //a mutation of a stem's first consonant, one of those the language can have at even odds, a guess
     private static Mutation MutationFor(Random rand, Phonology phonology, IReadOnlyList<Grammeme> grammemes)
@@ -374,7 +378,7 @@ public static partial class Generator
         var ablautValues = AblautValues(paradigm.PartOfSpeech, paradigm.Categories);
         var free = ablautValues.Count > 0 && !paradigm.Slots.Any(s => s.Exponents.Any(e => e.Processes.Count > 0 && e.Values.Any(ablautValues.Contains)));
         var ablauts = classes.All.Skip(1).ToDictionary(c => c, _ => free && rand.NextDouble() < ClassAblautChance
-            ? Ablauts(rand, phonology, ablautValues) : new Dictionary<Grammeme, Process>());
+            ? AblautProcesses(rand, phonology, ablautValues) : new Dictionary<Grammeme, Process>());
         var replaced = classes.All.Skip(1).ToDictionary(c => c, c => ablauts[c].Where(_ => rand.NextDouble() < AblautReplacesChance).Select(a => a.Key).ToHashSet());
         var own = classes.All.Skip(1).ToDictionary(c => c, c =>
         {

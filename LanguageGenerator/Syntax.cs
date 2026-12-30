@@ -87,9 +87,14 @@ public static partial class Syntax
     //an utterance's words with its register's particle at their edge, where the language marks its register with one
     private static IReadOnlyList<Word> Registered(Speech speech, IReadOnlyList<Word> words) => speech.Register switch
     {
-        { Value: RegisterParticle { Side: Side.Before } particle } => [Word.Marker(particle.Particle, Lean.Forward), .. words],
-        { Value: RegisterParticle { Side: Side.After } particle } => [.. words, Word.Marker(particle.Particle, Lean.Back)],
-        _ => words,
+        RegisterParticle particle => particle.Side switch
+        {
+            Side.Before => [Word.Marker(particle.Particle, Lean.Forward), .. words],
+            Side.After => [.. words, Word.Marker(particle.Particle, Lean.Back)],
+            _ => throw new ArgumentOutOfRangeException(nameof(speech), particle.Side, null),
+        },
+        //an affix is on the verb already
+        null or Bound => words,
     };
 
     private static ClauseWords Words(Speech speech, Content content) => content switch

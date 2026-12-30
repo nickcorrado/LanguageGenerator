@@ -340,7 +340,8 @@ public static partial class ClauseFile
         }
         var (meaning, features) = TokenParser.ParseWord(token, number);
         var restricted = TokenParser.IndefiniteWords.TryGetValue(meaning, out var indefinite) && Indefinites.RolesOf(indefinite.Kind) is not null;
-        if (!TokenParser.PlaceDemonstratives.TryGetValue(meaning, out var distance) && !restricted)
+        var distance = TokenParser.PlaceDemonstratives.GetValueOrDefault(meaning);
+        if (distance is null && !restricted)
         {
             return ParseArgument(value, number);
         }
@@ -353,7 +354,8 @@ public static partial class ClauseFile
         {
             throw new ClauseFormatException($"{meaning} can't take a configuration, as in 'under {meaning}'.", number);
         }
-        if (restricted)
+        //what isn't 'here' or 'there' is an indefinite
+        if (distance is null)
         {
             return new NounPhrase(TokenParser.ParseIndefinite(meaning, features, number)!, null, new Unregarded());
         }

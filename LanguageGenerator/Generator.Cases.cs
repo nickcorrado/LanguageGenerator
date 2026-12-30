@@ -53,7 +53,8 @@ public static partial class Generator
         {
             MorphosyntacticAlignment.NominativeAccusative => [Case.Nominative, Case.Accusative],
             MorphosyntacticAlignment.ErgativeAbsolutive => [Case.Ergative, Case.Absolutive],
-            _ => [],
+            MorphosyntacticAlignment.None => [],
+            _ => throw new ArgumentOutOfRangeException(nameof(alignment), alignment, null),
         };
 
         var (least, most) = Sampling.Categorical(rand, cases.Count > 0 ? ObliqueCaseCountsWithCore : ObliqueCaseCountsWithoutCore);
@@ -109,7 +110,8 @@ public static partial class Generator
         {
             MorphosyntacticAlignment.NominativeAccusative => Case.Accusative,
             MorphosyntacticAlignment.ErgativeAbsolutive => Case.Absolutive,
-            _ => null,
+            MorphosyntacticAlignment.None => null,
+            _ => throw new ArgumentOutOfRangeException(nameof(alignment), alignment, null),
         };
         var options = new List<(int Option, int Weight)> { (0, 6) };
         if (cases.Contains(Case.Genitive))
@@ -149,7 +151,8 @@ public static partial class Generator
         {
             MorphosyntacticAlignment.NominativeAccusative => new(nominativeAccusative, null),
             MorphosyntacticAlignment.ErgativeAbsolutive => new(ergativeAbsolutive, null),
-            _ => new(null, null),
+            MorphosyntacticAlignment.None => new(null, null),
+            _ => throw new ArgumentOutOfRangeException(nameof(alignment), alignment, null),
         };
         RoleMarker Oblique(Role role) => regions.First(r => r.Contains(role)).Case is { } @case && cases.Contains(@case)
             ? new(@case, null)
@@ -164,10 +167,13 @@ public static partial class Generator
             Role.Duration => duration.Like is { } like ? MarkerFor(like)
                 : Adpositional(duration.Word ?? throw new ArgumentException("A duration is like another role or has a word of its own.", nameof(duration))),
             Role.Experiencer => MarkerFor(experiencers.Like),
-            _ => Oblique(role),
+            Role.Possessor or Role.Recipient or Role.Location or Role.Goal or Role.Source or Role.Route or Role.Companion or Role.Instrument
+                or Role.Beneficiary or Role.Agent or Role.Time => Oblique(role),
+            //a similative has a marker of its own, outside the map
+            Role.Similative => throw new ArgumentException("A similative's marker isn't a role's.", nameof(role)),
+            _ => throw new ArgumentOutOfRangeException(nameof(role), role, null),
         };
 
-        //a similative has a marker of its own, outside the map
         return Enum.GetValues<Role>().Where(role => role != Role.Similative).ToDictionary(role => role, MarkerFor);
     }
 }

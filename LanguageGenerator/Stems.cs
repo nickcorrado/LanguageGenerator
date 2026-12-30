@@ -132,17 +132,13 @@ public static class Stems
     //a stem whose root's last vowel is this map's for it, where it maps that vowel
     public static Stem Ablauted(Stem stem, IReadOnlyDictionary<Vowel, Vowel> vowels)
     {
-        var morphemes = stem.Morphemes.ToList();
-        var at = morphemes.FindIndex(m => m.Value is Root);
-        var root = (Root)morphemes[at].Value;
-        var form = root.Form.ToList();
+        var form = stem.Root.Form.ToList();
         var last = form.FindLastIndex(p => p is Vowel);
         if (last >= 0 && vowels.TryGetValue((Vowel)form[last], out var vowel))
         {
             form[last] = vowel;
         }
-        morphemes[at] = root with { Form = [.. form] };
-        return new Stem([.. morphemes]);
+        return new Stem([.. stem.Morphemes.Select(m => m.Value is Root root ? root with { Form = [.. form] } : m)]);
     }
 
     /*

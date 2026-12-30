@@ -250,7 +250,8 @@ public record ConfigurationPlan(ConfigurationRegions Map, ConfigurationStrategy 
         {
             ConfigurationStrategy.Adposition => new PlannedAdposition(others.Select(m => m.Value).OfType<PlannedAdposition>().FirstOrDefault()?.Governs),
             ConfigurationStrategy.RelationalNoun => new RelationalNoun(nouns.FirstOrDefault(n => !others.Any(m => m.Value is RelationalNoun r && r.Meaning == n)) ?? nouns[0]),
-            _ => new SpatialCase(Localization.For(region.Head)),
+            ConfigurationStrategy.Case => new SpatialCase(Localization.For(region.Head)),
+            _ => throw new ArgumentOutOfRangeException(nameof(strategy), strategy, null),
         };
         var markers = new Dictionary<Configuration, PlannedMarker>(Markers);
         foreach (var c in region.Configurations)

@@ -25,7 +25,8 @@ public static partial class Generator
                 wordOrder.AdpositionalPhraseDirectionality == HeadDirectionality.Initial),
             ComparisonType.Exceed => new Comparison.Exceed(
                 new Lexeme(new Stem([CoinRoot(rand, phonology, GenerateForm(rand, phonology, 0.5, maxSyllables: 2), "exceed")]), PartOfSpeech.Verb, Irregularity.None)),
-            _ => new Comparison.Conjoined(),
+            ComparisonType.Conjoined => new Comparison.Conjoined(),
+            var type => throw new InvalidOperationException($"{type} isn't a comparison."),
         };
 
     /*
@@ -52,7 +53,7 @@ public static partial class Generator
     {
         Comparison.Particle => 0.6,
         Comparison.Conjoined => 0,
-        _ => 0.15,
+        Comparison.Locational or Comparison.Exceed => 0.15,
     };
 
     public static DegreeMarking GenerateDegree(Random rand, Comparison comparison, MorphologicalProfile morphology, WordOrder wordOrder, Phonology phonology)

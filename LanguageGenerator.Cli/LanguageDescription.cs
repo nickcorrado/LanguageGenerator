@@ -42,7 +42,8 @@ public static class LanguageDescription
     {
         PartOfSpeech.Noun when lang.Paradigms.Nouns.Classes.Count > 1 => $", {Ordinal(lang.DeclensionOf(lexeme.Root.Meaning))} declension",
         PartOfSpeech.Verb when lang.Paradigms.Verbs.Classes.Count > 1 => $", {Ordinal(lang.ConjugationOf(lexeme))} conjugation",
-        _ => "",
+        PartOfSpeech.Noun or PartOfSpeech.Verb or PartOfSpeech.Adjective or PartOfSpeech.Pronoun or PartOfSpeech.Adposition or PartOfSpeech.Numeral or PartOfSpeech.Conjunction or PartOfSpeech.Adverb or PartOfSpeech.Interjection => "",
+        _ => throw new InvalidOperationException(),
     };
 
     /*
@@ -167,7 +168,8 @@ public static class LanguageDescription
         {
             ExponentPosition.PrecedingParticle => "before the noun",
             ExponentPosition.FollowingParticle => "after the noun",
-            _ => "on the noun",
+            ExponentPosition.Prefix or ExponentPosition.Suffix => "on the noun",
+            _ => throw new InvalidOperationException(),
         };
         var standing = demonstratives.Pronouns.Value is PronominalDemonstratives.Own
             ? $"stems of their own standing alone ({string.Join(", ", demonstratives.Distances.Select(d => $"{d.Gloss} {Stem(demonstratives.Pronoun(d))}"))})"
@@ -177,11 +179,11 @@ public static class LanguageDescription
         output.WriteLine($"Demonstratives: {demonstratives.Contrast}, {adnominal}, {where}; {standing}; 'here' and 'there' {places}");
 
         var indefinites = lang.Indefinites;
-        string Kind(Ontology kind) => indefinites.SourceOf(kind).Value switch
+        string Kind(Ontology kind) => indefinites.SourceOf(kind) switch
         {
             IndefiniteSource.Interrogative => "question words",
             IndefiniteSource.GenericNoun => $"'{Indefinites.NounFor(kind)}'",
-            _ => "words of their own",
+            IndefiniteSource.Special => "words of their own",
         };
         var made = indefinites.Persons.Value?.GetType() == indefinites.Things.Value?.GetType() ? $"made from {Kind(Ontology.Person)}"
             : $"'someone' made from {Kind(Ontology.Person)} and 'something' from {Kind(Ontology.Thing)}";
@@ -198,7 +200,8 @@ public static class LanguageDescription
             {
                 ExponentPosition.PrecedingParticle => " before them",
                 ExponentPosition.FollowingParticle => " after them",
-                _ => "",
+                ExponentPosition.Prefix or ExponentPosition.Suffix => "",
+                _ => throw new InvalidOperationException(),
             };
             indefiniteMarking = $", marked {markers}{markerWhere}";
         }
@@ -206,7 +209,8 @@ public static class LanguageDescription
         {
             NegativeIndefiniteNegation.Always => "'nobody' takes the verb's negation too",
             NegativeIndefiniteNegation.Never => "'nobody' leaves the verb unnegated",
-            _ => "'nobody' takes the verb's negation too only where it follows the verb",
+            NegativeIndefiniteNegation.AfterVerb => "'nobody' takes the verb's negation too only where it follows the verb",
+            _ => throw new InvalidOperationException(),
         };
         var quantifiers = string.Join(", ", indefinites.Quantifiers.Select(q => $"{q.Key.ToString().ToLowerInvariant()} {Stem(q.Value)}"));
         output.WriteLine($"Indefinites: {made}{indefiniteMarking}; {negated}; quantifiers {quantifiers}, {(indefinites.QuantifiersBeforeNoun ? "before" : "after")} the noun");
@@ -344,7 +348,8 @@ public static class LanguageDescription
         {
             AdjectiveAgreement.Agreement => $"Adjectives go {adjectivePlace} the noun and agree with it",
             AdjectiveAgreement.Phrasal => $"Adjectives go {adjectivePlace} the noun, and the phrase is marked at its edges",
-            _ => $"Adjectives go {adjectivePlace} the noun, uninflected",
+            AdjectiveAgreement.None => $"Adjectives go {adjectivePlace} the noun, uninflected",
+            _ => throw new InvalidOperationException(),
         });
         output.WriteLine($"Copula: {copula}{Kept(predication.Copula, orthography, ", ")}{(predication.ZeroCopula ? ", dropped in the present" : "")}; adjectives {(predication.Adjectives == PredicativeAdjectives.Verbal ? "are verbs" : "take the copula")}");
         output.WriteLine(predication.LocationalCopula is { } locational
@@ -401,8 +406,9 @@ public static class LanguageDescription
         output.WriteLine($"Experiencers: marked {experiencerMarking} where they aren't the subject, as with 'seem'; " + experiencers.Inversion switch
         {
             Inversion.None => "the subject of every verb of feeling",
-            _ when inverted.Count == 0 => $"{experiencers.Inversion.ToString().ToLowerInvariant()} verbs of feeling say them so, though none of {string.Join(", ", ExampleVerbs.Keys.Select(v => $"'{v}'"))}",
-            _ => $"{experiencers.Inversion.ToString().ToLowerInvariant()} verbs of feeling say them so, as {(inverted.Count == 1 ? inverted[0] : string.Join(", ", inverted.SkipLast(1)) + " and " + inverted[^1])} {(inverted.Count == 1 ? "does" : "do")}",
+            Inversion.Some or Inversion.Many when inverted.Count == 0 => $"{experiencers.Inversion.ToString().ToLowerInvariant()} verbs of feeling say them so, though none of {string.Join(", ", ExampleVerbs.Keys.Select(v => $"'{v}'"))}",
+            Inversion.Some or Inversion.Many => $"{experiencers.Inversion.ToString().ToLowerInvariant()} verbs of feeling say them so, as {(inverted.Count == 1 ? inverted[0] : string.Join(", ", inverted.SkipLast(1)) + " and " + inverted[^1])} {(inverted.Count == 1 ? "does" : "do")}",
+            _ => throw new InvalidOperationException(),
         });
         output.WriteLine(lang.Passive switch
         {
@@ -454,11 +460,11 @@ public static class LanguageDescription
         string OnAdjective(Exponent exponent) => exponent.Value is Bound ? $"{On(exponent, "the adjective")} on the adjective" : On(exponent, "the adjective");
         string SpelledWord(Lexeme word) => phonology.Realize(new Word([word.Root])).Spell(orthography);
         var conjunctions = lang.Conjunctions;
-        var nounAnd = conjunctions.NounAnd.Value switch
+        var nounAnd = conjunctions.NounAnd switch
         {
             NounAnd.Own and => SpelledWord(and.Word),
             NounAnd.With => "the word for 'with'",
-            _ => "nothing, side by side",
+            NounAnd.Juxtaposed => "nothing, side by side",
         };
         var clauseAnd = conjunctions.ClauseAnd is { } word ? SpelledWord(word) : "nothing, side by side";
         output.WriteLine($"Conjunctions: 'and' {nounAnd} between nouns and {clauseAnd} between clauses; 'or' {SpelledWord(conjunctions.Or)}; 'but' {SpelledWord(conjunctions.But)}");
@@ -487,11 +493,10 @@ public static class LanguageDescription
             return $"{(marking.Marker is { } complementizer ? AtClauseEdge(complementizer) : "unmarked")}{Balanced(marking.Balance)}";
         }
         var quotative = complementation.QuotativeMarker is { } quote ? AtClauseEdge(quote) : "unmarked";
-        var want = complementation.Desiderative?.Value switch
+        var want = complementation.Desiderative is not { } desiderative ? "'want' is a verb" : desiderative switch
         {
             Bound b => $"'want' is {OnVerb(b)} on the verb",
             Free f => $"'want' is {OnVerb(f)}",
-            _ => "'want' is a verb",
         };
         output.WriteLine($"Complement clauses: 'that' {Complements(ComplementKind.Proposition)}; 'to' {Complements(ComplementKind.Event)}; quotations {quotative}; " +
             $"{(complementation.Last ? "last in the clause" : "where the object goes")}; {want}");
@@ -500,13 +505,13 @@ public static class LanguageDescription
         {
             RelativeStrategy.Gap => "a gap",
             RelativeStrategy.Pronoun => "a relative pronoun",
-            _ => "a resumptive pronoun",
+            RelativeStrategy.Resumptive => "a resumptive pronoun",
+            _ => throw new InvalidOperationException(),
         };
-        var marked = relativization.Relativizer?.Value switch
+        var marked = relativization.Relativizer is not { } relativizer ? "unmarked" : relativizer switch
         {
             Bound affix => $"{Spelled(((Exponent)affix).Position, affix.Affix)} on a participle",
             Particle particle => $"marked by {((Morpheme)particle).Spell(orthography)} beside the noun",
-            _ => "unmarked",
         };
         var relativePronoun = relativization.Pronoun.Value is RelativePronoun.Own own ? SpelledWord(own.Word) : "the question words";
         output.WriteLine($"Relative clauses: {(relativization.BeforeNoun ? "before" : "after")} the noun, {marked}; subjects by {Strategy(relativization.Subject)}, " +
@@ -555,7 +560,8 @@ public static class LanguageDescription
             {
                 QuestionParticlePosition.Initial => "first",
                 QuestionParticlePosition.Final => "last",
-                _ => "after the first word",
+                QuestionParticlePosition.Second => "after the first word",
+                _ => throw new InvalidOperationException(),
             }}",
             PolarQuestionMarking.ByAffix a => $"{OnVerb(a.Marker)} on the verb",
             PolarQuestionMarking.ByInversion => "the verb first",
@@ -577,7 +583,8 @@ public static class LanguageDescription
             { Position: ExponentPosition.Suffix } m => $"-{m.Marker.Spell(orthography)} after the numeral",
             { Position: ExponentPosition.PrecedingParticle } m => $"{m.Marker.Spell(orthography)} before the numeral",
             { Position: ExponentPosition.FollowingParticle } m => $"{m.Marker.Spell(orthography)} after the numeral",
-            _ => "the cardinal",
+            null => "the cardinal",
+            _ => throw new InvalidOperationException(),
         };
         string SayOrdinal(int n) => string.Join(" ", numerals.SayOrdinal(n).Select(w => phonology.Realize(w).Spell(orthography)));
         var suppletive = ordinals.Second is not null ? "words for 'first' and 'second', then "

@@ -193,7 +193,8 @@ public record OrthographicStyle(
                 (MidVowelSpelling.GraveOnOpen, true) => Graves[letter],
                 (MidVowelSpelling.CircumflexOnOpen, true) => Circumflexes[letter],
                 (MidVowelSpelling.AcuteOnClose, false) => Acutes[letter],
-                _ => letter,
+                (MidVowelSpelling.GraveOnOpen or MidVowelSpelling.CircumflexOnOpen, false) or (MidVowelSpelling.AcuteOnClose, true) => letter,
+                _ => throw new ArgumentOutOfRangeException(nameof(MidVowels), MidVowels, null),
             };
         }
         if (phoneme == Consonant.ʃ || phoneme == Consonant.ʒ)

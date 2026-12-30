@@ -368,7 +368,7 @@ public class Paradigm
             return;
         }
         var at = morphemes.FindIndex(m => m.Value is Root);
-        var root = (Root)morphemes[at].Value;
+        var root = morphemes.Select(m => m.Value).OfType<Root>().Single();
         var joiner = stored.Kind switch
         {
             StoredStemKind.Suppletive => ".",

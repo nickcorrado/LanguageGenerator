@@ -306,11 +306,11 @@ public static partial class Syntax
 
     //a clause with this as the subject it shares, which an event joined in it with a subject of its own
     //doesn't. A command is never under another clause, so it never shares one's subject
-    private static Sentence WithSubject(Sentence statement, Argument subject) => statement.Value switch
+    private static Sentence WithSubject(Sentence statement, Argument subject) => statement switch
     {
         Clause { Value: Directive } => statement,
         Clause c => Recasting.Rebuilt(c, e => e.Subject.Value is Shared ? e with { Subject = subject } : e),
-        _ => statement,
+        Coordinated<Sentence> or Subordinated => statement,
     };
 
     //each statement as it would be said alone, with the language's word for the conjunction between,
@@ -459,10 +459,14 @@ public static partial class Syntax
         FillersOf(speech, proposition).FirstOrDefault(f => f.Argument.Value is QuestionWord) is { } filler ? Phrase(speech, filler) : null;
 
     //what fills each of a clause's roles, as the language says it once it's recast
-    private static IEnumerable<Filler> Roles(Speech speech, Sentence statement) => statement.Value switch
+    private static IEnumerable<Filler> Roles(Speech speech, Sentence statement) => statement switch
     {
-        Clause { Value: Declarative stated } => FillersOf(speech, stated.Propositional.Proposition),
-        _ => [],
+        Clause clause => clause switch
+        {
+            Declarative stated => FillersOf(speech, stated.Propositional.Proposition),
+            Interrogative or Directive => [],
+        },
+        Coordinated<Sentence> or Subordinated => [],
     };
 
     private static IEnumerable<Filler> FillersOf(Speech speech, Proposition proposition) =>
@@ -478,11 +482,11 @@ public static partial class Syntax
         var made = spine.Event.Predicate.Value is Done { Active.Value: Doing passive } ? passive : spine.Event.Predicate.Value as Doing;
         return spine.Caused && made is { Object: { Value: Complement { Value: Wanted wanted } } }
             ? [.. spine.Event.Fillers, .. FillersOf(speech, Recasting.Recast(speech, Recasting.Collected(wanted.StateOfAffairs, spine.Tense ?? Tense.Present)))]
-            : spine.Event.Predicate.Value switch
+            : spine.Event.Predicate switch
             {
                 Existing => Existentially(spine.Event.Subject),
                 Having having => Existentially(having.Possessed),
-                _ => spine.Event.Fillers,
+                Doing or Done or Being or Causing => spine.Event.Fillers,
             };
         IEnumerable<Filler> Existentially(Argument pivot) => spine.Event.Fillers.Select(f =>
             f.Oblique is not null ? f : f with { Role = f.Argument.Equals(pivot) ? PivotRole(speech, pivot) : Role.IntransitiveSubject });

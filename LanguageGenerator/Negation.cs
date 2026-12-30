@@ -28,7 +28,7 @@ public record Negation(NegationStrategy Strategy, IReadOnlyList<Exponent> Marker
         NegationStrategy.Prefix => "a prefix on the verb",
         NegationStrategy.Suffix => "a suffix on the verb",
         NegationStrategy.Double => "particles before and after the verb",
-        _ => Strategy.ToString(),
+        _ => throw new InvalidOperationException($"{Strategy} isn't a way to negate."),
     };
 
     /// <summary>Where each of a negation strategy's markers goes.</summary>
